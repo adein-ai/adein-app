@@ -1,267 +1,179 @@
 "use client";
 
-import { PromptAccordion } from "@/app/components/PromptAccordion";
-import { inferBrandFromInput } from "@/lib/brand";
-import type { ScanResult } from "@/lib/types";
-import { FormEvent, useEffect, useState } from "react";
+import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
+import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
+import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
+import { Sidebar } from "@/app/components/dashboard/Sidebar";
+import { Topbar } from "@/app/components/dashboard/Topbar";
+import { TopicVisibilityCard } from "@/app/components/dashboard/TopicVisibilityCard";
+import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreCard";
+import {
+  buildDashboardData,
+  DATE_RANGE_OPTIONS,
+  type DateRange,
+  type PlatformFilter,
+  type TopicFilter,
+} from "@/lib/mock-dashboard";
+import { useMemo, useState } from "react";
 
-const EXAMPLES = [
-  { brand: "nike.com", category: "running shoes" },
-  { brand: "Notion", category: "productivity software" },
-  { brand: "HubSpot", category: "CRM software" },
-];
+const STUB_PAGES: Record<string, { title: string; description: string }> = {
+  overview: {
+    title: "Overview",
+    description: "High-level workspace summary — coming in a future sprint.",
+  },
+  agent: {
+    title: "Agent",
+    description: "AI agent tasks and automation — coming soon.",
+  },
+  tasks: {
+    title: "Tasks",
+    description: "Action items and workflow queue — coming soon.",
+  },
+  mentions: {
+    title: "Mentions",
+    description: "Brand mention explorer across AI answers — coming soon.",
+  },
+  sources: {
+    title: "Sources",
+    description: "Citation and domain analytics — coming soon.",
+  },
+  traffic: {
+    title: "Traffic",
+    description: "AI-attributed traffic insights — coming soon.",
+  },
+  "your-prompts": {
+    title: "Your Prompts",
+    description: "Managed prompt library — coming soon.",
+  },
+  "prompt-research": {
+    title: "Prompt Research",
+    description: "Discovery prompt research tools — coming soon.",
+  },
+  opportunities: {
+    title: "Opportunities",
+    description: "Content gap opportunities — coming soon.",
+  },
+  articles: {
+    title: "Articles",
+    description: "Recommended articles and briefs — coming soon.",
+  },
+  "site-health": {
+    title: "Site Health",
+    description: "On-page technical health — coming soon.",
+  },
+  issues: {
+    title: "Issues",
+    description: "Open site and visibility issues — coming soon.",
+  },
+};
 
-export default function Home() {
-  const [brandInput, setBrandInput] = useState("");
-  const [brandName, setBrandName] = useState("");
-  const [brandNameTouched, setBrandNameTouched] = useState(false);
-  const [category, setCategory] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ScanResult | null>(null);
+export default function DashboardPage() {
+  const [activeNav, setActiveNav] = useState("visibility");
+  const [dateRange, setDateRange] = useState<DateRange>("7d");
+  const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [topic, setTopic] = useState<TopicFilter>("all");
+  const [scanning, setScanning] = useState(false);
+  const [scanBoost, setScanBoost] = useState(0);
+  const [lastScanAt, setLastScanAt] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!brandNameTouched && brandInput.trim()) {
-      setBrandName(inferBrandFromInput(brandInput));
-    }
-  }, [brandInput, brandNameTouched]);
-
-  function applyExample(ex: (typeof EXAMPLES)[0]) {
-    setBrandInput(ex.brand);
-    setCategory(ex.category);
-    setBrandNameTouched(false);
-    setBrandName(inferBrandFromInput(ex.brand));
-    setError(null);
-    setResult(null);
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setResult(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          brandInput: brandInput.trim(),
-          brandName: brandName.trim() || undefined,
-          category: category.trim(),
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? "Scan failed");
-      }
-      setResult(data as ScanResult);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Scan failed");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main>
-      <div className="hero">
-        <h1 className="logo">
-          the<span>AEO</span>
-        </h1>
-        <p className="tagline">
-          Check your LLM visibility. See how often your brand appears when
-          people ask AI discovery questions in your category.
-        </p>
-
-        <form className="form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            placeholder="Brand name or website"
-            value={brandInput}
-            onChange={(e) => setBrandInput(e.target.value)}
-            disabled={loading}
-            required
-          />
-          {brandInput.trim() ? (
-            <BrandNameEdit
-              brandName={brandName}
-              loading={loading}
-              onChange={(value) => {
-                setBrandNameTouched(true);
-                setBrandName(value);
-              }}
-            />
-          ) : null}
-          <input
-            type="text"
-            placeholder="Category or market (e.g. running shoes, CRM software)"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            disabled={loading}
-            required
-          />
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Scanning..." : "Check Visibility"}
-          </button>
-          <p className="note">
-            Each scan runs about 10 discovery-style prompts and may take 30–60
-            seconds.
-          </p>
-        </form>
-
-        <p className="examples">
-          Try:{" "}
-          {EXAMPLES.map((ex, i) => (
-            <span key={ex.brand}>
-              {i > 0 && ", "}
-              <button type="button" onClick={() => applyExample(ex)}>
-                {ex.brand}
-              </button>
-            </span>
-          ))}
-        </p>
-
-        {error && <div className="error">{error}</div>}
-        {loading && (
-          <p className="loading">
-            Running discovery-style prompts. This may take 30–60 seconds.
-          </p>
-        )}
-      </div>
-
-      {result && <ResultsView result={result} />}
-    </main>
+  const data = useMemo(
+    () =>
+      buildDashboardData({
+        dateRange,
+        platform,
+        topic,
+        scanBoost,
+      }),
+    [dateRange, platform, topic, scanBoost]
   );
-}
 
-function BrandNameEdit({
-  brandName,
-  loading,
-  onChange,
-}: {
-  brandName: string;
-  loading: boolean;
-  onChange: (value: string) => void;
-}) {
+  const dateRangeLabel =
+    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
+
+  async function handleRunNow() {
+    setScanning(true);
+    await new Promise((r) => setTimeout(r, 1800));
+    setScanBoost((b) => Math.min(5, b + 0.8));
+    setLastScanAt(new Date().toLocaleTimeString());
+    setScanning(false);
+  }
+
+  const isVisibility = activeNav === "visibility";
+  const stub = STUB_PAGES[activeNav];
+
   return (
-    <div className="brand-edit">
-      <label htmlFor="brandName">Detected brand name (edit if needed)</label>
-      <input
-        id="brandName"
-        type="text"
-        value={brandName}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={loading}
-        required
-      />
+    <div className="dash-app">
+      <div className="dash-shell">
+        <Sidebar activeNav={activeNav} onNavChange={setActiveNav} />
+
+        <div className="dash-content">
+          <Topbar
+            dateRange={dateRange}
+            platform={platform}
+            topic={topic}
+            scanning={scanning}
+            onDateRangeChange={setDateRange}
+            onPlatformChange={setPlatform}
+            onTopicChange={setTopic}
+            onRunNow={handleRunNow}
+          />
+
+          <main className="dash-main">
+            {isVisibility ? (
+              <>
+                <header className="dash-page-header">
+                  <h1 className="dash-page-title">Visibility</h1>
+                  <p className="dash-page-sub">
+                    How {data.brandName} appears across ChatGPT, Perplexity,
+                    Gemini, Claude, Copilot
+                  </p>
+                  {lastScanAt ? (
+                    <p className="dash-scan-note">
+                      Last scan completed at {lastScanAt} (demo data refreshed)
+                    </p>
+                  ) : null}
+                </header>
+
+                <div className="dash-row-2">
+                  <VisibilityScoreCard
+                    score={data.score}
+                    delta={data.delta}
+                    trend={data.trend}
+                    dateRangeLabel={dateRangeLabel}
+                  />
+                  <IndustryRankingCard rows={data.ranking} />
+                </div>
+
+                <LLMMatrixCard
+                  platforms={data.matrix.platforms}
+                  topics={data.matrix.topics}
+                  values={data.matrix.values}
+                />
+
+                <div className="dash-row-2">
+                  <TopicVisibilityCard topics={data.topics} />
+                  <CitationsCard
+                    citations={data.citations}
+                    brandName={data.brandName}
+                  />
+                </div>
+              </>
+            ) : stub ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">{stub.title}</h1>
+                <p className="dash-page-sub">{stub.description}</p>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-primary"
+                  onClick={() => setActiveNav("visibility")}
+                >
+                  Back to Visibility
+                </button>
+              </div>
+            ) : null}
+          </main>
+        </div>
+      </div>
     </div>
-  );
-}
-
-function ResultsView({ result }: { result: ScanResult }) {
-  const mentionPct = Math.round(result.mentionRate * 100);
-  const mentionedCount = result.promptResults.filter((r) => r.mentioned).length;
-
-  return (
-    <section className="results" aria-live="polite">
-      <div className="score-hero">
-        <div className="score-value">{result.score}</div>
-        <p className="score-label">
-          LLM Visibility Score for {result.brandName} in {result.category}
-        </p>
-        <p className="disclaimer">{result.disclaimer}</p>
-      </div>
-
-      <div className="cards">
-        <div className="card">
-          <h3>Mention Rate</h3>
-          <div className="value">{mentionPct}%</div>
-          <p className="sub">
-            Your brand appeared in {mentionedCount} of {result.promptCount} AI
-            answers
-          </p>
-        </div>
-        <div className="card">
-          <h3>Average Position</h3>
-          <div className="value">
-            {result.avgPosition !== null
-              ? `#${result.avgPosition.toFixed(1)}`
-              : "—"}
-          </div>
-          <p className="sub">
-            {result.avgPosition !== null
-              ? "When mentioned in ranked lists"
-              : "Not ranked in discovery answers"}
-          </p>
-        </div>
-        <div className="card">
-          <h3>Sentiment</h3>
-          <div className="value capitalize">{result.sentiment}</div>
-          <p className="sub">When your brand was mentioned</p>
-        </div>
-        <div className="card">
-          <h3>Model</h3>
-          <div className="value model-value">{result.model}</div>
-          <p className="sub">OpenAI scan (ChatGPT-style)</p>
-        </div>
-      </div>
-
-      <div className="section">
-        <h2>Top Competitors</h2>
-        {result.topCompetitors.length === 0 ? (
-          <p className="empty">No competitors extracted from this scan.</p>
-        ) : (
-          <ul className="competitor-list">
-            {result.topCompetitors.map((c) => (
-              <li key={c.name}>
-                <span>{c.name}</span>
-                <span>{c.count} mentions</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="section">
-        <h2>Missing Topics</h2>
-        {result.missingTopics.length === 0 ? (
-          <p className="empty">
-            Your brand appeared across all scanned discovery topics.
-          </p>
-        ) : (
-          <ul>
-            {result.missingTopics.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="section">
-        <h2>Why This Score</h2>
-        <ul>
-          {result.whyThisScore.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </div>
-
-      <PromptAccordion results={result.promptResults} />
-
-      <div className="cta">
-        <h2>Want to improve your AEO score?</h2>
-        <p>
-          We found {result.missingTopics.length} topic
-          {result.missingTopics.length === 1 ? "" : "s"} where competitors may
-          appear more often. A deeper audit can map content gaps and
-          recommendations.
-        </p>
-        <button type="button" onClick={() => window.scrollTo({ top: 0 })}>
-          Run another scan
-        </button>
-      </div>
-    </section>
   );
 }

@@ -1,0 +1,157 @@
+"use client";
+
+import type { TrendPoint } from "@/lib/mock-dashboard";
+import { useState } from "react";
+
+interface VisibilityScoreCardProps {
+  score: number;
+  delta: number;
+  trend: TrendPoint[];
+  dateRangeLabel: string;
+}
+
+export function VisibilityScoreCard({
+  score,
+  delta,
+  trend,
+  dateRangeLabel,
+}: VisibilityScoreCardProps) {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const isPositive = delta >= 0;
+
+  return (
+    <div className="dash-card">
+      <div className="dash-card-header">
+        <div className="dash-card-title">AI Visibility Score</div>
+        <div className="dash-card-sub">Trend over {dateRangeLabel.toLowerCase()}</div>
+      </div>
+
+      <div className="dash-score-row">
+        <div className="dash-score-value">{score.toFixed(1)}%</div>
+        <div className="dash-score-meta">
+          <span className={`dash-delta ${isPositive ? "pos" : "neg"}`}>
+            {isPositive ? "+" : ""}
+            {delta.toFixed(1)}%
+          </span>
+          <span className="dash-delta-text">vs previous period</span>
+        </div>
+      </div>
+
+      <div className="dash-chart-wrap">
+        <ScoreChart
+          trend={trend}
+          hoveredIndex={hoveredIndex}
+          onHover={setHoveredIndex}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ScoreChart({
+  trend,
+  hoveredIndex,
+  onHover,
+}: {
+  trend: TrendPoint[];
+  hoveredIndex: number | null;
+  onHover: (index: number | null) => void;
+}) {
+  const width = 520;
+  const height = 170;
+  const padX = 8;
+  const padY = 16;
+  const chartW = width - padX * 2;
+  const chartH = height - padY * 2;
+
+  const scores = trend.map((p) => p.score);
+  const min = Math.max(0, Math.min(...scores) - 8);
+  const max = Math.min(100, Math.max(...scores) + 8);
+  const range = max - min || 1;
+
+  const points = trend.map((p, i) => {
+    const x = padX + (i / Math.max(trend.length - 1, 1)) * chartW;
+    const y = padY + chartH - ((p.score - min) / range) * chartH;
+    return { x, y, ...p, index: i };
+  });
+
+  const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
+  const areaPath = `${linePath} L${points[points.length - 1].x},${height - padY} L${points[0].x},${height - padY} Z`;
+
+  const yTicks = [100, 75, 50, 25].filter((t) => t >= min && t <= max);
+
+  return (
+    <svg
+      className="dash-chart-svg"
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label="Visibility score trend chart"
+    >
+      {yTicks.map((tick) => {
+        const y = padY + chartH - ((tick - min) / range) * chartH;
+        return (
+          <g key={tick}>
+            <line
+              x1={padX}
+              y1={y}
+              x2={width - padX}
+              y2={y}
+              className="dash-chart-grid"
+            />
+            <text x={width - padX + 4} y={y + 4} className="dash-chart-y-label">
+              {tick}%
+            </text>
+          </g>
+        );
+      })}
+
+      <path d={areaPath} className="dash-chart-area" />
+      <path d={linePath} className="dash-chart-line" />
+
+      {points.map((p) => (
+        <g key={p.date}>
+          <circle
+            cx={p.x}
+            cy={p.y}
+            r={hoveredIndex === p.index ? 6 : 4}
+            className={`dash-chart-dot${hoveredIndex === p.index ? " active" : ""}`}
+            onMouseEnter={() => onHover(p.index)}
+            onMouseLeave={() => onHover(null)}
+            onFocus={() => onHover(p.index)}
+            onBlur={() => onHover(null)}
+            tabIndex={0}
+            role="button"
+            aria-label={`${p.label}: ${p.score}%`}
+          />
+          {hoveredIndex === p.index ? (
+            <g>
+              <rect
+                x={p.x - 34}
+                y={p.y - 36}
+                width={68}
+                height={24}
+                rx={5}
+                className="dash-chart-tooltip"
+              />
+              <text x={p.x} y={p.y - 20} className="dash-chart-tooltip-text">
+                {p.score}%
+              </text>
+            </g>
+          ) : null}
+        </g>
+      ))}
+
+      {points.map((p) => (
+        <text
+          key={`${p.date}-label`}
+          x={p.x}
+          y={height - 2}
+          className="dash-chart-x-label"
+          textAnchor="middle"
+        >
+          {p.label}
+        </text>
+      ))}
+    </svg>
+  );
+}

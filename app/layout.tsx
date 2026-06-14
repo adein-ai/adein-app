@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
 export const metadata: Metadata = {
-  title: "theAEO — Check Your LLM Visibility",
+  title: "CleraEO — AI Visibility Dashboard",
   description:
-    "See how visible your brand is when people ask AI assistants discovery questions in your category.",
+    "Track how your brand appears across ChatGPT, Perplexity, Gemini, Claude, and Copilot.",
 };
 
 export default function RootLayout({
@@ -13,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>{children}</body>
     </html>
   );
