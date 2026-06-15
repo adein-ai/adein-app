@@ -88,7 +88,8 @@ export default function DashboardPage() {
   );
 
   const dateRangeLabel =
-    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
+    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ??
+    "Last 7 days";
 
   async function handleRunNow() {
     setScanning(true);

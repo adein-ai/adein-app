@@ -1,0 +1,377 @@
+
+<style>
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.wf{padding:1.5rem 0;display:flex;flex-direction:column;gap:0}
+.screen{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);margin:0 0 8px;overflow:hidden}
+.sh{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--color-background-secondary);border-bottom:0.5px solid var(--color-border-tertiary)}
+.badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.b-brand{background:#EEEDFE;color:#3C3489}
+.b-ind{background:#E1F5EE;color:#085041}
+.b-soc{background:#FAEEDA;color:#633806}
+.b-comp{background:#FAECE7;color:#712B13}
+.b-kb{background:#E6F1FB;color:#0C447C}
+.b-rev{background:#EAF3DE;color:#27500A}
+.slabel{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.ssub{font-size:12px;color:var(--color-text-secondary);margin-left:auto;display:flex;align-items:center;gap:5px}
+.effort{font-size:11px;padding:2px 7px;border-radius:20px;background:var(--color-background-tertiary);color:var(--color-text-tertiary);border:0.5px solid var(--color-border-tertiary)}
+.effort.heavy{background:#FAEEDA;color:#633806;border-color:#FAC775}
+.sb{padding:16px 18px}
+.pbar{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--color-border-secondary);flex-shrink:0}
+.pdot.active{background:#534AB7}
+.pdot.done{background:#1D9E75}
+.pline{flex:1;height:1px;background:var(--color-border-tertiary)}
+.pline.done{background:#1D9E75}
+.effort-hint{font-size:11px;color:var(--color-text-tertiary);margin-bottom:14px;text-align:right}
+.effort-hint span{color:#633806}
+.frow{display:flex;gap:10px;margin-bottom:10px}
+.f{flex:1;min-width:0}
+.fl{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;font-weight:500}
+.fb{height:30px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);padding:0 10px;display:flex;align-items:center;font-size:12px;color:var(--color-text-tertiary)}
+.fb.v{color:var(--color-text-primary);background:var(--color-background-primary)}
+.fb.ta{height:50px;align-items:flex-start;padding-top:8px}
+.stitle{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin:14px 0 8px}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.btn{font-size:12px;padding:6px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-secondary);cursor:default}
+.btn.pri{background:#534AB7;border-color:#534AB7;color:#fff}
+.btn.grn{background:#1D9E75;border-color:#1D9E75;color:#fff}
+.btn.ghost{color:var(--color-text-tertiary);border-color:var(--color-border-tertiary)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:11px;padding:3px 10px;border-radius:20px;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);background:var(--color-background-secondary)}
+.tag.sel{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489}
+.conn{display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:3px}
+.cl{width:1px;height:14px;background:var(--color-border-secondary)}
+.clabel{font-size:10px;color:var(--color-text-tertiary);background:var(--color-background-secondary);padding:2px 7px;border-radius:20px;border:0.5px solid var(--color-border-tertiary)}
+.cc{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:8px;background:var(--color-background-secondary)}
+.add{display:flex;align-items:center;gap:8px;border:0.5px dashed var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 12px;color:var(--color-text-tertiary);font-size:12px;cursor:default}
+.note{background:var(--color-background-info);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 12px;font-size:11px;color:var(--color-text-info);margin-top:10px;display:flex;gap:8px;align-items:flex-start}
+.note.warn{background:#FAEEDA;color:#633806;border-color:#FAC775}
+.note.success{background:#EAF3DE;color:#27500A;border-color:#C0DD97}
+.pdivor{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.pdivl{flex:1;height:0.5px;background:var(--color-border-tertiary)}
+.pdivt{font-size:11px;font-weight:500;color:var(--color-text-tertiary);white-space:nowrap;padding:0 8px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tree-node{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);padding:0;margin-bottom:6px;overflow:hidden}
+.tn-main{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.tn-cat{border-left:2px solid #378ADD}
+.tn-sub{margin-left:18px;border-left:2px solid #5DCAA5}
+.tn-subsub{margin-left:36px;border-left:2px solid #EF9F27}
+.tn-prod{margin-left:54px;border-left:2px solid #D4537E}
+.tnl{font-size:12px;color:var(--color-text-primary);flex:1}
+.tnm{font-size:11px;color:var(--color-text-tertiary)}
+.lvl-badge{font-size:10px;padding:2px 7px;border-radius:20px}
+.lv-cat{background:#E6F1FB;color:#0C447C;border:0.5px solid #B5D4F4}
+.lv-sub{background:#E1F5EE;color:#085041;border:0.5px solid #9FE1CB}
+.lv-ss{background:#FAEEDA;color:#633806;border:0.5px solid #FAC775}
+.lv-prod{background:#FBEAF0;color:#72243E;border:0.5px solid #F4C0D1}
+.prompt-inline{border-top:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);padding:8px 12px 10px}
+.prompt-tabs{display:flex;gap:0;margin-bottom:8px}
+.ptab{font-size:11px;padding:4px 10px;border:0.5px solid var(--color-border-tertiary);color:var(--color-text-tertiary);cursor:default}
+.ptab:first-child{border-radius:var(--border-radius-md) 0 0 var(--border-radius-md)}
+.ptab:last-child{border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;border-left:none}
+.ptab.active{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}
+.ptrow{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.ptbox{flex:1;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);padding:6px 10px;font-size:11px;color:var(--color-text-secondary);line-height:1.4}
+.import-bar{display:flex;align-items:center;gap:8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 12px;margin-bottom:10px;background:var(--color-background-secondary)}
+.import-btn{font-size:11px;padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:default;white-space:nowrap}
+.import-or{font-size:11px;color:var(--color-text-tertiary)}
+.subprog{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--color-background-secondary);border-top:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:10px;font-size:11px;color:var(--color-text-secondary)}
+.subprog-bar{flex:1;height:3px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden}
+.subprog-fill{height:100%;background:#534AB7;border-radius:2px}
+.kb-path{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px;flex-wrap:wrap}
+.kbc{padding:2px 8px;border-radius:20px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary)}
+.kbc.active{background:#E6F1FB;color:#0C447C;border-color:#B5D4F4}
+.rev-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.rev-row:last-child{border-bottom:none}
+.rev-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
+.ri-brand{background:#EEEDFE;color:#3C3489}
+.ri-ind{background:#E1F5EE;color:#085041}
+.ri-comp{background:#FAECE7;color:#712B13}
+.ri-kb{background:#E6F1FB;color:#0C447C}
+.rev-text{flex:1}
+.rev-title{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+.rev-sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.rev-edit{font-size:11px;color:var(--color-text-info);cursor:default}
+</style>
+
+<h2 class="sr-only">AEO onboarding wireframe v2 — revised flow with import path, inline prompts in KB tree, and effort signals on progress bar</h2>
+
+<div class="wf">
+
+  <div class="pdivor"><div class="pdivl"></div><div class="pdivt">Part 1 — Brand setup</div><div class="pdivl"></div></div>
+
+  <!-- S1: Brand -->
+  <div class="screen">
+    <div class="sh">
+      <span class="badge b-brand">Step 1 of 5</span>
+      <span class="slabel">Brand identity</span>
+      <span class="ssub"><span class="effort">~2 min</span></span>
+    </div>
+    <div class="sb">
+      <div class="pbar">
+        <div class="pdot active"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div>
+      </div>
+      <div class="frow">
+        <div class="f"><div class="fl">Company / brand name</div><div class="fb v">Acme Corp</div></div>
+        <div class="f"><div class="fl">Website URL</div><div class="fb v">https://acmecorp.com</div></div>
+      </div>
+      <div class="note"><i class="ti ti-scan" aria-hidden="true" style="font-size:14px;margin-top:1px;flex-shrink:0"></i>We'll crawl your site to auto-suggest industry, products, and content.</div>
+      <div class="btn-row"><button class="btn pri">Continue <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+  <div class="conn"><div class="cl"></div><div class="clabel">→ next</div><div class="cl"></div></div>
+
+  <!-- S2: Industry -->
+  <div class="screen">
+    <div class="sh">
+      <span class="badge b-ind">Step 2 of 5</span>
+      <span class="slabel">Domain & industry</span>
+      <span class="ssub"><span class="effort">~1 min</span></span>
+    </div>
+    <div class="sb">
+      <div class="pbar">
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot active"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div>
+      </div>
+      <div class="frow">
+        <div class="f"><div class="fl">Primary industry</div><div class="fb v" style="justify-content:space-between">E-commerce & retail <i class="ti ti-chevron-down" style="font-size:12px;color:var(--color-text-tertiary)" aria-hidden="true"></i></div></div>
+      </div>
+      <div class="stitle">Quick-select</div>
+      <div class="tags">
+        <div class="tag sel">E-commerce</div><div class="tag">SaaS / Software</div><div class="tag">Healthcare</div>
+        <div class="tag">Finance</div><div class="tag">Education</div><div class="tag">Real estate</div>
+        <div class="tag">Travel</div><div class="tag">Food & beverage</div><div class="tag">Other</div>
+      </div>
+      <div class="btn-row"><button class="btn">Back</button><button class="btn pri">Continue <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+  <div class="conn"><div class="cl"></div><div class="clabel">→ next</div><div class="cl"></div></div>
+
+  <!-- S3: Subdomain + socials -->
+  <div class="screen">
+    <div class="sh">
+      <span class="badge b-soc">Step 3 of 5</span>
+      <span class="slabel">Subdomain & socials</span>
+      <span class="ssub"><span class="effort">~2 min</span></span>
+    </div>
+    <div class="sb">
+      <div class="pbar">
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot active"></div><div class="pline"></div>
+        <div class="pdot"></div><div class="pline"></div>
+        <div class="pdot"></div>
+      </div>
+      <div class="stitle">Subdomain / sub-section</div>
+      <div class="frow"><div class="f"><div class="fl">Blog / subdomain URL (optional)</div><div class="fb v">https://blog.acmecorp.com</div></div></div>
+      <div class="stitle">Social profiles (optional)</div>
+      <div class="sg">
+        <div class="f"><div class="fl"><i class="ti ti-brand-linkedin" aria-hidden="true" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>LinkedIn</div><div class="fb v">linkedin.com/company/acme</div></div>
+        <div class="f"><div class="fl"><i class="ti ti-brand-twitter" aria-hidden="true" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>X / Twitter</div><div class="fb">@handle</div></div>
+        <div class="f"><div class="fl"><i class="ti ti-brand-instagram" aria-hidden="true" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>Instagram</div><div class="fb">@handle</div></div>
+        <div class="f"><div class="fl"><i class="ti ti-brand-youtube" aria-hidden="true" style="font-size:11px;vertical-align:-1px;margin-right:3px"></i>YouTube</div><div class="fb">channel URL</div></div>
+      </div>
+      <div class="btn-row"><button class="btn">Back</button><button class="btn pri">Continue <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+  <div class="conn"><div class="cl"></div><div class="clabel">→ next</div><div class="cl"></div></div>
+
+  <div class="pdivor"><div class="pdivl"></div><div class="pdivt">Part 2 — Competitors</div><div class="pdivl"></div></div>
+
+  <!-- S4: Competitors -->
+  <div class="screen">
+    <div class="sh">
+      <span class="badge b-comp">Step 4 of 5</span>
+      <span class="slabel">Competitor tracking</span>
+      <span class="ssub"><span class="effort">~3 min</span></span>
+    </div>
+    <div class="sb">
+      <div class="pbar">
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot done"></div><div class="pline done"></div>
+        <div class="pdot active"></div><div class="pline"></div>
+        <div class="pdot"></div>
+      </div>
+      <div class="cc">
+        <div class="frow" style="margin-bottom:0">
+          <div class="f"><div class="fl">Company name</div><div class="fb v">RivalBrand</div></div>
+          <div class="f"><div class="fl">Website</div><div class="fb v">rivalbrand.com</div></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn ghost" style="padding:6px 8px;font-size:13px"><i class="ti ti-trash" aria-hidden="true"></i></button></div>
+        </div>
+      </div>
+      <div class="cc">
+        <div class="frow" style="margin-bottom:0">
+          <div class="f"><div class="fl">Company name</div><div class="fb v">Globex Inc</div></div>
+          <div class="f"><div class="fl">Website</div><div class="fb v">globex.io</div></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn ghost" style="padding:6px 8px;font-size:13px"><i class="ti ti-trash" aria-hidden="true"></i></button></div>
+        </div>
+      </div>
+      <div class="add"><i class="ti ti-plus" aria-hidden="true" style="font-size:14px"></i> Add another competitor</div>
+      <div class="btn-row"><button class="btn">Back</button><button class="btn ghost">Skip for now</button><button class="btn pri">Continue <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+  <div class="conn"><div class="cl"></div><div class="clabel">→ next</div><div class="cl"></div></div>
+
+  <div class="pdivor"><div class="pdivl"></div><div class="pdivt">Part 3 — Knowledge base + prompts (unified)</div><div class="pdivl"></div></div>
+
+  <!-- S5: KB + inline prompts — FIX 1 + FIX 2 + FIX 3 -->
+  <div class="screen" style="border-color:#B5D4F4">
+    <div class="sh">
+      <span class="badge b-kb">Step 5 of 5</span>
+      <span class="slabel">Knowledge base & prompts</span>
+      <span class="ssub"><span class="effort heavy"><i class="ti ti-clock" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> Varies by catalogue</span></span>
+    </div>
+    <div class="sb">
+      <!-- FIX 3: Separate sub-progress for this heavy step -->
+      <div class="subprog">
+        <span style="font-size:11px;font-weight:500">KB progress</span>
+        <div class="subprog-bar"><div class="subprog-fill" style="width:35%"></div></div>
+        <span style="font-size:11px;color:var(--color-text-tertiary)">1 of 3 categories set up</span>
+      </div>
+
+      <!-- FIX 2: Import path as first-class UI element -->
+      <div class="import-bar">
+        <i class="ti ti-upload" aria-hidden="true" style="font-size:14px;color:var(--color-text-secondary)"></i>
+        <span style="font-size:12px;color:var(--color-text-secondary);flex:1">Import your product catalogue</span>
+        <button class="import-btn"><i class="ti ti-brand-shopify" aria-hidden="true" style="font-size:12px;vertical-align:-1px"></i> Shopify</button>
+        <button class="import-btn"><i class="ti ti-file-spreadsheet" aria-hidden="true" style="font-size:12px;vertical-align:-1px"></i> CSV</button>
+        <button class="import-btn"><i class="ti ti-plug" aria-hidden="true" style="font-size:12px;vertical-align:-1px"></i> API</button>
+        <span class="import-or">or build manually ↓</span>
+      </div>
+
+      <!-- Tree nodes -->
+      <div class="tree-node tn-cat">
+        <div class="tn-main">
+          <span style="font-size:13px;color:var(--color-text-tertiary)">▾</span>
+          <span class="tnl" style="font-weight:500">Footwear</span>
+          <span class="lvl-badge lv-cat">Category</span>
+          <span class="tnm">3 subcategories</span>
+          <button class="btn" style="padding:3px 8px;font-size:11px"><i class="ti ti-plus" aria-hidden="true"></i> Add sub</button>
+        </div>
+        <!-- FIX 1: Inline prompt tab on category node -->
+        <div class="prompt-inline">
+          <div class="prompt-tabs">
+            <div class="ptab">Details</div>
+            <div class="ptab active"><i class="ti ti-message-circle" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> Prompts (2)</div>
+          </div>
+          <div class="ptrow">
+            <div class="ptbox">What are the best running shoe brands for beginners?</div>
+            <button class="btn ghost" style="padding:3px 7px;font-size:11px"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          </div>
+          <div class="ptrow">
+            <div class="ptbox">Which footwear brands are best for wide feet?</div>
+            <button class="btn ghost" style="padding:3px 7px;font-size:11px"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          </div>
+          <div class="add" style="padding:5px 8px"><i class="ti ti-plus" aria-hidden="true" style="font-size:13px"></i> <span style="font-size:11px">Add prompt for this category</span></div>
+        </div>
+      </div>
+
+      <div class="tree-node tn-sub">
+        <div class="tn-main">
+          <span style="font-size:13px;color:var(--color-text-tertiary)">▾</span>
+          <span class="tnl">Running shoes</span>
+          <span class="lvl-badge lv-sub">Subcategory</span>
+          <span class="tnm">2 sub-subcategories</span>
+          <button class="btn" style="padding:3px 8px;font-size:11px"><i class="ti ti-plus" aria-hidden="true"></i> Add sub</button>
+        </div>
+        <div class="prompt-inline">
+          <div class="prompt-tabs">
+            <div class="ptab">Details</div>
+            <div class="ptab active"><i class="ti ti-message-circle" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> Prompts (1)</div>
+          </div>
+          <div class="ptrow">
+            <div class="ptbox">Which trail running shoes have the best grip for muddy terrain?</div>
+            <button class="btn ghost" style="padding:3px 7px;font-size:11px"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          </div>
+          <div class="add" style="padding:5px 8px"><i class="ti ti-plus" aria-hidden="true" style="font-size:13px"></i> <span style="font-size:11px">Add prompt for this subcategory</span></div>
+        </div>
+      </div>
+
+      <div class="tree-node tn-subsub">
+        <div class="tn-main">
+          <span style="font-size:13px;color:var(--color-text-tertiary)">▾</span>
+          <span class="tnl">Trail running</span>
+          <span class="lvl-badge lv-ss">Sub-subcategory</span>
+          <span class="tnm">4 products</span>
+          <button class="btn" style="padding:3px 8px;font-size:11px"><i class="ti ti-plus" aria-hidden="true"></i> Add product</button>
+        </div>
+      </div>
+
+      <div class="tree-node tn-prod">
+        <div class="tn-main">
+          <span style="font-size:13px;opacity:0.3">—</span>
+          <span class="tnl">Apex Trail X2</span>
+          <span class="lvl-badge lv-prod">Product</span>
+          <span class="tnm">Description added</span>
+          <button class="btn" style="padding:3px 8px;font-size:11px"><i class="ti ti-edit" aria-hidden="true"></i></button>
+        </div>
+        <div class="prompt-inline">
+          <div class="prompt-tabs">
+            <div class="ptab">Details</div>
+            <div class="ptab active"><i class="ti ti-message-circle" aria-hidden="true" style="font-size:11px;vertical-align:-1px"></i> Prompts (2)</div>
+          </div>
+          <div class="ptrow">
+            <div class="ptbox">What is the best trail shoe with a carbon plate under $150?</div>
+            <button class="btn ghost" style="padding:3px 7px;font-size:11px"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          </div>
+          <div class="ptrow">
+            <div class="ptbox">Is the Apex Trail X2 good for beginners?</div>
+            <button class="btn ghost" style="padding:3px 7px;font-size:11px"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          </div>
+          <div class="add" style="padding:5px 8px"><i class="ti ti-plus" aria-hidden="true" style="font-size:13px"></i> <span style="font-size:11px">Add prompt for this product</span></div>
+        </div>
+      </div>
+
+      <div class="add" style="margin-top:10px"><i class="ti ti-plus" aria-hidden="true" style="font-size:14px"></i> Add new top-level category</div>
+      <div class="note" style="margin-top:10px"><i class="ti ti-info-circle" aria-hidden="true" style="font-size:14px;margin-top:1px;flex-shrink:0"></i>You can keep building after setup. Everything here is editable from the dashboard.</div>
+      <div class="btn-row"><button class="btn">Back</button><button class="btn ghost">Save & finish later</button><button class="btn grn">Finish setup <i class="ti ti-check" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+  <div class="conn"><div class="cl"></div><div class="clabel">→ completion</div><div class="cl"></div></div>
+
+  <!-- Review / confirmation screen -->
+  <div class="screen">
+    <div class="sh">
+      <span class="badge b-rev">Setup complete</span>
+      <span class="slabel">Review & launch</span>
+    </div>
+    <div class="sb">
+      <div class="note success" style="margin-bottom:14px"><i class="ti ti-circle-check" aria-hidden="true" style="font-size:14px;margin-top:1px;flex-shrink:0"></i>Your AEO workspace is ready. Here's what was configured.</div>
+      <div class="rev-row">
+        <div class="rev-icon ri-brand"><i class="ti ti-building" aria-hidden="true" style="font-size:13px"></i></div>
+        <div class="rev-text"><div class="rev-title">Brand</div><div class="rev-sub">Acme Corp · acmecorp.com · E-commerce & retail</div></div>
+        <div class="rev-edit"><i class="ti ti-edit" aria-hidden="true" style="font-size:12px"></i> Edit</div>
+      </div>
+      <div class="rev-row">
+        <div class="rev-icon ri-ind"><i class="ti ti-world" aria-hidden="true" style="font-size:13px"></i></div>
+        <div class="rev-text"><div class="rev-title">Socials</div><div class="rev-sub">LinkedIn connected · 3 other channels pending</div></div>
+        <div class="rev-edit"><i class="ti ti-edit" aria-hidden="true" style="font-size:12px"></i> Edit</div>
+      </div>
+      <div class="rev-row">
+        <div class="rev-icon ri-comp"><i class="ti ti-target" aria-hidden="true" style="font-size:13px"></i></div>
+        <div class="rev-text"><div class="rev-title">Competitors</div><div class="rev-sub">2 added · RivalBrand, Globex Inc</div></div>
+        <div class="rev-edit"><i class="ti ti-edit" aria-hidden="true" style="font-size:12px"></i> Edit</div>
+      </div>
+      <div class="rev-row">
+        <div class="rev-icon ri-kb"><i class="ti ti-sitemap" aria-hidden="true" style="font-size:13px"></i></div>
+        <div class="rev-text"><div class="rev-title">Knowledge base</div><div class="rev-sub">1 category · 1 subcategory · 4 products · 5 prompts set</div></div>
+        <div class="rev-edit"><i class="ti ti-edit" aria-hidden="true" style="font-size:12px"></i> Edit</div>
+      </div>
+      <div class="btn-row"><button class="btn grn" style="width:100%;justify-content:center">Go to dashboard <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+    </div>
+  </div>
+
+</div>

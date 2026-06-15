@@ -1,6 +1,7 @@
 "use client";
 
 import { NAV_SECTIONS } from "@/lib/mock-dashboard";
+import Link from "next/link";
 
 interface SidebarProps {
   activeNav: string;
@@ -10,14 +11,14 @@ interface SidebarProps {
 export function Sidebar({ activeNav, onNavChange }: SidebarProps) {
   return (
     <aside className="dash-side">
-      <div className="dash-brand">
+      <Link href="/" className="dash-brand">
         <div className="dash-logo-mark" aria-hidden>
           C
         </div>
         <span className="dash-logo-text">
           Cler<span className="dash-logo-accent">aEO</span>
         </span>
-      </div>
+      </Link>
 
       <nav className="dash-nav" aria-label="Main navigation">
         {NAV_SECTIONS.map((section) => (
