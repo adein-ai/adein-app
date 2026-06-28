@@ -29,6 +29,14 @@ function dominantSentiment(results: PromptResult[]): string {
   return entries[0][0];
 }
 
+export function computePromptScore(result: PromptResult): number {
+  if (!result.mentioned) return 0;
+  return Math.min(
+    100,
+    40 + positionToPoints(result.position) + SENTIMENT_SCORE[result.sentiment]
+  );
+}
+
 export function aggregateCompetitors(
   results: PromptResult[],
   brandName: string

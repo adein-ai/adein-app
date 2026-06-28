@@ -3,32 +3,37 @@
 import {
   DATE_RANGE_OPTIONS,
   PLATFORM_OPTIONS,
-  TOPIC_OPTIONS,
   type DateRange,
   type PlatformFilter,
   type TopicFilter,
-} from "@/lib/mock-dashboard";
+} from "@/lib/dashboard-ui";
 
 interface TopbarProps {
   dateRange: DateRange;
   platform: PlatformFilter;
   topic: TopicFilter;
+  topicOptions: { value: TopicFilter; label: string }[];
   scanning: boolean;
+  userLabel: string;
   onDateRangeChange: (value: DateRange) => void;
   onPlatformChange: (value: PlatformFilter) => void;
   onTopicChange: (value: TopicFilter) => void;
   onRunNow: () => void;
+  onLogout: () => void;
 }
 
 export function Topbar({
   dateRange,
   platform,
   topic,
+  topicOptions,
   scanning,
+  userLabel,
   onDateRangeChange,
   onPlatformChange,
   onTopicChange,
   onRunNow,
+  onLogout,
 }: TopbarProps) {
   return (
     <header className="dash-topbar">
@@ -47,7 +52,7 @@ export function Topbar({
       <FilterSelect
         icon="folder"
         value={topic}
-        options={TOPIC_OPTIONS}
+        options={topicOptions}
         onChange={(v) => onTopicChange(v as TopicFilter)}
       />
 
@@ -69,9 +74,14 @@ export function Topbar({
         {scanning ? "Scanning…" : "Run now"}
       </button>
 
-      <div className="dash-avatar" title="Account">
-        AM
-      </div>
+      <button
+        type="button"
+        className="dash-avatar"
+        title="Log out"
+        onClick={onLogout}
+      >
+        {userLabel}
+      </button>
     </header>
   );
 }

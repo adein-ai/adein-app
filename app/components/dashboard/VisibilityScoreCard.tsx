@@ -1,12 +1,12 @@
 "use client";
 
-import type { TrendPoint } from "@/lib/mock-dashboard";
+import type { DashboardTrendPoint } from "@/lib/types";
 import { useState } from "react";
 
 interface VisibilityScoreCardProps {
   score: number;
   delta: number;
-  trend: TrendPoint[];
+  trend: DashboardTrendPoint[];
   dateRangeLabel: string;
 }
 
@@ -53,7 +53,7 @@ function ScoreChart({
   hoveredIndex,
   onHover,
 }: {
-  trend: TrendPoint[];
+  trend: DashboardTrendPoint[];
   hoveredIndex: number | null;
   onHover: (index: number | null) => void;
 }) {

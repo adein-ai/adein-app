@@ -1,7 +1,7 @@
 import { inferBrandFromInput } from "./brand";
-import { getOpenAIApiKey, OPENAI_MODEL } from "./config";
+import { getOpenAIApiKey, MAX_PROMPTS_PER_SCAN, OPENAI_MODEL } from "./config";
 import { runVisibilityScan } from "./openai";
-import { buildDiscoveryPrompts } from "./prompts";
+import { buildDiscoveryPrompts, type DiscoveryPrompt } from "./prompts";
 import {
   aggregateCompetitors,
   buildWhyThisScore,
@@ -25,11 +25,39 @@ export async function executeScan(body: ScanRequestBody): Promise<ScanResult> {
 
   const apiKey = getOpenAIApiKey();
   const prompts = buildDiscoveryPrompts(category, brandName);
+  return executeScanWithPrompts({
+    brandInput,
+    brandName,
+    category,
+    prompts,
+    apiKey,
+  });
+}
+
+export async function executeScanWithPrompts(input: {
+  brandInput: string;
+  brandName: string;
+  category: string;
+  prompts: DiscoveryPrompt[];
+  apiKey?: string;
+}): Promise<ScanResult> {
+  const brandInput = input.brandInput.trim();
+  const category = input.category.trim();
+  const brandName = input.brandName.trim();
+  const prompts = input.prompts;
+
+  if (!brandInput) throw new Error("Brand or website is required");
+  if (!category) throw new Error("Category or market is required");
+  if (!brandName) throw new Error("Could not determine brand name");
+  if (prompts.length === 0) throw new Error("At least one prompt is required");
+
+  const cappedPrompts = prompts.slice(0, MAX_PROMPTS_PER_SCAN);
+  const apiKey = input.apiKey ?? getOpenAIApiKey();
   const promptResults = await runVisibilityScan(
     apiKey,
     brandName,
     category,
-    prompts
+    cappedPrompts
   );
 
   const breakdown = computeScore(promptResults);

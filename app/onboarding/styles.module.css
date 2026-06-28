@@ -1,0 +1,168 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #ebedf0;
+  padding: 24px;
+}
+
+.card {
+  width: 100%;
+  max-width: 760px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #0f1115;
+}
+
+.header p {
+  margin: 6px 0 0;
+  color: #5c616b;
+  font-size: 0.9rem;
+}
+
+.progress {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 20px;
+}
+
+.dot {
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  flex: 1;
+}
+
+.dot.active {
+  background: #138a7e;
+}
+
+.dot.done {
+  background: #79bbb2;
+}
+
+.section h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  color: #0f1115;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.field span {
+  font-size: 0.82rem;
+  color: #5c616b;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid #d0d7de;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.competitorRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+
+.competitorRow input {
+  border: 1px solid #d0d7de;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}
+
+.competitorRow button {
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #5c616b;
+  padding: 0 10px;
+}
+
+.note {
+  color: #5c616b;
+  font-size: 0.85rem;
+}
+
+.error {
+  margin-top: 8px;
+  color: #b0341d;
+  font-size: 0.9rem;
+}
+
+.footer {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+}
+
+.primary {
+  border: 1px solid #138a7e;
+  background: #138a7e;
+  color: #ffffff;
+}
+
+.secondary {
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #2a2d33;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .competitorRow {
+    grid-template-columns: 1fr;
+  }
+}

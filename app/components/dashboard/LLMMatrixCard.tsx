@@ -1,11 +1,12 @@
 "use client";
 
 import { theme } from "@/lib/theme";
+import type { DashboardMatrixBrandRow } from "@/lib/types";
 import { useState } from "react";
 
 interface LLMMatrixCardProps {
   platforms: string[];
-  topics: string[];
+  brands: DashboardMatrixBrandRow[];
   values: number[][];
 }
 
@@ -22,7 +23,7 @@ function cellTextColor(value: number): string {
   return value >= 51 ? "#ffffff" : theme.ink700;
 }
 
-export function LLMMatrixCard({ platforms, topics, values }: LLMMatrixCardProps) {
+export function LLMMatrixCard({ platforms, brands, values }: LLMMatrixCardProps) {
   const [hovered, setHovered] = useState<{ row: number; col: number } | null>(
     null
   );
@@ -39,7 +40,7 @@ export function LLMMatrixCard({ platforms, topics, values }: LLMMatrixCardProps)
           <div
             className="dash-matrix-head-row"
             style={{
-              gridTemplateColumns: `120px repeat(${platforms.length}, 1fr)`,
+              gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
             }}
           >
             <div className="dash-matrix-corner" />
@@ -50,24 +51,33 @@ export function LLMMatrixCard({ platforms, topics, values }: LLMMatrixCardProps)
             ))}
           </div>
 
-          {topics.map((topic, rowIdx) => (
+          {brands.map((brand, rowIdx) => (
             <div
-              key={topic}
-              className="dash-matrix-row"
+              key={brand.name}
+              className={`dash-matrix-row${brand.isYou ? " you" : ""}`}
               style={{
-                gridTemplateColumns: `120px repeat(${platforms.length}, 1fr)`,
+                gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
               }}
             >
-              <div className="dash-matrix-topic">{topic}</div>
+              <div className="dash-matrix-brand">
+                <span
+                  className="dash-brand-avatar"
+                  style={{ background: brand.color }}
+                >
+                  {brand.initials}
+                </span>
+                <span className="dash-brand-name">{brand.name}</span>
+                {brand.isYou ? <span className="dash-you-tag">YOU</span> : null}
+              </div>
               {values[rowIdx]?.map((value, colIdx) => {
                 const isHovered =
                   hovered?.row === rowIdx && hovered?.col === colIdx;
 
                 return (
                   <button
-                    key={`${topic}-${platforms[colIdx]}`}
+                    key={`${brand.name}-${platforms[colIdx]}`}
                     type="button"
-                    className={`dash-matrix-cell${isHovered ? " hovered" : ""}`}
+                    className={`dash-matrix-cell${isHovered ? " hovered" : ""}${brand.isYou ? " you" : ""}`}
                     style={{
                       background: cellColor(value),
                       color: cellTextColor(value),
@@ -78,9 +88,9 @@ export function LLMMatrixCard({ platforms, topics, values }: LLMMatrixCardProps)
                     onMouseLeave={() => setHovered(null)}
                     onFocus={() => setHovered({ row: rowIdx, col: colIdx })}
                     onBlur={() => setHovered(null)}
-                    aria-label={`${topic} on ${platforms[colIdx]}: ${value}%`}
+                    aria-label={`${brand.name} on ${platforms[colIdx]}: ${value}`}
                   >
-                    {value}%
+                    {value}
                   </button>
                 );
               })}
@@ -90,12 +100,12 @@ export function LLMMatrixCard({ platforms, topics, values }: LLMMatrixCardProps)
 
         {hovered ? (
           <p className="dash-matrix-hint" aria-live="polite">
-            {topics[hovered.row]} · {platforms[hovered.col]}:{" "}
-            {values[hovered.row]?.[hovered.col]}% visibility
+            {brands[hovered.row]?.name} · {platforms[hovered.col]}:{" "}
+            {values[hovered.row]?.[hovered.col]} visibility
           </p>
         ) : (
           <p className="dash-matrix-hint muted">
-            Hover a cell to inspect platform-topic visibility
+            Hover a cell to compare brand visibility across LLMs
           </p>
         )}
       </div>

@@ -1,0 +1,56 @@
+import { getRequestUser } from "@/lib/auth-server";
+import { OpenAIRequestError } from "@/lib/openai";
+import { loadDashboardPayload } from "@/lib/scan-store";
+import { runWorkspaceScan } from "@/lib/run-workspace-scan";
+import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
+import { NextResponse } from "next/server";
+
+interface RunNowBody {
+  workspaceSlug?: unknown;
+}
+
+export const maxDuration = 120;
+
+export async function POST(request: Request) {
+  try {
+    const user = await getRequestUser(request);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = (await request.json()) as RunNowBody;
+    const workspaceSlug =
+      typeof body.workspaceSlug === "string" ? body.workspaceSlug.trim() : "";
+    if (!workspaceSlug) {
+      return NextResponse.json(
+        { error: "workspaceSlug is required" },
+        { status: 400 }
+      );
+    }
+
+    const context = await getWorkspaceScanContextBySlug(workspaceSlug, user.id);
+    if (!context) {
+      return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    await runWorkspaceScan({
+      workspaceId: context.workspaceId,
+      source: "run_now",
+      context,
+    });
+
+    const dashboard = await loadDashboardPayload(workspaceSlug, user.id);
+    return NextResponse.json({ ok: true, dashboard });
+  } catch (err) {
+    if (err instanceof OpenAIRequestError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+
+    const message = err instanceof Error ? err.message : "Failed to run scan";
+    let status = 500;
+    if (message.includes("API key")) {
+      status = message.includes("not configured") ? 503 : 401;
+    }
+    return NextResponse.json({ error: message }, { status });
+  }
+}

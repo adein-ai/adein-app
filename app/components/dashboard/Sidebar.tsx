@@ -1,6 +1,6 @@
 "use client";
 
-import { NAV_SECTIONS } from "@/lib/mock-dashboard";
+import { NAV_SECTIONS } from "@/lib/dashboard-ui";
 import Link from "next/link";
 
 interface SidebarProps {

@@ -1,10 +1,10 @@
 "use client";
 
-import type { RankingRow } from "@/lib/mock-dashboard";
+import type { DashboardRankingRow } from "@/lib/types";
 import { useState } from "react";
 
 interface IndustryRankingCardProps {
-  rows: RankingRow[];
+  rows: DashboardRankingRow[];
 }
 
 export function IndustryRankingCard({ rows }: IndustryRankingCardProps) {

@@ -5,6 +5,12 @@ export interface DiscoveryPrompt {
   topic: string;
 }
 
+export function promptTopicLabel(promptText: string): string {
+  const trimmed = promptText.trim();
+  if (trimmed.length <= 56) return trimmed;
+  return `${trimmed.slice(0, 53)}...`;
+}
+
 export function buildDiscoveryPrompts(
   category: string,
   brandName: string
