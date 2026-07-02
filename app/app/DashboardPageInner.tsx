@@ -1,0 +1,524 @@
+"use client";
+
+import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
+import { PromptAnalysisCard } from "@/app/components/dashboard/PromptAnalysisCard";
+import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
+import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
+import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
+import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
+import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
+import { Sidebar } from "@/app/components/dashboard/Sidebar";
+import { Topbar } from "@/app/components/dashboard/Topbar";
+import { TopicVisibilityCard } from "@/app/components/dashboard/TopicVisibilityCard";
+import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreCard";
+import {
+  buildTopicFilterOptions,
+  buildTopicsFromPromptRows,
+  DATE_RANGE_OPTIONS,
+  isPlatformConnected,
+  PLATFORM_OPTIONS,
+  platformFilterKey,
+  type DateRange,
+  type PlatformFilter,
+  type TopicFilter,
+} from "@/lib/dashboard-ui";
+import type { DashboardPayload } from "@/lib/types";
+import {
+  greetingName,
+  isDashboardNavId,
+  launchSectionToNavId,
+} from "@/lib/launchpad";
+import { apiFetch, redirectToAuth } from "@/lib/auth-client";
+import { signOutClient } from "@/lib/supabase/browser";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+type AppScreen = "launch" | "leaving" | "dash";
+
+const STUB_PAGES: Record<string, { title: string; description: string }> = {
+  overview: {
+    title: "Overview",
+    description: "High-level workspace summary — coming in a future sprint.",
+  },
+  agent: {
+    title: "Agent",
+    description: "AI agent tasks and automation — coming soon.",
+  },
+  tasks: {
+    title: "Tasks",
+    description: "Action items and workflow queue — coming soon.",
+  },
+  mentions: {
+    title: "Mentions",
+    description: "Brand mention explorer across AI answers — coming soon.",
+  },
+  sources: {
+    title: "Sources",
+    description: "Citation and domain analytics — coming soon.",
+  },
+  traffic: {
+    title: "Traffic",
+    description: "AI-attributed traffic insights — coming soon.",
+  },
+  "prompt-research": {
+    title: "Prompt Research",
+    description: "Discovery prompt research tools — coming soon.",
+  },
+  opportunities: {
+    title: "Opportunities",
+    description: "Content gap opportunities — coming soon.",
+  },
+  articles: {
+    title: "Articles",
+    description: "Recommended articles and briefs — coming soon.",
+  },
+  "site-health": {
+    title: "Site Health",
+    description: "On-page technical health — coming soon.",
+  },
+  issues: {
+    title: "Issues",
+    description: "Open site and visibility issues — coming soon.",
+  },
+};
+
+export default function DashboardPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialSection = searchParams.get("section");
+  const [appScreen, setAppScreen] = useState<AppScreen>(
+    isDashboardNavId(initialSection) ? "dash" : "launch"
+  );
+  const [activeNav, setActiveNav] = useState(
+    isDashboardNavId(initialSection) ? initialSection : "visibility"
+  );
+  const [dateRange, setDateRange] = useState<DateRange>("7d");
+  const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [topic, setTopic] = useState<TopicFilter>("all");
+  const [scanning, setScanning] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [workspaceSlug, setWorkspaceSlug] = useState<string>("");
+  const [data, setData] = useState<DashboardPayload | null>(null);
+  const [userLabel, setUserLabel] = useState("ME");
+  const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
+
+  const updateSectionInUrl = useCallback(
+    (section: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (section) {
+        params.set("section", section);
+      } else {
+        params.delete("section");
+      }
+      const query = params.toString();
+      router.replace(query ? `/app?${query}` : "/app", { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  const openSectionFromLaunch = useCallback(
+    (sectionLabel: string) => {
+      const navId = launchSectionToNavId(sectionLabel);
+      setActiveNav(navId);
+      setAppScreen("leaving");
+      window.setTimeout(() => {
+        setAppScreen("dash");
+        updateSectionInUrl(navId);
+      }, 480);
+    },
+    [updateSectionInUrl]
+  );
+
+  const backToOrbit = useCallback(() => {
+    setAppScreen("launch");
+    updateSectionInUrl(null);
+  }, [updateSectionInUrl]);
+
+  const handleNavChange = useCallback(
+    (navId: string) => {
+      setActiveNav(navId);
+      if (appScreen !== "dash") {
+        setAppScreen("dash");
+      }
+      updateSectionInUrl(navId);
+    },
+    [appScreen, updateSectionInUrl]
+  );
+
+  useEffect(() => {
+    const section = searchParams.get("section");
+    if (isDashboardNavId(section)) {
+      setActiveNav(section);
+      setAppScreen("dash");
+      return;
+    }
+    setAppScreen("launch");
+  }, [searchParams]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/me");
+        if (!mounted) return;
+
+        if (res.status === 401) {
+          redirectToAuth();
+          return;
+        }
+
+        if (!res.ok) {
+          setError("Failed to resolve workspace");
+          setLoading(false);
+          return;
+        }
+
+        const me = await res.json();
+        if (!me.onboardingCompleted || !me.workspaceSlug) {
+          router.replace("/onboarding");
+          return;
+        }
+
+        const fromQuery =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("workspace")?.trim() ??
+              ""
+            : "";
+        const slug = fromQuery || String(me.workspaceSlug);
+
+        if (fromQuery && fromQuery !== me.workspaceSlug) {
+          router.replace(`/app?workspace=${encodeURIComponent(me.workspaceSlug)}`);
+          return;
+        }
+
+        setWorkspaceSlug(slug);
+        const email = String(me.email ?? "").trim();
+        if (email) {
+          setUserLabel(email.slice(0, 2).toUpperCase());
+        }
+      } catch {
+        if (mounted) {
+          setError("Failed to resolve workspace");
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
+
+  async function loadDashboard(slug: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch(
+        `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          redirectToAuth();
+          return;
+        }
+        if (res.status === 404) {
+          setData(null);
+          return;
+        }
+        throw new Error(json.error ?? "Failed to load dashboard");
+      }
+      setData(json as DashboardPayload);
+      setWorkspaceLabel(String(json.brandName ?? workspaceSlug));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load dashboard");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!workspaceSlug) return;
+    void loadDashboard(workspaceSlug);
+  }, [workspaceSlug, dateRange, platform, topic]);
+
+  const dateRangeLabel =
+    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ??
+    "Last 7 days";
+
+  const topicOptions = useMemo(
+    () => buildTopicFilterOptions(data?.topics ?? []),
+    [data?.topics]
+  );
+
+  const viewData = useMemo(() => {
+    if (!data) return null;
+
+    let topics = data.topics;
+    let promptAnalysis = data.promptAnalysis;
+    let matrixValues = data.matrix.values;
+    let score = data.score;
+    let delta = data.delta;
+
+    if (topic !== "all") {
+      const selected = data.topics.find((row) => row.id === topic);
+      topics = selected ? [selected] : [];
+      promptAnalysis = data.promptAnalysis.filter(
+        (row) => row.topic === selected?.name
+      );
+    }
+
+    const platformKey = platformFilterKey(platform);
+    if (platformKey) {
+      if (isPlatformConnected(platform, data.activePlatforms)) {
+        const platformScore = data.platformScores[platformKey];
+        if (platformScore) {
+          score = platformScore.score;
+          delta = platformScore.delta;
+        }
+        promptAnalysis = promptAnalysis.filter(
+          (row) => row.platform === platformKey
+        );
+        topics = buildTopicsFromPromptRows(
+          promptAnalysis.map((row) => ({
+            topic: row.topic,
+            mentioned: row.mentioned,
+            score: row.score,
+          }))
+        );
+      } else {
+        score = 0;
+        delta = 0;
+        promptAnalysis = [];
+        topics = [];
+        matrixValues = matrixValues.map((row) => row.map(() => 0));
+      }
+    }
+
+    return {
+      ...data,
+      score,
+      delta,
+      topics,
+      promptAnalysis,
+      matrix: {
+        ...data.matrix,
+        values: matrixValues,
+      },
+    };
+  }, [data, platform, topic]);
+
+  const platformNote =
+    platform !== "all" && data && !isPlatformConnected(platform, data.activePlatforms)
+      ? `${PLATFORM_OPTIONS.find((item) => item.value === platform)?.label ?? platform} is not connected yet — showing 0 until that engine is enabled.`
+      : null;
+
+  const visibilitySubtitle = data
+    ? data.activePlatforms.length > 0
+      ? `AI visibility for ${data.brandName} across ${data.activePlatforms.join(", ")}. Unconnected platforms show 0 until enabled.`
+      : `AI visibility for ${data.brandName}. Configure OpenAI or Anthropic API keys to run scans.`
+    : "";
+
+  async function handleRunNow() {
+    if (!workspaceSlug) return;
+    setScanning(true);
+    setScanError(null);
+    try {
+      const res = await apiFetch("/api/scans/run-now", {
+        method: "POST",
+        body: JSON.stringify({ workspaceSlug }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          redirectToAuth();
+          return;
+        }
+        throw new Error(json.error ?? "Failed to run scan");
+      }
+      if (json.dashboard) {
+        setData(json.dashboard as DashboardPayload);
+      } else {
+        await loadDashboard(workspaceSlug);
+      }
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : "Failed to run scan");
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+      await signOutClient();
+    } finally {
+      router.replace("/auth");
+      router.refresh();
+    }
+  }
+
+  const isVisibility = activeNav === "visibility";
+  const stub = STUB_PAGES[activeNav];
+  const greetingBrand = greetingName(viewData?.brandName ?? workspaceLabel);
+  const launchState: LaunchScreenState =
+    appScreen === "launch"
+      ? "launch"
+      : appScreen === "leaving"
+        ? "leaving"
+        : "hidden";
+
+  return (
+    <>
+      <LaunchScreen
+        state={launchState}
+        onSelect={openSectionFromLaunch}
+        greetingBrand={greetingBrand}
+        workspaceLabel={viewData?.brandName ?? workspaceLabel}
+        accountInitials={userLabel}
+      />
+
+      <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
+        <div className="dash-app">
+          <div className="dash-shell">
+            <Sidebar
+              activeNav={activeNav}
+              onNavChange={handleNavChange}
+              onBackToOrbit={backToOrbit}
+            />
+
+            <div className="dash-content">
+          <Topbar
+            dateRange={dateRange}
+            platform={platform}
+            topic={topic}
+            topicOptions={topicOptions}
+            scanning={scanning}
+            onDateRangeChange={setDateRange}
+            onPlatformChange={setPlatform}
+            onTopicChange={setTopic}
+            onRunNow={handleRunNow}
+            onLogout={handleLogout}
+            userLabel={userLabel}
+          />
+
+          <main className="dash-main">
+            {loading ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">Loading dashboard</h1>
+                <p className="dash-page-sub">Fetching latest workspace data</p>
+              </div>
+            ) : error ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">Unable to load dashboard</h1>
+                <p className="dash-page-sub">{error}</p>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-primary"
+                  onClick={() => void loadDashboard(workspaceSlug)}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : isVisibility && viewData ? (
+              <>
+                <header className="dash-page-header">
+                  <h1 className="dash-page-title">Visibility</h1>
+                  <p className="dash-page-sub">{visibilitySubtitle}</p>
+                  {platformNote ? (
+                    <p className="dash-scan-note">{platformNote}</p>
+                  ) : null}
+                  {scanError ? (
+                    <p className="dash-page-sub" style={{ color: "#b0341d" }}>
+                      {scanError}
+                    </p>
+                  ) : null}
+                  {viewData.lastScanAt ? (
+                    <p className="dash-scan-note">
+                      Latest scan:{" "}
+                      {new Date(viewData.lastScanAt).toLocaleString()} · scan #
+                      {viewData.scanCount}. Run now again to refresh all cards.
+                    </p>
+                  ) : null}
+                </header>
+
+                <div className="dash-row-2">
+                  <VisibilityScoreCard
+                    score={viewData.score}
+                    delta={viewData.delta}
+                    trend={viewData.trend}
+                    dateRangeLabel={dateRangeLabel}
+                  />
+                  <IndustryRankingCard rows={viewData.ranking} />
+                </div>
+
+                <CompetitorRadarCard radar={viewData.radar} />
+
+                <LLMMatrixCard
+                  platforms={viewData.matrix.platforms}
+                  brands={viewData.matrix.brands}
+                  values={viewData.matrix.values}
+                />
+
+                <PromptAnalysisCard
+                  rows={viewData.promptAnalysis}
+                  brandName={viewData.brandName}
+                  activePlatforms={viewData.activePlatforms}
+                  platformFilter={platform}
+                />
+
+                <div className="dash-row-2">
+                  <TopicVisibilityCard topics={viewData.topics} />
+                  <CitationsCard
+                    citations={viewData.citations}
+                    brandName={viewData.brandName}
+                  />
+                </div>
+              </>
+            ) : activeNav === "your-prompts" ? (
+              <YourPromptsPanel />
+            ) : isVisibility ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">No scans yet</h1>
+                <p className="dash-page-sub">
+                  Run your first scan to populate visibility cards with live
+                  OpenAI results
+                </p>
+                {scanError ? (
+                  <p className="dash-page-sub" style={{ color: "#b0341d" }}>
+                    {scanError}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-primary"
+                  onClick={handleRunNow}
+                  disabled={scanning}
+                >
+                  {scanning ? "Scanning..." : "Run now"}
+                </button>
+              </div>
+            ) : stub ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">{stub.title}</h1>
+                <p className="dash-page-sub">{stub.description}</p>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-primary"
+                  onClick={() => handleNavChange("visibility")}
+                >
+                  Back to Visibility
+                </button>
+              </div>
+            ) : null}
+          </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

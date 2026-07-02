@@ -72,3 +72,63 @@ export function buildTopicFilterOptions(
     ...topics.map((topic) => ({ value: topic.id, label: topic.name })),
   ];
 }
+
+export function buildTopicsFromPromptRows(
+  rows: Array<{ topic: string; mentioned: boolean; score: number }>
+): { id: string; name: string; prompts: number; score: number; needsAttention: boolean }[] {
+  const map = new Map<
+    string,
+    { name: string; total: number; mentioned: number; scoreTotal: number }
+  >();
+
+  for (const row of rows) {
+    const name = row.topic.trim() || "General";
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const existing = map.get(id) ?? {
+      name,
+      total: 0,
+      mentioned: 0,
+      scoreTotal: 0,
+    };
+    existing.total += 1;
+    if (row.mentioned) existing.mentioned += 1;
+    existing.scoreTotal += row.score;
+    map.set(id, existing);
+  }
+
+  return [...map.entries()]
+    .map(([id, agg]) => {
+      const score = agg.total > 0 ? Math.round(agg.scoreTotal / agg.total) : 0;
+      return {
+        id,
+        name: agg.name,
+        prompts: agg.total,
+        score,
+        needsAttention: score < 50,
+      };
+    })
+    .sort((a, b) => b.prompts - a.prompts || b.score - a.score);
+}
+
+const PLATFORM_FILTER_KEYS: Record<Exclude<PlatformFilter, "all">, string> = {
+  chatgpt: "chatgpt",
+  perplexity: "perplexity",
+  gemini: "gemini",
+  claude: "claude",
+  copilot: "copilot",
+};
+
+export function isPlatformConnected(
+  filter: PlatformFilter,
+  activePlatforms: string[]
+): boolean {
+  if (filter === "all") return true;
+  const label =
+    PLATFORM_OPTIONS.find((option) => option.value === filter)?.label ?? filter;
+  return activePlatforms.includes(label);
+}
+
+export function platformFilterKey(filter: PlatformFilter): string | null {
+  if (filter === "all") return null;
+  return PLATFORM_FILTER_KEYS[filter];
+}

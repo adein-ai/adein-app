@@ -23,6 +23,21 @@ export interface ScoreBreakdown {
   totalScore: number;
 }
 
+export interface PlatformScanResult {
+  platform: "chatgpt" | "claude";
+  model: string;
+  promptCount: number;
+  score: number;
+  breakdown: ScoreBreakdown;
+  mentionRate: number;
+  avgPosition: number | null;
+  sentiment: string;
+  topCompetitors: { name: string; count: number }[];
+  missingTopics: string[];
+  whyThisScore: string[];
+  promptResults: PromptResult[];
+}
+
 export interface ScanResult {
   brandName: string;
   category: string;
@@ -37,6 +52,7 @@ export interface ScanResult {
   missingTopics: string[];
   whyThisScore: string[];
   promptResults: PromptResult[];
+  platformResults: PlatformScanResult[];
   disclaimer: string;
 }
 
@@ -105,6 +121,7 @@ export interface DashboardCitationRow {
 
 export interface DashboardPromptAnalysisRow {
   id: string;
+  platform: string;
   prompt: string;
   topic: string;
   score: number;
@@ -114,6 +131,14 @@ export interface DashboardPromptAnalysisRow {
   answerSummary: string;
   evidence: string;
   competitors: string[];
+}
+
+export interface DashboardPlatformScore {
+  score: number;
+  mentionRate: number;
+  avgPosition: number | null;
+  promptCount: number;
+  delta: number;
 }
 
 export interface DashboardMatrixBrandRow {
@@ -159,6 +184,7 @@ export interface DashboardPayload {
   promptAnalysis: DashboardPromptAnalysisRow[];
   radar: DashboardRadar;
   activePlatforms: string[];
+  platformScores: Record<string, DashboardPlatformScore>;
   lastScanAt: string | null;
   scanCount: number;
 }

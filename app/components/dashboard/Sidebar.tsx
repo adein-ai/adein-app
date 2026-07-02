@@ -6,19 +6,31 @@ import Link from "next/link";
 interface SidebarProps {
   activeNav: string;
   onNavChange: (id: string) => void;
+  onBackToOrbit?: () => void;
 }
 
-export function Sidebar({ activeNav, onNavChange }: SidebarProps) {
+export function Sidebar({ activeNav, onNavChange, onBackToOrbit }: SidebarProps) {
   return (
     <aside className="dash-side">
-      <Link href="/" className="dash-brand">
-        <div className="dash-logo-mark" aria-hidden>
-          C
-        </div>
-        <span className="dash-logo-text">
-          Cler<span className="dash-logo-accent">aEO</span>
-        </span>
-      </Link>
+      {onBackToOrbit ? (
+        <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
+          <div className="dash-logo-mark" aria-hidden>
+            C
+          </div>
+          <span className="dash-logo-text">
+            Cler<span className="dash-logo-accent">aEO</span>
+          </span>
+        </button>
+      ) : (
+        <Link href="/" className="dash-brand">
+          <div className="dash-logo-mark" aria-hidden>
+            C
+          </div>
+          <span className="dash-logo-text">
+            Cler<span className="dash-logo-accent">aEO</span>
+          </span>
+        </Link>
+      )}
 
       <nav className="dash-nav" aria-label="Main navigation">
         {NAV_SECTIONS.map((section) => (
@@ -40,6 +52,14 @@ export function Sidebar({ activeNav, onNavChange }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      {onBackToOrbit ? (
+        <button type="button" className="dash-back-orbit" onClick={onBackToOrbit}>
+          <i className="ti ti-atom-2" aria-hidden="true" />
+          Back to orbit
+        </button>
+      ) : null}
     </aside>
   );
 }
+

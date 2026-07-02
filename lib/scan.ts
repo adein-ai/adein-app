@@ -1,16 +1,17 @@
 import { inferBrandFromInput } from "./brand";
-import { getOpenAIApiKey, MAX_PROMPTS_PER_SCAN, OPENAI_MODEL } from "./config";
-import { runVisibilityScan } from "./openai";
+import { MAX_PROMPTS_PER_SCAN } from "./config";
+import { runMultiPlatformScan } from "./llm/run-platform-scan";
 import { buildDiscoveryPrompts, type DiscoveryPrompt } from "./prompts";
-import {
-  aggregateCompetitors,
-  buildWhyThisScore,
-  computeScore,
-} from "./scoring";
+import { getActivePlatformLabels, getEnabledScanPlatforms } from "./platforms";
 import type { ScanRequestBody, ScanResult } from "./types";
 
-const DISCLAIMER =
-  "Estimated AI visibility scan using OpenAI only. Results vary by prompt and are not guaranteed search rankings.";
+function buildDisclaimer(platformLabels: string[]): string {
+  const joined =
+    platformLabels.length === 1
+      ? platformLabels[0]
+      : `${platformLabels.slice(0, -1).join(", ")} and ${platformLabels.at(-1)}`;
+  return `Estimated AI visibility scan using ${joined}. Results vary by prompt and are not guaranteed search rankings.`;
+}
 
 export async function executeScan(body: ScanRequestBody): Promise<ScanResult> {
   const brandInput = body.brandInput?.trim() ?? "";
@@ -23,14 +24,12 @@ export async function executeScan(body: ScanRequestBody): Promise<ScanResult> {
     body.brandName?.trim() || inferBrandFromInput(brandInput);
   if (!brandName) throw new Error("Could not determine brand name");
 
-  const apiKey = getOpenAIApiKey();
   const prompts = buildDiscoveryPrompts(category, brandName);
   return executeScanWithPrompts({
     brandInput,
     brandName,
     category,
     prompts,
-    apiKey,
   });
 }
 
@@ -39,7 +38,6 @@ export async function executeScanWithPrompts(input: {
   brandName: string;
   category: string;
   prompts: DiscoveryPrompt[];
-  apiKey?: string;
 }): Promise<ScanResult> {
   const brandInput = input.brandInput.trim();
   const category = input.category.trim();
@@ -52,34 +50,35 @@ export async function executeScanWithPrompts(input: {
   if (prompts.length === 0) throw new Error("At least one prompt is required");
 
   const cappedPrompts = prompts.slice(0, MAX_PROMPTS_PER_SCAN);
-  const apiKey = input.apiKey ?? getOpenAIApiKey();
-  const promptResults = await runVisibilityScan(
-    apiKey,
+  const platforms = getEnabledScanPlatforms();
+  const platformResults = await runMultiPlatformScan({
+    platforms,
     brandName,
     category,
-    cappedPrompts
-  );
+    prompts: cappedPrompts,
+  });
 
-  const breakdown = computeScore(promptResults);
-  const topCompetitors = aggregateCompetitors(promptResults, brandName);
-  const missingTopics = promptResults
-    .filter((r) => !r.mentioned)
-    .map((r) => r.topic);
+  const primary =
+    platformResults.find((row) => row.platform === "chatgpt") ??
+    platformResults[0];
+  const model = platformResults.map((row) => row.model).join(", ");
+  const promptResults = platformResults.flatMap((row) => row.promptResults);
 
   return {
     brandName,
     category,
-    model: OPENAI_MODEL,
-    promptCount: promptResults.length,
-    score: breakdown.totalScore,
-    breakdown,
-    mentionRate: breakdown.mentionRate,
-    avgPosition: breakdown.avgPosition,
-    sentiment: breakdown.sentimentLabel,
-    topCompetitors,
-    missingTopics,
-    whyThisScore: buildWhyThisScore(breakdown),
+    model,
+    promptCount: primary.promptCount,
+    score: primary.score,
+    breakdown: primary.breakdown,
+    mentionRate: primary.mentionRate,
+    avgPosition: primary.avgPosition,
+    sentiment: primary.sentiment,
+    topCompetitors: primary.topCompetitors,
+    missingTopics: primary.missingTopics,
+    whyThisScore: primary.whyThisScore,
     promptResults,
-    disclaimer: DISCLAIMER,
+    platformResults,
+    disclaimer: buildDisclaimer(getActivePlatformLabels()),
   };
 }

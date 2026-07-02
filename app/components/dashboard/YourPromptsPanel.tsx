@@ -98,7 +98,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
         <div className="dash-card-header">
           <div className="dash-card-title">Add prompt</div>
           <div className="dash-card-sub">
-            Discovery-style questions ChatGPT will answer for your brand
+            Discovery-style questions scanned on every Run now (ChatGPT, Claude, etc.)
           </div>
         </div>
 

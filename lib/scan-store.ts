@@ -6,9 +6,12 @@ import {
 } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getActivePlatformLabels } from "@/lib/platforms";
+import type { ScanPlatformId } from "@/lib/llm/types";
 import type {
   DashboardMatrixBrandRow,
   DashboardPayload,
+  DashboardPlatformScore,
   DashboardPromptAnalysisRow,
   DashboardRadar,
   DashboardRadarSeries,
@@ -61,6 +64,20 @@ function topicId(topic: string): string {
   return topic.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
+function primaryPlatformPromptRows<T extends { platform?: string | null }>(
+  rows: T[]
+): T[] {
+  const chatgptRows = rows.filter(
+    (row) => String(row.platform ?? "chatgpt") === "chatgpt"
+  );
+  if (chatgptRows.length > 0) return chatgptRows;
+
+  const claudeRows = rows.filter((row) => String(row.platform) === "claude");
+  if (claudeRows.length > 0) return claudeRows;
+
+  return rows;
+}
+
 export async function persistScanResult(input: {
   workspaceId: string;
   source: "run_now" | "scheduled" | "onboarding";
@@ -105,10 +122,11 @@ export async function persistScanResult(input: {
 
   const scanId = scanRow.id as string;
 
-  const { error: promptError } = await supabase.from("scan_prompt_results").insert(
-    input.result.promptResults.map((item) => ({
+  const promptInsertRows = input.result.platformResults.flatMap((platformResult) =>
+    platformResult.promptResults.map((item) => ({
       scan_id: scanId,
       workspace_id: input.workspaceId,
+      platform: platformResult.platform,
       prompt: item.prompt,
       topic: item.topic,
       mentioned: item.mentioned,
@@ -119,38 +137,53 @@ export async function persistScanResult(input: {
       evidence: item.evidence,
     }))
   );
+
+  const { error: promptError } = await supabase
+    .from("scan_prompt_results")
+    .insert(promptInsertRows);
   if (promptError) {
     throw new Error("Failed to persist scan prompt results");
   }
 
-  await supabase.from("scan_platform_scores").insert(
-    PLATFORM_DB_KEYS.map((platform) => ({
-      scan_id: scanId,
-      workspace_id: input.workspaceId,
-      platform,
-      visibility_score: platform === "chatgpt" ? input.result.score : 0,
-      mention_rate: platform === "chatgpt" ? input.result.mentionRate : 0,
-      avg_position: platform === "chatgpt" ? input.result.avgPosition : null,
-      prompt_count: platform === "chatgpt" ? input.result.promptCount : 0,
-    }))
+  const scoreByPlatform = new Map(
+    input.result.platformResults.map((row) => [row.platform, row])
   );
 
-  const citationSources = collectCitationsFromPromptResults(
-    input.result.promptResults,
-    input.brandWebsiteUrl
-  );
-  if (citationSources.length > 0) {
-    const { error: citationError } = await supabase.from("scan_citations").insert(
-      citationSources.map((citation) => ({
+  await supabase.from("scan_platform_scores").insert(
+    PLATFORM_DB_KEYS.map((platform) => {
+      const platformResult = scoreByPlatform.get(platform as ScanPlatformId);
+      return {
         scan_id: scanId,
         workspace_id: input.workspaceId,
-        domain: citation.domain,
-        url_path: citation.path,
-        platform: "chatgpt",
-        citation_count: citation.count,
-        is_owned: isOwnedDomain(citation.domain, input.brandWebsiteUrl),
-      }))
+        platform,
+        visibility_score: platformResult?.score ?? 0,
+        mention_rate: platformResult?.mentionRate ?? 0,
+        avg_position: platformResult?.avgPosition ?? null,
+        prompt_count: platformResult?.promptCount ?? 0,
+      };
+    })
+  );
+
+  const citationInsertRows = input.result.platformResults.flatMap((platformResult) => {
+    const citationSources = collectCitationsFromPromptResults(
+      platformResult.promptResults,
+      input.brandWebsiteUrl
     );
+    return citationSources.map((citation) => ({
+      scan_id: scanId,
+      workspace_id: input.workspaceId,
+      domain: citation.domain,
+      url_path: citation.path,
+      platform: platformResult.platform,
+      citation_count: citation.count,
+      is_owned: isOwnedDomain(citation.domain, input.brandWebsiteUrl),
+    }));
+  });
+
+  if (citationInsertRows.length > 0) {
+    const { error: citationError } = await supabase
+      .from("scan_citations")
+      .insert(citationInsertRows);
     if (citationError) {
       throw new Error("Failed to persist scan citations");
     }
@@ -207,9 +240,12 @@ function buildRankingRows(params: {
     })
   );
 
-  return [...competitorRows, brandRow]
+  const topCompetitors = [...competitorRows]
     .sort((a, b) => b.visibility - a.visibility)
-    .slice(0, 5)
+    .slice(0, 4);
+
+  return [...topCompetitors, brandRow]
+    .sort((a, b) => b.visibility - a.visibility)
     .map((item, index) => ({
       ...item,
       rank: index + 1,
@@ -258,6 +294,7 @@ function buildTopicRows(
 function buildPromptAnalysisRows(
   rows: Array<{
     id: string;
+    platform?: string | null;
     prompt: string;
     topic: string;
     mentioned: boolean;
@@ -287,6 +324,7 @@ function buildPromptAnalysisRows(
 
     return {
       id: String(row.id),
+      platform: String(row.platform ?? "chatgpt"),
       prompt: promptResult.prompt,
       topic: promptResult.topic,
       score: computePromptScore(promptResult),
@@ -439,7 +477,8 @@ function buildCompetitorRadar(params: {
 }
 
 function buildBrandMatrix(
-  ranking: DashboardRankingRow[]
+  ranking: DashboardRankingRow[],
+  platformScores: Record<string, number>
 ): {
   brands: DashboardMatrixBrandRow[];
   values: number[][];
@@ -452,12 +491,52 @@ function buildBrandMatrix(
   }));
 
   const values = ranking.map((row) =>
-    DASHBOARD_PLATFORMS.map((label) =>
-      label === "ChatGPT" ? Math.round(row.visibility) : 0
-    )
+    DASHBOARD_PLATFORMS.map((label) => {
+      const platformKey = label.toLowerCase();
+      if (row.isYou) {
+        return Math.round(platformScores[platformKey] ?? 0);
+      }
+      return label === "ChatGPT" ? Math.round(row.visibility) : 0;
+    })
   );
 
   return { brands, values };
+}
+
+function buildPlatformScores(
+  currentRows: Array<{
+    platform: string;
+    visibility_score: number | null;
+    mention_rate: number | null;
+    avg_position: number | null;
+    prompt_count: number | null;
+  }>,
+  previousRows: Array<{
+    platform: string;
+    visibility_score: number | null;
+  }>
+): Record<string, DashboardPlatformScore> {
+  const previousByPlatform = new Map(
+    previousRows.map((row) => [String(row.platform), Number(row.visibility_score ?? 0)])
+  );
+
+  const scores: Record<string, DashboardPlatformScore> = {};
+  for (const row of currentRows) {
+    const platform = String(row.platform);
+    const score = Number(row.visibility_score ?? 0);
+    const previous = previousByPlatform.get(platform) ?? score;
+    scores[platform] = {
+      score,
+      mentionRate: Number(row.mention_rate ?? 0),
+      avgPosition:
+        row.avg_position === null || row.avg_position === undefined
+          ? null
+          : Number(row.avg_position),
+      promptCount: Number(row.prompt_count ?? 0),
+      delta: Number((score - previous).toFixed(1)),
+    };
+  }
+  return scores;
 }
 
 export async function loadDashboardPayload(
@@ -504,11 +583,12 @@ export async function loadDashboardPayload(
     { data: snapshots },
     { data: promptRows },
     { data: citations },
+    { data: platformScoreRows },
     { count: scanCount },
   ] = await Promise.all([
     supabase
       .from("scans")
-      .select("score")
+      .select("id, score")
       .eq("workspace_id", workspaceId)
       .eq("status", "completed")
       .order("created_at", { ascending: false })
@@ -523,7 +603,7 @@ export async function loadDashboardPayload(
     supabase
       .from("scan_prompt_results")
       .select(
-        "id, prompt, topic, mentioned, position, sentiment, competitors, answer_summary, evidence"
+        "id, platform, prompt, topic, mentioned, position, sentiment, competitors, answer_summary, evidence"
       )
       .eq("scan_id", scanId)
       .order("created_at", { ascending: true }),
@@ -534,15 +614,33 @@ export async function loadDashboardPayload(
       .order("created_at", { ascending: false })
       .limit(50),
     supabase
+      .from("scan_platform_scores")
+      .select("platform, visibility_score, mention_rate, avg_position, prompt_count")
+      .eq("scan_id", scanId),
+    supabase
       .from("scans")
       .select("id", { count: "exact", head: true })
       .eq("workspace_id", workspaceId)
       .eq("status", "completed"),
   ]);
 
+  const previousScanId =
+    previousScans && previousScans.length > 1
+      ? String(previousScans[1].id)
+      : null;
+
+  const { data: previousPlatformScoreRows } = previousScanId
+    ? await supabase
+        .from("scan_platform_scores")
+        .select("platform, visibility_score")
+        .eq("scan_id", previousScanId)
+    : { data: [] };
+
   const brandName = String(latestScan.brand_name ?? "Brand");
   const score = Number(latestScan.score ?? 0);
-  const previous = previousScans?.[1] ? Number(previousScans[1].score ?? score) : score;
+  const previous = previousScans?.[1]
+    ? Number(previousScans[1].score ?? score)
+    : score;
   const delta = Number((score - previous).toFixed(1));
 
   const trend =
@@ -583,7 +681,8 @@ export async function loadDashboardPayload(
     };
   });
 
-  const promptMentionCount = scoredPromptRows.filter((row) =>
+  const aggregatePromptRows = primaryPlatformPromptRows(scoredPromptRows);
+  const promptMentionCount = aggregatePromptRows.filter((row) =>
     Boolean(row.mentioned)
   ).length;
   const avgPosition =
@@ -596,7 +695,7 @@ export async function loadDashboardPayload(
       ? (latestScan.breakdown as ScoreBreakdown)
       : null;
 
-  const promptRowsForRadar = scoredPromptRows.map((row) => ({
+  const promptRowsForRadar = aggregatePromptRows.map((row) => ({
     topic: String(row.topic),
     mentioned: Boolean(row.mentioned),
     competitors: Array.isArray(row.competitors)
@@ -609,19 +708,37 @@ export async function loadDashboardPayload(
     score,
     promptMentionCount,
     avgPosition,
-    totalPrompts: scoredPromptRows.length,
+    totalPrompts: aggregatePromptRows.length,
     competitors,
   });
 
   const topics = buildTopicRows(
-    scoredPromptRows.map((row) => ({
+    aggregatePromptRows.map((row) => ({
       topic: String(row.topic),
       mentioned: Boolean(row.mentioned),
       score: row.score,
     }))
   );
 
-  const matrix = buildBrandMatrix(ranking);
+  const platformScores = buildPlatformScores(
+    (platformScoreRows ?? []).map((row) => ({
+      platform: String(row.platform),
+      visibility_score: row.visibility_score,
+      mention_rate: row.mention_rate,
+      avg_position: row.avg_position,
+      prompt_count: row.prompt_count,
+    })),
+    (previousPlatformScoreRows ?? []).map((row) => ({
+      platform: String(row.platform),
+      visibility_score: row.visibility_score,
+    }))
+  );
+
+  const matrixPlatformScores = Object.fromEntries(
+    Object.entries(platformScores).map(([key, value]) => [key, value.score])
+  );
+
+  const matrix = buildBrandMatrix(ranking, matrixPlatformScores);
 
   const radar = buildCompetitorRadar({
     brandName,
@@ -692,7 +809,8 @@ export async function loadDashboardPayload(
     citations: citationRows,
     promptAnalysis,
     radar,
-    activePlatforms: ["ChatGPT"],
+    activePlatforms: getActivePlatformLabels(),
+    platformScores,
     lastScanAt: String(latestScan.completed_at ?? latestScan.created_at ?? ""),
     scanCount: scanCount ?? 1,
   };

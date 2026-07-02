@@ -1,4 +1,6 @@
 export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
+export const ANTHROPIC_MODEL =
+  process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-4-6";
 export const MAX_PROMPTS_PER_SCAN = 10;
 export const MAX_TOKENS_PER_PROMPT = 400;
 
@@ -18,39 +20,15 @@ export const OPENAI_MAX_RETRIES = parsePositiveInt(
   3
 );
 
-export type ScanScheduleMode = "interval" | "daily";
+export const ANTHROPIC_MAX_RETRIES = parsePositiveInt(
+  process.env.ANTHROPIC_MAX_RETRIES,
+  OPENAI_MAX_RETRIES
+);
 
-export interface ScanScheduleConfig {
-  mode: ScanScheduleMode;
-  intervalHours: number;
-  dailyHour: number | null;
-  timezone: string;
-}
-
-export function getScanScheduleConfig(): ScanScheduleConfig {
-  const dailyHourRaw = process.env.SCAN_DAILY_HOUR?.trim();
-  const parsedDailyHour =
-    dailyHourRaw !== undefined && dailyHourRaw !== ""
-      ? Number.parseInt(dailyHourRaw, 10)
-      : Number.NaN;
-  const dailyHour =
-    Number.isFinite(parsedDailyHour) &&
-    parsedDailyHour >= 0 &&
-    parsedDailyHour <= 23
-      ? parsedDailyHour
-      : null;
-
-  return {
-    mode: dailyHour !== null ? "daily" : "interval",
-    intervalHours: parsePositiveInt(process.env.SCAN_INTERVAL_HOURS, 24),
-    dailyHour,
-    timezone: process.env.SCAN_TIMEZONE?.trim() || "UTC",
-  };
-}
-
-export function getCronSecret(): string {
-  return process.env.CRON_SECRET?.trim() ?? "";
-}
+export const ANTHROPIC_CONCURRENCY = parsePositiveInt(
+  process.env.ANTHROPIC_CONCURRENCY,
+  OPENAI_CONCURRENCY
+);
 
 export function getOpenAIApiKey(): string {
   const key = process.env.OPENAI_API_KEY?.trim() ?? "";
@@ -59,6 +37,17 @@ export function getOpenAIApiKey(): string {
   }
   if (!key.startsWith("sk-") && !key.startsWith("sk-proj-")) {
     throw new Error("OpenAI API key format looks invalid");
+  }
+  return key;
+}
+
+export function getAnthropicApiKey(): string {
+  const key = process.env.ANTHROPIC_API_KEY?.trim() ?? "";
+  if (!key) {
+    throw new Error("Anthropic API key is not configured on the server");
+  }
+  if (!key.startsWith("sk-ant-")) {
+    throw new Error("Anthropic API key format looks invalid");
   }
   return key;
 }

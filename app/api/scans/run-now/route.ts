@@ -1,5 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
-import { OpenAIRequestError } from "@/lib/openai";
+import { LlmRequestError } from "@/lib/llm/errors";
 import { loadDashboardPayload } from "@/lib/scan-store";
 import { runWorkspaceScan } from "@/lib/run-workspace-scan";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
@@ -9,7 +9,7 @@ interface RunNowBody {
   workspaceSlug?: unknown;
 }
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const dashboard = await loadDashboardPayload(workspaceSlug, user.id);
     return NextResponse.json({ ok: true, dashboard });
   } catch (err) {
-    if (err instanceof OpenAIRequestError) {
+    if (err instanceof LlmRequestError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
 

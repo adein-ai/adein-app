@@ -1,11 +1,12 @@
 import { inferBrandFromInput } from "@/lib/brand";
+import { LlmRequestError } from "@/lib/llm/errors";
 import { executeScan } from "@/lib/scan";
 import { getClientIp } from "@/lib/request-ip";
 import { logSearchRequest } from "@/lib/search-log";
 import type { ScanRequestBody } from "@/lib/types";
 import { NextResponse } from "next/server";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
     const result = await executeScan(body);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof LlmRequestError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+
     const message =
       err instanceof Error ? err.message : "Scan failed";
     let status = 400;
