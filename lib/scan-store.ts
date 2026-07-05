@@ -6,8 +6,28 @@ import {
 } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { getActivePlatformLabels } from "@/lib/platforms";
+import { getActivePlatformLabels, getAllPlatformLabels } from "@/lib/platforms";
 import type { ScanPlatformId } from "@/lib/llm/types";
+import { mergePlatformSamples, promptResultToSample } from "@/lib/visibility/adapters";
+import { buildAliasList } from "@/lib/visibility/parser";
+import {
+  buildPlatformScoresFromSamples,
+  buildRankingFromSamples,
+  buildTopicsFromSamples,
+  buildVisibilityHeadline,
+  buildMatrixValues,
+  formatScoreDelta,
+  isMatrixReady,
+} from "@/lib/visibility/dashboard-builder";
+import {
+  loadBrandAliases,
+  loadVisibilitySamples,
+  persistVisibilitySamples,
+  sampleInputToPersistRow,
+} from "@/lib/visibility/sample-store";
+import { activeScoreVersion, isVisibilityV2Enabled } from "@/lib/visibility/config";
+import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
+import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import type {
   DashboardMatrixBrandRow,
   DashboardPayload,
@@ -22,13 +42,7 @@ import type {
   ScoreBreakdown,
 } from "@/lib/types";
 
-const DASHBOARD_PLATFORMS = [
-  "ChatGPT",
-  "Perplexity",
-  "Gemini",
-  "Claude",
-  "Copilot",
-] as const;
+const DASHBOARD_PLATFORMS = getAllPlatformLabels();
 
 const PLATFORM_DB_KEYS = [
   "chatgpt",
@@ -91,6 +105,7 @@ export async function persistScanResult(input: {
   }
 
   const now = new Date().toISOString();
+  const scoreVersion = activeScoreVersion();
   const { data: scanRow, error: scanError } = await supabase
     .from("scans")
     .insert({
@@ -109,6 +124,7 @@ export async function persistScanResult(input: {
       top_competitors: input.result.topCompetitors,
       missing_topics: input.result.missingTopics,
       why_this_score: input.result.whyThisScore,
+      score_version: scoreVersion,
       started_at: now,
       completed_at: now,
       metadata: {},
@@ -197,9 +213,37 @@ export async function persistScanResult(input: {
       score: input.result.score,
       mention_rate: input.result.mentionRate,
       avg_position: input.result.avgPosition,
+      score_version: scoreVersion,
     },
     { onConflict: "workspace_id,snapshot_date,platform" }
   );
+
+  if (isVisibilityV2Enabled()) {
+    const aliases = buildAliasList(
+      input.result.brandName,
+      await loadBrandAliases(input.workspaceId)
+    );
+    const samples = mergePlatformSamples(
+      input.result.platformResults.map((row) => ({
+        platform: row.platform,
+        promptResults: row.promptResults,
+      })),
+      now,
+      aliases
+    );
+    const sampleDate = now.slice(0, 10);
+    const sampleSlot = new Date(now).getUTCHours() < 12 ? "morning" : "evening";
+    await persistVisibilitySamples(
+      samples.map((sample) =>
+        sampleInputToPersistRow(
+          input.workspaceId,
+          sample,
+          sampleDate,
+          sampleSlot as "morning" | "evening"
+        )
+      )
+    );
+  }
 
   return { scanId };
 }
@@ -539,6 +583,47 @@ function buildPlatformScores(
   return scores;
 }
 
+function bridgeScanPromptRowsToSamples(
+  rows: Array<{
+    platform?: string | null;
+    prompt: string;
+    topic: string;
+    mentioned: boolean;
+    position: number | null;
+    answer_summary?: string;
+    evidence?: string;
+    competitors?: unknown;
+    created_at?: string;
+  }>,
+  sampledAt: string,
+  aliases: string[]
+): VisibilitySampleInput[] {
+  return rows.map((row) => {
+    const promptResult = {
+      prompt: String(row.prompt),
+      topic: String(row.topic),
+      mentioned: Boolean(row.mentioned),
+      position:
+        row.position === null || row.position === undefined
+          ? null
+          : Number(row.position),
+      sentiment: "neutral" as const,
+      competitors: Array.isArray(row.competitors)
+        ? row.competitors.filter((item): item is string => typeof item === "string")
+        : [],
+      answerSummary: String(row.answer_summary ?? ""),
+      evidence: String(row.evidence ?? ""),
+    };
+
+    return promptResultToSample(
+      promptResult,
+      String(row.platform ?? "chatgpt"),
+      row.created_at ? String(row.created_at) : sampledAt,
+      aliases
+    );
+  });
+}
+
 export async function loadDashboardPayload(
   workspaceSlug: string,
   userId: string
@@ -565,14 +650,29 @@ export async function loadDashboardPayload(
     .maybeSingle();
   if (!member) return null;
 
-  const { data: latestScan } = await supabase
+  const activeVersion = isVisibilityV2Enabled() ? SCORE_VERSION_V2 : "v1_legacy";
+
+  let { data: latestScan } = await supabase
     .from("scans")
     .select("*")
     .eq("workspace_id", workspaceId)
     .eq("status", "completed")
+    .eq("score_version", activeVersion)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  if (!latestScan) {
+    const fallback = await supabase
+      .from("scans")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    latestScan = fallback.data;
+  }
 
   if (!latestScan) return null;
 
@@ -588,16 +688,18 @@ export async function loadDashboardPayload(
   ] = await Promise.all([
     supabase
       .from("scans")
-      .select("id, score")
+      .select("id, score, score_version")
       .eq("workspace_id", workspaceId)
       .eq("status", "completed")
+      .eq("score_version", activeVersion)
       .order("created_at", { ascending: false })
       .limit(2),
     supabase
       .from("daily_visibility_snapshots")
-      .select("snapshot_date, score")
+      .select("snapshot_date, score, score_version")
       .eq("workspace_id", workspaceId)
       .eq("platform", "all")
+      .eq("score_version", activeVersion)
       .order("snapshot_date", { ascending: true })
       .limit(7),
     supabase
@@ -637,15 +739,58 @@ export async function loadDashboardPayload(
     : { data: [] };
 
   const brandName = String(latestScan.brand_name ?? "Brand");
-  const score = Number(latestScan.score ?? 0);
+  const competitors = Array.isArray(latestScan.top_competitors)
+    ? (latestScan.top_competitors as { name: string; count: number }[])
+    : [];
+
+  const aliases = buildAliasList(brandName, await loadBrandAliases(workspaceId));
+
+  let samples: VisibilitySampleInput[] = [];
+  if (isVisibilityV2Enabled()) {
+    samples = await loadVisibilitySamples({
+      workspaceId,
+      windowDays: 7,
+      scoreVersion: SCORE_VERSION_V2,
+    });
+  }
+
+  if (samples.length === 0) {
+    samples = bridgeScanPromptRowsToSamples(
+      (promptRows ?? []).map((row) => ({
+        platform: row.platform,
+        prompt: String(row.prompt),
+        topic: String(row.topic),
+        mentioned: Boolean(row.mentioned),
+        position:
+          row.position === null || row.position === undefined
+            ? null
+            : Number(row.position),
+        answer_summary: String(row.answer_summary ?? ""),
+        evidence: String(row.evidence ?? ""),
+        competitors: row.competitors,
+        created_at: String(latestScan.completed_at ?? latestScan.created_at ?? ""),
+      })),
+      String(latestScan.completed_at ?? latestScan.created_at ?? new Date().toISOString()),
+      aliases
+    );
+  }
+
+  const headline = buildVisibilityHeadline(samples, 7);
+  const score = headline.score ?? Number(latestScan.score ?? 0);
+  const scoreDisplay = headline.score;
   const previous = previousScans?.[1]
     ? Number(previousScans[1].score ?? score)
     : score;
-  const delta = Number((score - previous).toFixed(1));
+  const rawDelta = Number((score - previous).toFixed(1));
+  const deltaDisplay = formatScoreDelta(rawDelta);
+
+  const versionSnapshots = (snapshots ?? []).filter(
+    (item) => String(item.score_version ?? activeVersion) === activeVersion
+  );
 
   const trend =
-    snapshots && snapshots.length > 0
-      ? snapshots.map((item) => ({
+    versionSnapshots.length > 0
+      ? versionSnapshots.map((item) => ({
           date: String(item.snapshot_date),
           label: labelDate(String(item.snapshot_date)),
           score: Number(item.score ?? 0),
@@ -682,18 +827,59 @@ export async function loadDashboardPayload(
   });
 
   const aggregatePromptRows = primaryPlatformPromptRows(scoredPromptRows);
-  const promptMentionCount = aggregatePromptRows.filter((row) =>
-    Boolean(row.mentioned)
-  ).length;
   const avgPosition =
     latestScan.avg_position === null ? null : Number(latestScan.avg_position);
-  const competitors = Array.isArray(latestScan.top_competitors)
-    ? (latestScan.top_competitors as { name: string; count: number }[])
-    : [];
   const breakdown =
     latestScan.breakdown && typeof latestScan.breakdown === "object"
       ? (latestScan.breakdown as ScoreBreakdown)
       : null;
+
+  const ranking = buildRankingFromSamples({
+    brandName,
+    samples,
+    competitors,
+    windowDays: 7,
+  });
+
+  const topics = buildTopicsFromSamples(samples, 7);
+
+  const previousPlatformMap = Object.fromEntries(
+    (previousPlatformScoreRows ?? []).map((row) => [
+      String(row.platform),
+      Number(row.visibility_score ?? 0),
+    ])
+  );
+
+  const platformScores = isVisibilityV2Enabled()
+    ? buildPlatformScoresFromSamples(samples, previousPlatformMap, 7)
+    : buildPlatformScores(
+        (platformScoreRows ?? []).map((row) => ({
+          platform: String(row.platform),
+          visibility_score: row.visibility_score,
+          mention_rate: row.mention_rate,
+          avg_position: row.avg_position,
+          prompt_count: row.prompt_count,
+        })),
+        (previousPlatformScoreRows ?? []).map((row) => ({
+          platform: String(row.platform),
+          visibility_score: row.visibility_score,
+        }))
+      );
+
+  const matrixBuilt = buildMatrixValues({
+    brandName,
+    samples,
+    competitors,
+    windowDays: 7,
+  });
+
+  const matrix = {
+    platforms: [...DASHBOARD_PLATFORMS],
+    brands: matrixBuilt.brands,
+    values: matrixBuilt.values,
+  };
+
+  const matrixReady = isMatrixReady(samples);
 
   const promptRowsForRadar = aggregatePromptRows.map((row) => ({
     topic: String(row.topic),
@@ -703,47 +889,10 @@ export async function loadDashboardPayload(
       : [],
   }));
 
-  const ranking = buildRankingRows({
-    brandName,
-    score,
-    promptMentionCount,
-    avgPosition,
-    totalPrompts: aggregatePromptRows.length,
-    competitors,
-  });
-
-  const topics = buildTopicRows(
-    aggregatePromptRows.map((row) => ({
-      topic: String(row.topic),
-      mentioned: Boolean(row.mentioned),
-      score: row.score,
-    }))
-  );
-
-  const platformScores = buildPlatformScores(
-    (platformScoreRows ?? []).map((row) => ({
-      platform: String(row.platform),
-      visibility_score: row.visibility_score,
-      mention_rate: row.mention_rate,
-      avg_position: row.avg_position,
-      prompt_count: row.prompt_count,
-    })),
-    (previousPlatformScoreRows ?? []).map((row) => ({
-      platform: String(row.platform),
-      visibility_score: row.visibility_score,
-    }))
-  );
-
-  const matrixPlatformScores = Object.fromEntries(
-    Object.entries(platformScores).map(([key, value]) => [key, value.score])
-  );
-
-  const matrix = buildBrandMatrix(ranking, matrixPlatformScores);
-
   const radar = buildCompetitorRadar({
     brandName,
     score,
-    promptMentionCount,
+    promptMentionCount: aggregatePromptRows.filter((row) => Boolean(row.mentioned)).length,
     avgPosition,
     totalPrompts: scoredPromptRows.length,
     competitors,
@@ -797,8 +946,17 @@ export async function loadDashboardPayload(
     workspaceSlug: String(workspace.slug),
     brandName,
     score,
-    delta,
+    scoreDisplay,
+    confidence: {
+      tier: headline.confidence,
+      margin: headline.confidenceMargin,
+      message: headline.message,
+    },
+    scoreVersion: headline.scoreVersion,
+    delta: rawDelta,
+    deltaDisplay,
     trend,
+    matrixReady,
     ranking,
     matrix: {
       platforms: [...DASHBOARD_PLATFORMS],

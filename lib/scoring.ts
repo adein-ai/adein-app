@@ -1,21 +1,10 @@
 import type { PromptResult, ScoreBreakdown, Sentiment } from "./types";
 import { normalizeCompetitorName } from "./brand";
-
-const SENTIMENT_SCORE: Record<Sentiment, number> = {
-  positive: 30,
-  neutral: 20,
-  mixed: 15,
-  negative: 5,
-};
-
-function positionToPoints(position: number | null): number {
-  if (position === null) return 0;
-  if (position === 1) return 30;
-  if (position === 2) return 24;
-  if (position === 3) return 18;
-  if (position <= 5) return 12;
-  return 8;
-}
+import { mergePlatformSamples, promptResultsToSamples } from "./visibility/adapters";
+import { aggregateVisibility } from "./visibility/aggregator";
+import { SCORE_VERSION_V2 } from "./visibility/constants";
+import { activeScoreVersion } from "./visibility/config";
+import { harmonicPositionScore } from "./visibility/scoring";
 
 function dominantSentiment(results: PromptResult[]): string {
   const counts: Record<string, number> = {};
@@ -30,11 +19,10 @@ function dominantSentiment(results: PromptResult[]): string {
 }
 
 export function computePromptScore(result: PromptResult): number {
-  if (!result.mentioned) return 0;
-  return Math.min(
-    100,
-    40 + positionToPoints(result.position) + SENTIMENT_SCORE[result.sentiment]
-  );
+  if (!result.mentioned || result.position === null || result.position <= 0) {
+    return result.mentioned ? 50 : 0;
+  }
+  return Math.round(harmonicPositionScore(result.position));
 }
 
 export function aggregateCompetitors(
@@ -55,10 +43,10 @@ export function aggregateCompetitors(
 
   return [...map.entries()]
     .map(([key, count]) => ({
-      name: results
-        .flatMap((r) => r.competitors)
-        .find((c) => normalizeCompetitorName(c).toLowerCase() === key) ??
-        key,
+      name:
+        results
+          .flatMap((r) => r.competitors)
+          .find((c) => normalizeCompetitorName(c).toLowerCase() === key) ?? key,
       count,
     }))
     .sort((a, b) => b.count - a.count)
@@ -66,64 +54,88 @@ export function aggregateCompetitors(
     .map(({ name, count }) => ({ name: normalizeCompetitorName(name), count }));
 }
 
-export function computeScore(results: PromptResult[]): ScoreBreakdown {
-  const total = results.length || 1;
-  const mentioned = results.filter((r) => r.mentioned);
-  const mentionRate = mentioned.length / total;
-  const mentionPoints = Math.round(mentionRate * 40);
+export function computeScoreFromSamples(
+  platformResults: Array<{ platform: string; promptResults: PromptResult[] }>,
+  sampledAt: string,
+  aliases: string[] = []
+): ScoreBreakdown {
+  const samples = mergePlatformSamples(platformResults, sampledAt, aliases);
+  const aggregate = aggregateVisibility(samples, { windowDays: 7 });
 
+  const mentioned = samples.filter((s) => s.brandMentioned && !s.indeterminate);
   const positions = mentioned
-    .map((r) => r.position)
+    .map((s) => s.position)
     .filter((p): p is number => p !== null);
   const avgPosition =
     positions.length > 0
       ? positions.reduce((a, b) => a + b, 0) / positions.length
       : null;
 
-  const positionPoints =
-    mentioned.length > 0
-      ? Math.round(
-          mentioned.reduce((sum, r) => sum + positionToPoints(r.position), 0) /
-            mentioned.length
-        )
-      : 0;
-
-  const sentimentPoints =
-    mentioned.length > 0
-      ? Math.round(
-          mentioned.reduce((sum, r) => sum + SENTIMENT_SCORE[r.sentiment], 0) /
-            mentioned.length
-        )
-      : 0;
-
-  const uniqueTopics = new Set(results.map((r) => r.topic));
-  const coveredTopics = new Set(mentioned.map((r) => r.topic));
-  const coveragePoints =
-    uniqueTopics.size > 0
-      ? Math.round((coveredTopics.size / uniqueTopics.size) * 10)
-      : 0;
-
-  const totalScore = Math.min(
-    100,
-    mentionPoints + positionPoints + sentimentPoints + coveragePoints
-  );
+  const score = aggregate.score ?? 0;
+  const mentionRateFraction = aggregate.components.mentionRate / 100;
 
   return {
-    mentionRate,
-    mentionPoints,
+    mentionRate: mentionRateFraction,
+    mentionPoints: Math.round(aggregate.components.mentionRate * 0.5),
     avgPosition,
-    positionPoints,
-    sentimentLabel: dominantSentiment(results),
-    sentimentPoints,
-    coveragePoints,
-    totalScore,
+    positionPoints: Math.round(aggregate.components.positionQuality * 0.3),
+    positionQuality: aggregate.components.positionQuality,
+    sentimentLabel: dominantSentiment(
+      platformResults.flatMap((row) => row.promptResults)
+    ),
+    sentimentPoints: 0,
+    coveragePoints: Math.round(aggregate.components.llmCoverage * 0.2),
+    llmCoverage: aggregate.components.llmCoverage,
+    totalScore: score,
+    scoreVersion: aggregate.scoreVersion,
   };
 }
 
+export function computeScore(
+  results: PromptResult[],
+  platform = "chatgpt",
+  sampledAt?: string
+): ScoreBreakdown {
+  const now = sampledAt ?? new Date().toISOString();
+  return computeScoreFromSamples(
+    [{ platform, promptResults: results }],
+    now
+  );
+}
+
+export function computeScoreAcrossPlatforms(
+  platformResults: Array<{ platform: string; promptResults: PromptResult[] }>,
+  aliases: string[] = [],
+  sampledAt?: string
+): ScoreBreakdown {
+  return computeScoreFromSamples(
+    platformResults,
+    sampledAt ?? new Date().toISOString(),
+    aliases
+  );
+}
+
 export function buildWhyThisScore(breakdown: ScoreBreakdown): string[] {
+  const mentionPct = Math.round(breakdown.mentionRate * 100);
   const lines: string[] = [];
+
+  if (breakdown.scoreVersion === SCORE_VERSION_V2) {
+    lines.push(
+      `Mention rate contributed ${breakdown.mentionPoints}/50 points (${mentionPct}% of eligible responses mentioned your brand).`
+    );
+    lines.push(
+      breakdown.avgPosition !== null
+        ? `Position quality contributed ${breakdown.positionPoints}/30 points (harmonic mean, avg position #${breakdown.avgPosition.toFixed(1)} when mentioned).`
+        : `Position quality contributed 0/30 points (brand was not ranked in lists).`
+    );
+    lines.push(
+      `LLM coverage contributed ${breakdown.coveragePoints}/20 points (${Math.round(breakdown.llmCoverage ?? 0)}% of tracked LLMs).`
+    );
+    return lines;
+  }
+
   lines.push(
-    `Mention rate contributed ${breakdown.mentionPoints}/40 points (${Math.round(breakdown.mentionRate * 100)}% of prompts mentioned your brand).`
+    `Mention rate contributed ${breakdown.mentionPoints}/40 points (${mentionPct}% of prompts mentioned your brand).`
   );
   lines.push(
     breakdown.avgPosition !== null
@@ -138,3 +150,14 @@ export function buildWhyThisScore(breakdown: ScoreBreakdown): string[] {
   );
   return lines;
 }
+
+export function promptResultsToVisibilitySamples(
+  results: PromptResult[],
+  platform: string,
+  sampledAt: string,
+  aliases: string[] = []
+) {
+  return promptResultsToSamples(results, platform, sampledAt, aliases);
+}
+
+export { activeScoreVersion };

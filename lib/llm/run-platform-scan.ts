@@ -9,10 +9,9 @@ import {
   buildWhyThisScore,
   computeScore,
 } from "@/lib/scoring";
-import {
-  ANTHROPIC_MODEL,
-  OPENAI_MODEL,
-} from "@/lib/config";
+import { isScanPlatformConfigured } from "@/lib/platforms";
+import { ANTHROPIC_MODEL, OPENAI_MODEL } from "@/lib/config";
+import { LlmRequestError } from "@/lib/llm/errors";
 
 async function runPlatformPrompts(
   platform: ScanPlatformId,
@@ -20,6 +19,16 @@ async function runPlatformPrompts(
   category: string,
   prompts: DiscoveryPrompt[]
 ): Promise<PlatformScanResult> {
+  if (!isScanPlatformConfigured(platform)) {
+    throw new LlmRequestError(
+      platform,
+      `${platform} is not configured`,
+      503,
+      "platform_not_configured",
+      false
+    );
+  }
+
   const promptResults =
     platform === "chatgpt"
       ? await runVisibilityScan(
@@ -35,15 +44,23 @@ async function runPlatformPrompts(
           prompts
         );
 
-  const breakdown = computeScore(promptResults);
+  const sampledAt = new Date().toISOString();
+  const breakdown = computeScore(promptResults, platform, sampledAt);
   const topCompetitors = aggregateCompetitors(promptResults, brandName);
   const missingTopics = promptResults
     .filter((row) => !row.mentioned)
     .map((row) => row.topic);
 
+  const model =
+    platform === "chatgpt"
+      ? OPENAI_MODEL
+      : platform === "claude"
+        ? ANTHROPIC_MODEL
+        : platform;
+
   return {
     platform,
-    model: platform === "chatgpt" ? OPENAI_MODEL : ANTHROPIC_MODEL,
+    model,
     promptCount: promptResults.length,
     score: breakdown.totalScore,
     breakdown,
@@ -66,6 +83,7 @@ export async function runMultiPlatformScan(input: {
   const results: PlatformScanResult[] = [];
 
   for (const platform of input.platforms) {
+    if (!isScanPlatformConfigured(platform)) continue;
     results.push(
       await runPlatformPrompts(
         platform,
@@ -74,6 +92,10 @@ export async function runMultiPlatformScan(input: {
         input.prompts
       )
     );
+  }
+
+  if (results.length === 0) {
+    throw new Error("No configured LLM platforms available for scan");
   }
 
   return results;

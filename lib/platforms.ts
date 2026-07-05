@@ -1,11 +1,21 @@
 import { getAnthropicApiKey, getOpenAIApiKey } from "@/lib/config";
 import type { ScanPlatformId } from "@/lib/llm/types";
+import { TRACKED_PLATFORMS, type TrackedPlatformId } from "@/lib/visibility/constants";
 
-export const SCAN_PLATFORM_ORDER: ScanPlatformId[] = ["chatgpt", "claude"];
+export const SCAN_PLATFORM_ORDER: ScanPlatformId[] = [
+  "chatgpt",
+  "claude",
+  "perplexity",
+  "gemini",
+  "copilot",
+];
 
 export const SCAN_PLATFORM_LABELS: Record<ScanPlatformId, string> = {
   chatgpt: "ChatGPT",
   claude: "Claude",
+  perplexity: "Perplexity",
+  gemini: "Gemini",
+  copilot: "Copilot",
 };
 
 export function isScanPlatformConfigured(platform: ScanPlatformId): boolean {
@@ -18,6 +28,7 @@ export function isScanPlatformConfigured(platform: ScanPlatformId): boolean {
       getAnthropicApiKey();
       return true;
     }
+    // Perplexity, Gemini, Copilot integrations pending API wiring
     return false;
   } catch {
     return false;
@@ -32,15 +43,35 @@ export function getEnabledScanPlatforms(): ScanPlatformId[] {
   return enabled;
 }
 
+export function getTrackedPlatforms(): TrackedPlatformId[] {
+  return [...TRACKED_PLATFORMS];
+}
+
 export function getActivePlatformLabels(): string[] {
   return getEnabledScanPlatforms().map(
     (platform) => SCAN_PLATFORM_LABELS[platform]
   );
 }
 
+export function getAllPlatformLabels(): string[] {
+  return SCAN_PLATFORM_ORDER.map((platform) => SCAN_PLATFORM_LABELS[platform]);
+}
+
 export function scanPlatformIdFromFilter(
   filter: string
 ): ScanPlatformId | null {
-  if (filter === "chatgpt" || filter === "claude") return filter;
+  if (
+    filter === "chatgpt" ||
+    filter === "claude" ||
+    filter === "perplexity" ||
+    filter === "gemini" ||
+    filter === "copilot"
+  ) {
+    return filter;
+  }
   return null;
+}
+
+export function isPlatformDegraded(platform: ScanPlatformId): boolean {
+  return !isScanPlatformConfigured(platform);
 }

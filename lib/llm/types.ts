@@ -2,7 +2,12 @@ import type { PlatformScanResult, ScoreBreakdown, PromptResult } from "@/lib/typ
 
 export type { PlatformScanResult };
 
-export type ScanPlatformId = "chatgpt" | "claude";
+export type ScanPlatformId =
+  | "chatgpt"
+  | "claude"
+  | "perplexity"
+  | "gemini"
+  | "copilot";
 
 export interface AnalysisJson {
   mentioned?: boolean;

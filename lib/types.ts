@@ -17,14 +17,30 @@ export interface ScoreBreakdown {
   mentionPoints: number;
   avgPosition: number | null;
   positionPoints: number;
+  positionQuality?: number;
   sentimentLabel: string;
   sentimentPoints: number;
   coveragePoints: number;
+  llmCoverage?: number;
   totalScore: number;
+  scoreVersion?: string;
+}
+
+export type ConfidenceTier = "low" | "medium" | "high";
+
+export interface VisibilityConfidence {
+  tier: ConfidenceTier;
+  margin: number | null;
+  message: string | null;
+}
+
+export interface VisibilityDelta {
+  value: number | null;
+  label: "up" | "down" | "flat";
 }
 
 export interface PlatformScanResult {
-  platform: "chatgpt" | "claude";
+  platform: "chatgpt" | "claude" | "perplexity" | "gemini" | "copilot";
   model: string;
   promptCount: number;
   score: number;
@@ -99,6 +115,7 @@ export interface DashboardRankingRow {
   change: number;
   visibility: number;
   isYou?: boolean;
+  insufficientData?: boolean;
 }
 
 export interface DashboardTopicRow {
@@ -171,8 +188,13 @@ export interface DashboardPayload {
   workspaceSlug: string;
   brandName: string;
   score: number;
+  scoreDisplay: number | null;
+  confidence: VisibilityConfidence;
+  scoreVersion: string;
   delta: number;
+  deltaDisplay: VisibilityDelta;
   trend: DashboardTrendPoint[];
+  matrixReady: boolean;
   ranking: DashboardRankingRow[];
   matrix: {
     platforms: string[];

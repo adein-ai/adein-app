@@ -4,6 +4,13 @@ import { runMultiPlatformScan } from "./llm/run-platform-scan";
 import { buildDiscoveryPrompts, type DiscoveryPrompt } from "./prompts";
 import { getActivePlatformLabels, getEnabledScanPlatforms } from "./platforms";
 import type { ScanRequestBody, ScanResult } from "./types";
+import {
+  aggregateCompetitors,
+  buildWhyThisScore,
+  computeScoreAcrossPlatforms,
+} from "./scoring";
+import { buildAliasList } from "./visibility/parser";
+import { activeScoreVersion } from "./visibility/config";
 
 function buildDisclaimer(platformLabels: string[]): string {
   const joined =
@@ -38,6 +45,7 @@ export async function executeScanWithPrompts(input: {
   brandName: string;
   category: string;
   prompts: DiscoveryPrompt[];
+  brandAliases?: string[];
 }): Promise<ScanResult> {
   const brandInput = input.brandInput.trim();
   const category = input.category.trim();
@@ -58,26 +66,40 @@ export async function executeScanWithPrompts(input: {
     prompts: cappedPrompts,
   });
 
-  const primary =
-    platformResults.find((row) => row.platform === "chatgpt") ??
-    platformResults[0];
+  const aliases = buildAliasList(brandName, input.brandAliases ?? []);
+  const sampledAt = new Date().toISOString();
+  const breakdown = computeScoreAcrossPlatforms(
+    platformResults.map((row) => ({
+      platform: row.platform,
+      promptResults: row.promptResults,
+    })),
+    aliases,
+    sampledAt
+  );
+  breakdown.scoreVersion = activeScoreVersion();
+
+  const allPromptResults = platformResults.flatMap((row) => row.promptResults);
+  const topCompetitors = aggregateCompetitors(allPromptResults, brandName);
+  const missingTopics = allPromptResults
+    .filter((row) => !row.mentioned)
+    .map((row) => row.topic);
+
   const model = platformResults.map((row) => row.model).join(", ");
-  const promptResults = platformResults.flatMap((row) => row.promptResults);
 
   return {
     brandName,
     category,
     model,
-    promptCount: primary.promptCount,
-    score: primary.score,
-    breakdown: primary.breakdown,
-    mentionRate: primary.mentionRate,
-    avgPosition: primary.avgPosition,
-    sentiment: primary.sentiment,
-    topCompetitors: primary.topCompetitors,
-    missingTopics: primary.missingTopics,
-    whyThisScore: primary.whyThisScore,
-    promptResults,
+    promptCount: cappedPrompts.length,
+    score: breakdown.totalScore,
+    breakdown,
+    mentionRate: breakdown.mentionRate,
+    avgPosition: breakdown.avgPosition,
+    sentiment: breakdown.sentimentLabel,
+    topCompetitors,
+    missingTopics,
+    whyThisScore: buildWhyThisScore(breakdown),
+    promptResults: allPromptResults,
     platformResults,
     disclaimer: buildDisclaimer(getActivePlatformLabels()),
   };

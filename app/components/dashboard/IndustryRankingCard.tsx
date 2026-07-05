@@ -74,7 +74,11 @@ export function IndustryRankingCard({ rows }: IndustryRankingCardProps) {
                       {row.change.toFixed(1)}
                     </span>
                   </td>
-                  <td className="dash-td-visibility">{row.visibility.toFixed(1)}%</td>
+                  <td className="dash-td-visibility">
+                    {"insufficientData" in row && row.insufficientData
+                      ? "Collecting data..."
+                      : `${row.visibility.toFixed(1)}%`}
+                  </td>
                 </tr>
               );
             })}

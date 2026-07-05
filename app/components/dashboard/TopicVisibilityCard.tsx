@@ -14,7 +14,7 @@ export function TopicVisibilityCard({ topics }: TopicVisibilityCardProps) {
     <div className="dash-card">
       <div className="dash-card-header">
         <div className="dash-card-title">Topic Visibility</div>
-        <div className="dash-card-sub">Top prompts from your latest ChatGPT scan</div>
+        <div className="dash-card-sub">Visibility by topic, all LLMs</div>
       </div>
 
       {topics.length === 0 ? (

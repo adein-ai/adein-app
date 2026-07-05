@@ -1,13 +1,14 @@
 "use client";
 
-import { theme } from "@/lib/theme";
 import type { DashboardMatrixBrandRow } from "@/lib/types";
 import { useState } from "react";
+import { theme } from "@/lib/theme";
 
 interface LLMMatrixCardProps {
   platforms: string[];
   brands: DashboardMatrixBrandRow[];
   values: number[][];
+  matrixReady?: boolean;
 }
 
 function cellColor(value: number): string {
@@ -23,7 +24,12 @@ function cellTextColor(value: number): string {
   return value >= 51 ? "#ffffff" : theme.ink700;
 }
 
-export function LLMMatrixCard({ platforms, brands, values }: LLMMatrixCardProps) {
+export function LLMMatrixCard({
+  platforms,
+  brands,
+  values,
+  matrixReady = true,
+}: LLMMatrixCardProps) {
   const [hovered, setHovered] = useState<{ row: number; col: number } | null>(
     null
   );
@@ -35,80 +41,86 @@ export function LLMMatrixCard({ platforms, brands, values }: LLMMatrixCardProps)
         <div className="dash-card-sub">Per-platform visibility, last 7 days</div>
       </div>
 
-      <div className="dash-matrix-wrap">
-        <div className="dash-matrix-table">
-          <div
-            className="dash-matrix-head-row"
-            style={{
-              gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
-            }}
-          >
-            <div className="dash-matrix-corner" />
-            {platforms.map((p) => (
-              <div key={p} className="dash-matrix-head">
-                {p}
-              </div>
-            ))}
-          </div>
-
-          {brands.map((brand, rowIdx) => (
+      {!matrixReady ? (
+        <p className="dash-empty-copy">
+          Collecting baseline data — matrix appears after 5 days of samples.
+        </p>
+      ) : (
+        <div className="dash-matrix-wrap">
+          <div className="dash-matrix-table">
             <div
-              key={brand.name}
-              className={`dash-matrix-row${brand.isYou ? " you" : ""}`}
+              className="dash-matrix-head-row"
               style={{
                 gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
               }}
             >
-              <div className="dash-matrix-brand">
-                <span
-                  className="dash-brand-avatar"
-                  style={{ background: brand.color }}
-                >
-                  {brand.initials}
-                </span>
-                <span className="dash-brand-name">{brand.name}</span>
-                {brand.isYou ? <span className="dash-you-tag">YOU</span> : null}
-              </div>
-              {values[rowIdx]?.map((value, colIdx) => {
-                const isHovered =
-                  hovered?.row === rowIdx && hovered?.col === colIdx;
-
-                return (
-                  <button
-                    key={`${brand.name}-${platforms[colIdx]}`}
-                    type="button"
-                    className={`dash-matrix-cell${isHovered ? " hovered" : ""}${brand.isYou ? " you" : ""}`}
-                    style={{
-                      background: cellColor(value),
-                      color: cellTextColor(value),
-                    }}
-                    onMouseEnter={() =>
-                      setHovered({ row: rowIdx, col: colIdx })
-                    }
-                    onMouseLeave={() => setHovered(null)}
-                    onFocus={() => setHovered({ row: rowIdx, col: colIdx })}
-                    onBlur={() => setHovered(null)}
-                    aria-label={`${brand.name} on ${platforms[colIdx]}: ${value}`}
-                  >
-                    {value}
-                  </button>
-                );
-              })}
+              <div className="dash-matrix-corner" />
+              {platforms.map((p) => (
+                <div key={p} className="dash-matrix-head">
+                  {p}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {hovered ? (
-          <p className="dash-matrix-hint" aria-live="polite">
-            {brands[hovered.row]?.name} · {platforms[hovered.col]}:{" "}
-            {values[hovered.row]?.[hovered.col]} visibility
-          </p>
-        ) : (
-          <p className="dash-matrix-hint muted">
-            Hover a cell to compare brand visibility across LLMs
-          </p>
-        )}
-      </div>
+            {brands.map((brand, rowIdx) => (
+              <div
+                key={brand.name}
+                className={`dash-matrix-row${brand.isYou ? " you" : ""}`}
+                style={{
+                  gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
+                }}
+              >
+                <div className="dash-matrix-brand">
+                  <span
+                    className="dash-brand-avatar"
+                    style={{ background: brand.color }}
+                  >
+                    {brand.initials}
+                  </span>
+                  <span className="dash-brand-name">{brand.name}</span>
+                  {brand.isYou ? <span className="dash-you-tag">YOU</span> : null}
+                </div>
+                {values[rowIdx]?.map((value, colIdx) => {
+                  const isHovered =
+                    hovered?.row === rowIdx && hovered?.col === colIdx;
+
+                  return (
+                    <button
+                      key={`${brand.name}-${platforms[colIdx]}`}
+                      type="button"
+                      className={`dash-matrix-cell${isHovered ? " hovered" : ""}${brand.isYou ? " you" : ""}`}
+                      style={{
+                        background: cellColor(value),
+                        color: cellTextColor(value),
+                      }}
+                      onMouseEnter={() =>
+                        setHovered({ row: rowIdx, col: colIdx })
+                      }
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered({ row: rowIdx, col: colIdx })}
+                      onBlur={() => setHovered(null)}
+                      aria-label={`${brand.name} on ${platforms[colIdx]}: ${value}`}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          {hovered ? (
+            <p className="dash-matrix-hint" aria-live="polite">
+              {brands[hovered.row]?.name} · {platforms[hovered.col]}:{" "}
+              {values[hovered.row]?.[hovered.col]} visibility
+            </p>
+          ) : (
+            <p className="dash-matrix-hint muted">
+              Hover a cell to compare brand visibility across LLMs
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

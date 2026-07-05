@@ -1,0 +1,248 @@
+import { normalizeCompetitorName } from "@/lib/brand";
+import {
+  aggregateByPlatform,
+  aggregateByTopic,
+  aggregateVisibility,
+  aggregateVisibilityForEntity,
+  hasMatrixData,
+} from "./aggregator";
+import { MATRIX_MIN_DAYS, SCORE_VERSION_V2 } from "./constants";
+import { formatDeltaDisplay } from "./confidence";
+import type {
+  VisibilityAggregateResult,
+  VisibilitySampleInput,
+} from "./types";
+import { getTrackedPlatforms } from "@/lib/platforms";
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function topicId(topic: string): string {
+  return topic.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+export interface BuiltRankingRow {
+  rank: number;
+  name: string;
+  initials: string;
+  color: string;
+  mentions: number;
+  position: number;
+  change: number;
+  visibility: number;
+  isYou?: boolean;
+  insufficientData?: boolean;
+}
+
+export interface BuiltTopicRow {
+  id: string;
+  name: string;
+  prompts: number;
+  score: number;
+  needsAttention: boolean;
+}
+
+export function buildVisibilityHeadline(
+  samples: VisibilitySampleInput[],
+  windowDays = 7
+): VisibilityAggregateResult {
+  return aggregateVisibility(samples, {
+    windowDays,
+    trackedPlatforms: getTrackedPlatforms(),
+  });
+}
+
+export function buildRankingFromSamples(input: {
+  brandName: string;
+  samples: VisibilitySampleInput[];
+  competitors: { name: string; count: number }[];
+  windowDays?: number;
+}): BuiltRankingRow[] {
+  const windowDays = input.windowDays ?? 7;
+  const brandAggregate = aggregateVisibility(input.samples, {
+    windowDays,
+    trackedPlatforms: getTrackedPlatforms(),
+  });
+
+  const brandMentions = input.samples.filter(
+    (s) => s.brandMentioned && !s.indeterminate
+  ).length;
+
+  const brandRow: BuiltRankingRow = {
+    rank: 1,
+    name: input.brandName,
+    initials: initials(input.brandName) || "ME",
+    color: "#138A7E",
+    mentions: brandMentions,
+    position: 0,
+    change: 0,
+    visibility: brandAggregate.score ?? 0,
+    isYou: true,
+  };
+
+  const competitorRows: BuiltRankingRow[] = input.competitors.map((item) => {
+    const entityAggregate = aggregateVisibilityForEntity(
+      input.samples,
+      item.name,
+      false,
+      { windowDays, trackedPlatforms: getTrackedPlatforms() }
+    );
+    const insufficient =
+      entityAggregate.confidence === "low" && entityAggregate.score === null;
+
+    return {
+      rank: 0,
+      name: normalizeCompetitorName(item.name),
+      initials: initials(item.name) || "CP",
+      color: "#79BBB2",
+      mentions: item.count,
+      position: 0,
+      change: 0,
+      visibility: insufficient ? 0 : (entityAggregate.score ?? 0),
+      insufficientData: insufficient,
+    };
+  });
+
+  const topCompetitors = [...competitorRows]
+    .sort((a, b) => b.visibility - a.visibility)
+    .slice(0, 4);
+
+  return [...topCompetitors, brandRow]
+    .sort((a, b) => b.visibility - a.visibility)
+    .map((item, index) => ({ ...item, rank: index + 1 }));
+}
+
+export function buildTopicsFromSamples(
+  samples: VisibilitySampleInput[],
+  windowDays = 7
+): BuiltTopicRow[] {
+  const topics = new Set(samples.map((s) => s.topic.trim() || "General"));
+
+  return [...topics]
+    .map((name) => {
+      const aggregate = aggregateByTopic(samples, name, {
+        windowDays,
+        trackedPlatforms: getTrackedPlatforms(),
+      });
+      const promptCount = new Set(
+        samples.filter((s) => (s.topic.trim() || "General") === name).map((s) => s.prompt)
+      ).size;
+      const score = aggregate.score ?? 0;
+      return {
+        id: topicId(name),
+        name,
+        prompts: promptCount,
+        score: Math.round(score),
+        needsAttention: score < 50,
+      };
+    })
+    .sort((a, b) => b.prompts - a.prompts || b.score - a.score)
+    .slice(0, 5);
+}
+
+export function buildMatrixValues(input: {
+  brandName: string;
+  samples: VisibilitySampleInput[];
+  competitors: { name: string; count: number }[];
+  windowDays?: number;
+}): { brands: Array<{ name: string; initials: string; color: string; isYou?: boolean }>; values: number[][] } {
+  const windowDays = input.windowDays ?? 7;
+  const platforms = getTrackedPlatforms();
+
+  const entities = [
+    { name: input.brandName, isYou: true, color: "#138A7E" },
+    ...input.competitors.slice(0, 4).map((c) => ({
+      name: normalizeCompetitorName(c.name),
+      isYou: false,
+      color: "#79BBB2",
+    })),
+  ];
+
+  const values = entities.map((entity) =>
+    platforms.map((platform) => {
+      const aggregate = entity.isYou
+        ? aggregateByPlatform(input.samples, platform, {
+            windowDays,
+            trackedPlatforms: platforms,
+          })
+        : aggregateVisibilityForEntity(
+            input.samples.filter((s) => s.platform === platform),
+            entity.name,
+            false,
+            { windowDays, trackedPlatforms: platforms }
+          );
+      return Math.round(aggregate.score ?? 0);
+    })
+  );
+
+  return {
+    brands: entities.map((e) => ({
+      name: e.name,
+      initials: initials(e.name) || (e.isYou ? "ME" : "CP"),
+      color: e.color,
+      isYou: e.isYou,
+    })),
+    values,
+  };
+}
+
+export function buildPlatformScoresFromSamples(
+  samples: VisibilitySampleInput[],
+  previousScores: Record<string, number>,
+  windowDays = 7
+): Record<
+  string,
+  { score: number; mentionRate: number; avgPosition: number | null; promptCount: number; delta: number }
+> {
+  const platforms = getTrackedPlatforms();
+  const output: Record<
+    string,
+    { score: number; mentionRate: number; avgPosition: number | null; promptCount: number; delta: number }
+  > = {};
+
+  for (const platform of platforms) {
+    const aggregate = aggregateByPlatform(samples, platform, {
+      windowDays,
+      trackedPlatforms: platforms,
+    });
+    const platformSamples = samples.filter(
+      (s) => s.platform === platform && !s.indeterminate
+    );
+    const mentioned = platformSamples.filter((s) => s.brandMentioned);
+    const positions = mentioned
+      .map((s) => s.position)
+      .filter((p): p is number => p !== null);
+    const avgPosition =
+      positions.length > 0
+        ? positions.reduce((a, b) => a + b, 0) / positions.length
+        : null;
+    const score = aggregate.score ?? 0;
+    const previous = previousScores[platform] ?? score;
+
+    output[platform] = {
+      score,
+      mentionRate: aggregate.components.mentionRate / 100,
+      avgPosition,
+      promptCount: new Set(platformSamples.map((s) => s.prompt)).size,
+      delta: Number((score - previous).toFixed(1)),
+    };
+  }
+
+  return output;
+}
+
+export function isMatrixReady(samples: VisibilitySampleInput[]): boolean {
+  return hasMatrixData(samples, MATRIX_MIN_DAYS);
+}
+
+export function formatScoreDelta(delta: number) {
+  return formatDeltaDisplay(delta);
+}
+
+export { SCORE_VERSION_V2 };

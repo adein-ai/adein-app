@@ -261,7 +261,9 @@ export default function DashboardPageInner() {
     let promptAnalysis = data.promptAnalysis;
     let matrixValues = data.matrix.values;
     let score = data.score;
+    let scoreDisplay = data.scoreDisplay;
     let delta = data.delta;
+    let deltaDisplay = data.deltaDisplay;
 
     if (topic !== "all") {
       const selected = data.topics.find((row) => row.id === topic);
@@ -277,7 +279,17 @@ export default function DashboardPageInner() {
         const platformScore = data.platformScores[platformKey];
         if (platformScore) {
           score = platformScore.score;
+          scoreDisplay = platformScore.score;
           delta = platformScore.delta;
+          deltaDisplay = {
+            value: Math.abs(platformScore.delta) >= 5 ? platformScore.delta : null,
+            label:
+              Math.abs(platformScore.delta) >= 5
+                ? platformScore.delta >= 0
+                  ? "up"
+                  : "down"
+                : "flat",
+          };
         }
         promptAnalysis = promptAnalysis.filter(
           (row) => row.platform === platformKey
@@ -291,7 +303,9 @@ export default function DashboardPageInner() {
         );
       } else {
         score = 0;
+        scoreDisplay = 0;
         delta = 0;
+        deltaDisplay = { value: null, label: "flat" };
         promptAnalysis = [];
         topics = [];
         matrixValues = matrixValues.map((row) => row.map(() => 0));
@@ -301,7 +315,9 @@ export default function DashboardPageInner() {
     return {
       ...data,
       score,
+      scoreDisplay,
       delta,
+      deltaDisplay,
       topics,
       promptAnalysis,
       matrix: {
@@ -448,9 +464,13 @@ export default function DashboardPageInner() {
                 <div className="dash-row-2">
                   <VisibilityScoreCard
                     score={viewData.score}
+                    scoreDisplay={viewData.scoreDisplay}
+                    confidence={viewData.confidence}
                     delta={viewData.delta}
+                    deltaDisplay={viewData.deltaDisplay}
                     trend={viewData.trend}
                     dateRangeLabel={dateRangeLabel}
+                    scoreVersion={viewData.scoreVersion}
                   />
                   <IndustryRankingCard rows={viewData.ranking} />
                 </div>
@@ -461,6 +481,7 @@ export default function DashboardPageInner() {
                   platforms={viewData.matrix.platforms}
                   brands={viewData.matrix.brands}
                   values={viewData.matrix.values}
+                  matrixReady={viewData.matrixReady}
                 />
 
                 <PromptAnalysisCard

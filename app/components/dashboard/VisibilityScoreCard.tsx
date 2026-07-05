@@ -1,23 +1,34 @@
 "use client";
 
-import type { DashboardTrendPoint } from "@/lib/types";
+import type { DashboardTrendPoint, VisibilityConfidence, VisibilityDelta } from "@/lib/types";
 import { useState } from "react";
 
 interface VisibilityScoreCardProps {
   score: number;
+  scoreDisplay: number | null;
+  confidence: VisibilityConfidence;
   delta: number;
+  deltaDisplay: VisibilityDelta;
   trend: DashboardTrendPoint[];
   dateRangeLabel: string;
+  scoreVersion?: string;
 }
 
 export function VisibilityScoreCard({
   score,
+  scoreDisplay,
+  confidence,
   delta,
+  deltaDisplay,
   trend,
   dateRangeLabel,
+  scoreVersion,
 }: VisibilityScoreCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const isPositive = delta >= 0;
+  const displayScore = scoreDisplay ?? score;
+  const showScore = confidence.tier !== "low" || scoreDisplay !== null;
+  const marginLabel =
+    confidence.margin !== null ? ` (±${confidence.margin}%)` : "";
 
   return (
     <div className="dash-card">
@@ -27,23 +38,42 @@ export function VisibilityScoreCard({
       </div>
 
       <div className="dash-score-row">
-        <div className="dash-score-value">{score.toFixed(1)}%</div>
+        {showScore ? (
+          <div className="dash-score-value">
+            {displayScore.toFixed(1)}%{marginLabel}
+          </div>
+        ) : (
+          <div className="dash-score-value collecting">
+            {confidence.message ?? "Collecting baseline..."}
+          </div>
+        )}
         <div className="dash-score-meta">
-          <span className={`dash-delta ${isPositive ? "pos" : "neg"}`}>
-            {isPositive ? "+" : ""}
-            {delta.toFixed(1)}%
-          </span>
+          {deltaDisplay.label === "flat" ? (
+            <span className="dash-delta flat">—</span>
+          ) : (
+            <span
+              className={`dash-delta ${deltaDisplay.label === "up" ? "pos" : "neg"}`}
+            >
+              {deltaDisplay.label === "up" ? "+" : ""}
+              {deltaDisplay.value?.toFixed(1)}%
+            </span>
+          )}
           <span className="dash-delta-text">vs previous period</span>
+          {scoreVersion ? (
+            <span className="dash-delta-text">{scoreVersion}</span>
+          ) : null}
         </div>
       </div>
 
-      <div className="dash-chart-wrap">
-        <ScoreChart
-          trend={trend}
-          hoveredIndex={hoveredIndex}
-          onHover={setHoveredIndex}
-        />
-      </div>
+      {showScore ? (
+        <div className="dash-chart-wrap">
+          <ScoreChart
+            trend={trend}
+            hoveredIndex={hoveredIndex}
+            onHover={setHoveredIndex}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
