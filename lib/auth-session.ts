@@ -4,7 +4,7 @@ import {
   stringToBase64URL,
 } from "@supabase/ssr/dist/module/utils/index.js";
 import type { NextResponse } from "next/server";
-import { getSupabaseUrl } from "@/lib/supabase/env";
+import { getSupabaseAuthApiKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 const BASE64_PREFIX = "base64-";
 
@@ -98,12 +98,32 @@ export function clearSessionCookies(response: NextResponse): void {
   }
 }
 
+function formatAuthError(payload: {
+  error_description?: string;
+  msg?: string;
+  error_code?: string;
+}): string {
+  const raw =
+    payload.error_description?.trim() ||
+    payload.msg?.trim() ||
+    "Invalid email or password";
+
+  if (
+    payload.error_code === "invalid_credentials" ||
+    /invalid login credentials/i.test(raw)
+  ) {
+    return "Invalid email or password";
+  }
+
+  return raw;
+}
+
 export async function passwordGrantSignIn(
   email: string,
   password: string
 ): Promise<SupabaseSessionPayload> {
-  const url = process.env.SUPABASE_URL?.trim();
-  const apiKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = getSupabaseUrl() || process.env.SUPABASE_URL?.trim();
+  const apiKey = getSupabaseAuthApiKey();
   if (!url || !apiKey) {
     throw new Error("Supabase auth is not configured");
   }
@@ -120,12 +140,11 @@ export async function passwordGrantSignIn(
   const payload = (await response.json()) as SupabaseSessionPayload & {
     error_description?: string;
     msg?: string;
+    error_code?: string;
   };
 
   if (!response.ok || !payload.access_token) {
-    throw new Error(
-      payload.error_description ?? payload.msg ?? "Invalid email or password"
-    );
+    throw new Error(formatAuthError(payload));
   }
 
   return payload;

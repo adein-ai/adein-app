@@ -3,7 +3,18 @@ import {
   passwordGrantSignIn,
 } from "@/lib/auth-session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import type { AuthError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+
+function isDuplicateUserError(error: AuthError): boolean {
+  const message = error.message.toLowerCase();
+  return (
+    error.status === 422 ||
+    error.code === "email_exists" ||
+    message.includes("already") ||
+    message.includes("registered")
+  );
+}
 
 export async function POST(request: Request) {
   try {
@@ -14,6 +25,13 @@ export async function POST(request: Request) {
     if (!email || !password) {
       return NextResponse.json(
         { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters" },
         { status: 400 }
       );
     }
@@ -32,7 +50,16 @@ export async function POST(request: Request) {
       email_confirm: true,
     });
 
-    if (createError && !createError.message.toLowerCase().includes("already")) {
+    if (createError) {
+      if (isDuplicateUserError(createError)) {
+        return NextResponse.json(
+          {
+            error:
+              "An account with this email already exists. Log in instead, or use a different email.",
+          },
+          { status: 409 }
+        );
+      }
       return NextResponse.json({ error: createError.message }, { status: 400 });
     }
 
