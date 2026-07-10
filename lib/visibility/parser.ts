@@ -1,9 +1,10 @@
 import { normalizeName } from "./strings";
 import {
+  COMPETITOR_COLD_START_DAYS,
   INDETERMINATE_MIN_LENGTH,
   INDETERMINATE_PHRASES,
 } from "./constants";
-import type { ParsedMentionResult } from "./types";
+import type { ParsedMentionResult, VisibilitySampleInput } from "./types";
 
 export function buildAliasList(
   brandName: string,
@@ -33,6 +34,21 @@ export function isIndeterminateResponse(text: string): boolean {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function findFirstMentionIndex(text: string, aliases: string[]): number | null {
+  const lower = text.toLowerCase();
+  let best: number | null = null;
+
+  for (const alias of aliases) {
+    const pattern = new RegExp(`\\b${escapeRegex(alias.toLowerCase())}\\b`, "gi");
+    const match = pattern.exec(lower);
+    if (match && (best === null || match.index < best)) {
+      best = match.index;
+    }
+  }
+
+  return best;
 }
 
 function findMentionPositions(
@@ -74,12 +90,54 @@ function parseTiedListPosition(
   return indices.reduce((a, b) => a + b, 0) / indices.length;
 }
 
+function rankByOrderOfMention(
+  text: string,
+  brandAliases: string[],
+  competitorNames: string[] = []
+): number | null {
+  type EntityMention = { aliases: string[]; firstIndex: number };
+  const entities: EntityMention[] = [];
+
+  const brandIndex = findFirstMentionIndex(text, brandAliases);
+  if (brandIndex !== null) {
+    entities.push({ aliases: brandAliases, firstIndex: brandIndex });
+  }
+
+  const seen = new Set<string>();
+  for (const raw of competitorNames) {
+    const name = normalizeName(raw);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const idx = findFirstMentionIndex(text, [name]);
+    if (idx !== null) {
+      entities.push({ aliases: [name], firstIndex: idx });
+    }
+  }
+
+  if (entities.length === 0) return null;
+
+  entities.sort((a, b) => a.firstIndex - b.firstIndex);
+
+  const brandKeys = new Set(brandAliases.map((a) => a.toLowerCase()));
+  for (let i = 0; i < entities.length; i++) {
+    if (entities[i].aliases.some((a) => brandKeys.has(a.toLowerCase()))) {
+      return i + 1;
+    }
+  }
+
+  return null;
+}
+
 export function parseBrandMention(
   responseText: string,
   aliases: string[],
   citedUrls: string[] = [],
   llmMentioned?: boolean,
-  llmPosition?: number | null
+  llmPosition?: number | null,
+  competitorNames: string[] = []
 ): ParsedMentionResult {
   const indeterminate = isIndeterminateResponse(responseText);
   if (indeterminate) {
@@ -101,11 +159,10 @@ export function parseBrandMention(
   if (tiePosition !== null) {
     position = tiePosition;
   } else if (typeof llmPosition === "number" && llmPosition > 0) {
-    // Prefer model-provided rank when available
     position = llmPosition;
   } else if (mentionPositions.length > 0) {
-    // Fallback: mentioned in prose but no reliable rank metadata
-    position = 1;
+    position =
+      rankByOrderOfMention(responseText, aliases, competitorNames) ?? 1;
   }
 
   const citedWithoutMention =
@@ -141,4 +198,25 @@ export function competitorMentionedInSample(
   return (sample.competitorNames ?? []).some(
     (name) => normalizeName(name).toLowerCase() === target
   );
+}
+
+export function competitorDaysOfData(
+  samples: VisibilitySampleInput[],
+  competitorName: string
+): number {
+  const days = new Set<string>();
+  for (const sample of samples) {
+    if (sample.indeterminate) continue;
+    if (!competitorMentionedInSample(sample, competitorName)) continue;
+    const day = sample.sampledAt.slice(0, 10);
+    if (day) days.add(day);
+  }
+  return days.size;
+}
+
+export function isCompetitorColdStart(
+  samples: VisibilitySampleInput[],
+  competitorName: string
+): boolean {
+  return competitorDaysOfData(samples, competitorName) < COMPETITOR_COLD_START_DAYS;
 }

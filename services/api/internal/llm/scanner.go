@@ -66,7 +66,7 @@ func (s *Scanner) runPlatform(ctx context.Context, platform, model, brandName, c
 	if err != nil {
 		return PlatformScanResult{}, err
 	}
-	breakdown := ComputeScoreFromPromptResults(promptResults, platform, visibility.ScoreVersion)
+	breakdown := ComputeScoreFromPromptResults(promptResults, platform, brandName, visibility.ScoreVersion)
 	topCompetitors := AggregateCompetitors(promptResults, brandName)
 	missingTopics := make([]string, 0)
 	for _, row := range promptResults {
@@ -111,7 +111,7 @@ func (s *Scanner) ExecuteWorkspaceScan(ctx context.Context, brandInput, brandNam
 		return ScanResult{}, err
 	}
 
-	breakdown := ComputeScoreAcrossPlatforms(platformResults, visibility.ScoreVersion)
+	breakdown := ComputeScoreAcrossPlatforms(platformResults, brandName, visibility.ScoreVersion)
 	topCompetitors := AggregateCompetitors(flattenPromptResults(platformResults), brandName)
 	missingTopics := make([]string, 0)
 	for _, row := range flattenPromptResults(platformResults) {

@@ -148,7 +148,7 @@ func (s *Service) CollectWorkspace(ctx context.Context, workspaceID, slotOverrid
 				}
 				sampledAt := now.Format(time.RFC3339)
 				for _, row := range platformResults {
-					for _, sample := range llm.PromptResultsToPersistSamples(row.PromptResults, row.Platform, sampledAt) {
+					for _, sample := range llm.PromptResultsToPersistSamples(row.PromptResults, row.Platform, contextData.BrandName, sampledAt) {
 						persistRows = append(persistRows, store.PersistSampleRow{
 							WorkspaceID:     workspaceID,
 							PromptText:      sample.Prompt,

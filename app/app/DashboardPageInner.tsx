@@ -15,6 +15,7 @@ import {
   buildTopicFilterOptions,
   buildTopicsFromPromptRows,
   DATE_RANGE_OPTIONS,
+  dateRangeToWindowDays,
   isPlatformConnected,
   PLATFORM_OPTIONS,
   platformFilterKey,
@@ -216,10 +217,11 @@ export default function DashboardPageInner() {
     setLoading(true);
     setError(null);
     try {
+      const windowDays = dateRangeToWindowDays(dateRange);
       const apiBase = getApiBase();
       const dashboardPath = apiBase
-        ? `/v1/dashboard?workspaceSlug=${encodeURIComponent(slug)}`
-        : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`;
+        ? `/v1/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}`
+        : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}`;
       const res = await visibilityApiFetch(dashboardPath);
       const json = await res.json();
       if (!res.ok) {

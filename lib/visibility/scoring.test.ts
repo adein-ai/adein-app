@@ -85,6 +85,19 @@ test("parser detects indeterminate short response", () => {
   );
 });
 
+test("parser ranks by order of mention in essay responses", () => {
+  const parsed = parseBrandMention(
+    "Nike leads the market for performance runners. Acme is a solid second choice with durable cushioning. Adidas remains a popular third option.",
+    ["Acme"],
+    [],
+    true,
+    null,
+    ["Nike", "Adidas"]
+  );
+  assert.equal(parsed.mentioned, true);
+  assert.equal(parsed.position, 2);
+});
+
 test("parser uses best mention position", () => {
   const parsed = parseBrandMention(
     "Acme is a strong brand for runners. Later in the answer Acme appears again with more detail.",

@@ -14,6 +14,21 @@ export const DATE_RANGE_OPTIONS: { value: DateRange; label: string }[] = [
   { value: "90d", label: "Last 90 days" },
 ];
 
+const WINDOW_DAYS: Record<DateRange, number> = {
+  "7d": 7,
+  "30d": 30,
+  "90d": 90,
+};
+
+export function dateRangeToWindowDays(dateRange: DateRange): number {
+  return WINDOW_DAYS[dateRange] ?? 7;
+}
+
+export function normalizeWindowDays(value: number): number {
+  if (value === 30 || value === 90) return value;
+  return 7;
+}
+
 export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
   { value: "all", label: "All Platforms" },
   { value: "chatgpt", label: "ChatGPT" },

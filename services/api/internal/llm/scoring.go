@@ -8,8 +8,8 @@ import (
 	"github.com/theaeo/api/internal/modules/visibility/domain"
 )
 
-func ComputeScoreFromPromptResults(results []PromptResult, platform, scoreVersion string) ScoreBreakdown {
-	samples := promptResultsToSamples(results, platform, time.Now().UTC().Format(time.RFC3339))
+func ComputeScoreFromPromptResults(results []PromptResult, platform, brandName, scoreVersion string) ScoreBreakdown {
+	samples := promptResultsToSamples(results, platform, brandName, time.Now().UTC().Format(time.RFC3339))
 	aggregate := visibility.AggregateVisibility(samples, visibility.AggregateOptions{
 		WindowDays:   7,
 		ScoreVersion: scoreVersion,
@@ -57,11 +57,11 @@ func ComputeScoreFromPromptResults(results []PromptResult, platform, scoreVersio
 	}
 }
 
-func ComputeScoreAcrossPlatforms(platformResults []PlatformScanResult, scoreVersion string) ScoreBreakdown {
+func ComputeScoreAcrossPlatforms(platformResults []PlatformScanResult, brandName, scoreVersion string) ScoreBreakdown {
 	sampledAt := time.Now().UTC().Format(time.RFC3339)
 	samples := make([]visibility.SampleInput, 0)
 	for _, row := range platformResults {
-		samples = append(samples, promptResultsToSamples(row.PromptResults, row.Platform, sampledAt)...)
+		samples = append(samples, promptResultsToSamples(row.PromptResults, row.Platform, brandName, sampledAt)...)
 	}
 	aggregate := visibility.AggregateVisibility(samples, visibility.AggregateOptions{
 		WindowDays:   7,
@@ -109,26 +109,6 @@ func ComputeScoreAcrossPlatforms(platformResults []PlatformScanResult, scoreVers
 		TotalScore:      score,
 		ScoreVersion:    scoreVersion,
 	}
-}
-
-func promptResultsToSamples(results []PromptResult, platform, sampledAt string) []visibility.SampleInput {
-	out := make([]visibility.SampleInput, 0, len(results))
-	for _, result := range results {
-		responseText := strings.TrimSpace(result.AnswerSummary + " " + result.Evidence)
-		indeterminate := len(responseText) < visibility.IndeterminateMinLength
-		out = append(out, visibility.SampleInput{
-			Platform:        platform,
-			Topic:           result.Topic,
-			Prompt:          result.Prompt,
-			BrandMentioned:  result.Mentioned && !indeterminate,
-			Position:        result.Position,
-			Indeterminate:   indeterminate,
-			SampledAt:       sampledAt,
-			CitedURLs:       result.CitedURLs,
-			CompetitorNames: result.Competitors,
-		})
-	}
-	return out
 }
 
 func dominantSentiment(results []PromptResult) string {

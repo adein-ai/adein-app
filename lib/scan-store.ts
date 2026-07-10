@@ -629,7 +629,8 @@ function bridgeScanPromptRowsToSamples(
 
 export async function loadDashboardPayload(
   workspaceSlug: string,
-  userId: string
+  userId: string,
+  windowDays = 7
 ): Promise<DashboardPayload | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -704,7 +705,7 @@ export async function loadDashboardPayload(
       .eq("platform", "all")
       .eq("score_version", activeVersion)
       .order("snapshot_date", { ascending: true })
-      .limit(7),
+      .limit(windowDays),
     supabase
       .from("scan_prompt_results")
       .select(
@@ -752,7 +753,7 @@ export async function loadDashboardPayload(
   if (isVisibilityV2Enabled()) {
     samples = await loadVisibilitySamples({
       workspaceId,
-      windowDays: 7,
+      windowDays,
       scoreVersion: SCORE_VERSION_V2,
     });
   }
@@ -778,7 +779,7 @@ export async function loadDashboardPayload(
     );
   }
 
-  const headline = buildVisibilityHeadline(samples, 7);
+  const headline = buildVisibilityHeadline(samples, windowDays);
   const score = headline.score ?? Number(latestScan.score ?? 0);
   const scoreDisplay = headline.score;
   const previous = previousScans?.[1]
@@ -841,10 +842,10 @@ export async function loadDashboardPayload(
     brandName,
     samples,
     competitors,
-    windowDays: 7,
+    windowDays,
   });
 
-  const topics = buildTopicsFromSamples(samples, 7);
+  const topics = buildTopicsFromSamples(samples, windowDays);
 
   const previousPlatformMap = Object.fromEntries(
     (previousPlatformScoreRows ?? []).map((row) => [
@@ -854,7 +855,7 @@ export async function loadDashboardPayload(
   );
 
   const platformScores = isVisibilityV2Enabled()
-    ? buildPlatformScoresFromSamples(samples, previousPlatformMap, 7)
+    ? buildPlatformScoresFromSamples(samples, previousPlatformMap, windowDays)
     : buildPlatformScores(
         (platformScoreRows ?? []).map((row) => ({
           platform: String(row.platform),
@@ -873,7 +874,7 @@ export async function loadDashboardPayload(
     brandName,
     samples,
     competitors,
-    windowDays: 7,
+    windowDays,
   });
 
   const matrixPlatformLabels = getMatrixPlatformLabels();

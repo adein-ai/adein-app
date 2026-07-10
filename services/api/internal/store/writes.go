@@ -170,7 +170,7 @@ func (c *Client) PersistScanResult(ctx context.Context, workspaceID, source stri
 }
 
 func breakdownMap(result llm.ScanResult, scoreVersion string) map[string]any {
-	breakdown := llm.ComputeScoreAcrossPlatforms(result.PlatformResults, scoreVersion)
+	breakdown := llm.ComputeScoreAcrossPlatforms(result.PlatformResults, result.BrandName, scoreVersion)
 	return map[string]any{
 		"mentionRate":     breakdown.MentionRate,
 		"mentionPoints":   breakdown.MentionPoints,

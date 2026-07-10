@@ -56,7 +56,7 @@ func BuildRankingFromSamples(brandName string, samples []SampleInput, competitor
 	competitorRows := make([]RankingRow, 0, len(competitors))
 	for _, item := range competitors {
 		entityAggregate := AggregateVisibilityForEntity(samples, item.Name, false, opts)
-		insufficient := entityAggregate.Confidence == ConfidenceLow && entityAggregate.Score == nil
+		insufficient := IsCompetitorColdStart(samples, item.Name)
 		visibility := 0.0
 		if !insufficient && entityAggregate.Score != nil {
 			visibility = *entityAggregate.Score

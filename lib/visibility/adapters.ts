@@ -15,7 +15,8 @@ export function promptResultToSample(
     aliases,
     result.citedUrls ?? [],
     result.mentioned,
-    result.position
+    result.position,
+    result.competitors ?? []
   );
 
   return {

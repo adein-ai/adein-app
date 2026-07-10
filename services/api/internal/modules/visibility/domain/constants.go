@@ -13,6 +13,7 @@ const (
 	ConfidenceHighMargin     = 3
 	DeltaDisplayThreshold    = 5
 	MatrixMinDays            = 5
+	CompetitorColdStartDays  = 3
 	IndeterminateMinLength   = 50
 )
 

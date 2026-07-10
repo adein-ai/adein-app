@@ -8,6 +8,7 @@ import {
 } from "./aggregator";
 import { MATRIX_MIN_DAYS, SCORE_VERSION_V2 } from "./constants";
 import { formatDeltaDisplay } from "./confidence";
+import { isCompetitorColdStart } from "./parser";
 import type {
   VisibilityAggregateResult,
   VisibilitySampleInput,
@@ -102,8 +103,7 @@ export function buildRankingFromSamples(input: {
       false,
       { windowDays, trackedPlatforms: getTrackedPlatforms() }
     );
-    const insufficient =
-      entityAggregate.confidence === "low" && entityAggregate.score === null;
+    const insufficient = isCompetitorColdStart(input.samples, item.name);
 
     return {
       rank: 0,

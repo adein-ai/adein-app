@@ -10,6 +10,9 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const workspaceSlug = searchParams.get("workspaceSlug")?.trim() ?? "";
+  const windowDaysRaw = Number(searchParams.get("windowDays") ?? "7");
+  const windowDays =
+    windowDaysRaw === 30 || windowDaysRaw === 90 ? windowDaysRaw : 7;
 
   if (!workspaceSlug) {
     return NextResponse.json(
@@ -18,7 +21,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const payload = await loadDashboardPayload(workspaceSlug, user.id);
+  const payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays);
   if (!payload) {
     return NextResponse.json({ error: "Dashboard not found" }, { status: 404 });
   }

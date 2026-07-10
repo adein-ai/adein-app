@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/theaeo/api/internal/auth"
@@ -69,7 +70,9 @@ func (m *Module) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	payload, err := m.dashboard.LoadDashboard(r.Context(), workspaceSlug, user.ID)
+	windowDays := parseWindowDaysQuery(r.URL.Query().Get("windowDays"))
+
+	payload, err := m.dashboard.LoadDashboard(r.Context(), workspaceSlug, user.ID, windowDays)
 	if err != nil {
 		if errors.Is(err, dashboard.ErrNotFound) {
 			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "Dashboard not found"})
@@ -171,4 +174,15 @@ func mapRunNowError(err error) (int, string) {
 
 func (m *Module) authenticate(r *http.Request) (*auth.User, error) {
 	return auth.UserFromRequest(r, m.cfg.SupabaseURL)
+}
+
+func parseWindowDaysQuery(raw string) int {
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return 7
+	}
+	if value == 30 || value == 90 {
+		return value
+	}
+	return 7
 }

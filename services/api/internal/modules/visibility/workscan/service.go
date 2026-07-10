@@ -74,7 +74,7 @@ func (s *Service) RunNow(ctx context.Context, workspaceSlug, userID string) (*vi
 	sampledAt := now.Format(time.RFC3339)
 	rows := make([]store.PersistSampleRow, 0)
 	for _, platformResult := range scanResult.PlatformResults {
-		for _, sample := range llm.PromptResultsToPersistSamples(platformResult.PromptResults, platformResult.Platform, sampledAt) {
+		for _, sample := range llm.PromptResultsToPersistSamples(platformResult.PromptResults, platformResult.Platform, contextData.BrandName, sampledAt) {
 			rows = append(rows, store.PersistSampleRow{
 				WorkspaceID:     contextData.WorkspaceID,
 				PromptText:      sample.Prompt,
@@ -97,5 +97,5 @@ func (s *Service) RunNow(ctx context.Context, workspaceSlug, userID string) (*vi
 		_, _ = s.store.PersistVisibilitySamples(ctx, rows)
 	}
 
-	return s.dashboard.LoadDashboard(ctx, contextData.WorkspaceSlug, userID)
+	return s.dashboard.LoadDashboard(ctx, contextData.WorkspaceSlug, userID, 7)
 }

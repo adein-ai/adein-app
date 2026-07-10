@@ -21,7 +21,8 @@ func NewService(storeClient *store.Client, cfg config.Config) *Service {
 	return &Service{store: storeClient, config: cfg}
 }
 
-func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID string) (*visibility.DashboardPayload, error) {
+func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID string, windowDays int) (*visibility.DashboardPayload, error) {
+	windowDays = visibility.NormalizeWindowDays(windowDays)
 	slug := strings.ToLower(strings.TrimSpace(workspaceSlug))
 	if slug == "" {
 		return nil, ErrNotFound
@@ -56,7 +57,7 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 	if err != nil {
 		return nil, err
 	}
-	snapshots, err := s.store.GetSnapshots(ctx, workspace.ID, scoreVersion, 7)
+	snapshots, err := s.store.GetSnapshots(ctx, workspace.ID, scoreVersion, windowDays)
 	if err != nil {
 		return nil, err
 	}
@@ -92,13 +93,13 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 	activePlatformIDs := visibility.ActivePlatformIDs(s.config.OpenAIConfigured(), s.config.AnthropicConfigured())
 	activePlatformLabels := visibility.ActivePlatformLabels(s.config.OpenAIConfigured(), s.config.AnthropicConfigured())
 
-	sampleRows, err := s.store.LoadVisibilitySamples(ctx, workspace.ID, scoreVersion, 7)
+	sampleRows, err := s.store.LoadVisibilitySamples(ctx, workspace.ID, scoreVersion, windowDays)
 	if err != nil {
 		return nil, err
 	}
 	samples := toSampleInputs(sampleRows)
 
-	headline := visibility.BuildVisibilityHeadline(samples, 7, scoreVersion)
+	headline := visibility.BuildVisibilityHeadline(samples, windowDays, scoreVersion)
 	score := latestScan.Score
 	scoreDisplay := headline.Score
 	if scoreDisplay != nil {
@@ -114,10 +115,10 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 
 	trend := buildTrend(snapshots, latestScan, score)
 	competitors := toCompetitors(latestScan.Competitors)
-	ranking := visibility.BuildRankingFromSamples(brandName, samples, competitors, 7, scoreVersion)
-	topics := visibility.BuildTopicsFromSamples(samples, 7, scoreVersion)
-	matrixBrands, matrixValues := visibility.BuildMatrixValues(brandName, samples, competitors, 7, scoreVersion, activePlatformIDs)
-	platformScores := visibility.BuildPlatformScoresFromSamples(samples, previousPlatformScores, 7, scoreVersion, activePlatformIDs)
+	ranking := visibility.BuildRankingFromSamples(brandName, samples, competitors, windowDays, scoreVersion)
+	topics := visibility.BuildTopicsFromSamples(samples, windowDays, scoreVersion)
+	matrixBrands, matrixValues := visibility.BuildMatrixValues(brandName, samples, competitors, windowDays, scoreVersion, activePlatformIDs)
+	platformScores := visibility.BuildPlatformScoresFromSamples(samples, previousPlatformScores, windowDays, scoreVersion, activePlatformIDs)
 
 	promptDomainRows := toPromptResultRows(promptRows)
 	aggregatePromptRows := visibility.PrimaryPlatformPromptRows(promptDomainRows)
