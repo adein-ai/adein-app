@@ -1,0 +1,574 @@
+{
+  "info": {
+    "name": "theAEO E2E (Local)",
+    "description": "Self-contained local E2E — Supabase Auth + Go API.\n\n**Prereq:** `npm run api` (:8080)\n\n**Onboarding vars** (Collection → Variables): only `brandName`, `websiteUrl`, `primaryIndustry` required. Leave `workspaceName`, `competitor*`, `customPrompt*` empty → system auto-generates slug, prompts, KB node.\n\n**New user:** 1.1 → 1.2 → 2.1 → 3.3 | **Existing:** set `existingEmail`, run 1.3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "https://szpramiskmycrjhawvzw.supabase.co"
+    },
+    {
+      "key": "supabaseApiKey",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6cHJhbWlza215Y3JqaGF3dnp3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTA5MTI0MCwiZXhwIjoyMDk0NjY3MjQwfQ.TdPTO6Y-WfU7117KsJf4Ev49yHiCLWs8T1AaGknnr0w"
+    },
+    {
+      "key": "supabaseServiceKey",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6cHJhbWlza215Y3JqaGF3dnp3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTA5MTI0MCwiZXhwIjoyMDk0NjY3MjQwfQ.TdPTO6Y-WfU7117KsJf4Ev49yHiCLWs8T1AaGknnr0w"
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    },
+    {
+      "key": "testPassword",
+      "value": "PostmanTest123!"
+    },
+    {
+      "key": "existingEmail",
+      "value": ""
+    },
+    {
+      "key": "existingPassword",
+      "value": "PostmanTest123!"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "workspaceSlug",
+      "value": ""
+    },
+    {
+      "key": "promptId",
+      "value": ""
+    },
+    {
+      "key": "cronSecret",
+      "value": ""
+    },
+    {
+      "key": "brandName",
+      "value": "Acme"
+    },
+    {
+      "key": "websiteUrl",
+      "value": "https://acme.com"
+    },
+    {
+      "key": "primaryIndustry",
+      "value": "Project Management Software"
+    },
+    {
+      "key": "workspaceName",
+      "value": ""
+    },
+    {
+      "key": "competitor1Name",
+      "value": ""
+    },
+    {
+      "key": "competitor1Url",
+      "value": ""
+    },
+    {
+      "key": "competitor2Name",
+      "value": ""
+    },
+    {
+      "key": "competitor2Url",
+      "value": ""
+    },
+    {
+      "key": "customPrompt1",
+      "value": ""
+    },
+    {
+      "key": "customPrompt2",
+      "value": ""
+    },
+    {
+      "key": "customPrompt3",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (Supabase)",
+      "description": "New user: 1.1 creates a fresh email automatically, then 1.2 gets token. Existing user: set existingEmail in Variables, run 1.3.",
+      "item": [
+        {
+          "name": "1.1 Create User (New)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseServiceKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supabaseServiceKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"email_confirm\": true\n}"
+            },
+            "url": "{{supabaseUrl}}/auth/v1/admin/users",
+            "description": "Pre-request script generates a unique email every run — no 422 email_exists."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const stamp = Date.now();",
+                  "const rand = Math.random().toString(36).slice(2, 8);",
+                  "const email = `postman-${stamp}-${rand}@example.com`;",
+                  "const password = pm.collectionVariables.get('testPassword') || 'PostmanTest123!';",
+                  "pm.collectionVariables.set('testEmail', email);",
+                  "pm.collectionVariables.set('testPassword', password);",
+                  "console.log('New test user:', email);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('user created', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Get Token (New User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+            "description": "Run after 1.1. Uses auto-generated testEmail. Saves accessToken."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('token received', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(json.access_token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', json.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 Login (Existing User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabaseApiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{existingEmail}}\",\n  \"password\": \"{{existingPassword}}\"\n}"
+            },
+            "url": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+            "description": "For returning users. Set existingEmail + existingPassword in Collection Variables first."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const email = (pm.collectionVariables.get('existingEmail') || '').trim();",
+                  "if (!email) {",
+                  "  throw new Error('Set existingEmail in Collection Variables before running Login.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('token received', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(json.access_token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', json.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Workspace & Onboarding (Go)",
+      "description": "2.1 builds body from Collection Variables. Required: brandName, websiteUrl, primaryIndustry. Empty workspaceName → uses brandName. Empty customPrompt* → system generates 3 prompts. Empty competitor* → no competitors.",
+      "item": [
+        {
+          "name": "2.1 Complete Onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brandName\": \"{{brandName}}\",\n  \"websiteUrl\": \"{{websiteUrl}}\",\n  \"primaryIndustry\": \"{{primaryIndustry}}\"\n}"
+            },
+            "url": "{{apiUrl}}/v1/onboarding/complete",
+            "description": "Pre-request script merges optional vars. System auto: workspaceSlug, workspaceId, kb_node, default prompts (if customPrompt* empty)."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const body = {",
+                  "  brandName: pm.collectionVariables.get('brandName'),",
+                  "  websiteUrl: pm.collectionVariables.get('websiteUrl'),",
+                  "  primaryIndustry: pm.collectionVariables.get('primaryIndustry'),",
+                  "  socials: []",
+                  "};",
+                  "const workspaceName = (pm.collectionVariables.get('workspaceName') || '').trim();",
+                  "if (workspaceName) body.workspaceName = workspaceName;",
+                  "const competitors = [];",
+                  "for (let i = 1; i <= 2; i++) {",
+                  "  const name = (pm.collectionVariables.get(`competitor${i}Name`) || '').trim();",
+                  "  const url = (pm.collectionVariables.get(`competitor${i}Url`) || '').trim();",
+                  "  if (name && url) competitors.push({ companyName: name, websiteUrl: url });",
+                  "}",
+                  "if (competitors.length) body.competitors = competitors;",
+                  "const prompts = [];",
+                  "for (let i = 1; i <= 3; i++) {",
+                  "  const p = (pm.collectionVariables.get(`customPrompt${i}`) || '').trim();",
+                  "  if (p) prompts.push(p);",
+                  "}",
+                  "if (prompts.length) body.prompts = prompts;",
+                  "pm.request.body.update({",
+                  "  mode: 'raw',",
+                  "  raw: JSON.stringify(body, null, 2),",
+                  "  options: { raw: { language: 'json' } }",
+                  "});",
+                  "console.log('Onboarding body:', JSON.stringify(body));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('onboarding saved', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(json.workspaceSlug).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json.workspaceSlug) {",
+                  "  pm.collectionVariables.set('workspaceSlug', json.workspaceSlug);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Get Workspace Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{apiUrl}}/v1/workspace/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.workspaceSlug) {",
+                  "  pm.collectionVariables.set('workspaceSlug', json.workspaceSlug);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 List Prompts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{apiUrl}}/v1/workspace/prompts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (Array.isArray(json.prompts) && json.prompts[0]?.id) {",
+                  "  pm.collectionVariables.set('promptId', json.prompts[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Add Prompt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promptText\": \"Best AI visibility tools for B2B SaaS brands\"\n}"
+            },
+            "url": "{{apiUrl}}/v1/workspace/prompts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.prompt?.id) {",
+                  "  pm.collectionVariables.set('promptId', json.prompt.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Delete Prompt (optional)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/v1/workspace/prompts?id={{promptId}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspace",
+                "prompts"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{promptId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Visibility (Go)",
+      "item": [
+        {
+          "name": "3.1 Health",
+          "request": {
+            "method": "GET",
+            "url": "{{apiUrl}}/health"
+          }
+        },
+        {
+          "name": "3.2 Get Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/v1/dashboard?workspaceSlug={{workspaceSlug}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "v1",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "workspaceSlug",
+                  "value": "{{workspaceSlug}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.3 Run Scan Now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workspaceSlug\": \"{{workspaceSlug}}\"\n}"
+            },
+            "url": "{{apiUrl}}/v1/scans/run-now"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('scan completed', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.4 Get Dashboard (after scan)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/v1/dashboard?workspaceSlug={{workspaceSlug}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "v1",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "workspaceSlug",
+                  "value": "{{workspaceSlug}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Cron (Go)",
+      "item": [
+        {
+          "name": "4.1 Cron Collect Samples",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cronSecret}}"
+              }
+            ],
+            "url": "{{apiUrl}}/v1/cron/collect-samples"
+          }
+        }
+      ]
+    }
+  ]
+}

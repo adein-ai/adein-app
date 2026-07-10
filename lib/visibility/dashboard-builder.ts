@@ -13,6 +13,7 @@ import type {
   VisibilitySampleInput,
 } from "./types";
 import { getTrackedPlatforms } from "@/lib/platforms";
+import { getEnabledScanPlatforms, getActivePlatformLabels } from "@/lib/platforms";
 
 function initials(name: string): string {
   return name
@@ -46,6 +47,14 @@ export interface BuiltTopicRow {
   prompts: number;
   score: number;
   needsAttention: boolean;
+}
+
+function sliceOptions(windowDays: number, platforms: ReturnType<typeof getTrackedPlatforms>) {
+  return {
+    windowDays,
+    trackedPlatforms: platforms,
+    allowSliceScore: true as const,
+  };
 }
 
 export function buildVisibilityHeadline(
@@ -126,10 +135,7 @@ export function buildTopicsFromSamples(
 
   return [...topics]
     .map((name) => {
-      const aggregate = aggregateByTopic(samples, name, {
-        windowDays,
-        trackedPlatforms: getTrackedPlatforms(),
-      });
+      const aggregate = aggregateByTopic(samples, name, sliceOptions(windowDays, getTrackedPlatforms()));
       const promptCount = new Set(
         samples.filter((s) => (s.topic.trim() || "General") === name).map((s) => s.prompt)
       ).size;
@@ -151,9 +157,13 @@ export function buildMatrixValues(input: {
   samples: VisibilitySampleInput[];
   competitors: { name: string; count: number }[];
   windowDays?: number;
-}): { brands: Array<{ name: string; initials: string; color: string; isYou?: boolean }>; values: number[][] } {
+}): {
+  brands: Array<{ name: string; initials: string; color: string; isYou?: boolean }>;
+  values: Array<Array<number | null>>;
+} {
   const windowDays = input.windowDays ?? 7;
-  const platforms = getTrackedPlatforms();
+  const platforms = getEnabledScanPlatforms();
+  const slice = sliceOptions(windowDays, platforms);
 
   const entities = [
     { name: input.brandName, isYou: true, color: "#138A7E" },
@@ -166,18 +176,15 @@ export function buildMatrixValues(input: {
 
   const values = entities.map((entity) =>
     platforms.map((platform) => {
+      const platformSamples = input.samples.filter((s) => s.platform === platform);
+      const eligibleCount = platformSamples.filter((s) => !s.indeterminate).length;
+      if (eligibleCount === 0) return null;
+
       const aggregate = entity.isYou
-        ? aggregateByPlatform(input.samples, platform, {
-            windowDays,
-            trackedPlatforms: platforms,
-          })
-        : aggregateVisibilityForEntity(
-            input.samples.filter((s) => s.platform === platform),
-            entity.name,
-            false,
-            { windowDays, trackedPlatforms: platforms }
-          );
-      return Math.round(aggregate.score ?? 0);
+        ? aggregateByPlatform(input.samples, platform, slice)
+        : aggregateVisibilityForEntity(platformSamples, entity.name, false, slice);
+      if (aggregate.score === null) return null;
+      return Math.round(aggregate.score);
     })
   );
 
@@ -198,22 +205,45 @@ export function buildPlatformScoresFromSamples(
   windowDays = 7
 ): Record<
   string,
-  { score: number; mentionRate: number; avgPosition: number | null; promptCount: number; delta: number }
+  {
+    score?: number | null;
+    mentionRate: number;
+    avgPosition: number | null;
+    promptCount: number;
+    delta: number;
+    hasData?: boolean;
+  }
 > {
-  const platforms = getTrackedPlatforms();
+  const platforms = getEnabledScanPlatforms();
+  const slice = sliceOptions(windowDays, platforms);
   const output: Record<
     string,
-    { score: number; mentionRate: number; avgPosition: number | null; promptCount: number; delta: number }
+    {
+      score?: number | null;
+      mentionRate: number;
+      avgPosition: number | null;
+      promptCount: number;
+      delta: number;
+      hasData?: boolean;
+    }
   > = {};
 
   for (const platform of platforms) {
-    const aggregate = aggregateByPlatform(samples, platform, {
-      windowDays,
-      trackedPlatforms: platforms,
-    });
     const platformSamples = samples.filter(
       (s) => s.platform === platform && !s.indeterminate
     );
+    if (platformSamples.length === 0) {
+      output[platform] = {
+        mentionRate: 0,
+        avgPosition: null,
+        promptCount: 0,
+        delta: 0,
+        hasData: false,
+      };
+      continue;
+    }
+
+    const aggregate = aggregateByPlatform(samples, platform, slice);
     const mentioned = platformSamples.filter((s) => s.brandMentioned);
     const positions = mentioned
       .map((s) => s.position)
@@ -231,10 +261,15 @@ export function buildPlatformScoresFromSamples(
       avgPosition,
       promptCount: new Set(platformSamples.map((s) => s.prompt)).size,
       delta: Number((score - previous).toFixed(1)),
+      hasData: true,
     };
   }
 
   return output;
+}
+
+export function getMatrixPlatformLabels(): string[] {
+  return getActivePlatformLabels();
 }
 
 export function isMatrixReady(samples: VisibilitySampleInput[]): boolean {

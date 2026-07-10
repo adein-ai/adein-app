@@ -75,7 +75,7 @@ export function aggregateVisibility(
     llmCoverage: 0,
   };
 
-  if (confidenceResult.tier === "low") {
+  if (confidenceResult.tier === "low" && !(options.allowSliceScore && eligible.length > 0)) {
     return {
       score: null,
       scoreVersion: activeScoreVersion(),
@@ -102,10 +102,20 @@ export function aggregateVisibility(
       .filter((platform) => trackedSet.has(platform as never))
   ).size;
 
+  let trackedLlmCount = trackedPlatforms.length;
+  if (options.filters?.platform) {
+    trackedLlmCount = 1;
+  } else if (options.filters?.topic) {
+    const platformsInTopic = new Set(eligible.map((s) => s.platform));
+    if (platformsInTopic.size > 0) {
+      trackedLlmCount = platformsInTopic.size;
+    }
+  }
+
   const components = {
     mentionRate: computeMentionRate(mentioned.length, eligible.length),
     positionQuality: computePositionQuality(positions),
-    llmCoverage: computeLlmCoverage(llmsWithMention, trackedPlatforms.length),
+    llmCoverage: computeLlmCoverage(llmsWithMention, trackedLlmCount),
   };
 
   return {
@@ -118,7 +128,7 @@ export function aggregateVisibility(
     eligibleCount: eligible.length,
     daysOfData,
     message: confidenceResult.message,
-    trackedLlmCount: trackedPlatforms.length,
+    trackedLlmCount,
     llmsWithMention,
   };
 }
@@ -181,14 +191,10 @@ export function aggregateByPlatform(
 
 export function hasMatrixData(
   samples: VisibilitySampleInput[],
-  minDays: number,
-  now: Date = new Date()
+  _minDays: number,
+  _now: Date = new Date()
 ): boolean {
-  const days = countDistinctDays(
-    samples.filter((s) => !s.indeterminate).map((s) => s.sampledAt),
-    now
-  );
-  return days >= minDays;
+  return samples.some((s) => !s.indeterminate);
 }
 
 export { SCORE_VERSION_V2 };

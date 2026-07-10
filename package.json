@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "test": "npx --yes tsx --test lib/visibility/scoring.test.ts",
-    "clean": "rm -rf .next"
+    "clean": "rm -rf .next",
+    "api": "set -a && [ -f .env.local ] && . ./.env.local; [ -f .env ] && . ./.env; set +a && cd services/api && go run ./cmd/server",
+    "api:test": "cd services/api && go test ./..."
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

@@ -47,6 +47,7 @@ export interface VisibilityAggregateOptions {
   trackedPlatforms?: TrackedPlatformId[];
   filters?: VisibilityAggregateFilters;
   now?: Date;
+  allowSliceScore?: boolean;
 }
 
 export interface ParsedMentionResult {

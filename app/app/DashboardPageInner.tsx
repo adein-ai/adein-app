@@ -28,7 +28,7 @@ import {
   isDashboardNavId,
   launchSectionToNavId,
 } from "@/lib/launchpad";
-import { apiFetch, redirectToAuth } from "@/lib/auth-client";
+import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -216,9 +216,11 @@ export default function DashboardPageInner() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch(
-        `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`
-      );
+      const apiBase = getApiBase();
+      const dashboardPath = apiBase
+        ? `/v1/dashboard?workspaceSlug=${encodeURIComponent(slug)}`
+        : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`;
+      const res = await visibilityApiFetch(dashboardPath);
       const json = await res.json();
       if (!res.ok) {
         if (res.status === 401) {
@@ -277,7 +279,7 @@ export default function DashboardPageInner() {
     if (platformKey) {
       if (isPlatformConnected(platform, data.activePlatforms)) {
         const platformScore = data.platformScores[platformKey];
-        if (platformScore) {
+        if (platformScore?.hasData !== false && platformScore?.score != null) {
           score = platformScore.score;
           scoreDisplay = platformScore.score;
           delta = platformScore.delta;
@@ -308,7 +310,7 @@ export default function DashboardPageInner() {
         deltaDisplay = { value: null, label: "flat" };
         promptAnalysis = [];
         topics = [];
-        matrixValues = matrixValues.map((row) => row.map(() => 0));
+        matrixValues = matrixValues.map((row) => row.map(() => null));
       }
     }
 
@@ -343,7 +345,9 @@ export default function DashboardPageInner() {
     setScanning(true);
     setScanError(null);
     try {
-      const res = await apiFetch("/api/scans/run-now", {
+      const apiBase = getApiBase();
+      const runNowPath = apiBase ? "/v1/scans/run-now" : "/api/scans/run-now";
+      const res = await visibilityApiFetch(runNowPath, {
         method: "POST",
         body: JSON.stringify({ workspaceSlug }),
       });

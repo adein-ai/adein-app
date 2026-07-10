@@ -7,11 +7,12 @@ import { theme } from "@/lib/theme";
 interface LLMMatrixCardProps {
   platforms: string[];
   brands: DashboardMatrixBrandRow[];
-  values: number[][];
+  values: Array<Array<number | null>>;
   matrixReady?: boolean;
 }
 
-function cellColor(value: number): string {
+function cellColor(value: number | null): string {
+  if (value === null) return theme.matrix[15];
   if (value >= 81) return theme.matrix[90];
   if (value >= 66) return theme.matrix[75];
   if (value >= 51) return theme.matrix[60];
@@ -20,7 +21,8 @@ function cellColor(value: number): string {
   return theme.matrix[15];
 }
 
-function cellTextColor(value: number): string {
+function cellTextColor(value: number | null): string {
+  if (value === null) return theme.ink700;
   return value >= 51 ? "#ffffff" : theme.ink700;
 }
 
@@ -43,7 +45,7 @@ export function LLMMatrixCard({
 
       {!matrixReady ? (
         <p className="dash-empty-copy">
-          Collecting baseline data — matrix appears after 5 days of samples.
+          Run a scan to populate the LLM matrix for your connected platforms.
         </p>
       ) : (
         <div className="dash-matrix-wrap">
@@ -99,9 +101,9 @@ export function LLMMatrixCard({
                       onMouseLeave={() => setHovered(null)}
                       onFocus={() => setHovered({ row: rowIdx, col: colIdx })}
                       onBlur={() => setHovered(null)}
-                      aria-label={`${brand.name} on ${platforms[colIdx]}: ${value}`}
+                      aria-label={`${brand.name} on ${platforms[colIdx]}: ${value ?? "no data"}`}
                     >
-                      {value}
+                      {value === null ? "—" : value}
                     </button>
                   );
                 })}
@@ -112,7 +114,7 @@ export function LLMMatrixCard({
           {hovered ? (
             <p className="dash-matrix-hint" aria-live="polite">
               {brands[hovered.row]?.name} · {platforms[hovered.col]}:{" "}
-              {values[hovered.row]?.[hovered.col]} visibility
+              {values[hovered.row]?.[hovered.col] ?? "—"} visibility
             </p>
           ) : (
             <p className="dash-matrix-hint muted">

@@ -151,11 +151,12 @@ export interface DashboardPromptAnalysisRow {
 }
 
 export interface DashboardPlatformScore {
-  score: number;
+  score?: number | null;
   mentionRate: number;
   avgPosition: number | null;
   promptCount: number;
   delta: number;
+  hasData?: boolean;
 }
 
 export interface DashboardMatrixBrandRow {
@@ -199,7 +200,7 @@ export interface DashboardPayload {
   matrix: {
     platforms: string[];
     brands: DashboardMatrixBrandRow[];
-    values: number[][];
+    values: Array<Array<number | null>>;
   };
   topics: DashboardTopicRow[];
   citations: DashboardCitationRow[];

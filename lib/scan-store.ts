@@ -17,6 +17,7 @@ import {
   buildVisibilityHeadline,
   buildMatrixValues,
   formatScoreDelta,
+  getMatrixPlatformLabels,
   isMatrixReady,
 } from "@/lib/visibility/dashboard-builder";
 import {
@@ -522,10 +523,10 @@ function buildCompetitorRadar(params: {
 
 function buildBrandMatrix(
   ranking: DashboardRankingRow[],
-  platformScores: Record<string, number>
+  platformScores: Record<string, DashboardPlatformScore>
 ): {
   brands: DashboardMatrixBrandRow[];
-  values: number[][];
+  values: Array<Array<number | null>>;
 } {
   const brands = ranking.map((row) => ({
     name: row.name,
@@ -535,12 +536,14 @@ function buildBrandMatrix(
   }));
 
   const values = ranking.map((row) =>
-    DASHBOARD_PLATFORMS.map((label) => {
+    getMatrixPlatformLabels().map((label) => {
       const platformKey = label.toLowerCase();
       if (row.isYou) {
-        return Math.round(platformScores[platformKey] ?? 0);
+        const entry = platformScores[platformKey];
+        if (!entry || entry.hasData === false || entry.score == null) return null;
+        return Math.round(entry.score);
       }
-      return label === "ChatGPT" ? Math.round(row.visibility) : 0;
+      return label === "ChatGPT" ? Math.round(row.visibility) : null;
     })
   );
 
@@ -873,11 +876,7 @@ export async function loadDashboardPayload(
     windowDays: 7,
   });
 
-  const matrix = {
-    platforms: [...DASHBOARD_PLATFORMS],
-    brands: matrixBuilt.brands,
-    values: matrixBuilt.values,
-  };
+  const matrixPlatformLabels = getMatrixPlatformLabels();
 
   const matrixReady = isMatrixReady(samples);
 
@@ -959,9 +958,9 @@ export async function loadDashboardPayload(
     matrixReady,
     ranking,
     matrix: {
-      platforms: [...DASHBOARD_PLATFORMS],
-      brands: matrix.brands,
-      values: matrix.values,
+      platforms: matrixPlatformLabels,
+      brands: matrixBuilt.brands,
+      values: matrixBuilt.values,
     },
     topics,
     citations: citationRows,
