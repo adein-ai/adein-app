@@ -257,6 +257,14 @@ function buildRankingRows(params: {
   totalPrompts: number;
   competitors: { name: string; count: number }[];
 }): DashboardRankingRow[] {
+  const totalMentions =
+    params.promptMentionCount +
+    params.competitors.reduce((sum, item) => sum + item.count, 0);
+  const sovOf = (mentions: number): number | null =>
+    totalMentions > 0
+      ? Math.round((mentions / totalMentions) * 1000) / 10
+      : null;
+
   const brandRow: DashboardRankingRow = {
     rank: 1,
     name: params.brandName,
@@ -266,6 +274,7 @@ function buildRankingRows(params: {
     position: params.avgPosition ?? 0,
     change: 0,
     visibility: params.score,
+    sov: sovOf(params.promptMentionCount),
     isYou: true,
   };
 
@@ -282,6 +291,7 @@ function buildRankingRows(params: {
         params.totalPrompts > 0
           ? Math.round((item.count / params.totalPrompts) * 100)
           : 0,
+      sov: sovOf(item.count),
     })
   );
 

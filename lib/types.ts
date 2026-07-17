@@ -88,15 +88,25 @@ export interface OnboardingSocialInput {
   profileUrl: string;
 }
 
+export interface OnboardingPromptInput {
+  topic: string;
+  text: string;
+}
+
 export interface OnboardingInput {
   workspaceName: string;
   brandName: string;
   websiteUrl: string;
   primaryIndustry: string;
+  goal?: string;
+  description?: string;
+  brandAliases?: string[];
+  includeSubdomains?: boolean;
+  domainVariations?: string[];
   subdomainUrl?: string;
   socials: OnboardingSocialInput[];
   competitors: OnboardingCompetitorInput[];
-  prompts: string[];
+  prompts: OnboardingPromptInput[];
 }
 
 export interface DashboardTrendPoint {
@@ -114,6 +124,7 @@ export interface DashboardRankingRow {
   position: number;
   change: number;
   visibility: number;
+  sov?: number | null;
   isYou?: boolean;
   insufficientData?: boolean;
 }

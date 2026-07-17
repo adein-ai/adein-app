@@ -4,6 +4,8 @@ import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/La
 import { PromptAnalysisCard } from "@/app/components/dashboard/PromptAnalysisCard";
 import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
 import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
+import { CompetitorsPanel } from "@/app/components/dashboard/CompetitorsPanel";
+import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
@@ -52,10 +54,6 @@ const STUB_PAGES: Record<string, { title: string; description: string }> = {
   mentions: {
     title: "Mentions",
     description: "Brand mention explorer across AI answers — coming soon.",
-  },
-  sources: {
-    title: "Sources",
-    description: "Citation and domain analytics — coming soon.",
   },
   traffic: {
     title: "Traffic",
@@ -196,6 +194,7 @@ export default function DashboardPageInner() {
         }
 
         setWorkspaceSlug(slug);
+        setWorkspaceGoal(typeof me.goal === "string" ? me.goal : null);
         const email = String(me.email ?? "").trim();
         if (email) {
           setUserLabel(email.slice(0, 2).toUpperCase());
@@ -213,8 +212,8 @@ export default function DashboardPageInner() {
     };
   }, [router]);
 
-  async function loadDashboard(slug: string) {
-    setLoading(true);
+  async function loadDashboard(slug: string, options?: { quiet?: boolean }) {
+    if (!options?.quiet) setLoading(true);
     setError(null);
     try {
       const windowDays = dateRangeToWindowDays(dateRange);
@@ -248,6 +247,58 @@ export default function DashboardPageInner() {
     if (!workspaceSlug) return;
     void loadDashboard(workspaceSlug);
   }, [workspaceSlug, dateRange, platform, topic]);
+
+  // Post-onboarding kickoff: the first scan runs server-side; poll until
+  // results land (or give up after 6 minutes).
+  const kickoffRequested = searchParams.get("kickoff") === "1";
+  const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
+  const [workspaceGoal, setWorkspaceGoal] = useState<string | null>(null);
+  const [kickoffStage, setKickoffStage] = useState(0);
+  const kickoffWaiting = kickoffRequested && !data && !kickoffTimedOut;
+
+  const KICKOFF_STAGES = [
+    "Querying ChatGPT…",
+    "Querying Perplexity…",
+    "Querying Gemini, Claude & Copilot…",
+    "Detecting brand mentions & sentiment…",
+    "Collecting citations & sources…",
+    "Computing your visibility score…",
+  ];
+
+  useEffect(() => {
+    if (!kickoffWaiting) return;
+    const stageTimer = window.setInterval(() => {
+      setKickoffStage((prev) => Math.min(prev + 1, KICKOFF_STAGES.length - 1));
+    }, 20_000);
+    return () => window.clearInterval(stageTimer);
+  }, [kickoffWaiting]);
+
+  const GOAL_KICKOFF_COPY: Record<string, string> = {
+    "Brand Awareness":
+      "We'll show how often AI assistants mention your brand — your share of voice.",
+    "More Sales":
+      "We'll surface the buying-intent questions where your brand should appear.",
+    "Reputation Monitoring":
+      "We'll track the sentiment AI assistants attach to your brand.",
+    "Competitor Tracking":
+      "We'll rank you against your competitors inside AI answers.",
+    "SEO/Content Strategy":
+      "We'll find the sources AI cites — and the content gaps you can fill.",
+  };
+
+  useEffect(() => {
+    if (!kickoffRequested || !workspaceSlug || data) return;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - startedAt > 6 * 60_000) {
+        window.clearInterval(timer);
+        setKickoffTimedOut(true);
+        return;
+      }
+      void loadDashboard(workspaceSlug, { quiet: true });
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [kickoffRequested, workspaceSlug, data]);
 
   const dateRangeLabel =
     DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ??
@@ -478,7 +529,10 @@ export default function DashboardPageInner() {
                     dateRangeLabel={dateRangeLabel}
                     scoreVersion={viewData.scoreVersion}
                   />
-                  <IndustryRankingCard rows={viewData.ranking} />
+                  <IndustryRankingCard
+                    rows={viewData.ranking}
+                    onViewAll={() => handleNavChange("competitors")}
+                  />
                 </div>
 
                 <CompetitorRadarCard radar={viewData.radar} />
@@ -502,17 +556,56 @@ export default function DashboardPageInner() {
                   <CitationsCard
                     citations={viewData.citations}
                     brandName={viewData.brandName}
+                    onViewAll={() => handleNavChange("sources")}
                   />
                 </div>
               </>
+            ) : activeNav === "competitors" ? (
+              <CompetitorsPanel />
+            ) : activeNav === "sources" ? (
+              <SourcesPanel />
             ) : activeNav === "your-prompts" ? (
               <YourPromptsPanel />
+            ) : isVisibility && kickoffWaiting ? (
+              <div className="dash-stub">
+                <h1 className="dash-page-title">
+                  Your first AI visibility scan is running
+                </h1>
+                {workspaceGoal && GOAL_KICKOFF_COPY[workspaceGoal] ? (
+                  <p className="dash-page-sub">
+                    {GOAL_KICKOFF_COPY[workspaceGoal]}
+                  </p>
+                ) : null}
+                <div className="dash-kickoff-stages">
+                  {KICKOFF_STAGES.map((stage, index) => (
+                    <p
+                      key={stage}
+                      className="dash-page-sub"
+                      style={{
+                        opacity: index <= kickoffStage ? 1 : 0.35,
+                        fontWeight: index === kickoffStage ? 600 : 400,
+                        margin: "4px 0",
+                      }}
+                    >
+                      {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"}{" "}
+                      {stage}
+                    </p>
+                  ))}
+                </div>
+                <p className="dash-page-sub">
+                  Usually ready in 2–3 minutes — this page refreshes
+                  automatically.
+                </p>
+              </div>
             ) : isVisibility ? (
               <div className="dash-stub">
-                <h1 className="dash-page-title">No scans yet</h1>
+                <h1 className="dash-page-title">
+                  {kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}
+                </h1>
                 <p className="dash-page-sub">
-                  Run your first scan to populate visibility cards with live
-                  OpenAI results
+                  {kickoffTimedOut
+                    ? "Your first scan hasn't finished yet — use Run now or check back shortly."
+                    : "Run your first scan to populate visibility cards with live OpenAI results"}
                 </p>
                 {scanError ? (
                   <p className="dash-page-sub" style={{ color: "#b0341d" }}>
