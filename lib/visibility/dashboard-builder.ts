@@ -9,6 +9,7 @@ import {
 import { MATRIX_MIN_DAYS, SCORE_VERSION_V2 } from "./constants";
 import { formatDeltaDisplay } from "./confidence";
 import { isCompetitorColdStart } from "./parser";
+import { normalizeName } from "./strings";
 import type {
   VisibilityAggregateResult,
   VisibilitySampleInput,
@@ -38,6 +39,7 @@ export interface BuiltRankingRow {
   position: number;
   change: number;
   visibility: number;
+  sov?: number | null;
   isYou?: boolean;
   insufficientData?: boolean;
 }
@@ -84,15 +86,34 @@ export function buildRankingFromSamples(input: {
     (s) => s.brandMentioned && !s.indeterminate
   ).length;
 
+  const totalMentions =
+    brandMentions + input.competitors.reduce((sum, c) => sum + c.count, 0);
+  const sovOf = (mentions: number): number | null =>
+    totalMentions > 0
+      ? Math.round((mentions / totalMentions) * 1000) / 10
+      : null;
+
+  const brandPositions = input.samples
+    .filter((s) => s.brandMentioned && !s.indeterminate)
+    .map((s) => s.position)
+    .filter((p): p is number => p !== null && p > 0);
+  const meanOf = (positions: number[]): number =>
+    positions.length > 0
+      ? Math.round(
+          (positions.reduce((sum, p) => sum + p, 0) / positions.length) * 10
+        ) / 10
+      : 0;
+
   const brandRow: BuiltRankingRow = {
     rank: 1,
     name: input.brandName,
     initials: initials(input.brandName) || "ME",
     color: "#138A7E",
     mentions: brandMentions,
-    position: 0,
+    position: meanOf(brandPositions),
     change: 0,
     visibility: brandAggregate.score ?? 0,
+    sov: sovOf(brandMentions),
     isYou: true,
   };
 
@@ -105,15 +126,28 @@ export function buildRankingFromSamples(input: {
     );
     const insufficient = isCompetitorColdStart(input.samples, item.name);
 
+    const competitorPositions = input.samples
+      .filter((s) => !s.indeterminate)
+      .map((s) => {
+        const index = (s.competitorNames ?? []).findIndex(
+          (name) =>
+            normalizeName(name).toLowerCase() ===
+            normalizeName(item.name).toLowerCase()
+        );
+        return index >= 0 ? index + 1 : null;
+      })
+      .filter((p): p is number => p !== null);
+
     return {
       rank: 0,
       name: normalizeCompetitorName(item.name),
       initials: initials(item.name) || "CP",
       color: "#79BBB2",
       mentions: item.count,
-      position: 0,
+      position: meanOf(competitorPositions),
       change: 0,
       visibility: insufficient ? 0 : (entityAggregate.score ?? 0),
+      sov: sovOf(item.count),
       insufficientData: insufficient,
     };
   });

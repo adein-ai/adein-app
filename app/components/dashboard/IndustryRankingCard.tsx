@@ -5,16 +5,24 @@ import { useState } from "react";
 
 interface IndustryRankingCardProps {
   rows: DashboardRankingRow[];
+  onViewAll?: () => void;
 }
 
-export function IndustryRankingCard({ rows }: IndustryRankingCardProps) {
+export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProps) {
   const [selectedRank, setSelectedRank] = useState<number | null>(null);
 
   return (
     <div className="dash-card">
       <div className="dash-card-header">
-        <div className="dash-card-title">Industry Ranking</div>
-        <div className="dash-card-sub">Brands with highest visibility</div>
+        <div>
+          <div className="dash-card-title">Industry Ranking</div>
+          <div className="dash-card-sub">Brands with highest visibility</div>
+        </div>
+        {onViewAll ? (
+          <button type="button" className="dash-btn" onClick={onViewAll}>
+            View all →
+          </button>
+        ) : null}
       </div>
 
       <div className="dash-table-wrap">
@@ -25,6 +33,7 @@ export function IndustryRankingCard({ rows }: IndustryRankingCardProps) {
               <th>Brand</th>
               <th>Mentions</th>
               <th>Position</th>
+              <th>SoV</th>
               <th>Change</th>
               <th>Visibility</th>
             </tr>
@@ -65,7 +74,10 @@ export function IndustryRankingCard({ rows }: IndustryRankingCardProps) {
                     </div>
                   </td>
                   <td>{row.mentions}</td>
-                  <td>{row.position.toFixed(1)}</td>
+                  <td>{row.position > 0 ? row.position.toFixed(1) : "—"}</td>
+                  <td>
+                    {typeof row.sov === "number" ? `${row.sov}%` : "—"}
+                  </td>
                   <td>
                     <span
                       className={`dash-change ${changePositive ? "pos" : "neg"}`}
