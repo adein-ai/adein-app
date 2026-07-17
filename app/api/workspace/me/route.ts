@@ -1,5 +1,6 @@
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getRequestUser } from "@/lib/auth-server";
+import { promptQuotaForPlan } from "@/lib/plan";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -20,5 +21,8 @@ export async function GET(request: Request) {
     workspaceSlug: workspace.workspaceSlug,
     onboardingCompleted: workspace.onboardingCompleted,
     email: user.email,
+    plan: workspace.plan,
+    promptQuota: promptQuotaForPlan(workspace.plan),
+    goal: workspace.goal,
   });
 }

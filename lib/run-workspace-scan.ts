@@ -1,4 +1,4 @@
-import { MAX_PROMPTS_PER_SCAN } from "@/lib/config";
+import { getWorkspacePromptQuota } from "@/lib/plan";
 import { promptTopicLabel } from "@/lib/prompts";
 import { executeScanWithPrompts } from "@/lib/scan";
 import { persistScanResult } from "@/lib/scan-store";
@@ -18,8 +18,9 @@ export async function runWorkspaceScan(input: {
     throw new Error("Workspace is not configured for scans");
   }
 
+  const quota = await getWorkspacePromptQuota(context.workspaceId);
   const prompts = context.promptTexts
-    .slice(0, MAX_PROMPTS_PER_SCAN)
+    .slice(0, quota)
     .map((promptText) => ({
       topic: promptTopicLabel(promptText),
       prompt: promptText,

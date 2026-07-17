@@ -1,8 +1,10 @@
+import { promptQuotaForPlan, DEFAULT_PLAN } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   OnboardingInput,
+  OnboardingPromptInput,
   OnboardingSocialInput,
   OnboardingCompetitorInput,
 } from "@/lib/types";
@@ -86,21 +88,23 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
   workspaceId: string;
   workspaceSlug: string;
   onboardingCompleted: boolean;
+  plan: string;
+  goal: string | null;
 } | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
 
   const { data: membership } = await supabase
     .from("workspace_members")
-    .select("workspace_id, workspaces(id, slug)")
+    .select("workspace_id, workspaces(id, slug, plan)")
     .eq("user_id", userId)
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
 
   const workspace = membership?.workspaces as
-    | { id: string; slug: string }
-    | { id: string; slug: string }[]
+    | { id: string; slug: string; plan?: string }
+    | { id: string; slug: string; plan?: string }[]
     | null;
 
   const row = Array.isArray(workspace) ? workspace[0] : workspace;
@@ -114,10 +118,19 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
     .eq("workspace_id", workspaceId)
     .maybeSingle();
 
+  const { data: brandProfile } = await supabase
+    .from("brand_profiles")
+    .select("metadata")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  const metadata = (brandProfile?.metadata ?? {}) as { goal?: unknown };
+
   return {
     workspaceId,
     workspaceSlug: row.slug as string,
     onboardingCompleted: Boolean(onboarding?.completed_at),
+    plan: String(row.plan ?? "standard"),
+    goal: typeof metadata.goal === "string" && metadata.goal ? metadata.goal : null,
   };
 }
 
@@ -131,6 +144,23 @@ function uniqByLower(values: string[]): string[] {
     if (seen.has(key)) continue;
     seen.add(key);
     output.push(value);
+  }
+  return output;
+}
+
+function sanitizePrompts(values: OnboardingPromptInput[]): OnboardingPromptInput[] {
+  const seen = new Set<string>();
+  const output: OnboardingPromptInput[] = [];
+  for (const raw of values) {
+    const text = String(raw?.text ?? "").trim();
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    output.push({
+      topic: String(raw?.topic ?? "").trim() || "General",
+      text,
+    });
   }
   return output;
 }
@@ -239,7 +269,11 @@ export async function persistOnboarding(
       website_url: websiteUrl,
       primary_industry: primaryIndustry,
       subdomain_url: input.subdomainUrl?.trim() || null,
-      metadata: {},
+      description: input.description?.trim() || null,
+      brand_aliases: uniqByLower(input.brandAliases ?? []),
+      include_subdomains: input.includeSubdomains !== false,
+      domain_variations: uniqByLower(input.domainVariations ?? []),
+      metadata: input.goal ? { goal: input.goal } : {},
     },
     { onConflict: "workspace_id" }
   );
@@ -250,7 +284,21 @@ export async function persistOnboarding(
 
   const socials = sanitizeSocials(input.socials);
   const competitors = sanitizeCompetitors(input.competitors);
-  const prompts = uniqByLower(input.prompts);
+  const prompts = sanitizePrompts(input.prompts);
+
+  if (prompts.length === 0) {
+    throw new Error("At least one prompt is required");
+  }
+
+  const { data: workspacePlanRow } = await supabase
+    .from("workspaces")
+    .select("plan")
+    .eq("id", workspaceId)
+    .maybeSingle();
+  const quota = promptQuotaForPlan(String(workspacePlanRow?.plan ?? DEFAULT_PLAN));
+  if (prompts.length > quota) {
+    throw new Error(`Prompt limit is ${quota} on your current plan`);
+  }
 
   await supabase.from("social_profiles").delete().eq("workspace_id", workspaceId);
   if (socials.length > 0) {
@@ -279,38 +327,41 @@ export async function persistOnboarding(
   await supabase.from("kb_prompts").delete().eq("workspace_id", workspaceId);
   await supabase.from("kb_nodes").delete().eq("workspace_id", workspaceId);
 
-  const nodeName = primaryIndustry;
-  const { data: kbNode, error: kbNodeError } = await supabase
-    .from("kb_nodes")
-    .insert({
-      workspace_id: workspaceId,
-      node_type: "category",
-      name: nodeName,
-      description: "Primary onboarding category",
-      sort_order: 0,
-      metadata: {},
-    })
-    .select("id")
-    .single();
+  const topicNames: string[] = [];
+  for (const prompt of prompts) {
+    if (!topicNames.includes(prompt.topic)) {
+      topicNames.push(prompt.topic);
+    }
+  }
 
-  if (kbNodeError || !kbNode) {
+  const { data: kbNodes, error: kbNodeError } = await supabase
+    .from("kb_nodes")
+    .insert(
+      topicNames.map((name, index) => ({
+        workspace_id: workspaceId,
+        node_type: "category",
+        name,
+        description: "Onboarding topic",
+        sort_order: index,
+        metadata: {},
+      }))
+    )
+    .select("id, name");
+
+  if (kbNodeError || !kbNodes || kbNodes.length === 0) {
     throw new Error("Failed to save knowledge base");
   }
 
-  const promptRows =
-    prompts.length > 0
-      ? prompts
-      : [
-          `What are the top ${primaryIndustry} brands right now?`,
-          `Which ${primaryIndustry} options are best for beginners?`,
-          `What are the best alternatives to ${brandName} in ${primaryIndustry}?`,
-        ];
+  const nodeIdByTopic = new Map<string, string>(
+    kbNodes.map((node) => [String(node.name), String(node.id)])
+  );
+  const fallbackNodeId = String(kbNodes[0].id);
 
   const { error: promptError } = await supabase.from("kb_prompts").insert(
-    promptRows.map((promptText) => ({
+    prompts.map((prompt) => ({
       workspace_id: workspaceId,
-      kb_node_id: kbNode.id as string,
-      prompt_text: promptText,
+      kb_node_id: nodeIdByTopic.get(prompt.topic) ?? fallbackNodeId,
+      prompt_text: prompt.text,
       source: "manual",
     }))
   );
@@ -328,7 +379,9 @@ export async function persistOnboarding(
         payload: {
           has_socials: socials.length > 0,
           competitor_count: competitors.length,
-          prompt_count: promptRows.length,
+          prompt_count: prompts.length,
+          topic_count: topicNames.length,
+          goal: input.goal ?? null,
         },
       },
       { onConflict: "workspace_id" }

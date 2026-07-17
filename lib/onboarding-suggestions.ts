@@ -1,0 +1,245 @@
+import { ANTHROPIC_MODEL } from "@/lib/config";
+import { completeJson } from "@/lib/llm/complete";
+
+const FAST_MODEL =
+  process.env.ANTHROPIC_FAST_MODEL?.trim() || "claude-haiku-4-5-20251001";
+
+export const D2C_INDUSTRIES = [
+  "Skincare & beauty",
+  "Haircare",
+  "Cosmetics & makeup",
+  "Apparel & fashion",
+  "Footwear & accessories",
+  "Health & wellness",
+  "Food & beverage",
+  "Home & lifestyle",
+  "Baby & kids",
+  "Other D2C",
+] as const;
+
+export type D2CIndustry = (typeof D2C_INDUSTRIES)[number];
+
+export interface BrandProfileSuggestion {
+  description: string;
+  industry: D2CIndustry;
+  aliases: string[];
+  domainVariations: string[];
+  includeSubdomains: boolean;
+  sourcedFrom: "homepage" | "llm_only";
+  confidence: number;
+}
+
+export interface CompetitorSuggestion {
+  name: string;
+  domain: string;
+  reason: string;
+  confidence: number;
+}
+
+export interface PromptTopicSuggestion {
+  topic: string;
+  prompts: string[];
+}
+
+function normalizeIndustry(value: unknown): D2CIndustry {
+  const text = String(value ?? "").trim();
+  return (D2C_INDUSTRIES as readonly string[]).includes(text)
+    ? (text as D2CIndustry)
+    : "Other D2C";
+}
+
+function stringArray(value: unknown, max: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+async function fetchHomepageText(websiteUrl: string): Promise<string | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    const res = await fetch(websiteUrl, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const html = await res.text();
+    const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+    const metaDescription =
+      html.match(
+        /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i
+      )?.[1] ?? "";
+
+    const text = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&[a-z#0-9]+;/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const combined = `TITLE: ${title.trim()}\nMETA: ${metaDescription.trim()}\nBODY: ${text}`;
+    return combined.slice(0, 6_000);
+  } catch {
+    return null;
+  }
+}
+
+export async function suggestBrandProfile(
+  brandName: string,
+  websiteUrl: string
+): Promise<BrandProfileSuggestion> {
+  const homepage = await fetchHomepageText(websiteUrl);
+  const sourcedFrom: BrandProfileSuggestion["sourcedFrom"] = homepage
+    ? "homepage"
+    : "llm_only";
+
+  const system = `You extract brand profiles for an AI-visibility tracking tool aimed at D2C brands.
+Respond with ONLY a JSON object:
+{"description": "1-2 sentence factual description of what the brand sells and for whom",
+ "industry": one of ${JSON.stringify(D2C_INDUSTRIES)},
+ "aliases": ["common name variations: spacing/punctuation variants, abbreviations, legal-name forms — max 5, exclude the exact brand name itself"],
+ "domainVariations": ["other domains the brand likely owns (country TLDs etc.) — max 3, empty if unsure"],
+ "includeSubdomains": true,
+ "confidence": integer 0-100 — how confident you are in this brand understanding overall (homepage read + clear positioning = high; guessing from a name = low)}`;
+
+  const user = homepage
+    ? `Brand: ${brandName}\nWebsite: ${websiteUrl}\nHomepage content:\n${homepage}`
+    : `Brand: ${brandName}\nWebsite: ${websiteUrl}\n(The homepage could not be fetched — infer carefully from the name and domain only. Keep description generic if unsure.)`;
+
+  const raw = await completeJson<Record<string, unknown>>({
+    system,
+    user,
+    model: FAST_MODEL,
+    maxTokens: 500,
+    temperature: 0.2,
+  });
+
+  const rawConfidence = Number(raw.confidence);
+  const confidence = Number.isFinite(rawConfidence)
+    ? Math.min(100, Math.max(0, Math.round(rawConfidence)))
+    : sourcedFrom === "homepage"
+      ? 75
+      : 40;
+
+  return {
+    description: String(raw.description ?? "").trim().slice(0, 500),
+    industry: normalizeIndustry(raw.industry),
+    aliases: stringArray(raw.aliases, 5),
+    domainVariations: stringArray(raw.domainVariations, 3),
+    includeSubdomains: raw.includeSubdomains !== false,
+    sourcedFrom,
+    confidence,
+  };
+}
+
+export async function suggestCompetitors(input: {
+  brandName: string;
+  websiteUrl: string;
+  description: string;
+  industry: string;
+  exclude?: string[];
+}): Promise<CompetitorSuggestion[]> {
+  const exclude = (input.exclude ?? []).filter(Boolean);
+
+  const system = `You suggest direct competitors for a D2C brand, for an AI-visibility tracking tool.
+Only list REAL brands with REAL websites you are confident about — omit any you are unsure of.
+Prefer brands of similar size and the same region/market that a shopper would actually compare against.
+Respond with ONLY JSON: {"competitors":[{"name":"...","domain":"example.com","reason":"one short line why it competes (shared audience, comparable products, similar price point…)","confidence": integer 0-100 how sure you are this is a real, direct competitor}]} with 6-8 items.`;
+
+  const user = `Brand: ${input.brandName} (${input.websiteUrl})
+Description: ${input.description}
+Industry: ${input.industry}${
+    exclude.length > 0 ? `\nDo NOT include: ${exclude.join(", ")}` : ""
+  }`;
+
+  const raw = await completeJson<{ competitors?: unknown }>({
+    system,
+    user,
+    model: FAST_MODEL,
+    maxTokens: 700,
+    temperature: 0.4,
+  });
+
+  if (!Array.isArray(raw.competitors)) return [];
+  return raw.competitors
+    .map((item) => {
+      const row = item as Record<string, unknown>;
+      const conf = Number(row.confidence);
+      return {
+        name: String(row.name ?? "").trim(),
+        domain: String(row.domain ?? "")
+          .trim()
+          .replace(/^https?:\/\//, "")
+          .replace(/\/.*$/, ""),
+        reason: String(row.reason ?? "").trim().slice(0, 140),
+        confidence: Number.isFinite(conf)
+          ? Math.min(100, Math.max(0, Math.round(conf)))
+          : 70,
+      };
+    })
+    .filter((item) => item.name && item.domain)
+    .slice(0, 8);
+}
+
+export async function suggestPrompts(input: {
+  brandName: string;
+  description: string;
+  industry: string;
+  competitors: Array<{ name: string }>;
+  maxPrompts: number;
+}): Promise<{ topics: PromptTopicSuggestion[]; totalCount: number }> {
+  const competitorNames = input.competitors
+    .map((c) => c.name)
+    .filter(Boolean)
+    .slice(0, 8);
+
+  const target = Math.min(Math.max(input.maxPrompts + 4, 12), 30);
+
+  const system = `You generate the questions real consumers ask AI assistants (ChatGPT, Perplexity, Gemini) where a given D2C brand should ideally appear in the answer.
+Rules:
+- Group prompts by user intent, using ONLY these topic names (pick 4-6 that fit the brand): "Buying Intent", "Comparison", "Alternatives", "Reviews", "Educational", "Recommendations".
+- Most prompts must NOT mention the brand name — they test unaided visibility.
+- Under "Alternatives", include 2-3 "alternatives to <competitor>" prompts using the provided competitors.
+- Write like a real shopper: specific, natural, matching each group's intent (Buying Intent = ready-to-buy questions, Comparison = X vs Y, Reviews = is X good/worth it, Educational = how/what questions, Recommendations = best-of asks).
+- ${target} prompts total.
+Respond with ONLY JSON: {"topics":[{"topic":"...","prompts":["...","..."]}]}`;
+
+  const user = `Brand: ${input.brandName}
+Description: ${input.description}
+Industry: ${input.industry}
+Competitors: ${competitorNames.join(", ") || "none provided"}`;
+
+  const raw = await completeJson<{ topics?: unknown }>({
+    system,
+    user,
+    model: ANTHROPIC_MODEL,
+    maxTokens: 1_600,
+    temperature: 0.6,
+  });
+
+  const topics: PromptTopicSuggestion[] = [];
+  if (Array.isArray(raw.topics)) {
+    for (const item of raw.topics) {
+      const row = item as Record<string, unknown>;
+      const topic = String(row.topic ?? "").trim().slice(0, 60);
+      const prompts = stringArray(row.prompts, 10);
+      if (topic && prompts.length > 0) {
+        topics.push({ topic, prompts });
+      }
+    }
+  }
+
+  const totalCount = topics.reduce((sum, t) => sum + t.prompts.length, 0);
+  return { topics, totalCount };
+}

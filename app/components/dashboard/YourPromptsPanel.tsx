@@ -1,6 +1,5 @@
 "use client";
 
-import { MAX_PROMPTS_PER_SCAN } from "@/lib/config";
 import type { WorkspacePromptRow } from "@/lib/workspace-prompts";
 import { apiFetch } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
@@ -15,6 +14,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [promptQuota, setPromptQuota] = useState(20);
 
   async function loadPrompts() {
     setLoading(true);
@@ -35,6 +35,17 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
 
   useEffect(() => {
     void loadPrompts();
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/me");
+        if (!res.ok) return;
+        const json = await res.json();
+        const quota = Number(json.promptQuota);
+        if (Number.isFinite(quota) && quota > 0) setPromptQuota(quota);
+      } catch {
+        // keep default
+      }
+    })();
   }, []);
 
   async function addPrompt() {
@@ -89,7 +100,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Your Prompts</h1>
         <p className="dash-page-sub">
-          Prompts used on every Run now scan (max {MAX_PROMPTS_PER_SCAN}). Add
+          Prompts used on every Run now scan (max {promptQuota} on your plan). Add
           prompts here, then rescan to include them.
         </p>
       </header>
@@ -118,7 +129,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
           type="button"
           className="dash-btn dash-btn-primary"
           onClick={() => void addPrompt()}
-          disabled={saving || !draft.trim() || prompts.length >= MAX_PROMPTS_PER_SCAN}
+          disabled={saving || !draft.trim() || prompts.length >= promptQuota}
         >
           {saving ? "Saving..." : "Add prompt"}
         </button>

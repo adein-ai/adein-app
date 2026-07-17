@@ -18,9 +18,23 @@ export async function POST(request: Request) {
       websiteUrl: String(body.websiteUrl ?? "").trim(),
       primaryIndustry: String(body.primaryIndustry ?? "").trim(),
       subdomainUrl: String(body.subdomainUrl ?? "").trim() || undefined,
+      goal: String(body.goal ?? "").trim() || undefined,
+      description: String(body.description ?? "").trim() || undefined,
+      brandAliases: Array.isArray(body.brandAliases)
+        ? body.brandAliases.map((item) => String(item))
+        : [],
+      includeSubdomains: body.includeSubdomains !== false,
+      domainVariations: Array.isArray(body.domainVariations)
+        ? body.domainVariations.map((item) => String(item))
+        : [],
       socials: Array.isArray(body.socials) ? body.socials : [],
       competitors: Array.isArray(body.competitors) ? body.competitors : [],
-      prompts: Array.isArray(body.prompts) ? body.prompts : [],
+      prompts: Array.isArray(body.prompts)
+        ? body.prompts.map((item) => ({
+            topic: String(item?.topic ?? "").trim() || "General",
+            text: String(item?.text ?? "").trim(),
+          }))
+        : [],
     };
 
     if (
@@ -40,6 +54,10 @@ export async function POST(request: Request) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to complete onboarding";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const status =
+      message.includes("Prompt limit") || message.includes("required")
+        ? 400
+        : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

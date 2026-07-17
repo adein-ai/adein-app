@@ -1,5 +1,5 @@
 import { inferBrandFromInput } from "./brand";
-import { MAX_PROMPTS_PER_SCAN } from "./config";
+import { PLAN_PROMPT_QUOTA } from "./plan";
 import { runMultiPlatformScan } from "./llm/run-platform-scan";
 import { buildDiscoveryPrompts, type DiscoveryPrompt } from "./prompts";
 import { getActivePlatformLabels, getEnabledScanPlatforms } from "./platforms";
@@ -57,7 +57,8 @@ export async function executeScanWithPrompts(input: {
   if (!brandName) throw new Error("Could not determine brand name");
   if (prompts.length === 0) throw new Error("At least one prompt is required");
 
-  const cappedPrompts = prompts.slice(0, MAX_PROMPTS_PER_SCAN);
+  // Hard safety cap = highest plan quota; callers slice to the workspace's own quota.
+  const cappedPrompts = prompts.slice(0, PLAN_PROMPT_QUOTA.pro);
   const platforms = getEnabledScanPlatforms();
   const platformResults = await runMultiPlatformScan({
     platforms,

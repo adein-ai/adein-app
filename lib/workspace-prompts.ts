@@ -1,5 +1,5 @@
+import { getWorkspacePromptQuota } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { MAX_PROMPTS_PER_SCAN } from "./config";
 
 export interface WorkspacePromptRow {
   id: string;
@@ -125,8 +125,9 @@ export async function addWorkspacePrompt(
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId);
 
-  if ((count ?? 0) >= MAX_PROMPTS_PER_SCAN) {
-    throw new Error(`Maximum ${MAX_PROMPTS_PER_SCAN} prompts per workspace`);
+  const quota = await getWorkspacePromptQuota(workspaceId);
+  if ((count ?? 0) >= quota) {
+    throw new Error(`Prompt limit is ${quota} on your current plan`);
   }
 
   const { data: duplicate } = await supabase

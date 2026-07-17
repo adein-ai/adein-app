@@ -1,4 +1,4 @@
-import { MAX_PROMPTS_PER_SCAN } from "@/lib/config";
+import { getWorkspacePromptQuota } from "@/lib/plan";
 import { runMultiPlatformScan } from "@/lib/llm/run-platform-scan";
 import type { ScanPlatformId } from "@/lib/llm/types";
 import { promptTopicLabel } from "@/lib/prompts";
@@ -84,8 +84,9 @@ export async function collectSamplesForWorkspace(
     }
   }
 
+  const promptQuota = await getWorkspacePromptQuota(workspaceId);
   const prompts = context.promptTexts
-    .slice(0, MAX_PROMPTS_PER_SCAN)
+    .slice(0, promptQuota)
     .map((promptText) => ({
       topic: promptTopicLabel(promptText),
       prompt: promptText,
