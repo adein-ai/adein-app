@@ -8,6 +8,7 @@ import { CompetitorsPanel } from "@/app/components/dashboard/CompetitorsPanel";
 import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
 import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
 import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
+import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
@@ -64,10 +65,6 @@ const STUB_PAGES: Record<string, { title: string; description: string }> = {
   "prompt-research": {
     title: "Prompt Research",
     description: "Discovery prompt research tools — coming soon.",
-  },
-  opportunities: {
-    title: "Opportunities",
-    description: "Content gap opportunities — coming soon.",
   },
   articles: {
     title: "Articles",
@@ -558,6 +555,8 @@ export default function DashboardPageInner() {
               <CompetitorsPanel />
             ) : activeNav === "sources" ? (
               <SourcesPanel />
+            ) : activeNav === "opportunities" ? (
+              <OpportunitiesPanel />
             ) : activeNav === "site-health" ? (
               <SiteHealthPanel />
             ) : activeNav === "issues" ? (

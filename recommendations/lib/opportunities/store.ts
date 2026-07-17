@@ -1,0 +1,381 @@
+import { getWorkspacePlan, SCORECARD_WEEKLY_OPENS } from "@/lib/plan";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import type { OpportunityCandidate } from "./detectors";
+import {
+  CONFIDENCE_MULTIPLIER,
+  CRITICAL_IMPACT,
+  displayPriority,
+  estimatedGain,
+  REC_TYPES,
+  roiStars,
+  type Confidence,
+  type RecType,
+} from "./rec-types";
+
+export interface OpportunityRow {
+  id: string;
+  recType: RecType;
+  gapType: string;
+  dedupKey: string;
+  category: string;
+  title: string;
+  recommendation: string;
+  whyThisExists: string;
+  expectedOutcome: string;
+  evidence: unknown[];
+  impact: number;
+  previousImpact: number | null;
+  impactBreakdown: Record<string, number>;
+  confidence: Confidence;
+  confidenceSources: string;
+  effort: string;
+  difficulty: string;
+  estimatedGain: string;
+  displayPriority: string;
+  roiStars: number;
+  recommendedOwner: string;
+  blockedBy: string | null;
+  affectedUrl: string | null;
+  affectedPlatform: string | null;
+  affectedCompetitor: string | null;
+  affectedTopic: string | null;
+  affectedPrompts: string[];
+  status: string;
+  firstDetectedAt: string;
+  lastSeenAt: string;
+  viewedAt: string | null;
+  fixedAt: string | null;
+  locked: boolean;
+  critical: boolean;
+  fixedButtonLabel: string;
+  fixSteps: string[];
+  rankScore: number;
+}
+
+export interface QuotaState {
+  plan: string;
+  opensUsed: number;
+  opensLimit: number;
+  weekStart: string;
+}
+
+export function weekStartMondayUtc(now: Date = new Date()): Date {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = d.getUTCDay(); // 0 Sun … 6 Sat
+  const diff = day === 0 ? 6 : day - 1;
+  d.setUTCDate(d.getUTCDate() - diff);
+  return d;
+}
+
+function candidateToRow(candidate: OpportunityCandidate) {
+  const meta = REC_TYPES[candidate.recType];
+  return {
+    rec_type: candidate.recType,
+    gap_type: candidate.gapType,
+    dedup_key: candidate.dedupKey,
+    detector_version: candidate.detectorVersion,
+    category: meta.category,
+    title: candidate.title.slice(0, 200),
+    recommendation: candidate.recommendation,
+    why_this_exists: candidate.whyThisExists,
+    expected_outcome: candidate.expectedOutcome,
+    evidence: candidate.evidence,
+    impact: candidate.impact,
+    impact_breakdown: candidate.impactBreakdown,
+    confidence: candidate.confidence,
+    confidence_sources: candidate.confidenceSources,
+    effort: meta.effort,
+    difficulty: meta.difficulty,
+    estimated_gain: estimatedGain(candidate.impact),
+    display_priority: displayPriority(candidate.impact, meta.effort),
+    roi_stars: roiStars(candidate.impact, meta.effort),
+    recommended_owner: meta.owner,
+    affected_url: candidate.affectedUrl ?? null,
+    affected_platform: candidate.affectedPlatform ?? null,
+    affected_competitor: candidate.affectedCompetitor ?? null,
+    affected_topic: candidate.affectedTopic ?? null,
+    affected_prompts: candidate.affectedPrompts,
+  };
+}
+
+/**
+ * Upsert detected candidates. Existing (non-archived) dedup keys are refreshed
+ * in place (last_seen_at, impact, evidence); new keys are inserted.
+ * Returns storageAvailable=false when the table is missing (pre-migration).
+ */
+export async function upsertCandidates(
+  workspaceId: string,
+  candidates: OpportunityCandidate[]
+): Promise<{ storageAvailable: boolean; inserted: number; refreshed: number }> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { storageAvailable: false, inserted: 0, refreshed: 0 };
+
+  const { data: existing, error } = await supabase
+    .from("opportunities")
+    .select("id, dedup_key, impact, status")
+    .eq("workspace_id", workspaceId)
+    .neq("status", "archived");
+  if (error) return { storageAvailable: false, inserted: 0, refreshed: 0 };
+
+  const byKey = new Map(existing?.map((row) => [String(row.dedup_key), row]) ?? []);
+  let inserted = 0;
+  let refreshed = 0;
+  const nowIso = new Date().toISOString();
+
+  for (const candidate of candidates) {
+    const row = candidateToRow(candidate);
+    const found = byKey.get(candidate.dedupKey);
+    if (found) {
+      await supabase
+        .from("opportunities")
+        .update({
+          ...row,
+          previous_impact: Number(found.impact),
+          last_seen_at: nowIso,
+        })
+        .eq("id", found.id);
+      refreshed += 1;
+    } else {
+      await supabase
+        .from("opportunities")
+        .insert({ workspace_id: workspaceId, ...row, last_seen_at: nowIso });
+      inserted += 1;
+    }
+  }
+
+  // Auto-archive stale rows (not seen in 30 days), and fixed/dismissed cleanup.
+  const staleBefore = new Date();
+  staleBefore.setUTCDate(staleBefore.getUTCDate() - 30);
+  await supabase
+    .from("opportunities")
+    .update({ status: "archived", archived_at: nowIso })
+    .eq("workspace_id", workspaceId)
+    .in("status", ["detected", "viewed", "in_progress"])
+    .lt("last_seen_at", staleBefore.toISOString());
+
+  return { storageAvailable: true, inserted, refreshed };
+}
+
+function mapRow(row: Record<string, unknown>): OpportunityRow {
+  const recType = String(row.rec_type) as RecType;
+  const meta = REC_TYPES[recType] ?? REC_TYPES.content_gap;
+  const impact = Number(row.impact ?? 0);
+  const confidence = String(row.confidence ?? "medium") as Confidence;
+  return {
+    id: String(row.id),
+    recType,
+    gapType: String(row.gap_type ?? ""),
+    dedupKey: String(row.dedup_key ?? ""),
+    category: String(row.category ?? meta.category),
+    title: String(row.title ?? ""),
+    recommendation: String(row.recommendation ?? ""),
+    whyThisExists: String(row.why_this_exists ?? ""),
+    expectedOutcome: String(row.expected_outcome ?? ""),
+    evidence: Array.isArray(row.evidence) ? row.evidence : [],
+    impact,
+    previousImpact: row.previous_impact === null ? null : Number(row.previous_impact),
+    impactBreakdown: (row.impact_breakdown ?? {}) as Record<string, number>,
+    confidence,
+    confidenceSources: String(row.confidence_sources ?? ""),
+    effort: String(row.effort ?? meta.effort),
+    difficulty: String(row.difficulty ?? meta.difficulty),
+    estimatedGain: String(row.estimated_gain ?? "Medium"),
+    displayPriority: String(row.display_priority ?? "Nice to Have"),
+    roiStars: Number(row.roi_stars ?? 3),
+    recommendedOwner: String(row.recommended_owner ?? meta.owner),
+    blockedBy: row.blocked_by ? String(row.blocked_by) : null,
+    affectedUrl: row.affected_url ? String(row.affected_url) : null,
+    affectedPlatform: row.affected_platform ? String(row.affected_platform) : null,
+    affectedCompetitor: row.affected_competitor ? String(row.affected_competitor) : null,
+    affectedTopic: row.affected_topic ? String(row.affected_topic) : null,
+    affectedPrompts: Array.isArray(row.affected_prompts)
+      ? row.affected_prompts.map(String)
+      : [],
+    status: String(row.status ?? "detected"),
+    firstDetectedAt: String(row.first_detected_at ?? ""),
+    lastSeenAt: String(row.last_seen_at ?? ""),
+    viewedAt: row.viewed_at ? String(row.viewed_at) : null,
+    fixedAt: row.fixed_at ? String(row.fixed_at) : null,
+    locked: false,
+    critical: impact >= CRITICAL_IMPACT,
+    fixedButtonLabel: meta.fixedButtonLabel,
+    fixSteps: meta.fixSteps,
+    rankScore: impact * CONFIDENCE_MULTIPLIER[confidence],
+  };
+}
+
+/** PRD 6: mark dependent recs Blocked-By instead of hiding them. */
+function applyBlockedBy(rows: OpportunityRow[]): OpportunityRow[] {
+  const cannibalByUrl = new Map<string, OpportunityRow>();
+  for (const row of rows) {
+    if (row.recType === "cannibalization_fix" && row.affectedUrl &&
+        ["detected", "viewed", "in_progress"].includes(row.status)) {
+      cannibalByUrl.set(row.affectedUrl, row);
+    }
+  }
+  return rows.map((row) => {
+    if (
+      (row.recType === "onpage_rewrite" || row.recType === "content_gap") &&
+      row.affectedUrl &&
+      cannibalByUrl.has(row.affectedUrl) &&
+      cannibalByUrl.get(row.affectedUrl)!.id !== row.id
+    ) {
+      return { ...row, blockedBy: cannibalByUrl.get(row.affectedUrl)!.id };
+    }
+    return row;
+  });
+}
+
+/** Server-side redaction of locked (over-quota) cards. */
+function redact(row: OpportunityRow): OpportunityRow {
+  return {
+    ...row,
+    locked: true,
+    title: `${REC_TYPES[row.recType]?.label ?? "Opportunity"} detected`,
+    recommendation: "Upgrade to unlock this recommendation.",
+    whyThisExists: "",
+    expectedOutcome: "",
+    evidence: [],
+    affectedPrompts: [],
+    affectedUrl: null,
+    affectedCompetitor: null,
+    fixSteps: [],
+  };
+}
+
+export async function listOpportunities(workspaceId: string): Promise<{
+  storageAvailable: boolean;
+  active: OpportunityRow[];
+  resolved: OpportunityRow[];
+  quota: QuotaState;
+  lockedCount: number;
+}> {
+  const plan = await getWorkspacePlan(workspaceId);
+  const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+  const weekStart = weekStartMondayUtc();
+  const emptyQuota: QuotaState = {
+    plan,
+    opensUsed: 0,
+    opensLimit,
+    weekStart: weekStart.toISOString(),
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0 };
+  }
+
+  const { data, error } = await supabase
+    .from("opportunities")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .neq("status", "archived")
+    .order("impact", { ascending: false });
+  if (error) {
+    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0 };
+  }
+
+  const rows = applyBlockedBy((data ?? []).map(mapRow)).sort(
+    (a, b) => b.rankScore - a.rankScore
+  );
+  const active = rows.filter((r) =>
+    ["detected", "viewed", "in_progress"].includes(r.status)
+  );
+  const resolved = rows.filter((r) => ["fixed", "dismissed"].includes(r.status));
+
+  const opensUsed = rows.filter(
+    (r) =>
+      r.viewedAt &&
+      new Date(r.viewedAt).getTime() >= weekStart.getTime() &&
+      (data ?? []).find((d) => String(d.id) === r.id)?.viewed_counted === true
+  ).length;
+
+  // A card is open (unredacted) if: already viewed/in-progress/critical, or
+  // quota still has room for NEW opens beyond the already-opened ones.
+  let newOpensAvailable = Math.max(0, opensLimit - opensUsed);
+  let lockedCount = 0;
+  const redacted = active.map((row) => {
+    const alreadyOpen =
+      row.status !== "detected" || row.critical || row.viewedAt !== null;
+    if (alreadyOpen) return row;
+    if (newOpensAvailable > 0) {
+      // Previewable (title visible) but detail requires consuming an open —
+      // keep full data; the client gates the detail view via quota state.
+      return row;
+    }
+    lockedCount += 1;
+    return redact(row);
+  });
+  void newOpensAvailable;
+
+  return {
+    storageAvailable: true,
+    active: redacted,
+    resolved,
+    quota: { plan, opensUsed, opensLimit, weekStart: weekStart.toISOString() },
+    lockedCount,
+  };
+}
+
+export async function transitionStatus(
+  workspaceId: string,
+  opportunityId: string,
+  action: "viewed" | "in_progress" | "fixed" | "dismissed"
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { ok: false, error: "Storage unavailable" };
+
+  const { data: row, error } = await supabase
+    .from("opportunities")
+    .select("id, status, impact, viewed_at, viewed_counted")
+    .eq("workspace_id", workspaceId)
+    .eq("id", opportunityId)
+    .maybeSingle();
+  if (error) return { ok: false, error: "Storage unavailable — apply the latest migration" };
+  if (!row) return { ok: false, error: "Opportunity not found" };
+
+  const nowIso = new Date().toISOString();
+
+  if (action === "viewed") {
+    if (row.viewed_at) return { ok: true }; // idempotent — never double-counts
+    const critical = Number(row.impact) >= CRITICAL_IMPACT;
+    if (!critical) {
+      const plan = await getWorkspacePlan(workspaceId);
+      const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+      const weekStart = weekStartMondayUtc().toISOString();
+      const { count } = await supabase
+        .from("opportunities")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspaceId)
+        .eq("viewed_counted", true)
+        .gte("viewed_at", weekStart);
+      if ((count ?? 0) >= opensLimit) {
+        return { ok: false, error: `Weekly open limit reached (${opensLimit}). Resets Monday.` };
+      }
+    }
+    await supabase
+      .from("opportunities")
+      .update({
+        status: row.status === "detected" ? "viewed" : row.status,
+        viewed_at: nowIso,
+        viewed_counted: !critical,
+      })
+      .eq("id", opportunityId)
+      .is("viewed_at", null);
+    return { ok: true };
+  }
+
+  const updates: Record<string, unknown> = { status: action };
+  if (action === "fixed") updates.fixed_at = nowIso;
+  if (action === "dismissed") {
+    updates.dismissed_at = nowIso;
+    updates.dismissed_reason = "not_relevant";
+  }
+  await supabase
+    .from("opportunities")
+    .update(updates)
+    .eq("workspace_id", workspaceId)
+    .eq("id", opportunityId)
+    .in("status", ["detected", "viewed", "in_progress"]);
+  return { ok: true };
+}

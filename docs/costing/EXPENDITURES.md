@@ -59,6 +59,21 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 5: Recommendation Engine + Scorecards (the keystone)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-20 | Shared workspace-data loader + refactor of 2 routes | 1.5 h | $0 (in-house) | $0 |
+| 2026-07-20 | Opportunities migration + store (dedup/rank/status/weekly quota/critical override/blocked-by) | 3.5 h | $0 | $0 |
+| 2026-07-20 | 5 detectors + 8-rec-type registry + spec-exact impact formulas + fixtures | 4 h | $0 | $0 — fully deterministic |
+| 2026-07-20 | 3 API routes + refresh orchestrator + cron piggyback | 2 h | $0 | $0 |
+| 2026-07-20 | OpportunitiesPanel (PRD: exec summary, opportunity score, quick wins, filters/search, scorecards, quota meter, brief slot) + CSS + nav | 4 h | $0 | $0 |
+| 2026-07-20 | Verification (fixtures, smoke, screenshot) + packaging | 1.5 h | $0 | $0 |
+
+**Feature subtotal: ~16.5 h build · $0 one-time · $0 running** (est. was 29–31 h; prior-chunk reuse again) — Brief Generator deferred to its own chunk (~$0.015/brief when built)
+
+---
+
 ---
 
 ## Grand total (recalculate after every feature)
@@ -69,7 +84,8 @@ feature's subtotal AND the grand total at the bottom.
 | Competitor Analysis | ~9 h | $0 | $0 |
 | Sources & Citations | ~11.5 h | $0 | $0 LLM (capped cached page fetches) |
 | AI Search Health Audit | ~17 h | $0 | ~$0.03 / audit |
-| **TOTAL** | **62.5–71.5 h** | **$0** | **~$0.03–0.05 / onboarding + ~$0.03 / audit** |
+| Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
+| **TOTAL** | **79–88 h** | **$0** | **~$0.03–0.05 / onboarding + ~$0.03 / audit** |
 
 ## Reference — per-brand running economics (from master spec)
 

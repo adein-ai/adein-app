@@ -9,6 +9,12 @@ export const PLAN_PROMPT_QUOTA: Record<WorkspacePlan, number> = {
 
 export const DEFAULT_PLAN: WorkspacePlan = "standard";
 
+// Weekly scorecard-open limits (Recommendation Engine), reset Monday UTC.
+export const SCORECARD_WEEKLY_OPENS: Record<WorkspacePlan, number> = {
+  standard: 3,
+  pro: 10,
+};
+
 export function promptQuotaForPlan(plan: string): number {
   const key = plan in PLAN_PROMPT_QUOTA ? (plan as WorkspacePlan) : DEFAULT_PLAN;
   return PLAN_PROMPT_QUOTA[key];

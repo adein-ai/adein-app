@@ -1,6 +1,29 @@
 import { NextResponse } from "next/server";
+import { refreshOpportunities } from "@/lib/opportunities/refresh";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { collectSamplesForAllWorkspaces } from "@/lib/visibility/collector";
 import { cronSecret } from "@/lib/visibility/config";
+
+async function refreshAllOpportunities(): Promise<number> {
+  // Best-effort: opportunity detection piggybacks the sampling cron so
+  // scorecards stay fresh without their own scheduler.
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return 0;
+  const { data } = await supabase
+    .from("workspaces")
+    .select("id")
+    .eq("status", "active");
+  let refreshed = 0;
+  for (const row of data ?? []) {
+    try {
+      await refreshOpportunities(String(row.id));
+      refreshed += 1;
+    } catch {
+      // never fail the cron because of one workspace
+    }
+  }
+  return refreshed;
+}
 
 export async function POST(request: Request) {
   const secret = cronSecret();
@@ -18,7 +41,13 @@ export async function POST(request: Request) {
 
   try {
     const result = await collectSamplesForAllWorkspaces();
-    return NextResponse.json({ ok: true, ...result });
+    let opportunitiesRefreshed = 0;
+    try {
+      opportunitiesRefreshed = await refreshAllOpportunities();
+    } catch {
+      // best-effort only
+    }
+    return NextResponse.json({ ok: true, ...result, opportunitiesRefreshed });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Collection failed";
     return NextResponse.json({ error: message }, { status: 500 });
