@@ -1,0 +1,310 @@
+"use client";
+
+import { apiFetch } from "@/lib/auth-client";
+import type { AuditResult } from "@/lib/geo-audit/types";
+import { useEffect, useState } from "react";
+import { loadSessionAudit, saveSessionAudit } from "./audit-shared";
+
+const DIMENSION_LABELS: Record<string, string> = {
+  crawlability: "Crawlability",
+  schema: "Schema",
+  structure: "Structure",
+  authority: "Authority",
+  freshness: "Freshness",
+  entity: "Entity",
+};
+
+function scoreColor(score: number): string {
+  if (score >= 70) return "#137A3B";
+  if (score >= 40) return "#D89A2A";
+  return "#B0341D";
+}
+
+export function SiteHealthPanel() {
+  const [audit, setAudit] = useState<AuditResult | null>(null);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const cached = loadSessionAudit();
+    if (cached) {
+      setAudit(cached);
+      setLoaded(true);
+      return;
+    }
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/audit");
+        const json = await res.json();
+        if (res.ok && json.audit) {
+          // Stored row → adapt the essentials for display.
+          setAudit(storedToResult(json.audit));
+        }
+      } catch {
+        // show empty state
+      } finally {
+        setLoaded(true);
+      }
+    })();
+  }, []);
+
+  async function runAudit() {
+    setRunning(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/workspace/audit/run", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Audit failed");
+      setAudit(json.audit as AuditResult);
+      saveSessionAudit(json.audit as AuditResult);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Audit failed");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="dash-prompts-page">
+      <header className="dash-page-header">
+        <h1 className="dash-page-title">Site Health</h1>
+        <p className="dash-page-sub">
+          AI Search Health Score — how ready your site is to be read, understood
+          and cited by AI assistants. Static HTML analysis.
+        </p>
+      </header>
+
+      {error ? <p className="dash-prompts-error">{error}</p> : null}
+
+      {!audit && loaded ? (
+        <div className="dash-card">
+          <div className="dash-stub">
+            <h2 className="dash-card-title">No audit yet</h2>
+            <p className="dash-page-sub">
+              Run your first AI Search Health Audit — about 2 minutes.
+            </p>
+            <button
+              type="button"
+              className="dash-btn dash-btn-primary"
+              onClick={() => void runAudit()}
+              disabled={running}
+            >
+              {running ? "Auditing…" : "Run Audit"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {audit ? (
+        <>
+          {audit.warning ? (
+            <p className="dash-prompts-error">{audit.warning}</p>
+          ) : null}
+
+          <div className="dash-card">
+            <div className="dash-card-header">
+              <div>
+                <div className="dash-card-title">Executive summary</div>
+                <div className="dash-card-sub">
+                  Audit Confidence: {audit.auditConfidence}% — based on{" "}
+                  {audit.crawlStats.pagesScanned} pages,{" "}
+                  {audit.entityCheckedCount} entity checks, and{" "}
+                  {audit.robotsEvaluated} AI bots ·{" "}
+                  {new Date(audit.auditDate).toLocaleString()}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="dash-btn dash-btn-primary"
+                onClick={() => void runAudit()}
+                disabled={running}
+              >
+                {running ? "Auditing…" : "Re-run Audit"}
+              </button>
+            </div>
+
+            <div className="dash-exec-grid">
+              <div className="dash-health-ring" style={{ borderColor: scoreColor(audit.healthScore ?? 0) }}>
+                <strong>{audit.healthScore ?? "—"}</strong>
+                <span>/ 100</span>
+              </div>
+              <div className="dash-exec-cols">
+                <div>
+                  <h3>Strengths</h3>
+                  <ul>
+                    {audit.executiveSummary.strengths.length > 0 ? (
+                      audit.executiveSummary.strengths.map((s) => <li key={s}>✓ {s}</li>)
+                    ) : (
+                      <li>—</li>
+                    )}
+                  </ul>
+                </div>
+                <div>
+                  <h3>Needs attention</h3>
+                  <ul>
+                    {audit.executiveSummary.needsAttention.length > 0 ? (
+                      audit.executiveSummary.needsAttention.map((s) => <li key={s}>• {s}</li>)
+                    ) : (
+                      <li>—</li>
+                    )}
+                  </ul>
+                </div>
+                <div>
+                  <h3>Open issues</h3>
+                  <ul>
+                    <li>Critical: {audit.executiveSummary.criticalCount}</li>
+                    <li>High priority: {audit.executiveSummary.highCount}</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {audit.scoreDrivers.length > 0 ? (
+              <p className="dash-page-sub">
+                Score impact:{" "}
+                {audit.scoreDrivers
+                  .map((d) => `${DIMENSION_LABELS[d.dimension]} ${d.deduction}`)
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="dash-card">
+            <div className="dash-card-title">Dimensions</div>
+            <div className="dash-dim-bars">
+              {Object.entries(audit.dimensionScores).map(([dim, score]) => (
+                <div key={dim} className="dash-dim-row">
+                  <span>{DIMENSION_LABELS[dim] ?? dim}</span>
+                  <div className="dash-dim-track">
+                    <div
+                      className="dash-dim-fill"
+                      style={{ width: `${score}%`, background: scoreColor(score) }}
+                    />
+                  </div>
+                  <em>{score}</em>
+                </div>
+              ))}
+            </div>
+            {audit.positives.length > 0 ? (
+              <div className="dash-positives">
+                <h3>What&apos;s working well</h3>
+                <ul>
+                  {audit.positives.map((p) => (
+                    <li key={p.finding}>
+                      <strong>✓ {p.finding}</strong> — {p.detail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="dash-card">
+            <div className="dash-card-header">
+              <div>
+                <div className="dash-card-title">llms.txt</div>
+                <div className="dash-card-sub">
+                  {audit.llmsTxt.detected
+                    ? "Detected on your site."
+                    : "Not detected on your site — generate and upload it to your site root."}
+                </div>
+              </div>
+              <a className="dash-btn dash-btn-primary" href="/api/workspace/audit/llms-txt">
+                Download llms.txt
+              </a>
+            </div>
+            <pre className="dash-llms-preview">{audit.llmsTxt.generated.slice(0, 600)}</pre>
+          </div>
+
+          <div className="dash-card">
+            <div className="dash-card-title">AI crawler access (robots.txt)</div>
+            <div className="dash-table-wrap">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Bot</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Rule</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {audit.robotsMatrix.map((row) => (
+                    <tr key={row.bot} className="dash-table-row">
+                      <td>{row.bot}</td>
+                      <td>
+                        <span className="dash-source-tag">{row.type}</span>
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            row.status === "allowed"
+                              ? "dash-check-yes"
+                              : row.status === "blocked"
+                                ? "dash-check-no"
+                                : "dash-check-na"
+                          }
+                          title={row.reason}
+                        >
+                          {row.status}
+                        </span>
+                      </td>
+                      <td className="dash-source-path" title={`${row.matchedGroup}`}>
+                        {row.matchedRule}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function storedToResult(row: Record<string, unknown>): AuditResult {
+  const positives = Array.isArray(row.positives) ? row.positives : [];
+  const dimensionScores = (row.dimension_scores ?? {}) as AuditResult["dimensionScores"];
+  const issuesEmpty: AuditResult["issues"] = [];
+  return {
+    healthScore: row.health_score === null ? null : Number(row.health_score),
+    auditConfidence: Number(row.audit_confidence ?? 0),
+    auditDate: String(row.created_at ?? new Date().toISOString()),
+    dimensionScores,
+    scoreDrivers: [],
+    executiveSummary: {
+      healthScore: row.health_score === null ? null : Number(row.health_score),
+      strengths: positives.slice(0, 3).map((p) => String((p as { finding?: string }).finding ?? "")),
+      needsAttention: [],
+      criticalCount: 0,
+      highCount: 0,
+      topWins: [],
+      topRisks: [],
+    },
+    positives: positives as AuditResult["positives"],
+    issues: issuesEmpty,
+    pages: [],
+    robotsMatrix: (row.robots_matrix ?? []) as AuditResult["robotsMatrix"],
+    llmsTxt: {
+      detected: Boolean(row.llms_txt_detected),
+      detectedAt: row.llms_txt_detected_at ? String(row.llms_txt_detected_at) : null,
+      generated: String(row.llms_txt ?? ""),
+      generatedAt: String(row.llms_txt_generated_at ?? ""),
+    },
+    cannibalization: (row.cannibalization ?? []) as AuditResult["cannibalization"],
+    crawlStats: {
+      pagesAttempted: Number(row.pages_attempted ?? 0),
+      pagesScanned: Number(row.pages_scanned ?? 0),
+      pagesFailed: Number(row.pages_failed ?? 0),
+      timeouts: Number(row.timeouts ?? 0),
+      averageResponseMs: row.avg_response_ms === null ? null : Number(row.avg_response_ms),
+    },
+    entityCheckedCount: Number(row.entity_checked_count ?? 0),
+    robotsEvaluated: Array.isArray(row.robots_matrix) ? row.robots_matrix.length : 0,
+    persisted: true,
+    warning: null,
+  };
+}

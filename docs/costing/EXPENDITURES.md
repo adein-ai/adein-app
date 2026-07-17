@@ -44,6 +44,21 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 4: AI Search Health Audit (GEO Audit)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-19 | Migration + types + crawl seam (Playwright-ready) + sitemap discovery | 3 h | $0 (in-house) | $0 |
+| 2026-07-19 | Rule engine: 5 dimension scorers + rule registry (PRD copy) + 16-bot robots parser + llms.txt generator | 4 h | $0 | $0 — deterministic |
+| 2026-07-19 | Embeddings helper + Entity Check (Haiku) + cannibalization detector | 2.5 h | $0 | ~$0.028/audit (10 entity checks + embeddings) |
+| 2026-07-19 | Runner (exec summary, priority/confidence, graceful degrade) + 4 API routes + onboarding hook | 3 h | $0 | $0 |
+| 2026-07-19 | Site Health + Issues panels + nav + CSS | 3 h | $0 | $0 |
+| 2026-07-19 | Verification (fixtures + live run on beminimalist.co) + packaging | 1.5 h | $0 | $0 |
+
+**Feature subtotal: ~17 h build · $0 one-time · ~$0.03 per audit running** (came in well under the 29–37 h estimate — chunks 1–2 utilities reused heavily)
+
+---
+
 ---
 
 ## Grand total (recalculate after every feature)
@@ -53,7 +68,8 @@ feature's subtotal AND the grand total at the bottom.
 | Onboarding | 25–34 h | $0 | ~$0.03–0.05 / onboarding |
 | Competitor Analysis | ~9 h | $0 | $0 |
 | Sources & Citations | ~11.5 h | $0 | $0 LLM (capped cached page fetches) |
-| **TOTAL** | **45.5–54.5 h** | **$0** | **~$0.03–0.05 / onboarding** |
+| AI Search Health Audit | ~17 h | $0 | ~$0.03 / audit |
+| **TOTAL** | **62.5–71.5 h** | **$0** | **~$0.03–0.05 / onboarding + ~$0.03 / audit** |
 
 ## Reference — per-brand running economics (from master spec)
 

@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
 import { NextResponse } from "next/server";
@@ -50,6 +51,12 @@ export async function POST(request: Request) {
     }
 
     const saved = await persistOnboarding(payload, user.id);
+
+    // Deep-dive 13.1: seed the first GEO audit (sitemap-only at this point).
+    // Best-effort fire-and-forget — serverless may cut it short; the user can
+    // always press Run Audit on the Site Health page.
+    void runGeoAudit(saved.workspaceId).catch(() => {});
+
     return NextResponse.json({ ok: true, ...saved });
   } catch (err) {
     const message =

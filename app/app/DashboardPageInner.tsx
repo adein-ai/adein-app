@@ -6,6 +6,8 @@ import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
 import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
 import { CompetitorsPanel } from "@/app/components/dashboard/CompetitorsPanel";
 import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
+import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
+import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
@@ -70,14 +72,6 @@ const STUB_PAGES: Record<string, { title: string; description: string }> = {
   articles: {
     title: "Articles",
     description: "Recommended articles and briefs — coming soon.",
-  },
-  "site-health": {
-    title: "Site Health",
-    description: "On-page technical health — coming soon.",
-  },
-  issues: {
-    title: "Issues",
-    description: "Open site and visibility issues — coming soon.",
   },
 };
 
@@ -564,6 +558,10 @@ export default function DashboardPageInner() {
               <CompetitorsPanel />
             ) : activeNav === "sources" ? (
               <SourcesPanel />
+            ) : activeNav === "site-health" ? (
+              <SiteHealthPanel />
+            ) : activeNav === "issues" ? (
+              <IssuesPanel />
             ) : activeNav === "your-prompts" ? (
               <YourPromptsPanel />
             ) : isVisibility && kickoffWaiting ? (
