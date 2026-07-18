@@ -409,5 +409,20 @@ export async function transitionStatus(
     .eq("workspace_id", workspaceId)
     .eq("id", opportunityId)
     .in("status", ["detected", "viewed", "in_progress"]);
+
+  if (action === "fixed") {
+    // "Fixed" = "mark as shipped": create the task directly as shipped with
+    // scope frozen + baseline captured now. Best-effort — never blocks the
+    // scorecard flow (tasks tables may predate their migration).
+    try {
+      const opportunity = await getOpportunity(workspaceId, opportunityId);
+      if (opportunity) {
+        const { createTaskFromOpportunity } = await import("@/lib/tasks/store");
+        await createTaskFromOpportunity(workspaceId, opportunity, { ship: true });
+      }
+    } catch {
+      // ignore
+    }
+  }
   return { ok: true };
 }

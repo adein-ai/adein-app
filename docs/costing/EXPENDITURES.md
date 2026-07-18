@@ -119,6 +119,20 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 9: Tasks Workflow + Visibility Trend (Attribution ⭐)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-19 | Migration (tasks + attribution_snapshots + task_events) + dual-status store (ship-time freeze, event log, lifecycle sweep) | 5 h | $0 (in-house) | $0 |
+| 2026-07-19 | Attribution lib (baseline capture, atomic cron claim, weighted pp trend w/ weight floor, confidence ladder, overlap detection, recheck) | 5 h | $0 | $0 — pure computation, no LLM |
+| 2026-07-19 | API route (derived fields, validation) + cron wiring + scorecard Fixed hook | 2 h | $0 | $0 |
+| 2026-07-19 | TasksPanel (summaries, lifecycle, trend cards w/ locked non-causal copy) + nav unstub + CSS | 3.5 h | $0 | $0 |
+| 2026-07-19 | Verification (43/43 fixtures, screenshot) + packaging | 1.5 h | $0 | $0 |
+
+**Feature subtotal: ~17 h build · $0 one-time · $0 running** (real-data E2E joins the end-of-chunks migration pass)
+
+---
+
 ## Grand total (recalculate after every feature)
 
 | | Build effort | One-time cost | Running cost |
@@ -131,7 +145,8 @@ feature's subtotal AND the grand total at the bottom.
 | Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
 | AI Insights + GA4 | ~11.5 h | $0 | $0 |
 | Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
-| **TOTAL** | **118–127 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Tasks + Visibility Trend ⭐ | ~17 h | $0 | $0 |
+| **TOTAL** | **135–144 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 

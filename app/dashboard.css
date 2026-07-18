@@ -2162,3 +2162,158 @@
 .dash-main {
   position: relative;
 }
+
+/* ── Tasks + Visibility Trend ─────────────────────────────────── */
+
+.dash-banner {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin: 10px 0;
+  border: 1px solid #d6ebe8;
+  background: #e9f4f2;
+  color: #0f1115;
+}
+.dash-banner.warn {
+  border-color: #f0dcb2;
+  background: #fbf3e0;
+  color: #7a5a14;
+}
+
+.dash-task-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.dash-task-summary span {
+  background: #ffffff;
+  border: 1px solid #e4e6ea;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: #4c5560;
+}
+.dash-task-summary span strong { color: #0f1115; margin-left: 4px; }
+.dash-task-summary span.warn { border-color: #f0dcb2; background: #fbf3e0; color: #7a5a14; }
+.dash-task-summary span.warn strong { color: #7a5a14; }
+
+.dash-task-msummary {
+  font-size: 13px;
+  color: #4c5560;
+  margin: 0 0 12px;
+}
+.dash-task-msummary .pos { color: #137a3b; font-weight: 600; }
+.dash-task-msummary .neg { color: #b0341d; font-weight: 600; }
+
+.dash-task-card {
+  border: 1px solid #e4e6ea;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #ffffff;
+}
+.dash-task-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.dash-task-status {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 11px;
+}
+.dash-task-status.pending { background: #eef0f3; color: #4c5560; }
+.dash-task-status.in_progress { background: #fbf3e0; color: #7a5a14; }
+.dash-task-status.shipped { background: #e9f4f2; color: #138a7e; }
+.dash-task-status.archived { background: #eef0f3; color: #8a919a; }
+.dash-task-rec { color: #8a919a; text-transform: capitalize; }
+.dash-task-owner, .dash-task-deadline { color: #8a919a; }
+.dash-task-title { font-size: 15px; font-weight: 600; color: #0f1115; }
+.dash-task-meta { font-size: 12.5px; color: #4c5560; margin-top: 3px; }
+
+.dash-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dash-task-notes { margin-top: 10px; display: grid; gap: 8px; }
+.dash-task-notes-input {
+  width: 100%;
+  border: 1px solid #e4e6ea;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+.dash-task-notes-input:focus { outline: 2px solid #d6ebe8; border-color: #138a7e; }
+
+.dash-trend-card {
+  margin-top: 12px;
+  border: 1px solid #e4e6ea;
+  border-left: 3px solid #8a919a;
+  border-radius: 10px;
+  padding: 14px;
+  background: #fafafb;
+}
+.dash-trend-card.pos { border-left-color: #137a3b; }
+.dash-trend-card.neg { border-left-color: #b0341d; }
+.dash-trend-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dash-trend-title { font-size: 13px; font-weight: 700; color: #0f1115; }
+.dash-trend-badge {
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.dash-trend-badge.interim { background: #fbf3e0; color: #7a5a14; }
+.dash-trend-badge.final { background: #e9f4f2; color: #138a7e; }
+.dash-trend-badge.low { background: #eef0f3; color: #4c5560; }
+.dash-trend-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 10px 0 4px;
+  font-size: 13.5px;
+  color: #4c5560;
+}
+.dash-trend-numbers strong { color: #0f1115; }
+.dash-trend-delta { font-weight: 700; }
+.dash-trend-delta.pos { color: #137a3b; }
+.dash-trend-delta.neg { color: #b0341d; }
+.dash-trend-delta.flat { color: #4c5560; }
+.dash-trend-relative { color: #8a919a; }
+.dash-trend-context { font-size: 12.5px; color: #138a7e; margin: 6px 0 0; }
+.dash-trend-note { font-size: 12.5px; color: #4c5560; margin: 6px 0 0; }
+.dash-trend-method { font-size: 11.5px; color: #8a919a; margin: 8px 0 0; font-style: italic; }
+.dash-trend-expand {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: #138a7e;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.dash-trend-prompts { margin-top: 8px; display: grid; gap: 6px; }
+.dash-trend-prompt-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #4c5560;
+  border-top: 1px solid #eef0f3;
+  padding-top: 6px;
+}
+.dash-trend-prompt-row .pos { color: #137a3b; }
+.dash-trend-prompt-row .neg { color: #b0341d; }
+.dash-trend-prompt-text { color: #0f1115; }

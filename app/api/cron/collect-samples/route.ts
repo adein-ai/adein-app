@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { measureDueTasks } from "@/lib/tasks/attribution";
+import { sweepLifecycle } from "@/lib/tasks/store";
 import { collectSamplesForAllWorkspaces } from "@/lib/visibility/collector";
 import { cronSecret } from "@/lib/visibility/config";
 
@@ -47,7 +49,16 @@ export async function POST(request: Request) {
     } catch {
       // best-effort only
     }
-    return NextResponse.json({ ok: true, ...result, opportunitiesRefreshed });
+    // Tasks: day-28/60 trend measurement (atomic per-task claim) + lifecycle sweep.
+    let tasksMeasured = 0;
+    try {
+      const measurement = await measureDueTasks();
+      tasksMeasured = measurement.measured;
+      await sweepLifecycle();
+    } catch {
+      // best-effort only — tables may predate the tasks migration
+    }
+    return NextResponse.json({ ok: true, ...result, opportunitiesRefreshed, tasksMeasured });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Collection failed";
     return NextResponse.json({ error: message }, { status: 500 });

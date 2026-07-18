@@ -31,7 +31,7 @@ type Sort = "impact" | "newest" | "quickwins" | "confidence";
 
 const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
-export function OpportunitiesPanel() {
+export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void } = {}) {
   const [data, setData] = useState<OpportunitiesPayload | null>(null);
   const [memoryCandidates, setMemoryCandidates] = useState<OpportunityRow[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -721,7 +721,19 @@ export function OpportunitiesPanel() {
                         </button>
                       </>
                     ) : (
-                      <span className="dash-source-tag">{row.status}</span>
+                      <>
+                        <span className="dash-source-tag">{row.status}</span>
+                        {row.status === "fixed" && onOpenTasks ? (
+                          <button
+                            type="button"
+                            className="dash-btn"
+                            onClick={onOpenTasks}
+                            title="Shipped work becomes a task — we measure the visibility trend at day 28 (early signal) and day 60 (final)."
+                          >
+                            View task & trend →
+                          </button>
+                        ) : null}
+                      </>
                     )}
                   </div>
                 </div>

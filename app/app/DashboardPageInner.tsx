@@ -9,6 +9,7 @@ import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
 import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
 import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
+import { TasksPanel } from "@/app/components/dashboard/TasksPanel";
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
@@ -61,10 +62,6 @@ const STUB_PAGES: Record<string, { title: string; description: string }> = {
   agent: {
     title: "Agent",
     description: "AI agent tasks and automation — coming soon.",
-  },
-  tasks: {
-    title: "Tasks",
-    description: "Action items and workflow queue — coming soon.",
   },
   mentions: {
     title: "Mentions",
@@ -587,7 +584,9 @@ export default function DashboardPageInner() {
             ) : activeNav === "insights" ? (
               <InsightsPanel onOpenOpportunities={() => handleNavChange("opportunities")} />
             ) : activeNav === "opportunities" ? (
-              <OpportunitiesPanel />
+              <OpportunitiesPanel onOpenTasks={() => handleNavChange("tasks")} />
+            ) : activeNav === "tasks" ? (
+              <TasksPanel />
             ) : activeNav === "site-health" ? (
               <SiteHealthPanel />
             ) : activeNav === "issues" ? (

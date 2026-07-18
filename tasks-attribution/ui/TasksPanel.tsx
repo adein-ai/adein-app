@@ -1,0 +1,432 @@
+"use client";
+
+import { apiFetch } from "@/lib/auth-client";
+import { useCallback, useEffect, useState } from "react";
+
+// "Visibility Trend Since You Shipped" — observed movement + confidence,
+// never proof of causation. All workflow rules come from the API's derived
+// fields; this component never recreates them.
+
+interface TrendResultPayload {
+  kind: "interim" | "final" | "recheck";
+  beforePct: number;
+  afterPct: number;
+  aggregatePp: number;
+  relativePct: number | null;
+  display: "up" | "down" | "no_change";
+  confidence: "high" | "low";
+  perPrompt: Array<{ prompt: string; before: number; after: number; deltaPp: number }>;
+  contextComparison: string | null;
+  notes: string[];
+  measuredAt: string;
+  interim?: TrendResultPayload | null;
+}
+
+interface TaskPayload {
+  id: string;
+  recType: string;
+  title: string;
+  taskStatus: "pending" | "in_progress" | "shipped" | "archived";
+  measurementStatus: string;
+  suggestedOwner: string | null;
+  deadlineAt: string | null;
+  notes: string;
+  overlapStatus: string;
+  measurementReason: string | null;
+  attributionNote: string | null;
+  result: TrendResultPayload | null;
+  supplementalResult: TrendResultPayload | null;
+  createdAt: string;
+  shippedAt: string | null;
+  day28DueAt: string | null;
+  day60DueAt: string | null;
+  canUnship: boolean;
+  unshipExpiresAt: string | null;
+  expiryState: "ok" | "expiring_soon" | "stale" | "archived";
+}
+
+interface TasksResponse {
+  degraded: boolean;
+  summary: {
+    pending: number;
+    inProgress: number;
+    waitingMeasurement: number;
+    measured: number;
+    expiringSoon: number;
+  };
+  measurementSummary: {
+    trendingUp: number;
+    noMeasurableChange: number;
+    trendingDown: number;
+    lowConfidence: number;
+  };
+  tasks: TaskPayload[];
+  error?: string;
+}
+
+const METHODOLOGY_COPY =
+  "This compares the 7-day visibility window before shipping with the 7-day window ending 60 days after shipping. It shows movement over time, not proven causation.";
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Pending",
+  in_progress: "In progress",
+  shipped: "Shipped",
+  archived: "Archived",
+};
+
+const MEASUREMENT_LABEL: Record<string, string> = {
+  not_started: "Measurement not started",
+  baseline_ready: "Baseline captured",
+  waiting_day_28: "Waiting for day-28 early signal",
+  early_signal_ready: "Early signal ready — final at day 60",
+  waiting_day_60: "Waiting for day-60 measurement",
+  measured: "Measured",
+  low_confidence: "Measured — low confidence",
+  unmeasurable: "Unmeasurable",
+};
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function hoursLeft(iso: string | null): number {
+  if (!iso) return 0;
+  return Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000));
+}
+
+function TrendCard({ result, supplemental }: { result: TrendResultPayload; supplemental: TrendResultPayload | null }) {
+  const [expanded, setExpanded] = useState(false);
+  const isInterim = result.kind === "interim";
+  const arrow = result.display === "up" ? "▲" : result.display === "down" ? "▼" : "◼";
+  const tone =
+    result.display === "up" ? "pos" : result.display === "down" ? "neg" : "flat";
+
+  return (
+    <div className={`dash-trend-card ${tone}`}>
+      <div className="dash-trend-head">
+        <span className="dash-trend-title">Visibility Trend Since You Shipped</span>
+        {isInterim ? (
+          <span className="dash-trend-badge interim">Day-28 early signal — not final</span>
+        ) : (
+          <span className="dash-trend-badge final">Day-60 final</span>
+        )}
+        {result.confidence === "low" ? (
+          <span className="dash-trend-badge low">Low confidence</span>
+        ) : null}
+      </div>
+
+      <div className="dash-trend-numbers">
+        <span>Before: <strong>{result.beforePct}%</strong></span>
+        <span>After: <strong>{result.afterPct}%</strong></span>
+        <span className={`dash-trend-delta ${tone}`}>
+          {arrow} {result.display === "no_change"
+            ? "No measurable change"
+            : `${result.aggregatePp > 0 ? "+" : ""}${result.aggregatePp} pp`}
+        </span>
+        {result.relativePct !== null && result.display !== "no_change" ? (
+          <span className="dash-trend-relative">
+            Relative: {result.relativePct > 0 ? "+" : ""}{result.relativePct}%
+          </span>
+        ) : null}
+      </div>
+
+      {result.contextComparison ? (
+        <p className="dash-trend-context">{result.contextComparison}</p>
+      ) : null}
+      {result.notes.map((note) => (
+        <p key={note} className="dash-trend-note">{note}</p>
+      ))}
+      <p className="dash-trend-method">{METHODOLOGY_COPY}</p>
+
+      <button
+        type="button"
+        className="dash-trend-expand"
+        onClick={() => setExpanded((v) => !v)}
+      >
+        {expanded ? "Hide" : "Show"} per-prompt breakdown ({result.perPrompt.length})
+      </button>
+      {expanded ? (
+        <div className="dash-trend-prompts">
+          {result.perPrompt.map((p) => (
+            <div key={p.prompt} className="dash-trend-prompt-row">
+              <span className="dash-trend-prompt-text">{p.prompt}</span>
+              <span>{p.before}% → {p.after}%</span>
+              <span className={p.deltaPp > 0 ? "pos" : p.deltaPp < 0 ? "neg" : ""}>
+                {p.deltaPp > 0 ? "+" : ""}{p.deltaPp} pp
+                {p.deltaPp < 0 ? " — may need follow-up" : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {supplemental ? (
+        <p className="dash-trend-note">
+          Recheck ({fmtDate(supplemental.measuredAt)}):{" "}
+          {supplemental.display === "no_change"
+            ? "no measurable change"
+            : `${supplemental.aggregatePp > 0 ? "+" : ""}${supplemental.aggregatePp} pp`}{" "}
+          — supplemental only; day-28/60 results unchanged.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function TasksPanel() {
+  const [data, setData] = useState<TasksResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string>("all");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
+  const [notesOpen, setNotesOpen] = useState<Set<string>>(new Set());
+
+  const load = useCallback(async (status: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/workspace/tasks?status=${status}`);
+      const json = (await res.json()) as TasksResponse;
+      if (!res.ok) throw new Error(json.error ?? "Failed to load tasks");
+      setData(json);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load tasks");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(filter);
+  }, [filter, load]);
+
+  async function act(taskId: string, action: string, extra: Record<string, unknown> = {}) {
+    setBusy(taskId + action);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/workspace/tasks", {
+        method: "POST",
+        body: JSON.stringify({ action, taskId, ...extra }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Action failed");
+      await load(filter);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const summary = data?.summary;
+  const ms = data?.measurementSummary;
+
+  return (
+    <div className="dash-prompts-page">
+      <header className="dash-page-header">
+        <h1 className="dash-page-title">Tasks</h1>
+        <p className="dash-page-sub">
+          Work you committed from scorecards, and how AI visibility moved after
+          you shipped it.
+        </p>
+      </header>
+
+      {data?.degraded ? (
+        <div className="dash-banner warn">
+          Task storage is not available yet — apply the latest Supabase
+          migration to activate the Tasks workflow.
+        </div>
+      ) : null}
+      {error ? <p className="dash-prompts-error">{error}</p> : null}
+
+      {summary ? (
+        <div className="dash-task-summary">
+          <span>Pending <strong>{summary.pending}</strong></span>
+          <span>In Progress <strong>{summary.inProgress}</strong></span>
+          <span>Waiting for Measurement <strong>{summary.waitingMeasurement}</strong></span>
+          <span>Measured <strong>{summary.measured}</strong></span>
+          {summary.expiringSoon > 0 ? (
+            <span className="warn">Expiring Soon <strong>{summary.expiringSoon}</strong></span>
+          ) : null}
+        </div>
+      ) : null}
+      {ms && (ms.trendingUp + ms.noMeasurableChange + ms.trendingDown + ms.lowConfidence > 0) ? (
+        <div className="dash-task-msummary">
+          Final measurements: <span className="pos">{ms.trendingUp} trending up</span> ·{" "}
+          <span>{ms.noMeasurableChange} no measurable change</span> ·{" "}
+          <span className="neg">{ms.trendingDown} trending down</span> ·{" "}
+          <span>{ms.lowConfidence} low confidence</span>
+        </div>
+      ) : null}
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <div className="dash-opp-filters">
+            {[
+              ["all", "All"],
+              ["pending", "Pending"],
+              ["in_progress", "In progress"],
+              ["shipped", "Shipped"],
+              ["archived", "Archived"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`dash-btn ${filter === value ? "dash-btn-primary" : ""}`}
+                onClick={() => setFilter(value)}
+                disabled={loading}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loading ? <p className="dash-page-sub">Loading tasks…</p> : null}
+        {!loading && data && data.tasks.length === 0 ? (
+          <p className="dash-page-sub">
+            No tasks yet. Click “Fixed” on a scorecard in Opportunities — it
+            becomes a shipped task and we start measuring the visibility trend.
+          </p>
+        ) : null}
+
+        {!loading && data
+          ? data.tasks.map((task) => (
+              <div key={task.id} className="dash-task-card">
+                <div className="dash-task-top">
+                  <span className={`dash-task-status ${task.taskStatus}`}>
+                    {STATUS_LABEL[task.taskStatus] ?? task.taskStatus}
+                  </span>
+                  <span className="dash-task-rec">{task.recType.replace(/_/g, " ")}</span>
+                  {task.suggestedOwner ? (
+                    <span className="dash-task-owner">Owner: {task.suggestedOwner}</span>
+                  ) : null}
+                  <span className="dash-task-deadline">
+                    Deadline {fmtDate(task.deadlineAt)}
+                  </span>
+                </div>
+                <div className="dash-task-title">{task.title}</div>
+                <div className="dash-task-meta">
+                  {MEASUREMENT_LABEL[task.measurementStatus] ?? task.measurementStatus}
+                  {task.taskStatus === "shipped" && task.day28DueAt && !task.result ? (
+                    <> · early signal {fmtDate(task.day28DueAt)} · final {fmtDate(task.day60DueAt)}</>
+                  ) : null}
+                </div>
+
+                {task.expiryState === "expiring_soon" ? (
+                  <div className="dash-banner warn">
+                    This task expires soon — mark it shipped or add a note to
+                    extend it by 30 days.
+                  </div>
+                ) : null}
+
+                {task.measurementStatus === "unmeasurable" ? (
+                  <p className="dash-trend-note">
+                    Unmeasurable{task.attributionNote ? ` — ${task.attributionNote}` : "."}
+                  </p>
+                ) : task.attributionNote ? (
+                  <p className="dash-trend-note">{task.attributionNote}</p>
+                ) : null}
+
+                {task.result ? (
+                  <TrendCard
+                    result={task.result}
+                    supplemental={task.supplementalResult}
+                  />
+                ) : null}
+                {!task.result && task.taskStatus === "shipped" ? (
+                  <p className="dash-trend-note">
+                    Baseline captured. AI answers update on their own schedule —
+                    most movement appears 4–10 weeks out.
+                  </p>
+                ) : null}
+
+                <div className="dash-task-actions">
+                  {task.taskStatus === "pending" ? (
+                    <>
+                      <button type="button" className="dash-btn" disabled={busy !== null}
+                        onClick={() => act(task.id, "start")}>Start</button>
+                      <button type="button" className="dash-btn dash-btn-primary" disabled={busy !== null}
+                        onClick={() => act(task.id, "ship")}>Mark shipped</button>
+                    </>
+                  ) : null}
+                  {task.taskStatus === "in_progress" ? (
+                    <button type="button" className="dash-btn dash-btn-primary" disabled={busy !== null}
+                      onClick={() => act(task.id, "ship")}>Mark shipped</button>
+                  ) : null}
+                  {task.taskStatus === "shipped" ? (
+                    <button
+                      type="button"
+                      className="dash-btn"
+                      disabled={!task.canUnship || busy !== null}
+                      title={
+                        task.canUnship
+                          ? `Un-ship available for ${hoursLeft(task.unshipExpiresAt)} more hours`
+                          : "24h passed — the baseline is locked"
+                      }
+                      onClick={() => act(task.id, "unship")}
+                    >
+                      Un-ship
+                    </button>
+                  ) : null}
+                  {task.measurementStatus === "low_confidence" ? (
+                    <button type="button" className="dash-btn" disabled={busy !== null}
+                      title="Available when new samples arrived, max once per 7 days"
+                      onClick={() => act(task.id, "recheck")}>Recheck trend</button>
+                  ) : null}
+                  {task.taskStatus !== "archived" ? (
+                    <>
+                      <button
+                        type="button"
+                        className="dash-btn"
+                        disabled={busy !== null}
+                        onClick={() =>
+                          setNotesOpen((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(task.id)) next.delete(task.id);
+                            else {
+                              next.add(task.id);
+                              setNotesDraft((d) => ({ ...d, [task.id]: d[task.id] ?? task.notes }));
+                            }
+                            return next;
+                          })
+                        }
+                      >
+                        Notes
+                      </button>
+                      <button type="button" className="dash-btn" disabled={busy !== null}
+                        onClick={() => act(task.id, "archive")}>Archive</button>
+                    </>
+                  ) : null}
+                </div>
+
+                {notesOpen.has(task.id) ? (
+                  <div className="dash-task-notes">
+                    <textarea
+                      className="dash-task-notes-input"
+                      rows={3}
+                      placeholder="Implementation notes…"
+                      value={notesDraft[task.id] ?? ""}
+                      onChange={(e) =>
+                        setNotesDraft((d) => ({ ...d, [task.id]: e.target.value }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn-primary"
+                      disabled={busy !== null}
+                      onClick={() => act(task.id, "update", { notes: notesDraft[task.id] ?? "" })}
+                    >
+                      Save notes
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))
+          : null}
+      </div>
+    </div>
+  );
+}
