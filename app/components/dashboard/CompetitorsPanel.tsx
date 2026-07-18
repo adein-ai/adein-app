@@ -15,6 +15,7 @@ interface AnalysisPayload {
   gaps: GapGroup[];
   detected: DetectedBrand[];
   sampleCount: number;
+  mentionTotals?: { totalMentions: number; eligibleResponses: number };
 }
 
 function initialsOf(name: string): string {
@@ -101,8 +102,18 @@ export function CompetitorsPanel() {
         <div className="dash-card-header">
           <div>
             <div className="dash-card-title">Brand leaderboard</div>
-            <div className="dash-card-sub">
+            <div
+              className="dash-card-sub"
+              title={
+                data?.mentionTotals
+                  ? `Calculated from ${data.mentionTotals.totalMentions} brand mentions across ${data.mentionTotals.eligibleResponses} AI responses`
+                  : undefined
+              }
+            >
               Share of Voice = your mentions ÷ all tracked brands&apos; mentions
+              {data?.mentionTotals && data.mentionTotals.totalMentions > 0
+                ? ` · from ${data.mentionTotals.totalMentions} mentions across ${data.mentionTotals.eligibleResponses} AI responses`
+                : ""}
             </div>
           </div>
           <div className="dash-window-toggle">
@@ -176,7 +187,15 @@ export function CompetitorsPanel() {
                       <>
                         <td>{row.mentions}</td>
                         <td>{dash(row.avgPosition)}</td>
-                        <td>{dash(row.sov, "%")}</td>
+                        <td
+                          title={
+                            row.sov === null
+                              ? "Not enough mentions to calculate Share of Voice."
+                              : undefined
+                          }
+                        >
+                          {dash(row.sov, "%")}
+                        </td>
                         <td>{dash(row.visibility, "%")}</td>
                         <td>
                           {row.wwChange === null ? (

@@ -6,7 +6,15 @@ import {
   competitorMentionedInSample,
   isCompetitorColdStart,
 } from "@/lib/visibility/parser";
-import { normalizeName } from "@/lib/visibility/strings";
+import {
+  canonicalBrandKey,
+  matchesTrackedName,
+  normalizeName,
+} from "@/lib/visibility/strings";
+
+// Canonical name matching now lives in lib/visibility/strings (shared with the
+// sample parser so counting and analysis resolve aliases identically).
+export { canonicalBrandKey, matchesTrackedName };
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
 // Locked metric rules (Metrics_DeepDive): 1 mention per response, position =
@@ -15,12 +23,16 @@ import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
 export interface TrackedCompetitor {
   name: string;
+  id?: string | null;
   createdAt?: string | null;
 }
 
 export interface LeaderboardRow {
   rank: number;
   name: string;
+  entityId: string | null;
+  entityName: string;
+  entityType: "brand" | "competitor";
   isYou: boolean;
   mentions: number;
   avgPosition: number | null;
@@ -49,47 +61,12 @@ export interface DetectedBrand {
   mentions: number;
 }
 
-const LEGAL_SUFFIXES = [
-  " inc",
-  " inc.",
-  " llc",
-  " ltd",
-  " ltd.",
-  " co",
-  " co.",
-  " corp",
-  " corp.",
-  ".com",
-  ".in",
-  ".co",
-];
-
 const GAP_PROMPTS_CAP = 10;
 const DETECTED_MIN_MENTIONS = 2;
 const WW_MIN_DATA_DAYS = 14;
 const WW_MIN_ABS_CHANGE = 5;
 
-export function canonicalBrandKey(name: string): string {
-  let key = normalizeName(name).toLowerCase();
-  for (const suffix of LEGAL_SUFFIXES) {
-    if (key.endsWith(suffix)) {
-      key = key.slice(0, -suffix.length).trim();
-    }
-  }
-  return key.replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
-}
-
-export function matchesTrackedName(raw: string, tracked: string): boolean {
-  const a = canonicalBrandKey(raw);
-  const b = canonicalBrandKey(tracked);
-  if (a.length === 0 || b.length === 0) return false;
-  if (a === b) return true;
-  // Leading-word match for shortened names ("Plum" ↔ "Plum Goodness").
-  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
-  return shorter.length >= 4 && longer.startsWith(`${shorter} `);
-}
-
-function eligibleInWindow(
+export function eligibleInWindow(
   samples: VisibilitySampleInput[],
   windowDays: number,
   now: Date
@@ -148,9 +125,33 @@ function shiftDays(now: Date, days: number): Date {
   return shifted;
 }
 
-function sovPct(mentions: number, totalMentions: number): number | null {
+export function sovPct(mentions: number, totalMentions: number): number | null {
   if (totalMentions <= 0) return null;
   return Math.round((mentions / totalMentions) * 1000) / 10;
+}
+
+export interface MentionTotals {
+  totalMentions: number;
+  eligibleResponses: number;
+}
+
+export function computeMentionTotals(
+  samples: VisibilitySampleInput[],
+  brandName: string,
+  trackedCompetitors: TrackedCompetitor[],
+  windowDays = 7,
+  now: Date = new Date()
+): MentionTotals {
+  const eligible = eligibleInWindow(samples, windowDays, now);
+  const seen = new Set<string>([canonicalBrandKey(brandName)]);
+  let totalMentions = entityMentions(eligible, brandName, true);
+  for (const competitor of trackedCompetitors) {
+    const key = canonicalBrandKey(competitor.name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    totalMentions += entityMentions(eligible, competitor.name, false);
+  }
+  return { totalMentions, eligibleResponses: eligible.length };
 }
 
 export function buildLeaderboard(
@@ -158,7 +159,8 @@ export function buildLeaderboard(
   brandName: string,
   trackedCompetitors: TrackedCompetitor[],
   windowDays = 7,
-  now: Date = new Date()
+  now: Date = new Date(),
+  brandEntityId: string | null = null
 ): LeaderboardRow[] {
   const eligible = eligibleInWindow(samples, windowDays, now);
 
@@ -201,6 +203,9 @@ export function buildLeaderboard(
   const brandRow: LeaderboardRow = {
     rank: 0,
     name: brandName,
+    entityId: brandEntityId,
+    entityName: brandName,
+    entityType: "brand",
     isYou: true,
     mentions: brandMentionCount,
     avgPosition: entityAvgPosition(eligible, brandName, true),
@@ -217,6 +222,9 @@ export function buildLeaderboard(
       return {
         rank: 0,
         name: normalizeName(competitor.name),
+        entityId: competitor.id ?? null,
+        entityName: normalizeName(competitor.name),
+        entityType: "competitor" as const,
         isYou: false,
         mentions: competitorMentionCounts[index],
         avgPosition: entityAvgPosition(eligible, competitor.name, false),
@@ -235,7 +243,10 @@ export function buildLeaderboard(
 
   // Cold-start rows sit below ranked rows, unranked (rank 0 rendered as "—").
   const ranked = [brandRow, ...competitorRows.filter((r) => !r.coldStart)].sort(
-    (a, b) => (b.sov ?? -1) - (a.sov ?? -1) || b.mentions - a.mentions
+    (a, b) =>
+      (b.sov ?? -1) - (a.sov ?? -1) ||
+      b.mentions - a.mentions ||
+      a.name.localeCompare(b.name)
   );
   const coldStartRows = competitorRows.filter((r) => r.coldStart);
 

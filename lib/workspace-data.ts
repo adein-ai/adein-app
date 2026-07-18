@@ -90,7 +90,7 @@ export async function loadWorkspaceContext(
       .maybeSingle(),
     supabase
       .from("competitors")
-      .select("company_name, created_at")
+      .select("id, company_name, created_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: true }),
   ]);
@@ -104,6 +104,7 @@ export async function loadWorkspaceContext(
   const trackedCompetitors: TrackedCompetitor[] = (competitorRows ?? []).map(
     (row) => ({
       name: String(row.company_name),
+      id: row.id ? String(row.id) : null,
       createdAt: row.created_at ? String(row.created_at) : null,
     })
   );

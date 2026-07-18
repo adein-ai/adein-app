@@ -25,8 +25,9 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-17 | 2 API routes (analysis GET, add-competitor POST) | 1.5 h | $0 | $0 |
 | 2026-07-17 | Competitors page + nav + dashboard SoV column + position fix + View-all | 3.5 h | $0 | $0 |
 | 2026-07-17 | Packaging (folder, README, PDF, costing) | 1 h | $0 | $0 |
+| 2026-07-19 | SoV PRD update (mention definition, alias-aware counting in parser, entity API contract + mentionTotals, tie sort, shared sovPct, tooltips, 9-case fixture matrix 26/26, evidence screenshot) | 2 h | $0 | $0 |
 
-**Feature subtotal: ~9 h build · $0 one-time · $0 running** (browser E2E pending the onboarding migration paste)
+**Feature subtotal: ~11 h build · $0 one-time · $0 running** (browser E2E pending the onboarding migration paste)
 
 ---
 
@@ -123,14 +124,14 @@ feature's subtotal AND the grand total at the bottom.
 | | Build effort | One-time cost | Running cost |
 |---|---|---|---|
 | Onboarding | 25–34 h | $0 | ~$0.03–0.05 / onboarding |
-| Competitor Analysis | ~9 h | $0 | $0 |
+| Competitor Analysis | ~11 h | $0 | $0 |
 | Sources & Citations | ~11.5 h | $0 | $0 LLM (capped cached page fetches) |
 | AI Search Health Audit | ~17 h | $0 | ~$0.03 / audit |
 | Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
 | Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
 | AI Insights + GA4 | ~11.5 h | $0 | $0 |
 | Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
-| **TOTAL** | **116–125 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| **TOTAL** | **118–127 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 

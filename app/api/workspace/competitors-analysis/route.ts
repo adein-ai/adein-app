@@ -2,6 +2,7 @@ import { getRequestUser } from "@/lib/auth-server";
 import {
   buildGapSignal,
   buildLeaderboard,
+  computeMentionTotals,
   detectUntrackedBrands,
 } from "@/lib/competitor-analysis";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
@@ -49,7 +50,15 @@ export async function GET(request: Request) {
     return NextResponse.json({
       brandName,
       windowDays,
-      leaderboard: buildLeaderboard(samples, brandName, trackedCompetitors, windowDays, now),
+      leaderboard: buildLeaderboard(
+        samples,
+        brandName,
+        trackedCompetitors,
+        windowDays,
+        now,
+        workspace.workspaceId
+      ),
+      mentionTotals: computeMentionTotals(samples, brandName, trackedCompetitors, windowDays, now),
       gaps: buildGapSignal(samples, brandName, trackedCompetitors, windowDays, now),
       detected: detectUntrackedBrands(samples, brandName, trackedCompetitors, windowDays, now),
       sampleCount: samples.length,

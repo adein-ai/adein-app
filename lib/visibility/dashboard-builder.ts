@@ -1,4 +1,5 @@
 import { normalizeCompetitorName } from "@/lib/brand";
+import { sovPct } from "@/lib/competitor-analysis";
 import {
   aggregateByPlatform,
   aggregateByTopic,
@@ -88,10 +89,9 @@ export function buildRankingFromSamples(input: {
 
   const totalMentions =
     brandMentions + input.competitors.reduce((sum, c) => sum + c.count, 0);
+  // Single source of truth for the SoV formula (shared with the leaderboard).
   const sovOf = (mentions: number): number | null =>
-    totalMentions > 0
-      ? Math.round((mentions / totalMentions) * 1000) / 10
-      : null;
+    sovPct(mentions, totalMentions);
 
   const brandPositions = input.samples
     .filter((s) => s.brandMentioned && !s.indeterminate)

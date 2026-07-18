@@ -1,4 +1,4 @@
-import { normalizeName } from "./strings";
+import { matchesTrackedName, normalizeName } from "./strings";
 import {
   COMPETITOR_COLD_START_DAYS,
   INDETERMINATE_MIN_LENGTH,
@@ -194,9 +194,9 @@ export function competitorMentionedInSample(
   competitorName: string
 ): boolean {
   if (sample.indeterminate) return false;
-  const target = normalizeName(competitorName).toLowerCase();
-  return (sample.competitorNames ?? []).some(
-    (name) => normalizeName(name).toLowerCase() === target
+  // Alias-aware: variants resolve to the canonical tracked entity (SoV PRD).
+  return (sample.competitorNames ?? []).some((name) =>
+    matchesTrackedName(name, competitorName)
   );
 }
 

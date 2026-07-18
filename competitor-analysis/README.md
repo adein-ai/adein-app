@@ -46,3 +46,31 @@ Other live files touched (small edits, not copied): `lib/types.ts` (`sov` on Das
 | API routes + panel + nav + dashboard edits | ✅ Built, compile clean |
 | **Browser E2E on real data** | ⏸ BLOCKED — the onboarding-chunk Supabase migration (`supabase/migrations/20260716120000_workspace_plan.sql`) is **still not applied** (verified live: `workspaces.plan` missing). Until applied: onboarding save fails → no completed workspace → dashboard/Competitors page unreachable, and no scan samples accumulate. **Unblock: paste that SQL in the Supabase SQL editor (project szpramiskmycrjhawvzw), complete one onboarding, run one scan.** |
 | Go API parity | ⚠️ New endpoints exist only in Next.js; Go port task tracks separately. |
+
+## Share of Voice PRD Update (2026-07-19 — C_Share_of_Voice_PRD_Update.docx)
+
+Definition + verification hardening pass. **No rebuild, no migration, no new endpoints** (per the
+PRD's own scope guardrail). Mention definition locked: *one tracked entity (brand or approved
+alias) appearing in one eligible AI response counts as exactly one mention* — repetition never
+inflates SoV; unknown brands never enter the denominator.
+
+Changes applied:
+- **Alias-aware counting everywhere**: `canonicalBrandKey`/`matchesTrackedName` moved to
+  `lib/visibility/strings.ts` (copy: `lib/visibility-strings.ts`) and the sample parser's
+  `competitorMentionedInSample` now uses them — counting and analysis resolve
+  "ClerAEO" / "Cler AEO" / "cler-aeo" / "Dot & Key Skincare" to one canonical entity.
+- **API contract**: every leaderboard row now includes `entityId`, `entityName`,
+  `entityType` ("brand" | "competitor") alongside the existing fields; route also returns
+  `mentionTotals { totalMentions, eligibleResponses }`.
+- **Deterministic tie sort**: SoV desc → mentions desc → brand name asc.
+- **Single source of truth**: `sovPct` exported and reused by
+  `lib/visibility/dashboard-builder.ts` (Industry Ranking card) — one formula, two surfaces.
+- **UI**: metric line/tooltip "Calculated from X brand mentions across Y AI responses";
+  cold-start dash tooltip "Not enough mentions to calculate Share of Voice."
+
+### Share of Voice Verification (2026-07-19)
+✓ Formula Verified · ✓ Sum ≈100% (no forced total; 99.9/100.1 allowed) · ✓ Alias Matching ·
+✓ Duplicate Protection (1 mention/entity/response) · ✓ Window Filtering (7d/30d) ·
+✓ Platform Eligibility · ✓ API Contract (sov: null on cold start, never undefined) ·
+✓ Tie Ordering · ✓ UI Verified (screenshot: `docs/Feature Plans/screenshots/share-of-voice-verified.png`)
+— 26/26 fixture assertions passed (9-case PRD matrix). Real-data validation remains pending migrations.
