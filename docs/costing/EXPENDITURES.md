@@ -74,6 +74,20 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 6: Brief Generator + Brand Kit
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-21 | Migration + generate-text (prompt caching + stop_reason) | 2 h | $0 (in-house) | — |
+| 2026-07-21 | Boilerplate (2K-token cache floor) + structured Brand Kit + validation + generator (caps, truncation retry, cost cap, refund) | 3.5 h | $0 | ~$0.009–0.02/brief (Sonnet, 90% input cached) |
+| 2026-07-21 | Brief + Brand Kit API routes | 1 h | $0 | — |
+| 2026-07-21 | Panel: brief UX (context summary, Brand Kit badge, Copy, Regenerate) + Brand Kit form card | 3 h | $0 | — |
+| 2026-07-21 | Verification incl. LIVE Sonnet test (cache hit confirmed) + packaging | 1.5 h | ~$0.05 test spend | — |
+
+**Feature subtotal: ~11 h build · ~$0.05 one-time · ~$0.35–0.50/brand/month running** (7 briefs/wk typical; hard cap $2/workspace/month)
+
+---
+
 ---
 
 ## Grand total (recalculate after every feature)
@@ -85,7 +99,8 @@ feature's subtotal AND the grand total at the bottom.
 | Sources & Citations | ~11.5 h | $0 | $0 LLM (capped cached page fetches) |
 | AI Search Health Audit | ~17 h | $0 | ~$0.03 / audit |
 | Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
-| **TOTAL** | **79–88 h** | **$0** | **~$0.03–0.05 / onboarding + ~$0.03 / audit** |
+| Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
+| **TOTAL** | **90–99 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs** |
 
 ## Reference — per-brand running economics (from master spec)
 

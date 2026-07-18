@@ -45,6 +45,11 @@ export interface OpportunityRow {
   lastSeenAt: string;
   viewedAt: string | null;
   fixedAt: string | null;
+  brief: string | null;
+  briefGeneratedAt: string | null;
+  briefUpdatedAt: string | null;
+  briefRegeneratedAt: string | null;
+  briefUsedBrandKit: boolean | null;
   locked: boolean;
   critical: boolean;
   fixedButtonLabel: string;
@@ -196,6 +201,16 @@ function mapRow(row: Record<string, unknown>): OpportunityRow {
     lastSeenAt: String(row.last_seen_at ?? ""),
     viewedAt: row.viewed_at ? String(row.viewed_at) : null,
     fixedAt: row.fixed_at ? String(row.fixed_at) : null,
+    brief: row.brief ? String(row.brief) : null,
+    briefGeneratedAt: row.brief_generated_at ? String(row.brief_generated_at) : null,
+    briefUpdatedAt: row.brief_updated_at ? String(row.brief_updated_at) : null,
+    briefRegeneratedAt: row.brief_regenerated_at
+      ? String(row.brief_regenerated_at)
+      : null,
+    briefUsedBrandKit:
+      row.brief_meta && typeof row.brief_meta === "object"
+        ? Boolean((row.brief_meta as Record<string, unknown>).usedBrandKit)
+        : null,
     locked: false,
     critical: impact >= CRITICAL_IMPACT,
     fixedButtonLabel: meta.fixedButtonLabel,
@@ -240,7 +255,24 @@ function redact(row: OpportunityRow): OpportunityRow {
     affectedUrl: null,
     affectedCompetitor: null,
     fixSteps: [],
+    brief: null,
   };
+}
+
+export async function getOpportunity(
+  workspaceId: string,
+  opportunityId: string
+): Promise<OpportunityRow | null> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("opportunities")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .eq("id", opportunityId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapRow(data);
 }
 
 export async function listOpportunities(workspaceId: string): Promise<{

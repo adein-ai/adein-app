@@ -274,6 +274,10 @@ export async function persistOnboarding(
       include_subdomains: input.includeSubdomains !== false,
       domain_variations: uniqByLower(input.domainVariations ?? []),
       metadata: input.goal ? { goal: input.goal } : {},
+      // Seed the Brand Kit's product context from the onboarding description.
+      brand_kit: input.description?.trim()
+        ? { products: input.description.trim() }
+        : {},
     },
     { onConflict: "workspace_id" }
   );

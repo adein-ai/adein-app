@@ -1,6 +1,11 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import type {
+  BrandKitFields,
+  BrandKitValidation,
+} from "@/lib/briefs/boilerplate";
+import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
 import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -38,6 +43,95 @@ export function OpportunitiesPanel() {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
+  const [briefs, setBriefs] = useState<Record<string, string>>({});
+  const [briefMeta, setBriefMeta] = useState<Record<string, { usedBrandKit: boolean; generatedAt: string; updatedAt?: string }>>({});
+  const [briefLoading, setBriefLoading] = useState<string | null>(null);
+  const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const [kit, setKit] = useState<BrandKitFields>({});
+  const [kitValidation, setKitValidation] = useState<BrandKitValidation | null>(null);
+  const [kitOpen, setKitOpen] = useState(false);
+  const [kitSaving, setKitSaving] = useState(false);
+  const [kitSaved, setKitSaved] = useState(false);
+
+  const loadKit = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit");
+      const json = await res.json();
+      if (res.ok) {
+        setKit(json.kit ?? {});
+        setKitValidation(json.validation ?? null);
+      }
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadKit();
+  }, [loadKit]);
+
+  async function saveKit() {
+    setKitSaving(true);
+    setKitSaved(false);
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit", {
+        method: "PUT",
+        body: JSON.stringify({ kit }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed to save");
+      setKitValidation(json.validation ?? null);
+      setKitSaved(true);
+      window.setTimeout(() => setKitSaved(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save Brand Kit");
+    } finally {
+      setKitSaving(false);
+    }
+  }
+
+  const generateBriefFor = useCallback(
+    async (row: OpportunityRow, regenerate = false) => {
+      setBriefLoading(row.id);
+      setBriefErrors((prev) => ({ ...prev, [row.id]: "" }));
+      try {
+        const res = await apiFetch("/api/workspace/opportunities/brief", {
+          method: "POST",
+          body: JSON.stringify({ id: row.id, regenerate }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "Generation failed");
+        setBriefs((prev) => ({ ...prev, [row.id]: json.brief }));
+        setBriefMeta((prev) => ({
+          ...prev,
+          [row.id]: {
+            usedBrandKit: json.meta?.usedBrandKit ?? row.briefUsedBrandKit ?? false,
+            generatedAt: json.meta?.generatedAt ?? row.briefGeneratedAt ?? new Date().toISOString(),
+            updatedAt: regenerate ? new Date().toISOString() : undefined,
+          },
+        }));
+      } catch (err) {
+        setBriefErrors((prev) => ({
+          ...prev,
+          [row.id]: err instanceof Error ? err.message : "Generation failed",
+        }));
+      } finally {
+        setBriefLoading(null);
+      }
+    },
+    []
+  );
+
+  async function copyBrief(id: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      window.setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -194,6 +288,13 @@ export function OpportunitiesPanel() {
     if (row.status === "detected" && !row.id.startsWith("mem-")) {
       await act(row, "viewed");
     }
+    // Lazy brief: generate on first open only.
+    const existing = row.brief ?? briefs[row.id];
+    if (existing) {
+      setBriefs((prev) => ({ ...prev, [row.id]: existing }));
+    } else if (!row.id.startsWith("mem-") && briefLoading !== row.id) {
+      void generateBriefFor(row);
+    }
   }
 
   const quota = data?.quota;
@@ -221,6 +322,65 @@ export function OpportunitiesPanel() {
           {note}
         </p>
       ))}
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <button
+            type="button"
+            className="dash-kit-toggle"
+            onClick={() => setKitOpen((prev) => !prev)}
+          >
+            <div>
+              <div className="dash-card-title">
+                Brand Kit{" "}
+                {kitValidation ? (
+                  <span className="dash-source-tag">
+                    {kitValidation.completeness}% complete
+                  </span>
+                ) : null}
+              </div>
+              <div className="dash-card-sub">
+                Briefs are written in this voice.{" "}
+                {kitValidation && !kitValidation.passed
+                  ? "Using generic brand voice for missing fields."
+                  : ""}
+              </div>
+            </div>
+            <span aria-hidden>{kitOpen ? "▴" : "▾"}</span>
+          </button>
+        </div>
+        {kitOpen ? (
+          <div className="dash-kit-grid">
+            {BRAND_KIT_FIELDS.map((field) => (
+              <label key={field.key} className="dash-kit-field">
+                <span>{field.label}</span>
+                <textarea
+                  rows={2}
+                  value={kit[field.key] ?? ""}
+                  onChange={(e) =>
+                    setKit((prev) => ({ ...prev, [field.key]: e.target.value }))
+                  }
+                />
+              </label>
+            ))}
+            <div className="dash-kit-actions">
+              {kitValidation?.warnings.map((warning) => (
+                <span key={warning} className="dash-page-sub">
+                  {warning}
+                </span>
+              ))}
+              <button
+                type="button"
+                className="dash-btn dash-btn-primary"
+                onClick={() => void saveKit()}
+                disabled={kitSaving}
+              >
+                {kitSaving ? "Saving…" : kitSaved ? "Saved ✓" : "Save Brand Kit"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <div className="dash-card">
         <div className="dash-card-header">
@@ -428,8 +588,106 @@ export function OpportunitiesPanel() {
                     </details>
                   ) : null}
                   <div className="dash-brief-slot">
-                    Brief coming soon — the Brief Generator will write a full
-                    action brief here.
+                    {(() => {
+                      const brief = briefs[row.id] ?? row.brief;
+                      const meta = briefMeta[row.id];
+                      const briefError = briefErrors[row.id];
+                      if (briefLoading === row.id) {
+                        return (
+                          <p className="dash-page-sub">
+                            Writing your brief in {kitValidation?.usable ? "your brand voice" : "a generic voice"}…
+                          </p>
+                        );
+                      }
+                      if (briefError) {
+                        return (
+                          <div>
+                            <p className="dash-prompts-error">{briefError}</p>
+                            <button
+                              type="button"
+                              className="dash-btn"
+                              onClick={() => void generateBriefFor(row)}
+                            >
+                              Retry generation
+                            </button>
+                          </div>
+                        );
+                      }
+                      if (!brief) {
+                        return (
+                          <div>
+                            <p className="dash-page-sub">
+                              No brief has been generated yet. Generate a
+                              personalized implementation brief.
+                            </p>
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn-primary"
+                              onClick={() => void generateBriefFor(row)}
+                              disabled={row.id.startsWith("mem-")}
+                            >
+                              Generate brief
+                            </button>
+                          </div>
+                        );
+                      }
+                      const words = brief.split(/\s+/).length;
+                      const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
+                      const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
+                      const regenUsedThisWeek = Boolean(
+                        row.briefRegeneratedAt &&
+                          new Date(row.briefRegeneratedAt) >=
+                            (() => {
+                              const d = new Date();
+                              const day = d.getUTCDay();
+                              d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
+                              d.setUTCHours(0, 0, 0, 0);
+                              return d;
+                            })()
+                      );
+                      return (
+                        <div className="dash-brief">
+                          <div className="dash-brief-context">
+                            <span>Generated from: {row.recType.replace(/_/g, " ")}</span>
+                            {row.affectedTopic ? <span>Topic: {row.affectedTopic}</span> : null}
+                            {row.affectedCompetitor ? (
+                              <span>Competitor: {row.affectedCompetitor}</span>
+                            ) : null}
+                            <span>Evidence: {row.evidence.length} items</span>
+                            <span className={usedKit ? "dash-check-yes" : "dash-check-na"}>
+                              {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
+                            </span>
+                          </div>
+                          <div className="dash-brief-text">{brief}</div>
+                          <div className="dash-brief-footer">
+                            <span className="dash-page-sub">
+                              {words} words · ~{Math.max(1, Math.round(words / 220))} min read
+                              {generatedAt
+                                ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}`
+                                : ""}
+                            </span>
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn-primary"
+                              onClick={() => void copyBrief(row.id, brief)}
+                            >
+                              {copied === row.id ? "Copied ✓" : "Copy Brief"}
+                            </button>
+                            <button
+                              type="button"
+                              className="dash-btn"
+                              onClick={() => void generateBriefFor(row, true)}
+                              disabled={regenUsedThisWeek || briefLoading === row.id}
+                              title="Regenerate using the latest Brand Kit"
+                            >
+                              {regenUsedThisWeek
+                                ? "Regenerated this week"
+                                : "Regenerate (1/week)"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="dash-scorecard-actions">
                     <span className="dash-page-sub">Owner: {row.recommendedOwner}</span>

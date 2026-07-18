@@ -1,0 +1,742 @@
+"use client";
+
+import { apiFetch } from "@/lib/auth-client";
+import type {
+  BrandKitFields,
+  BrandKitValidation,
+} from "@/lib/briefs/boilerplate";
+import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
+import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+interface OpportunitiesPayload {
+  storageAvailable: boolean;
+  active: OpportunityRow[];
+  resolved: OpportunityRow[];
+  quota: QuotaState;
+  lockedCount: number;
+}
+
+type Filter =
+  | "all"
+  | "critical"
+  | "quickwins"
+  | "Content"
+  | "Technical"
+  | "Authority"
+  | "Monitoring"
+  | "fixed"
+  | "dismissed";
+type Sort = "impact" | "newest" | "quickwins" | "confidence";
+
+const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
+
+export function OpportunitiesPanel() {
+  const [data, setData] = useState<OpportunitiesPayload | null>(null);
+  const [memoryCandidates, setMemoryCandidates] = useState<OpportunityRow[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("impact");
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+  const [briefs, setBriefs] = useState<Record<string, string>>({});
+  const [briefMeta, setBriefMeta] = useState<Record<string, { usedBrandKit: boolean; generatedAt: string; updatedAt?: string }>>({});
+  const [briefLoading, setBriefLoading] = useState<string | null>(null);
+  const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const [kit, setKit] = useState<BrandKitFields>({});
+  const [kitValidation, setKitValidation] = useState<BrandKitValidation | null>(null);
+  const [kitOpen, setKitOpen] = useState(false);
+  const [kitSaving, setKitSaving] = useState(false);
+  const [kitSaved, setKitSaved] = useState(false);
+
+  const loadKit = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit");
+      const json = await res.json();
+      if (res.ok) {
+        setKit(json.kit ?? {});
+        setKitValidation(json.validation ?? null);
+      }
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadKit();
+  }, [loadKit]);
+
+  async function saveKit() {
+    setKitSaving(true);
+    setKitSaved(false);
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit", {
+        method: "PUT",
+        body: JSON.stringify({ kit }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed to save");
+      setKitValidation(json.validation ?? null);
+      setKitSaved(true);
+      window.setTimeout(() => setKitSaved(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save Brand Kit");
+    } finally {
+      setKitSaving(false);
+    }
+  }
+
+  const generateBriefFor = useCallback(
+    async (row: OpportunityRow, regenerate = false) => {
+      setBriefLoading(row.id);
+      setBriefErrors((prev) => ({ ...prev, [row.id]: "" }));
+      try {
+        const res = await apiFetch("/api/workspace/opportunities/brief", {
+          method: "POST",
+          body: JSON.stringify({ id: row.id, regenerate }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "Generation failed");
+        setBriefs((prev) => ({ ...prev, [row.id]: json.brief }));
+        setBriefMeta((prev) => ({
+          ...prev,
+          [row.id]: {
+            usedBrandKit: json.meta?.usedBrandKit ?? row.briefUsedBrandKit ?? false,
+            generatedAt: json.meta?.generatedAt ?? row.briefGeneratedAt ?? new Date().toISOString(),
+            updatedAt: regenerate ? new Date().toISOString() : undefined,
+          },
+        }));
+      } catch (err) {
+        setBriefErrors((prev) => ({
+          ...prev,
+          [row.id]: err instanceof Error ? err.message : "Generation failed",
+        }));
+      } finally {
+        setBriefLoading(null);
+      }
+    },
+    []
+  );
+
+  async function copyBrief(id: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      window.setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  const load = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/workspace/opportunities");
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed to load");
+      setData(json as OpportunitiesPayload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/workspace/opportunities/refresh", {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Refresh failed");
+      setNotes(Array.isArray(json.notes) ? json.notes : []);
+      if (!json.storageAvailable && Array.isArray(json.candidates)) {
+        // Pre-migration fallback: render detection results in-memory.
+        setMemoryCandidates(
+          json.candidates.map(
+            (c: Record<string, unknown>, index: number): OpportunityRow => ({
+              ...(c as unknown as OpportunityRow),
+              id: `mem-${index}`,
+              status: "detected",
+              locked: false,
+              critical: Number(c.impact ?? 0) >= 80,
+              category: "Content",
+              effort: "1 hour",
+              difficulty: "Medium",
+              estimatedGain: "Medium",
+              displayPriority: "Strategic",
+              roiStars: 3,
+              recommendedOwner: "Content",
+              blockedBy: null,
+              previousImpact: null,
+              firstDetectedAt: new Date().toISOString(),
+              lastSeenAt: new Date().toISOString(),
+              viewedAt: null,
+              fixedAt: null,
+              fixedButtonLabel: "Fixed",
+              fixSteps: [],
+              rankScore: Number(c.impact ?? 0),
+              dedupKey: String(c.dedupKey ?? index),
+              gapType: String(c.gapType ?? ""),
+              affectedUrl: (c.affectedUrl as string) ?? null,
+              affectedPlatform: (c.affectedPlatform as string) ?? null,
+              affectedCompetitor: (c.affectedCompetitor as string) ?? null,
+              affectedTopic: (c.affectedTopic as string) ?? null,
+            })
+          )
+        );
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Refresh failed");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const rows = useMemo(() => {
+    const source =
+      data && data.storageAvailable
+        ? filter === "fixed" || filter === "dismissed"
+          ? data.resolved.filter((r) => r.status === filter)
+          : data.active
+        : (memoryCandidates ?? []);
+    let filtered = source;
+    if (filter === "critical") filtered = source.filter((r) => r.critical);
+    else if (filter === "quickwins")
+      filtered = source.filter((r) => r.displayPriority === "Quick Win");
+    else if (["Content", "Technical", "Authority", "Monitoring"].includes(filter))
+      filtered = source.filter((r) => r.category === filter);
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter((r) =>
+        [r.title, r.recommendation, r.affectedCompetitor, r.affectedUrl, r.affectedTopic]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q))
+      );
+    }
+
+    return [...filtered].sort((a, b) => {
+      if (sort === "newest")
+        return b.firstDetectedAt.localeCompare(a.firstDetectedAt);
+      if (sort === "quickwins")
+        return (
+          Number(b.displayPriority === "Quick Win") -
+            Number(a.displayPriority === "Quick Win") || b.rankScore - a.rankScore
+        );
+      if (sort === "confidence")
+        return CONF_ORDER[b.confidence] - CONF_ORDER[a.confidence] || b.rankScore - a.rankScore;
+      return b.rankScore - a.rankScore;
+    });
+  }, [data, memoryCandidates, filter, sort, search]);
+
+  const summary = useMemo(() => {
+    const active = data?.storageAvailable ? data.active : (memoryCandidates ?? []);
+    const open = active.filter((r) => !r.locked);
+    const quickWins = open.filter((r) => r.displayPriority === "Quick Win");
+    const critical = open.filter((r) => r.critical);
+    const highImpact = open.filter(
+      (r) => r.estimatedGain === "Very High" || r.estimatedGain === "High"
+    );
+    const top = open[0] ?? null;
+    // Opportunity Score = avg of top-10 (impact × confidence multiplier).
+    const top10 = [...open].sort((a, b) => b.rankScore - a.rankScore).slice(0, 10);
+    const score =
+      open.length >= 5
+        ? Math.min(100, Math.round(top10.reduce((a, r) => a + r.rankScore, 0) / top10.length))
+        : null;
+    return { open, quickWins, critical, highImpact, top, score };
+  }, [data, memoryCandidates]);
+
+  async function act(row: OpportunityRow, action: string) {
+    if (row.id.startsWith("mem-")) return;
+    setActing(row.id);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/workspace/opportunities/status", {
+        method: "POST",
+        body: JSON.stringify({ id: row.id, action }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Action failed");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setActing(null);
+    }
+  }
+
+  async function openCard(row: OpportunityRow) {
+    if (expanded === row.id) {
+      setExpanded(null);
+      return;
+    }
+    if (row.locked) return;
+    setExpanded(row.id);
+    if (row.status === "detected" && !row.id.startsWith("mem-")) {
+      await act(row, "viewed");
+    }
+    // Lazy brief: generate on first open only.
+    const existing = row.brief ?? briefs[row.id];
+    if (existing) {
+      setBriefs((prev) => ({ ...prev, [row.id]: existing }));
+    } else if (!row.id.startsWith("mem-") && briefLoading !== row.id) {
+      void generateBriefFor(row);
+    }
+  }
+
+  const quota = data?.quota;
+  const storageMissing = data ? !data.storageAvailable : false;
+
+  return (
+    <div className="dash-prompts-page">
+      <header className="dash-page-header">
+        <h1 className="dash-page-title">Opportunities</h1>
+        <p className="dash-page-sub">
+          Your deterministic AI optimization advisor — what matters, why it
+          matters, and the next action.
+        </p>
+      </header>
+
+      {error ? <p className="dash-prompts-error">{error}</p> : null}
+      {storageMissing ? (
+        <p className="dash-prompts-error">
+          Results are not being saved — apply the latest database migration to
+          enable statuses and weekly quotas.
+        </p>
+      ) : null}
+      {notes.map((note) => (
+        <p key={note} className="dash-page-sub">
+          {note}
+        </p>
+      ))}
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <button
+            type="button"
+            className="dash-kit-toggle"
+            onClick={() => setKitOpen((prev) => !prev)}
+          >
+            <div>
+              <div className="dash-card-title">
+                Brand Kit{" "}
+                {kitValidation ? (
+                  <span className="dash-source-tag">
+                    {kitValidation.completeness}% complete
+                  </span>
+                ) : null}
+              </div>
+              <div className="dash-card-sub">
+                Briefs are written in this voice.{" "}
+                {kitValidation && !kitValidation.passed
+                  ? "Using generic brand voice for missing fields."
+                  : ""}
+              </div>
+            </div>
+            <span aria-hidden>{kitOpen ? "▴" : "▾"}</span>
+          </button>
+        </div>
+        {kitOpen ? (
+          <div className="dash-kit-grid">
+            {BRAND_KIT_FIELDS.map((field) => (
+              <label key={field.key} className="dash-kit-field">
+                <span>{field.label}</span>
+                <textarea
+                  rows={2}
+                  value={kit[field.key] ?? ""}
+                  onChange={(e) =>
+                    setKit((prev) => ({ ...prev, [field.key]: e.target.value }))
+                  }
+                />
+              </label>
+            ))}
+            <div className="dash-kit-actions">
+              {kitValidation?.warnings.map((warning) => (
+                <span key={warning} className="dash-page-sub">
+                  {warning}
+                </span>
+              ))}
+              <button
+                type="button"
+                className="dash-btn dash-btn-primary"
+                onClick={() => void saveKit()}
+                disabled={kitSaving}
+              >
+                {kitSaving ? "Saving…" : kitSaved ? "Saved ✓" : "Save Brand Kit"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <div>
+            <div className="dash-card-title">Opportunity summary</div>
+            <div className="dash-card-sub">
+              {quota
+                ? `${quota.opensUsed}/${quota.opensLimit} scorecard opens used this week (${quota.plan} plan, resets Monday)`
+                : "Scorecard opens are limited per week by plan"}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="dash-btn dash-btn-primary"
+            onClick={() => void refresh()}
+            disabled={refreshing}
+          >
+            {refreshing ? "Detecting…" : "Refresh opportunities"}
+          </button>
+        </div>
+
+        <div className="dash-summary-stats">
+          <div>
+            <strong>{summary.score ?? "—"}</strong>
+            <span>opportunity score{summary.score === null ? " (collecting data…)" : ""}</span>
+          </div>
+          <div>
+            <strong>{summary.open.length}</strong>
+            <span>open opportunities</span>
+          </div>
+          <div>
+            <strong>{summary.critical.length}</strong>
+            <span>critical</span>
+          </div>
+          <div>
+            <strong>{summary.quickWins.length}</strong>
+            <span>quick wins</span>
+          </div>
+          <div>
+            <strong>{summary.highImpact.length}</strong>
+            <span>high impact</span>
+          </div>
+        </div>
+        {summary.top ? (
+          <p className="dash-insight">
+            Highest impact next action: {summary.top.title}
+          </p>
+        ) : null}
+        {quota ? (
+          <div className="dash-quota-meter" aria-hidden>
+            <div
+              style={{
+                width: `${Math.min(100, (quota.opensUsed / Math.max(1, quota.opensLimit)) * 100)}%`,
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {summary.quickWins.length > 0 ? (
+        <div className="dash-card">
+          <div className="dash-card-title">Quick wins</div>
+          <div className="dash-card-sub">High impact, low effort — start here.</div>
+          <div className="dash-quickwins">
+            {summary.quickWins.slice(0, 5).map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                className="dash-quickwin-chip"
+                onClick={() => void openCard(row)}
+              >
+                ⚡ {row.title} <em>{row.effort}</em>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <div className="dash-opp-filters">
+            {(
+              [
+                ["all", "All"],
+                ["critical", "Critical"],
+                ["quickwins", "Quick Wins"],
+                ["Content", "Content"],
+                ["Technical", "Technical"],
+                ["Monitoring", "Monitoring"],
+                ["fixed", "Fixed"],
+                ["dismissed", "Dismissed"],
+              ] as Array<[Filter, string]>
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`dash-btn ${filter === value ? "dash-btn-primary" : ""}`}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="dash-opp-tools">
+            <input
+              className="dash-opp-search"
+              placeholder="Search keyword, competitor, URL…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              className="dash-opp-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="impact">Highest impact</option>
+              <option value="newest">Newest</option>
+              <option value="quickwins">Quick wins</option>
+              <option value="confidence">Highest confidence</option>
+            </select>
+          </div>
+        </div>
+
+        {loading ? <p className="dash-page-sub">Loading opportunities…</p> : null}
+        {!loading && rows.length === 0 ? (
+          <p className="dash-page-sub">
+            {summary.open.length === 0
+              ? "No opportunities yet — run a scan, then press Refresh opportunities."
+              : "Nothing matches this filter."}
+          </p>
+        ) : null}
+
+        <div className="dash-scorecards">
+          {rows.map((row) => (
+            <div
+              key={row.id}
+              className={`dash-scorecard${row.locked ? " locked" : ""}${row.critical ? " critical" : ""}`}
+            >
+              <button
+                type="button"
+                className="dash-scorecard-head"
+                onClick={() => void openCard(row)}
+                disabled={row.locked}
+              >
+                <div className="dash-scorecard-top">
+                  <span className="dash-source-tag">{row.recType.replace(/_/g, " ")}</span>
+                  {row.critical ? <span className="dash-check-no">critical</span> : null}
+                  <span className="dash-opp-impact">{row.impact}</span>
+                </div>
+                <strong>{row.title}</strong>
+                {!row.locked ? (
+                  <div className="dash-scorecard-meta">
+                    <span>{row.displayPriority}</span>
+                    <span>{row.effort}</span>
+                    <span>{row.estimatedGain} gain</span>
+                    <span>{"★".repeat(row.roiStars)}</span>
+                    <span>{row.confidence} confidence</span>
+                  </div>
+                ) : (
+                  <div className="dash-scorecard-meta">
+                    <span>Upgrade to unlock</span>
+                  </div>
+                )}
+                {row.blockedBy ? (
+                  <div className="dash-blocked-tag">
+                    Blocked by: Cannibalization recommendation
+                  </div>
+                ) : null}
+              </button>
+
+              {expanded === row.id && !row.locked ? (
+                <div className="dash-scorecard-detail">
+                  <p className="dash-issue-why">{row.whyThisExists}</p>
+                  <p className="dash-issue-rec">→ {row.recommendation}</p>
+                  {row.expectedOutcome ? (
+                    <p className="dash-page-sub">Expected outcome: {row.expectedOutcome}</p>
+                  ) : null}
+                  <p className="dash-page-sub">
+                    Impact {row.impact} = {row.impactBreakdown.affectedQueries ?? "—"}{" "}
+                    queries × {Math.round((row.impactBreakdown.competitorDominance ?? 0) * 100)}%
+                    dominance × {Math.round((row.impactBreakdown.visibilityGap ?? 0) * 100)}% gap ·
+                    Confidence: {row.confidenceSources}
+                  </p>
+                  {row.fixSteps.length > 0 ? (
+                    <ol className="dash-fix-steps">
+                      {row.fixSteps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  {row.evidence.length > 0 ? (
+                    <details>
+                      <summary className="dash-source-path">Evidence ({row.evidence.length})</summary>
+                      <ul className="dash-gap-list">
+                        {row.evidence.slice(0, 6).map((item, index) => {
+                          const e = item as Record<string, string>;
+                          return (
+                            <li key={index}>
+                              <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic}</span>
+                              <em>{[e.platform, e.citation].filter(Boolean).join(" · ")}</em>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  ) : null}
+                  <div className="dash-brief-slot">
+                    {(() => {
+                      const brief = briefs[row.id] ?? row.brief;
+                      const meta = briefMeta[row.id];
+                      const briefError = briefErrors[row.id];
+                      if (briefLoading === row.id) {
+                        return (
+                          <p className="dash-page-sub">
+                            Writing your brief in {kitValidation?.usable ? "your brand voice" : "a generic voice"}…
+                          </p>
+                        );
+                      }
+                      if (briefError) {
+                        return (
+                          <div>
+                            <p className="dash-prompts-error">{briefError}</p>
+                            <button
+                              type="button"
+                              className="dash-btn"
+                              onClick={() => void generateBriefFor(row)}
+                            >
+                              Retry generation
+                            </button>
+                          </div>
+                        );
+                      }
+                      if (!brief) {
+                        return (
+                          <div>
+                            <p className="dash-page-sub">
+                              No brief has been generated yet. Generate a
+                              personalized implementation brief.
+                            </p>
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn-primary"
+                              onClick={() => void generateBriefFor(row)}
+                              disabled={row.id.startsWith("mem-")}
+                            >
+                              Generate brief
+                            </button>
+                          </div>
+                        );
+                      }
+                      const words = brief.split(/\s+/).length;
+                      const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
+                      const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
+                      const regenUsedThisWeek = Boolean(
+                        row.briefRegeneratedAt &&
+                          new Date(row.briefRegeneratedAt) >=
+                            (() => {
+                              const d = new Date();
+                              const day = d.getUTCDay();
+                              d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
+                              d.setUTCHours(0, 0, 0, 0);
+                              return d;
+                            })()
+                      );
+                      return (
+                        <div className="dash-brief">
+                          <div className="dash-brief-context">
+                            <span>Generated from: {row.recType.replace(/_/g, " ")}</span>
+                            {row.affectedTopic ? <span>Topic: {row.affectedTopic}</span> : null}
+                            {row.affectedCompetitor ? (
+                              <span>Competitor: {row.affectedCompetitor}</span>
+                            ) : null}
+                            <span>Evidence: {row.evidence.length} items</span>
+                            <span className={usedKit ? "dash-check-yes" : "dash-check-na"}>
+                              {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
+                            </span>
+                          </div>
+                          <div className="dash-brief-text">{brief}</div>
+                          <div className="dash-brief-footer">
+                            <span className="dash-page-sub">
+                              {words} words · ~{Math.max(1, Math.round(words / 220))} min read
+                              {generatedAt
+                                ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}`
+                                : ""}
+                            </span>
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn-primary"
+                              onClick={() => void copyBrief(row.id, brief)}
+                            >
+                              {copied === row.id ? "Copied ✓" : "Copy Brief"}
+                            </button>
+                            <button
+                              type="button"
+                              className="dash-btn"
+                              onClick={() => void generateBriefFor(row, true)}
+                              disabled={regenUsedThisWeek || briefLoading === row.id}
+                              title="Regenerate using the latest Brand Kit"
+                            >
+                              {regenUsedThisWeek
+                                ? "Regenerated this week"
+                                : "Regenerate (1/week)"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  <div className="dash-scorecard-actions">
+                    <span className="dash-page-sub">Owner: {row.recommendedOwner}</span>
+                    {["detected", "viewed", "in_progress"].includes(row.status) ? (
+                      <>
+                        {row.status !== "in_progress" ? (
+                          <button
+                            type="button"
+                            className="dash-btn"
+                            onClick={() => void act(row, "in_progress")}
+                            disabled={acting === row.id}
+                          >
+                            Start working
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-primary"
+                          onClick={() => void act(row, "fixed")}
+                          disabled={acting === row.id}
+                        >
+                          {row.fixedButtonLabel}
+                        </button>
+                        <button
+                          type="button"
+                          className="dash-btn"
+                          onClick={() => void act(row, "dismissed")}
+                          disabled={acting === row.id}
+                        >
+                          Not relevant
+                        </button>
+                      </>
+                    ) : (
+                      <span className="dash-source-tag">{row.status}</span>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+
+        {data && data.lockedCount > 0 ? (
+          <p className="dash-page-sub">
+            {data.lockedCount} more detected — upgrade to unlock, or wait for
+            Monday&apos;s reset.
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
