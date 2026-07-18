@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { requireEntitlement } from "@/lib/billing/entitlements";
 import { generateBrief } from "@/lib/briefs/generator";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getOpportunity, weekStartMondayUtc } from "@/lib/opportunities/store";
@@ -22,6 +23,11 @@ export async function POST(request: Request) {
     const regenerate = body.regenerate === true;
     if (!id) {
       return NextResponse.json({ error: "Opportunity id required" }, { status: 400 });
+    }
+
+    const entitlementError = await requireEntitlement(workspace.workspaceId, "generate_brief");
+    if (entitlementError) {
+      return NextResponse.json(entitlementError, { status: 402 });
     }
 
     const opportunity = await getOpportunity(workspace.workspaceId, id);

@@ -190,8 +190,13 @@ export async function collectSamplesForAllWorkspaces(): Promise<{
   let samplesWritten = 0;
   let failures = 0;
 
+  const { getWorkspaceAccess } = await import("@/lib/billing/entitlements");
+
   for (const row of workspaces ?? []) {
     try {
+      // Cost protection: skip unentitled workspaces (billing enforcement).
+      const access = await getWorkspaceAccess(String(row.id));
+      if (!access.active) continue;
       const result = await collectSamplesForWorkspace(String(row.id));
       samplesWritten += result.samplesWritten;
       failures += result.failures;

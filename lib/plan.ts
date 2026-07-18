@@ -26,6 +26,20 @@ export async function getWorkspacePlan(
   const supabase = getSupabaseAdmin();
   if (!supabase) return DEFAULT_PLAN;
 
+  // Entitlements (billing) are authoritative when present; workspaces.plan is
+  // the synchronized cache/fallback.
+  try {
+    const { data: entitlement } = await supabase
+      .from("entitlements")
+      .select("plan")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    const entitledPlan = String(entitlement?.plan ?? "");
+    if (entitledPlan in PLAN_PROMPT_QUOTA) return entitledPlan as WorkspacePlan;
+  } catch {
+    // table missing pre-migration
+  }
+
   const { data } = await supabase
     .from("workspaces")
     .select("plan")

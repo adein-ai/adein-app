@@ -14,6 +14,7 @@ export const LAUNCH_SECTION_TO_NAV: Record<string, string> = {
   Articles: "articles",
   "Site Health": "site-health",
   Issues: "issues",
+  Billing: "billing",
 };
 
 const NAV_IDS = new Set(Object.values(LAUNCH_SECTION_TO_NAV));

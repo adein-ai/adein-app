@@ -1,0 +1,395 @@
+import { PLAN_PROMPT_QUOTA, SCORECARD_WEEKLY_OPENS, type WorkspacePlan } from "@/lib/plan";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import {
+  planForPriceId,
+  retrieveSubscription,
+  type StripeEvent,
+  type StripeSubscription,
+} from "./stripe";
+
+// Stripe is the source of truth; entitlements is a synchronized cache.
+// Access precedence: paid Stripe subscription > valid manual trial > grace > locked.
+
+export type AccessState =
+  | "active"
+  | "active_with_warning"
+  | "active_until_period_end"
+  | "locked";
+
+export type Capability =
+  | "run_scan"
+  | "run_audit"
+  | "refresh_opportunities"
+  | "generate_brief"
+  | "open_scorecard"
+  | "add_prompt"
+  | "use_ga4"
+  | "run_collection";
+
+export interface CapabilitySnapshot {
+  trackedPromptsLimit: number;
+  weeklyScorecardOpens: number;
+  auditRunsLimit: number;
+  briefGenerationsLimit: number;
+  canRunCollection: boolean;
+  canUseGa4: boolean;
+}
+
+export interface WorkspaceAccess {
+  active: boolean;
+  accessState: AccessState;
+  plan: WorkspacePlan;
+  source: "stripe" | "manual" | "none";
+  stripeStatus: string | null;
+  trialEndsAt: string | null;
+  graceEndsAt: string | null;
+  accessEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  enforcementAvailable: boolean;
+  stripeCustomerId: string | null;
+}
+
+const GRACE_DAYS = 7;
+const AUDIT_RUNS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 10, pro: 30 };
+const BRIEFS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 30, pro: 80 };
+
+export function capabilitiesForPlan(plan: WorkspacePlan): CapabilitySnapshot {
+  return {
+    trackedPromptsLimit: PLAN_PROMPT_QUOTA[plan],
+    weeklyScorecardOpens: SCORECARD_WEEKLY_OPENS[plan],
+    auditRunsLimit: AUDIT_RUNS_PER_MONTH[plan],
+    briefGenerationsLimit: BRIEFS_PER_MONTH[plan],
+    canRunCollection: true,
+    canUseGa4: true,
+  };
+}
+
+/** PRD mapping: raw Stripe status + context → customer-facing access state. */
+export function deriveAccessState(row: {
+  stripe_status: string | null;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  grace_ends_at: string | null;
+  source: string;
+  trial_ends_at: string | null;
+}, now: Date = new Date()): AccessState {
+  if (row.source === "manual") {
+    return row.trial_ends_at && new Date(row.trial_ends_at) > now ? "active" : "locked";
+  }
+  const status = row.stripe_status;
+  const periodEnd = row.current_period_end ? new Date(row.current_period_end) : null;
+  if (status === "active" || status === "trialing") {
+    if (row.cancel_at_period_end && periodEnd && periodEnd > now) {
+      return "active_until_period_end";
+    }
+    return "active";
+  }
+  if (status === "canceled") {
+    return periodEnd && periodEnd > now ? "active_until_period_end" : "locked";
+  }
+  if (status === "past_due") {
+    return row.grace_ends_at && new Date(row.grace_ends_at) > now
+      ? "active_with_warning"
+      : "locked";
+  }
+  // unpaid, incomplete, incomplete_expired, paused, null
+  return "locked";
+}
+
+function isActive(state: AccessState): boolean {
+  return state !== "locked";
+}
+
+export async function getWorkspaceAccess(workspaceId: string): Promise<WorkspaceAccess> {
+  const failOpen: WorkspaceAccess = {
+    active: true,
+    accessState: "active",
+    plan: "standard",
+    source: "none",
+    stripeStatus: null,
+    trialEndsAt: null,
+    graceEndsAt: null,
+    accessEndsAt: null,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    enforcementAvailable: false,
+    stripeCustomerId: null,
+  };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return failOpen;
+
+  const { data, error } = await supabase
+    .from("entitlements")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error) return failOpen; // table missing pre-migration — deployment-safe
+
+  if (!data) {
+    return {
+      ...failOpen,
+      active: false,
+      accessState: "locked",
+      enforcementAvailable: true,
+    };
+  }
+
+  const now = new Date();
+  const state = deriveAccessState(data, now);
+  return {
+    active: isActive(state),
+    accessState: state,
+    plan: (data.plan === "pro" ? "pro" : "standard") as WorkspacePlan,
+    source: (data.source as "stripe" | "manual") ?? "none",
+    stripeStatus: data.stripe_status ? String(data.stripe_status) : null,
+    trialEndsAt: data.trial_ends_at ? String(data.trial_ends_at) : null,
+    graceEndsAt: data.grace_ends_at ? String(data.grace_ends_at) : null,
+    accessEndsAt: data.access_ends_at ? String(data.access_ends_at) : null,
+    currentPeriodEnd: data.current_period_end ? String(data.current_period_end) : null,
+    cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
+    enforcementAvailable: true,
+    stripeCustomerId: data.stripe_customer_id ? String(data.stripe_customer_id) : null,
+  };
+}
+
+export interface EntitlementError {
+  error: "subscription_required";
+  message: string;
+  accessState: AccessState;
+  graceEndsAt: string | null;
+  upgradeUrl: string;
+}
+
+/** Central server-side gate. Returns null when allowed. */
+export async function requireEntitlement(
+  workspaceId: string,
+  _capability: Capability
+): Promise<EntitlementError | null> {
+  const access = await getWorkspaceAccess(workspaceId);
+  if (!access.enforcementAvailable) return null; // fail-open pre-migration
+  if (access.active) return null;
+  return {
+    error: "subscription_required",
+    message: "An active subscription is required for this action.",
+    accessState: access.accessState,
+    graceEndsAt: access.graceEndsAt,
+    upgradeUrl: "/app?section=billing",
+  };
+}
+
+function subscriptionToRow(sub: StripeSubscription) {
+  const price = sub.items?.data?.[0]?.price;
+  const plan = price ? planForPriceId(price.id) : null;
+  return {
+    plan: plan ?? "standard",
+    source: "stripe" as const,
+    stripe_status: sub.status,
+    stripe_customer_id: sub.customer,
+    stripe_subscription_id: sub.id,
+    stripe_price_id: price?.id ?? null,
+    stripe_product_id: price?.product ?? null,
+    billing_currency: sub.currency ?? null,
+    billing_interval: price?.recurring?.interval ?? null,
+    cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+    canceled_at: sub.canceled_at ? new Date(sub.canceled_at * 1000).toISOString() : null,
+    current_period_start: new Date(sub.current_period_start * 1000).toISOString(),
+    current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+    access_ends_at: new Date(sub.current_period_end * 1000).toISOString(),
+    subscription_started_at: new Date(sub.start_date * 1000).toISOString(),
+    last_synced_at: new Date().toISOString(),
+  };
+}
+
+async function writeEntitlement(
+  workspaceId: string,
+  row: Record<string, unknown>
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return;
+  const { data: existing } = await supabase
+    .from("entitlements")
+    .select("id, grace_started_at, grace_ends_at")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  const merged: Record<string, unknown> = { ...row };
+  const status = String(row.stripe_status ?? "");
+  if (status === "past_due") {
+    // Grace set ONCE on first failure — never derived from updated_at.
+    if (!existing?.grace_started_at) {
+      const started = new Date();
+      const ends = new Date(started);
+      ends.setUTCDate(ends.getUTCDate() + GRACE_DAYS);
+      merged.grace_started_at = started.toISOString();
+      merged.grace_ends_at = ends.toISOString();
+      merged.last_payment_failed_at = started.toISOString();
+    }
+  } else if (status === "active" || status === "trialing") {
+    merged.grace_started_at = null;
+    merged.grace_ends_at = null;
+  }
+
+  const derived = deriveAccessState(
+    {
+      stripe_status: (merged.stripe_status as string) ?? null,
+      cancel_at_period_end: Boolean(merged.cancel_at_period_end),
+      current_period_end: (merged.current_period_end as string) ?? null,
+      grace_ends_at:
+        (merged.grace_ends_at as string) ?? existing?.grace_ends_at ?? null,
+      source: String(merged.source ?? "stripe"),
+      trial_ends_at: (merged.trial_ends_at as string) ?? null,
+    },
+    new Date()
+  );
+  merged.access_state = derived;
+
+  if (existing) {
+    await supabase.from("entitlements").update(merged).eq("id", existing.id);
+  } else {
+    await supabase.from("entitlements").insert({ workspace_id: workspaceId, ...merged });
+  }
+
+  // Sync the quota cache so all existing quota code keeps working.
+  const plan = String(merged.plan ?? "standard");
+  await supabase
+    .from("workspaces")
+    .update({ plan: plan === "pro" ? "pro" : "standard" })
+    .eq("id", workspaceId);
+}
+
+/** Direct reconciliation — the recovery path for any webhook failure. */
+export async function syncStripeSubscription(workspaceId: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+  const { data } = await supabase
+    .from("entitlements")
+    .select("stripe_subscription_id")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  const subscriptionId = data?.stripe_subscription_id
+    ? String(data.stripe_subscription_id)
+    : null;
+  if (!subscriptionId) return false;
+  try {
+    const sub = await retrieveSubscription(subscriptionId);
+    await writeEntitlement(workspaceId, subscriptionToRow(sub));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function workspaceIdForEvent(object: Record<string, unknown>): Promise<string | null> {
+  const metadata = (object.metadata ?? {}) as Record<string, unknown>;
+  if (typeof metadata.workspace_id === "string" && metadata.workspace_id) {
+    return metadata.workspace_id;
+  }
+  if (typeof object.client_reference_id === "string" && object.client_reference_id) {
+    return object.client_reference_id;
+  }
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return null;
+  const customer = typeof object.customer === "string" ? object.customer : null;
+  const subscription =
+    typeof object.subscription === "string" ? object.subscription : null;
+  if (subscription) {
+    const { data } = await supabase
+      .from("entitlements")
+      .select("workspace_id")
+      .eq("stripe_subscription_id", subscription)
+      .maybeSingle();
+    if (data?.workspace_id) return String(data.workspace_id);
+  }
+  if (customer) {
+    const { data } = await supabase
+      .from("entitlements")
+      .select("workspace_id")
+      .eq("stripe_customer_id", customer)
+      .maybeSingle();
+    if (data?.workspace_id) return String(data.workspace_id);
+  }
+  return null;
+}
+
+/**
+ * Idempotent, order-aware event processing. Every path that changes access
+ * re-fetches the subscription from Stripe (checkout completion is a sync
+ * signal only — it never grants access by itself).
+ */
+export async function applyStripeEvent(event: StripeEvent): Promise<{
+  handled: boolean;
+  status: "processed" | "skipped_duplicate" | "skipped_stale" | "error";
+  detail?: string;
+}> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { handled: false, status: "error", detail: "no db" };
+
+  // Idempotency: insert-or-skip on the event id.
+  const { error: dupeError } = await supabase
+    .from("stripe_webhook_events")
+    .insert({
+      stripe_event_id: event.id,
+      event_type: event.type,
+      event_created_at: new Date(event.created * 1000).toISOString(),
+    });
+  if (dupeError) {
+    if (String(dupeError.code) === "23505") {
+      return { handled: true, status: "skipped_duplicate" };
+    }
+    // Table missing pre-migration: continue without idempotency (fail-open).
+  }
+
+  try {
+    const object = event.data.object;
+    const workspaceId = await workspaceIdForEvent(object);
+    if (!workspaceId) {
+      return { handled: false, status: "error", detail: "workspace not resolved" };
+    }
+
+    // Ordering guard: ignore events older than the last applied one.
+    const { data: existing } = await supabase
+      .from("entitlements")
+      .select("last_stripe_event_created_at")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    const lastApplied = existing?.last_stripe_event_created_at
+      ? new Date(String(existing.last_stripe_event_created_at)).getTime()
+      : 0;
+    if (event.created * 1000 < lastApplied) {
+      // Stale — reconcile from Stripe instead of applying blindly.
+      await syncStripeSubscription(workspaceId);
+      return { handled: true, status: "skipped_stale" };
+    }
+
+    // Resolve the subscription id, then ALWAYS re-fetch from Stripe.
+    let subscriptionId: string | null = null;
+    if (event.type.startsWith("customer.subscription.")) {
+      subscriptionId = String(object.id ?? "") || null;
+    } else if (typeof object.subscription === "string") {
+      subscriptionId = object.subscription;
+    }
+    if (!subscriptionId) {
+      return { handled: false, status: "error", detail: "no subscription on event" };
+    }
+
+    const sub = await retrieveSubscription(subscriptionId);
+    const row = {
+      ...subscriptionToRow(sub),
+      last_stripe_event_created_at: new Date(event.created * 1000).toISOString(),
+      last_stripe_event_id: event.id,
+      ...(event.type === "invoice.paid"
+        ? { last_payment_succeeded_at: new Date().toISOString() }
+        : {}),
+    };
+    await writeEntitlement(workspaceId, row);
+    return { handled: true, status: "processed" };
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "processing error";
+    await supabase
+      .from("stripe_webhook_events")
+      .update({ processing_status: "error", error: detail })
+      .eq("stripe_event_id", event.id);
+    return { handled: false, status: "error", detail };
+  }
+}

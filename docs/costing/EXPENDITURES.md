@@ -104,6 +104,20 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 8: Billing + Packaging (Stripe + Entitlements)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-23 | Entitlements migration (raw-status/access-state, grace, webhook idempotency table) + access mapping lib | 3 h | $0 (in-house) | $0 |
+| 2026-07-23 | Stripe lib (raw fetch, timing-safe signatures, checkout/portal, config validator) | 3 h | $0 | Stripe fees as COGS: 2.9%+30¢ intl / ~2% India per transaction |
+| 2026-07-23 | 4 API routes + requireEntitlement wiring (5 compute routes + cron skip) + plan source switch | 3.5 h | $0 | $0 |
+| 2026-07-23 | BillingPanel + PaywallGate + nav + CSS | 3 h | $0 | $0 |
+| 2026-07-23 | Verification (20/20 fixtures) + Stripe setup guide + manual-trial SQL + packaging | 2 h | $0 | $0 |
+
+**Feature subtotal: ~14.5 h build · $0 one-time · Stripe transaction fees only** (live test-mode E2E awaits Stripe account setup, ~15 min)
+
+---
+
 ## Grand total (recalculate after every feature)
 
 | | Build effort | One-time cost | Running cost |
@@ -115,7 +129,8 @@ feature's subtotal AND the grand total at the bottom.
 | Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
 | Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
 | AI Insights + GA4 | ~11.5 h | $0 | $0 |
-| **TOTAL** | **101.5–110.5 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs** |
+| Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
+| **TOTAL** | **116–125 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 

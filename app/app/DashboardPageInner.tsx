@@ -10,6 +10,8 @@ import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
 import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
+import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
+import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
@@ -41,6 +43,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type AppScreen = "launch" | "leaving" | "dash";
+
+interface WorkspaceAccessSummary {
+  active: boolean;
+  accessState: string;
+  source: string;
+  trialEndsAt: string | null;
+  graceEndsAt: string | null;
+  enforcementAvailable: boolean;
+}
 
 const STUB_PAGES: Record<string, { title: string; description: string }> = {
   overview: {
@@ -187,6 +198,9 @@ export default function DashboardPageInner() {
 
         setWorkspaceSlug(slug);
         setWorkspaceGoal(typeof me.goal === "string" ? me.goal : null);
+        if (me.access && typeof me.access === "object") {
+          setWorkspaceAccess(me.access as WorkspaceAccessSummary);
+        }
         const email = String(me.email ?? "").trim();
         if (email) {
           setUserLabel(email.slice(0, 2).toUpperCase());
@@ -245,6 +259,7 @@ export default function DashboardPageInner() {
   const kickoffRequested = searchParams.get("kickoff") === "1";
   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
   const [workspaceGoal, setWorkspaceGoal] = useState<string | null>(null);
+  const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
   const [kickoffStage, setKickoffStage] = useState(0);
   const kickoffWaiting = kickoffRequested && !data && !kickoffTimedOut;
 
@@ -471,6 +486,17 @@ export default function DashboardPageInner() {
           />
 
           <main className="dash-main">
+            {workspaceAccess &&
+            workspaceAccess.enforcementAvailable &&
+            workspaceAccess.accessState !== "active" &&
+            activeNav !== "billing" ? (
+              <PaywallGate
+                accessState={workspaceAccess.accessState}
+                trialEndsAt={workspaceAccess.trialEndsAt}
+                graceEndsAt={workspaceAccess.graceEndsAt}
+                onOpenBilling={() => handleNavChange("billing")}
+              />
+            ) : null}
             {loading ? (
               <div className="dash-stub">
                 <h1 className="dash-page-title">Loading dashboard</h1>
@@ -556,6 +582,8 @@ export default function DashboardPageInner() {
               <CompetitorsPanel />
             ) : activeNav === "sources" ? (
               <SourcesPanel />
+            ) : activeNav === "billing" ? (
+              <BillingPanel />
             ) : activeNav === "insights" ? (
               <InsightsPanel onOpenOpportunities={() => handleNavChange("opportunities")} />
             ) : activeNav === "opportunities" ? (

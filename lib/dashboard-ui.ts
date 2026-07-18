@@ -79,6 +79,10 @@ export const NAV_SECTIONS = [
       { id: "issues", label: "Issues" },
     ],
   },
+  {
+    label: "Account",
+    items: [{ id: "billing", label: "Billing" }],
+  },
 ] as const;
 
 export function buildTopicFilterOptions(

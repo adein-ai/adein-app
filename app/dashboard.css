@@ -2054,3 +2054,111 @@
   font-size: 0.88rem;
   color: #2a2d33;
 }
+
+/* Billing + Paywall */
+.dash-plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.dash-plan-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-plan-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #0f1115;
+}
+
+.dash-plan-price {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #138a7e;
+}
+
+.dash-plan-price span {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: #8b8f98;
+}
+
+.dash-plan-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: #2a2d33;
+  flex: 1;
+}
+
+.dash-plan-card li {
+  padding: 3px 0;
+}
+
+.dash-plan-contact {
+  background: #f8fafa;
+}
+
+.dash-paywall {
+  position: absolute;
+  inset: 0;
+  background: rgba(235, 237, 240, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  padding: 24px;
+}
+
+.dash-paywall-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 460px;
+  text-align: center;
+}
+
+.dash-paywall-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+  color: #0f1115;
+}
+
+.dash-paywall-card p {
+  color: #5c616b;
+  font-size: 0.92rem;
+}
+
+.dash-paywall-banner {
+  border: 1px solid #d6ebe8;
+  background: #e9f4f2;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+  color: #2a2d33;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dash-paywall-banner.warn {
+  border-color: #f0e4c0;
+  background: #fdf6e3;
+}
+
+.dash-main {
+  position: relative;
+}

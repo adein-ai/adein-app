@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { requireEntitlement } from "@/lib/billing/entitlements";
 import { LlmRequestError } from "@/lib/llm/errors";
 import { loadDashboardPayload } from "@/lib/scan-store";
 import { runWorkspaceScan } from "@/lib/run-workspace-scan";
@@ -31,6 +32,11 @@ export async function POST(request: Request) {
     const context = await getWorkspaceScanContextBySlug(workspaceSlug, user.id);
     if (!context) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    const entitlementError = await requireEntitlement(context.workspaceId, "run_scan");
+    if (entitlementError) {
+      return NextResponse.json(entitlementError, { status: 402 });
     }
 
     await runWorkspaceScan({

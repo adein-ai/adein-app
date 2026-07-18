@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { requireEntitlement } from "@/lib/billing/entitlements";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import {
   addWorkspacePrompt,
@@ -32,6 +33,11 @@ export async function POST(request: Request) {
     const workspace = await getUserPrimaryWorkspace(user.id);
     if (!workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    const entitlementError = await requireEntitlement(workspace.workspaceId, "add_prompt");
+    if (entitlementError) {
+      return NextResponse.json(entitlementError, { status: 402 });
     }
 
     const body = (await request.json()) as { promptText?: string };

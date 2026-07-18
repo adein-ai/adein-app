@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { requireEntitlement } from "@/lib/billing/entitlements";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { NextResponse } from "next/server";
@@ -14,6 +15,11 @@ export async function POST(request: Request) {
     const workspace = await getUserPrimaryWorkspace(user.id);
     if (!workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    const entitlementError = await requireEntitlement(workspace.workspaceId, "refresh_opportunities");
+    if (entitlementError) {
+      return NextResponse.json(entitlementError, { status: 402 });
     }
 
     const result = await refreshOpportunities(workspace.workspaceId);

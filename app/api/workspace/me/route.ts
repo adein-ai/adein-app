@@ -1,7 +1,20 @@
+import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getRequestUser } from "@/lib/auth-server";
 import { promptQuotaForPlan } from "@/lib/plan";
 import { NextResponse } from "next/server";
+
+async function getWorkspaceAccessSummary(workspaceId: string) {
+  const access = await getWorkspaceAccess(workspaceId);
+  return {
+    active: access.active,
+    accessState: access.accessState,
+    source: access.source,
+    trialEndsAt: access.trialEndsAt,
+    graceEndsAt: access.graceEndsAt,
+    enforcementAvailable: access.enforcementAvailable,
+  };
+}
 
 export async function GET(request: Request) {
   const user = await getRequestUser(request);
@@ -24,5 +37,6 @@ export async function GET(request: Request) {
     plan: workspace.plan,
     promptQuota: promptQuotaForPlan(workspace.plan),
     goal: workspace.goal,
+    access: await getWorkspaceAccessSummary(workspace.workspaceId),
   });
 }
