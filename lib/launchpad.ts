@@ -3,6 +3,7 @@ export const LAUNCH_SECTION_TO_NAV: Record<string, string> = {
   Agent: "agent",
   Tasks: "tasks",
   Visibility: "visibility",
+  "AI Insights": "insights",
   Competitors: "competitors",
   Mentions: "mentions",
   Sources: "sources",

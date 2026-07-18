@@ -9,6 +9,7 @@ import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
 import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
 import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
+import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
@@ -555,6 +556,8 @@ export default function DashboardPageInner() {
               <CompetitorsPanel />
             ) : activeNav === "sources" ? (
               <SourcesPanel />
+            ) : activeNav === "insights" ? (
+              <InsightsPanel onOpenOpportunities={() => handleNavChange("opportunities")} />
             ) : activeNav === "opportunities" ? (
               <OpportunitiesPanel />
             ) : activeNav === "site-health" ? (

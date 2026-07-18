@@ -51,6 +51,7 @@ export const NAV_SECTIONS = [
     label: "Analytics",
     items: [
       { id: "visibility", label: "Visibility" },
+      { id: "insights", label: "AI Insights" },
       { id: "competitors", label: "Competitors" },
       { id: "mentions", label: "Mentions" },
       { id: "sources", label: "Sources" },

@@ -90,6 +90,20 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 7: AI Insights Tab + GA4
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-22 | insights lib (presence score, 3 rollups, what-changed) + fixtures | 3 h | $0 (in-house) | $0 — pure computation |
+| 2026-07-22 | GA4 module (JWT service-account auth, runReport, source registry) + migration | 2.5 h | $0 | $0 — GA4 Data API free tier |
+| 2026-07-22 | 2 API routes (insights, ga4 connect w/ live validation + 30-min cache) | 1.5 h | $0 | $0 |
+| 2026-07-22 | InsightsPanel (exec summary, GA4 card, 3 insight cards, unlock states) + nav + CSS | 3 h | $0 | $0 |
+| 2026-07-22 | Verification (fixtures + smoke + screenshot) + packaging | 1.5 h | $0 | $0 |
+
+**Feature subtotal: ~11.5 h build · $0 one-time · $0 running** (live GA4 E2E awaits service-account setup)
+
+---
+
 ## Grand total (recalculate after every feature)
 
 | | Build effort | One-time cost | Running cost |
@@ -100,7 +114,8 @@ feature's subtotal AND the grand total at the bottom.
 | AI Search Health Audit | ~17 h | $0 | ~$0.03 / audit |
 | Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
 | Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
-| **TOTAL** | **90–99 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs** |
+| AI Insights + GA4 | ~11.5 h | $0 | $0 |
+| **TOTAL** | **101.5–110.5 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs** |
 
 ## Reference — per-brand running economics (from master spec)
 
