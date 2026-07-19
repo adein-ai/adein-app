@@ -9,10 +9,13 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-// Default to 1 to reduce burst rate-limit hits on smaller OpenAI tiers
+// Concurrency drives scan wall-clock directly: a 20-prompt × 2-platform scan
+// is 40 sequential calls (~5s each), so concurrency 1 meant >3 minutes — past
+// Vercel's 60s Hobby ceiling and near the 300s Pro one. 5 keeps us inside
+// standard rate limits (429s are retried anyway) and lands scans around 45s.
 export const OPENAI_CONCURRENCY = parsePositiveInt(
   process.env.OPENAI_CONCURRENCY,
-  1
+  5
 );
 
 export const OPENAI_MAX_RETRIES = parsePositiveInt(

@@ -2,9 +2,10 @@ import {
   aggregateVisibility,
   aggregateVisibilityForEntity,
 } from "@/lib/visibility/aggregator";
+import { COMPETITOR_COLD_START_DAYS } from "@/lib/visibility/constants";
 import {
+  competitorDaysOfData,
   competitorMentionedInSample,
-  isCompetitorColdStart,
 } from "@/lib/visibility/parser";
 import {
   canonicalBrandKey,
@@ -39,7 +40,10 @@ export interface LeaderboardRow {
   sov: number | null;
   visibility: number | null;
   wwChange: number | null;
+  /** True until requiredDays of data exist — values shown, flagged as early. */
   coldStart: boolean;
+  dataDays: number;
+  requiredDays: number;
 }
 
 export interface GapPrompt {
@@ -214,11 +218,18 @@ export function buildLeaderboard(
       aggregateVisibility(samples, { windowDays, now }).score ?? null,
     wwChange: wwChangeFor(brandName, true),
     coldStart: false,
+    dataDays: distinctDays(eligible),
+    requiredDays: COMPETITOR_COLD_START_DAYS,
   };
 
   const competitorRows: LeaderboardRow[] = competitors.map(
     (competitor, index) => {
-      const coldStart = isCompetitorColdStart(eligible, competitor.name);
+      // Below COMPETITOR_COLD_START_DAYS the numbers are real but noisy, so we
+      // show them with an "early" marker rather than hiding the row. Blanking
+      // everything made day-one dashboards look broken; the honest fix is to
+      // publish the figure alongside how much data stands behind it.
+      const dataDays = competitorDaysOfData(eligible, competitor.name);
+      const coldStart = dataDays < COMPETITOR_COLD_START_DAYS;
       return {
         rank: 0,
         name: normalizeName(competitor.name),
@@ -229,31 +240,29 @@ export function buildLeaderboard(
         mentions: competitorMentionCounts[index],
         avgPosition: entityAvgPosition(eligible, competitor.name, false),
         sov: sovPct(competitorMentionCounts[index], totalMentions),
-        visibility: coldStart
-          ? null
-          : aggregateVisibilityForEntity(samples, competitor.name, false, {
-              windowDays,
-              now,
-            }).score ?? null,
+        visibility:
+          aggregateVisibilityForEntity(samples, competitor.name, false, {
+            windowDays,
+            now,
+          }).score ?? null,
+        // W/W still needs its own 14-day gate — one day can't imply a trend.
         wwChange: coldStart ? null : wwChangeFor(competitor.name, false),
         coldStart,
+        dataDays,
+        requiredDays: COMPETITOR_COLD_START_DAYS,
       };
     }
   );
 
-  // Cold-start rows sit below ranked rows, unranked (rank 0 rendered as "—").
-  const ranked = [brandRow, ...competitorRows.filter((r) => !r.coldStart)].sort(
+  // Everything ranks together now; the early marker carries the caveat.
+  const ranked = [brandRow, ...competitorRows].sort(
     (a, b) =>
       (b.sov ?? -1) - (a.sov ?? -1) ||
       b.mentions - a.mentions ||
       a.name.localeCompare(b.name)
   );
-  const coldStartRows = competitorRows.filter((r) => r.coldStart);
 
-  return [
-    ...ranked.map((row, index) => ({ ...row, rank: index + 1 })),
-    ...coldStartRows,
-  ];
+  return ranked.map((row, index) => ({ ...row, rank: index + 1 }));
 }
 
 export function buildGapSignal(

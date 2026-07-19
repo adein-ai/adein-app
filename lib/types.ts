@@ -126,7 +126,10 @@ export interface DashboardRankingRow {
   visibility: number;
   sov?: number | null;
   isYou?: boolean;
+  /** True until requiredDays of data exist — value shown, flagged as early. */
   insufficientData?: boolean;
+  dataDays?: number;
+  requiredDays?: number;
 }
 
 export interface DashboardTopicRow {

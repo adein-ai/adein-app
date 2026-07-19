@@ -7,9 +7,17 @@ import {
   aggregateVisibilityForEntity,
   hasMatrixData,
 } from "./aggregator";
-import { MATRIX_MIN_DAYS, SCORE_VERSION_V2 } from "./constants";
+import {
+  COMPETITOR_COLD_START_DAYS,
+  MATRIX_MIN_DAYS,
+  SCORE_VERSION_V2,
+} from "./constants";
 import { formatDeltaDisplay } from "./confidence";
-import { isCompetitorColdStart } from "./parser";
+import {
+  competitorDaysOfData,
+  competitorMentionedInSample,
+  isCompetitorColdStart,
+} from "./parser";
 import { normalizeName } from "./strings";
 import type {
   VisibilityAggregateResult,
@@ -42,7 +50,10 @@ export interface BuiltRankingRow {
   visibility: number;
   sov?: number | null;
   isYou?: boolean;
+  /** True until requiredDays of data exist — value shown, flagged as early. */
   insufficientData?: boolean;
+  dataDays?: number;
+  requiredDays?: number;
 }
 
 export interface BuiltTopicRow {
@@ -87,8 +98,18 @@ export function buildRankingFromSamples(input: {
     (s) => s.brandMentioned && !s.indeterminate
   ).length;
 
+  // Count competitor mentions from the SAME sample window the brand is scored
+  // on. Using the latest scan's stored counts instead made this card disagree
+  // with the Competitors page as soon as a second scan landed in the window.
+  const competitorMentionCounts = input.competitors.map(
+    (item) =>
+      input.samples.filter(
+        (s) => !s.indeterminate && competitorMentionedInSample(s, item.name)
+      ).length
+  );
+
   const totalMentions =
-    brandMentions + input.competitors.reduce((sum, c) => sum + c.count, 0);
+    brandMentions + competitorMentionCounts.reduce((sum, n) => sum + n, 0);
   // Single source of truth for the SoV formula (shared with the leaderboard).
   const sovOf = (mentions: number): number | null =>
     sovPct(mentions, totalMentions);
@@ -117,14 +138,17 @@ export function buildRankingFromSamples(input: {
     isYou: true,
   };
 
-  const competitorRows: BuiltRankingRow[] = input.competitors.map((item) => {
+  const competitorRows: BuiltRankingRow[] = input.competitors.map((item, index) => {
     const entityAggregate = aggregateVisibilityForEntity(
       input.samples,
       item.name,
       false,
       { windowDays, trackedPlatforms: getTrackedPlatforms() }
     );
-    const insufficient = isCompetitorColdStart(input.samples, item.name);
+    // Show the figure with a "day N of M" marker instead of blanking the row —
+    // see the same reasoning in lib/competitor-analysis.ts.
+    const dataDays = competitorDaysOfData(input.samples, item.name);
+    const insufficient = dataDays < COMPETITOR_COLD_START_DAYS;
 
     const competitorPositions = input.samples
       .filter((s) => !s.indeterminate)
@@ -143,12 +167,14 @@ export function buildRankingFromSamples(input: {
       name: normalizeCompetitorName(item.name),
       initials: initials(item.name) || "CP",
       color: "#79BBB2",
-      mentions: item.count,
+      mentions: competitorMentionCounts[index],
       position: meanOf(competitorPositions),
       change: 0,
-      visibility: insufficient ? 0 : (entityAggregate.score ?? 0),
-      sov: sovOf(item.count),
+      visibility: entityAggregate.score ?? 0,
+      sov: sovOf(competitorMentionCounts[index]),
       insufficientData: insufficient,
+      dataDays,
+      requiredDays: COMPETITOR_COLD_START_DAYS,
     };
   });
 

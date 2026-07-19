@@ -2396,3 +2396,21 @@
   padding-top: 12px;
   border-top: 1px solid #eef0f3;
 }
+
+/* Early-data marker — shown instead of hiding a row while a competitor is
+   below the cold-start day threshold. */
+.dash-early-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #f0dcb2;
+  background: #fbf3e0;
+  color: #7a5a14;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.dash-muted { color: #8a919a; }

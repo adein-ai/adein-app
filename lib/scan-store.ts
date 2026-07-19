@@ -1,4 +1,5 @@
 import { normalizeCompetitorName } from "@/lib/brand";
+import { matchesTrackedName } from "@/lib/competitor-analysis";
 import {
   buildCitationUrl,
   collectCitationsFromPromptResults,
@@ -753,9 +754,34 @@ export async function loadDashboardPayload(
     : { data: [] };
 
   const brandName = String(latestScan.brand_name ?? "Brand");
-  const competitors = Array.isArray(latestScan.top_competitors)
+  const detectedCompetitors = Array.isArray(latestScan.top_competitors)
     ? (latestScan.top_competitors as { name: string; count: number }[])
     : [];
+
+  // Share of Voice denominator counts TRACKED entities only — unknown brands
+  // detected in answers must never enter it (SoV PRD). Without this filter the
+  // Industry Ranking card and the Competitors page report different SoV for
+  // the same brand.
+  const { data: trackedCompetitorRows } = await supabase
+    .from("competitors")
+    .select("company_name")
+    .eq("workspace_id", workspaceId);
+  const trackedNames = (trackedCompetitorRows ?? []).map((row) =>
+    String(row.company_name)
+  );
+  // Use the FULL tracked roster, not the scan's truncated top_competitors —
+  // a partial roster shrinks the SoV denominator and made this card report a
+  // higher SoV than the Competitors page. Counts are recomputed from samples
+  // downstream, so the count here is only a fallback for legacy callers.
+  const competitors =
+    trackedNames.length > 0
+      ? trackedNames.map((name) => ({
+          name,
+          count:
+            detectedCompetitors.find((d) => matchesTrackedName(d.name, name))
+              ?.count ?? 0,
+        }))
+      : detectedCompetitors;
 
   const aliases = buildAliasList(brandName, await loadBrandAliases(workspaceId));
 

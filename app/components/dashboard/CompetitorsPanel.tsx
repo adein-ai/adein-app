@@ -160,9 +160,7 @@ export function CompetitorsPanel() {
                     key={row.name}
                     className={`dash-table-row${row.isYou ? " you" : ""}`}
                   >
-                    <td className="dash-td-rank">
-                      {row.coldStart ? "—" : row.rank}
-                    </td>
+                    <td className="dash-td-rank">{row.rank}</td>
                     <td>
                       <div className="dash-brand-cell">
                         <span
@@ -177,40 +175,45 @@ export function CompetitorsPanel() {
                         {row.isYou ? (
                           <span className="dash-you-tag">YOU</span>
                         ) : null}
+                        {row.coldStart ? (
+                          <span
+                            className="dash-early-tag"
+                            title={`Based on ${row.dataDays} day${row.dataDays === 1 ? "" : "s"} of data — figures settle after ${row.requiredDays} days.`}
+                          >
+                            Day {row.dataDays}/{row.requiredDays}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
-                    {row.coldStart ? (
-                      <td colSpan={5} className="dash-td-visibility">
-                        Collecting data…
-                      </td>
-                    ) : (
-                      <>
-                        <td>{row.mentions}</td>
-                        <td>{dash(row.avgPosition)}</td>
-                        <td
-                          title={
-                            row.sov === null
-                              ? "Not enough mentions to calculate Share of Voice."
-                              : undefined
-                          }
+                    <td>{row.mentions}</td>
+                    <td>{dash(row.avgPosition)}</td>
+                    <td
+                      title={
+                        row.sov === null
+                          ? "Not enough mentions to calculate Share of Voice."
+                          : undefined
+                      }
+                    >
+                      {dash(row.sov, "%")}
+                    </td>
+                    <td>{dash(row.visibility, "%")}</td>
+                    <td>
+                      {row.wwChange === null ? (
+                        <span
+                          title="Week-over-week needs 14 days of history."
+                          className="dash-muted"
                         >
-                          {dash(row.sov, "%")}
-                        </td>
-                        <td>{dash(row.visibility, "%")}</td>
-                        <td>
-                          {row.wwChange === null ? (
-                            "—"
-                          ) : (
-                            <span
-                              className={`dash-change ${row.wwChange >= 0 ? "pos" : "neg"}`}
-                            >
-                              {row.wwChange >= 0 ? "+" : ""}
-                              {row.wwChange}%
-                            </span>
-                          )}
-                        </td>
-                      </>
-                    )}
+                          —
+                        </span>
+                      ) : (
+                        <span
+                          className={`dash-change ${row.wwChange >= 0 ? "pos" : "neg"}`}
+                        >
+                          {row.wwChange >= 0 ? "+" : ""}
+                          {row.wwChange}%
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
