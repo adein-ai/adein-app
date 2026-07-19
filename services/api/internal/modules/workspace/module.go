@@ -221,5 +221,5 @@ func mapServiceError(err error) (int, string) {
 }
 
 func (m *Module) authenticate(r *http.Request) (*auth.User, error) {
-	return auth.UserFromRequest(r, m.cfg.SupabaseURL)
+	return auth.UserFromRequest(r, m.cfg.SupabaseURL, m.cfg.SupabaseServiceKey)
 }

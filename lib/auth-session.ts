@@ -83,7 +83,11 @@ export function applySessionToResponse(
     response.cookies.set(name, value, {
       path: "/",
       sameSite: "lax",
-      httpOnly: false,
+      // SECURITY: the payload holds the refresh token, which is long-lived —
+      // JS-readable cookies would turn any XSS into durable account takeover.
+      // Same-origin API calls use credentials:"include", so the browser sends
+      // this automatically without JS ever reading it.
+      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       maxAge: 400 * 24 * 60 * 60,
     });

@@ -1,20 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getUserFromAccessToken } from "@/lib/auth-server";
-import { readAccessTokenFromCookies } from "@/lib/auth-session";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 const PROTECTED_PREFIXES = ["/app", "/onboarding"];
 
-function resolveUserFromCookies(
-  request: NextRequest
-): { id: string; email: string | null } | null {
-  const accessToken = readAccessTokenFromCookies(
-    (name) => request.cookies.get(name)?.value
-  );
-  if (!accessToken) return null;
-  return getUserFromAccessToken(accessToken);
-}
+// SECURITY: this middleware gates navigation only — it must never accept an
+// unverified token. The session below is verified by the Auth server; if it
+// cannot be verified the request is treated as signed out (fail closed).
+// Data access is separately gated by getRequestUser() in every API route.
 
 export async function middleware(request: NextRequest) {
   const url = getSupabaseUrl();
@@ -55,10 +48,6 @@ export async function middleware(request: NextRequest) {
         email: supabaseUser.email ?? null,
       };
     }
-  }
-
-  if (!user) {
-    user = resolveUserFromCookies(request);
   }
 
   const isProtected = PROTECTED_PREFIXES.some(

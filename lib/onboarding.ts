@@ -1,3 +1,4 @@
+import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { promptQuotaForPlan, DEFAULT_PLAN } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
@@ -234,12 +235,16 @@ export async function persistOnboarding(
 
   const workspaceName = input.workspaceName.trim() || input.brandName.trim();
   const brandName = input.brandName.trim();
-  const websiteUrl = input.websiteUrl.trim();
   const primaryIndustry = input.primaryIndustry.trim();
 
-  if (!workspaceName || !brandName || !websiteUrl || !primaryIndustry) {
+  if (!workspaceName || !brandName || !input.websiteUrl?.trim() || !primaryIndustry) {
     throw new Error("Missing required onboarding fields");
   }
+
+  // SECURITY: this URL is later fetched by the audit crawler, so it must be
+  // validated before storage — otherwise a user could point us at internal
+  // hosts or cloud metadata (stored SSRF).
+  const websiteUrl = await normalizeAndValidateWebsite(input.websiteUrl);
 
   const workspaceRow = await resolveWorkspaceForUser(
     supabase,
@@ -318,13 +323,17 @@ export async function persistOnboarding(
 
   await supabase.from("competitors").delete().eq("workspace_id", workspaceId);
   if (competitors.length > 0) {
-    const { error } = await supabase.from("competitors").insert(
-      competitors.map((item) => ({
+    // Competitor sites are crawled on demand, so their URLs get the same SSRF
+    // validation. An unsafe URL drops the site, not the competitor — the row
+    // is still useful for mention tracking.
+    const safeCompetitors = await Promise.all(
+      competitors.map(async (item) => ({
         workspace_id: workspaceId,
         company_name: item.companyName,
-        website_url: item.websiteUrl,
+        website_url: (await isSafePublicUrl(item.websiteUrl)) ? item.websiteUrl : "",
       }))
     );
+    const { error } = await supabase.from("competitors").insert(safeCompetitors);
     if (error) throw new Error("Failed to save competitors");
   }
 

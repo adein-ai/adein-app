@@ -1,8 +1,22 @@
+import { readAccessTokenFromCookies } from "@/lib/auth-session";
+import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server-auth";
-import { readAccessTokenFromCookies } from "@/lib/auth-session";
-import { getSupabaseUrl } from "@/lib/supabase/env";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+
+/**
+ * SECURITY: a JWT payload is attacker-controlled until its signature is
+ * verified. Every path in this file verifies before returning a user — there
+ * is deliberately no "decode locally and trust it" shortcut, because
+ * getRequestUser() drives workspace-membership and billing authorization
+ * across ~27 routes, so a forged `sub` would mean full cross-tenant access.
+ *
+ * Verification goes through supabase-js `getClaims()`, which validates
+ * asymmetric (ES256/RS256) tokens locally against a cached JWKS and falls
+ * back to an Auth-server round trip for symmetric (HS256) projects. That
+ * keeps this correct whichever signing scheme the project uses.
+ */
 
 export interface RequestUser {
   id: string;
@@ -16,100 +30,103 @@ function readBearerToken(request?: Request): string {
   return authHeader.slice(7).trim();
 }
 
-interface JwtPayload {
-  sub?: string;
-  email?: string;
-  exp?: number;
-  iss?: string;
-  role?: string;
+let cachedVerifier: SupabaseClient | null = null;
+
+/** Stateless client used only to verify tokens. */
+function getVerifierClient(): SupabaseClient | null {
+  if (cachedVerifier) return cachedVerifier;
+  const url = getSupabaseUrl();
+  const anonKey = getSupabaseAnonKey();
+  if (url && anonKey) {
+    cachedVerifier = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    return cachedVerifier;
+  }
+  // No anon key configured — the service-role client verifies the supplied
+  // token against the Auth server just as well.
+  return getSupabaseAdmin();
 }
 
-function decodeAccessToken(token: string): JwtPayload | null {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
+/**
+ * Verify an access token and return the user it identifies, or null.
+ * Never returns a user for an unverified, expired, or non-user token.
+ */
+export async function verifyAccessToken(
+  token: string
+): Promise<RequestUser | null> {
+  if (!token) return null;
+  const client = getVerifierClient();
+  if (!client) return null;
 
   try {
-    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
-    return JSON.parse(Buffer.from(padded, "base64").toString("utf8")) as JwtPayload;
+    const { data, error } = await client.auth.getClaims(token);
+    if (error || !data?.claims) return null;
+
+    const claims = data.claims as {
+      sub?: string;
+      email?: string;
+      role?: string;
+      iss?: string;
+    };
+
+    // Mandatory — never "check only if present". A missing claim is a failed
+    // check, not a skipped one.
+    if (!claims.sub) return null;
+    if (claims.role !== "authenticated") return null;
+
+    const expectedIssuer = `${getSupabaseUrl().replace(/\/$/, "")}/auth/v1`;
+    if (claims.iss !== expectedIssuer) return null;
+
+    return {
+      id: String(claims.sub),
+      email: typeof claims.email === "string" ? claims.email : null,
+    };
   } catch {
     return null;
   }
-}
-
-export function getUserFromAccessToken(token: string): RequestUser | null {
-  const payload = decodeAccessToken(token);
-  if (!payload?.sub) return null;
-
-  const exp = payload.exp ?? 0;
-  if (exp > 0 && exp * 1000 <= Date.now()) return null;
-
-  const expectedIssuer = `${getSupabaseUrl().replace(/\/$/, "")}/auth/v1`;
-  if (payload.iss && payload.iss !== expectedIssuer) return null;
-  if (payload.role && payload.role !== "authenticated") return null;
-
-  return {
-    id: payload.sub,
-    email: typeof payload.email === "string" ? payload.email : null,
-  };
-}
-
-async function getUserFromBearer(token: string): Promise<RequestUser | null> {
-  const localUser = getUserFromAccessToken(token);
-  if (localUser) return localUser;
-
-  const supabase = getSupabaseAdmin();
-  if (!supabase || !token) return null;
-
-  try {
-    const { data, error } = await supabase.auth.getUser(token);
-    if (!error && data.user) {
-      return {
-        id: data.user.id,
-        email: data.user.email ?? null,
-      };
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
 }
 
 export async function getRequestUser(
   request?: Request
 ): Promise<RequestUser | null> {
+  // 1. Cookie session via @supabase/ssr. Verifies against the Auth server and
+  //    transparently refreshes tokens that are close to expiry.
   try {
     const supabase = await createSupabaseServerClient();
     const {
       data: { user },
       error,
     } = await supabase.auth.getUser();
-
     if (!error && user) {
-      return {
-        id: user.id,
-        email: user.email ?? null,
-      };
+      return { id: user.id, email: user.email ?? null };
     }
   } catch {
-    // fall through to cookie or bearer token
+    // Auth client could not be constructed (e.g. anon key absent). Fall
+    // through to explicit verification — never to an unverified path.
   }
 
+  // 2. Bearer token (scripts, API clients) — explicitly verified.
+  const bearer = readBearerToken(request);
+  if (bearer) {
+    const user = await verifyAccessToken(bearer);
+    if (user) return user;
+  }
+
+  // 3. Access token from the session cookie, explicitly verified. Covers the
+  //    case where the ssr client could not initialise but a session exists.
   try {
     const cookieStore = await cookies();
-    const accessToken = readAccessTokenFromCookies((name) =>
-      cookieStore.get(name)?.value
+    const token = readAccessTokenFromCookies(
+      (name) => cookieStore.get(name)?.value
     );
-    if (accessToken) {
-      const user = getUserFromAccessToken(accessToken);
+    if (token) {
+      const user = await verifyAccessToken(token);
       if (user) return user;
     }
   } catch {
-    // fall through to bearer token
+    // No cookie store in this context.
   }
 
-  const token = readBearerToken(request);
-  if (!token) return null;
-  return getUserFromBearer(token);
+  return null;
 }

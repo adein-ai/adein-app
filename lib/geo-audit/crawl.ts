@@ -1,3 +1,4 @@
+import { safeFetch } from "@/lib/net/safe-url";
 import type { CrawledPage } from "./types";
 
 // The single crawler seam: V1 = plain fetch (static HTML analysis).
@@ -15,14 +16,11 @@ export async function fetchRaw(url: string): Promise<
   if (!/^https?:\/\//i.test(url)) return { error: "unsupported" };
   const started = Date.now();
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
+    // safeFetch enforces the SSRF policy and re-validates every redirect hop.
+    const res = await safeFetch(url, {
+      timeoutMs: FETCH_TIMEOUT_MS,
       headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,text/plain,*/*" },
     });
-    clearTimeout(timer);
     if (res.status === 401 || res.status === 403 || res.status === 429) {
       return { error: "blocked" };
     }

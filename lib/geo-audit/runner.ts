@@ -1,3 +1,4 @@
+import { isDomainVerified } from "@/lib/domain-verification";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadVisibilitySamples } from "@/lib/visibility/sample-store";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -193,6 +194,13 @@ async function loadOwnedCitedUrls(
 export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) throw new Error("Supabase service is not configured");
+
+  // SECURITY: this crawls the customer's site, so ownership must be proven.
+  // Gating here (not only in the route) means no caller — including the
+  // fire-and-forget hook at onboarding — can crawl an unverified domain.
+  if (!(await isDomainVerified(workspaceId))) {
+    throw new Error("domain_not_verified");
+  }
 
   const { data: brandProfile } = await supabase
     .from("brand_profiles")

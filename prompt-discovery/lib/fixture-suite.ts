@@ -18,10 +18,9 @@ import {
 import { VOLUME_TIER_POINTS } from "@/lib/discovery/volume";
 import {
   citationReverseLookup,
-  isPrivateAddress,
   selectScrapePages,
-  urlPolicyError,
 } from "@/lib/discovery/mining";
+import { isPrivateAddress, urlPolicyError } from "@/lib/net/safe-url";
 import { heuristicIntent } from "@/lib/discovery/classify";
 import { isoWeekKey, jitterMinutes, runKeyFor, weeklyDiscoveryDue } from "@/lib/discovery/runner";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";

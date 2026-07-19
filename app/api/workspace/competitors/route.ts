@@ -1,5 +1,6 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { matchesTrackedName } from "@/lib/competitor-analysis";
+import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -60,10 +61,24 @@ export async function POST(request: Request) {
       );
     }
 
+    // Competitor sites get crawled on demand, so validate before storing.
+    const rawWebsite = String(body.websiteUrl ?? "").trim();
+    let websiteUrl = "";
+    if (rawWebsite) {
+      try {
+        websiteUrl = await normalizeAndValidateWebsite(rawWebsite);
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Invalid website URL" },
+          { status: 422 }
+        );
+      }
+    }
+
     const { error } = await supabase.from("competitors").insert({
       workspace_id: workspace.workspaceId,
       company_name: companyName,
-      website_url: String(body.websiteUrl ?? "").trim() || "",
+      website_url: websiteUrl,
     });
     if (error) {
       throw new Error("Failed to add competitor");

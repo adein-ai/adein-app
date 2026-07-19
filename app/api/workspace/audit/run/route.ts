@@ -1,5 +1,6 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { requireEntitlement } from "@/lib/billing/entitlements";
+import { isDomainVerified } from "@/lib/domain-verification";
 import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { NextResponse } from "next/server";
@@ -20,6 +21,19 @@ export async function POST(request: Request) {
     const entitlementError = await requireEntitlement(workspace.workspaceId, "run_audit");
     if (entitlementError) {
       return NextResponse.json(entitlementError, { status: 402 });
+    }
+
+    // SECURITY: the audit fetches the customer's site, so ownership must be
+    // proven first — otherwise anyone could aim our crawler at a third party.
+    if (!(await isDomainVerified(workspace.workspaceId))) {
+      return NextResponse.json(
+        {
+          error: "domain_not_verified",
+          message:
+            "Verify that you own this domain before running a site audit. Add the DNS TXT record or meta tag shown in Site Health, then press Verify.",
+        },
+        { status: 403 }
+      );
     }
 
     const audit = await runGeoAudit(workspace.workspaceId);

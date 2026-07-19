@@ -1,9 +1,9 @@
 import { completeJson } from "@/lib/llm/complete";
 import { crawlPage } from "@/lib/geo-audit/crawl";
 import { fetchSitemapUrls } from "@/lib/geo-audit/sitemap";
+import { assertSafePublicUrl, safeFetch } from "@/lib/net/safe-url";
 import { competitorMentionedInSample } from "@/lib/visibility/parser";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
-import { lookup } from "node:dns/promises";
 import { canonicalPromptForm, normalizePromptText, passesQualityGate } from "./scoring";
 
 // Competitor Mining: (1) citation reverse-lookup over existing samples — the
@@ -111,60 +111,8 @@ export function citationReverseLookup(input: {
   return output;
 }
 
-// ── SSRF guard ─────────────────────────────────────────────────────
-
-const PRIVATE_V4 = [
-  /^10\./, /^127\./, /^169\.254\./, /^192\.168\./, /^0\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-];
-
-export function isPrivateAddress(address: string): boolean {
-  if (address === "::1" || address.startsWith("fc") || address.startsWith("fd") || address.startsWith("fe80")) {
-    return true;
-  }
-  const v4 = address.replace(/^::ffff:/, "");
-  return PRIVATE_V4.some((p) => p.test(v4));
-}
-
-/** Sync policy check (fixture-testable): protocol + obvious-host rules. */
-export function urlPolicyError(rawUrl: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    return "Invalid URL";
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return "Only http(s) URLs can be scanned";
-  }
-  const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) {
-    return "Internal hosts cannot be scanned";
-  }
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) && isPrivateAddress(host)) {
-    return "Private IP addresses cannot be scanned";
-  }
-  if (host === "[::1]" || host === "::1") return "Private IP addresses cannot be scanned";
-  return null;
-}
-
-/** Full guard: policy + DNS resolution against private ranges. */
-export async function assertPublicHttpUrl(rawUrl: string): Promise<void> {
-  const policyError = urlPolicyError(rawUrl);
-  if (policyError) throw new Error(policyError);
-  const host = new URL(rawUrl).hostname;
-  if (!/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    try {
-      const resolved = await lookup(host, { all: true });
-      if (resolved.some((r) => isPrivateAddress(r.address))) {
-        throw new Error("Host resolves to a private address");
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message === "Host resolves to a private address") throw err;
-      throw new Error("Host could not be resolved");
-    }
-  }
-}
+// SSRF guarding lives in lib/net/safe-url.ts — one policy for every outbound
+// fetch (audit crawler, page checks, competitor scraping).
 
 // ── Page selection (PRD priority/exclusion lists) ──────────────────
 
@@ -227,7 +175,7 @@ export async function scrapeCompetitorQueries(
 
   let origin: string;
   try {
-    await assertPublicHttpUrl(websiteUrl);
+    await assertSafePublicUrl(websiteUrl);
     origin = new URL(websiteUrl).origin;
   } catch (err) {
     return fail(err instanceof Error ? err.message : "Invalid URL");
@@ -237,9 +185,9 @@ export async function scrapeCompetitorQueries(
   // robots.txt gate
   let robotsStatus: ScrapeOutcome["robotsStatus"] = "unknown";
   try {
-    const res = await fetch(`${origin}/robots.txt`, {
+    const res = await safeFetch(`${origin}/robots.txt`, {
       headers: { "User-Agent": "ClerAEO-discovery/1.0" },
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
     });
     if (res.ok) {
       const txt = await res.text();
@@ -270,7 +218,7 @@ export async function scrapeCompetitorQueries(
   let fetched = 0;
   for (const url of pages) {
     try {
-      await assertPublicHttpUrl(url);
+      await assertSafePublicUrl(url);
       const page = await crawlPage(url);
       fetched++;
       if (page.error || !page.html) continue;

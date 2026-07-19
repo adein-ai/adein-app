@@ -101,6 +101,10 @@ create table if not exists public.discovery_cache (
 );
 
 -- Approved discovery candidates enter tracking with source = 'discovery'.
+-- The original constraint is named _chk (20260615152000); older hand-applied
+-- copies may carry the auto-generated _check name. Drop both, else the two
+-- survive ANDed together and every source='discovery' insert fails.
+alter table public.kb_prompts drop constraint if exists kb_prompts_source_chk;
 alter table public.kb_prompts drop constraint if exists kb_prompts_source_check;
 alter table public.kb_prompts add constraint kb_prompts_source_check
   check (source in ('manual', 'import_shopify', 'import_csv', 'import_api', 'discovery'));
