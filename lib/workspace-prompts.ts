@@ -103,7 +103,8 @@ export async function listWorkspacePrompts(
 export async function addWorkspacePrompt(
   workspaceId: string,
   userId: string,
-  promptText: string
+  promptText: string,
+  source: "manual" | "discovery" = "manual"
 ): Promise<WorkspacePromptRow> {
   const allowed = await assertWorkspaceMember(workspaceId, userId);
   if (!allowed) {
@@ -149,7 +150,7 @@ export async function addWorkspacePrompt(
       workspace_id: workspaceId,
       kb_node_id: kbNodeId,
       prompt_text: text,
-      source: "manual",
+      source,
     })
     .select("id, prompt_text, created_at")
     .single();

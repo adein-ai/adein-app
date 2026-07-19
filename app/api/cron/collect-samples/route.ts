@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { runScheduledDiscovery } from "@/lib/discovery/runner";
 import { measureDueTasks } from "@/lib/tasks/attribution";
 import { sweepLifecycle } from "@/lib/tasks/store";
 import { collectSamplesForAllWorkspaces } from "@/lib/visibility/collector";
@@ -58,7 +59,20 @@ export async function POST(request: Request) {
     } catch {
       // best-effort only — tables may predate the tasks migration
     }
-    return NextResponse.json({ ok: true, ...result, opportunitiesRefreshed, tasksMeasured });
+    // Prompt discovery: queued onboarding runs + weekly jittered runs.
+    let discoveryRuns = 0;
+    try {
+      discoveryRuns = await runScheduledDiscovery();
+    } catch {
+      // best-effort only
+    }
+    return NextResponse.json({
+      ok: true,
+      ...result,
+      opportunitiesRefreshed,
+      tasksMeasured,
+      discoveryRuns,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Collection failed";
     return NextResponse.json({ error: message }, { status: 500 });

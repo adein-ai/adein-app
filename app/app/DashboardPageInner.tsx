@@ -10,6 +10,7 @@ import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
 import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
 import { TasksPanel } from "@/app/components/dashboard/TasksPanel";
+import { PromptResearchPanel } from "@/app/components/dashboard/PromptResearchPanel";
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
@@ -70,10 +71,6 @@ const STUB_PAGES: Record<string, { title: string; description: string }> = {
   traffic: {
     title: "Traffic",
     description: "AI-attributed traffic insights — coming soon.",
-  },
-  "prompt-research": {
-    title: "Prompt Research",
-    description: "Discovery prompt research tools — coming soon.",
   },
   articles: {
     title: "Articles",
@@ -587,6 +584,8 @@ export default function DashboardPageInner() {
               <OpportunitiesPanel onOpenTasks={() => handleNavChange("tasks")} />
             ) : activeNav === "tasks" ? (
               <TasksPanel />
+            ) : activeNav === "prompt-research" ? (
+              <PromptResearchPanel />
             ) : activeNav === "site-health" ? (
               <SiteHealthPanel />
             ) : activeNav === "issues" ? (

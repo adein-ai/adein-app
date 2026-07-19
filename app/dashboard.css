@@ -2317,3 +2317,82 @@
 .dash-trend-prompt-row .pos { color: #137a3b; }
 .dash-trend-prompt-row .neg { color: #b0341d; }
 .dash-trend-prompt-text { color: #0f1115; }
+
+/* ── Prompt Research (Discovery) ─────────────────────────────── */
+
+.dash-disc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 4px 0 12px;
+}
+.dash-disc-summary { font-size: 13.5px; color: #0f1115; }
+.dash-disc-sources { font-size: 12.5px; color: #4c5560; margin-top: 4px; }
+.dash-disc-volnote { font-size: 12px; color: #8a919a; margin-top: 4px; max-width: 640px; }
+
+.dash-cand-card {
+  border: 1px solid #e4e6ea;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: #ffffff;
+}
+.dash-cand-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.dash-cand-priority {
+  background: #138a7e;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.dash-cand-cat {
+  background: #e9f4f2;
+  color: #138a7e;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 600;
+}
+.dash-cand-intent { color: #4c5560; }
+.dash-cand-conf { border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+.dash-cand-conf.high { background: #e9f4f2; color: #137a3b; }
+.dash-cand-conf.medium { background: #eef0f3; color: #4c5560; }
+.dash-cand-conf.low { background: #fbf3e0; color: #7a5a14; }
+.dash-cand-volume {
+  border: 1px dashed #d0d4da;
+  color: #8a919a;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+}
+.dash-cand-text { font-size: 15px; font-weight: 600; color: #0f1115; }
+.dash-cand-warn { font-size: 12.5px; color: #d89a2a; margin: 6px 0 0; }
+.dash-cand-gap { font-size: 12.5px; color: #b0341d; margin: 6px 0 0; }
+.dash-cand-reddit { font-size: 12.5px; color: #138a7e; margin: 6px 0 0; }
+.dash-cand-explain {
+  font-size: 12px;
+  color: #4c5560;
+  background: #fafafb;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0 0;
+}
+.dash-cand-quota { font-size: 12px; color: #8a919a; align-self: center; }
+.dash-cand-scrape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+}

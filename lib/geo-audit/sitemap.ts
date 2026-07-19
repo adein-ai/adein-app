@@ -27,7 +27,7 @@ function extractLocs(xml: string): string[] {
   return locs;
 }
 
-async function fetchSitemapUrls(websiteUrl: string): Promise<string[]> {
+export async function fetchSitemapUrls(websiteUrl: string): Promise<string[]> {
   let origin: string;
   try {
     origin = new URL(websiteUrl).origin;

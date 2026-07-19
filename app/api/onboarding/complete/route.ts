@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { queueOnboardingRun } from "@/lib/discovery/runner";
 import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
@@ -56,6 +57,10 @@ export async function POST(request: Request) {
     // Best-effort fire-and-forget — serverless may cut it short; the user can
     // always press Run Audit on the Site Health page.
     void runGeoAudit(saved.workspaceId).catch(() => {});
+
+    // Prompt discovery: queue a run row — the next cron executes it (durable,
+    // unlike fire-and-forget in serverless).
+    await queueOnboardingRun(saved.workspaceId);
 
     return NextResponse.json({ ok: true, ...saved });
   } catch (err) {

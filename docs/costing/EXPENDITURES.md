@@ -133,6 +133,21 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Feature 10: Prompt Intelligence (Discovery + Competitor Mining)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-07-19 | Migration (runs w/ run keys + candidates w/ two-score lifecycle + cache) + volume seam + scoring/dedup/quality libs | 5 h | $0 (in-house) | $0 |
+| 2026-07-19 | Sources (Autocomplete/Trends/Reddit-OAuth/Haiku, cachedFetch w/ stale fallback + health) + batched Haiku classification w/ heuristic fallback | 4 h | $0 | ~$0.01/run (brainstorm + classification) |
+| 2026-07-19 | Mining: citation reverse-lookup (evidence rules) + SSRF-hardened competitor scrape | 3.5 h | $0 | $0.02–0.05 per on-demand scrape |
+| 2026-07-19 | Runner (run keys, transactional claim, queued onboarding, weekly jitter) + API (error taxonomy, idempotent approve) + cron/onboarding wiring | 3.5 h | $0 | ~$0.001 embeddings/run |
+| 2026-07-19 | PromptResearchPanel + nav + CSS | 3 h | $0 | $0 |
+| 2026-07-19 | Verification (68/68 fixtures, live smoke incl. Haiku, screenshot) + packaging | 1.5 h | ~$0.02 test spend | — |
+
+**Feature subtotal: ~20.5 h build · ~$0.02 one-time · ≈$0.05–0.08/brand/month running** (weekly run ~$0.01 + embeddings + occasional scrapes; Google/Trends/Reddit sources $0; MCC volume anchor deferred — seam ready)
+
+---
+
 ## Grand total (recalculate after every feature)
 
 | | Build effort | One-time cost | Running cost |
@@ -146,7 +161,8 @@ feature's subtotal AND the grand total at the bottom.
 | AI Insights + GA4 | ~11.5 h | $0 | $0 |
 | Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
 | Tasks + Visibility Trend ⭐ | ~17 h | $0 | $0 |
-| **TOTAL** | **135–144 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Prompt Intelligence (Discovery) | ~20.5 h | ~$0.02 | ≈$0.05–0.08 / brand / month |
+| **TOTAL** | **155–165 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
