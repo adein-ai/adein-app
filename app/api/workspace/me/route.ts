@@ -2,7 +2,19 @@ import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getRequestUser } from "@/lib/auth-server";
 import { promptQuotaForPlan } from "@/lib/plan";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+
+async function getBrandName(workspaceId: string): Promise<string> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return "";
+  const { data } = await supabase
+    .from("brand_profiles")
+    .select("brand_name")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  return String(data?.brand_name ?? "").trim();
+}
 
 async function getWorkspaceAccessSummary(workspaceId: string) {
   const access = await getWorkspaceAccess(workspaceId);
@@ -37,6 +49,7 @@ export async function GET(request: Request) {
     plan: workspace.plan,
     promptQuota: promptQuotaForPlan(workspace.plan),
     goal: workspace.goal,
+    brandName: await getBrandName(workspace.workspaceId),
     access: await getWorkspaceAccessSummary(workspace.workspaceId),
   });
 }

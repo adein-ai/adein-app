@@ -17,6 +17,12 @@ import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
 import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
+import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
+import { OverviewPanel } from "@/app/components/dashboard/OverviewPanel";
+import { BrandPanel } from "@/app/components/dashboard/BrandPanel";
+import { TeamPanel } from "@/app/components/dashboard/TeamPanel";
+import { IntegrationsPanel } from "@/app/components/dashboard/IntegrationsPanel";
+import { TabStrip } from "@/app/components/dashboard/TabStrip";
 import { Sidebar } from "@/app/components/dashboard/Sidebar";
 import { Topbar } from "@/app/components/dashboard/Topbar";
 import { TopicVisibilityCard } from "@/app/components/dashboard/TopicVisibilityCard";
@@ -26,10 +32,14 @@ import {
   buildTopicsFromPromptRows,
   DATE_RANGE_OPTIONS,
   dateRangeToWindowDays,
+  defaultTabFor,
+  HUB_TABS,
   isPlatformConnected,
+  isValidTab,
   PLATFORM_OPTIONS,
   platformFilterKey,
   type DateRange,
+  type NavItem,
   type PlatformFilter,
   type TopicFilter,
 } from "@/lib/dashboard-ui";
@@ -55,39 +65,35 @@ interface WorkspaceAccessSummary {
   enforcementAvailable: boolean;
 }
 
-const STUB_PAGES: Record<string, { title: string; description: string }> = {
-  overview: {
-    title: "Overview",
-    description: "High-level workspace summary — coming in a future sprint.",
-  },
-  agent: {
-    title: "Agent",
-    description: "AI agent tasks and automation — coming soon.",
-  },
-  mentions: {
-    title: "Mentions",
-    description: "Brand mention explorer across AI answers — coming soon.",
-  },
-  traffic: {
-    title: "Traffic",
-    description: "AI-attributed traffic insights — coming soon.",
-  },
-  articles: {
-    title: "Articles",
-    description: "Recommended articles and briefs — coming soon.",
-  },
-};
+const PROMPT_SUBTABS: readonly NavItem[] = [
+  { id: "tracked", label: "Tracked", icon: "ti-list-check" },
+  { id: "discover", label: "Discover", icon: "ti-search" },
+];
+const SITE_SUBTABS: readonly NavItem[] = [
+  { id: "audit", label: "Audit", icon: "ti-stethoscope" },
+  { id: "issues", label: "Issues", icon: "ti-alert-triangle" },
+];
+
+function resolveTab(section: string | null, tab: string | null): string {
+  const hub = isDashboardNavId(section) ? section : "overview";
+  if (tab && isValidTab(hub, tab)) return tab;
+  return defaultTabFor(hub) ?? "";
+}
 
 export default function DashboardPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialSection = searchParams.get("section");
+  const initialTab = searchParams.get("tab");
   const [appScreen, setAppScreen] = useState<AppScreen>(
     isDashboardNavId(initialSection) ? "dash" : "launch"
   );
   const [activeNav, setActiveNav] = useState(
-    isDashboardNavId(initialSection) ? initialSection : "visibility"
+    isDashboardNavId(initialSection) ? initialSection : "overview"
   );
+  const [activeTab, setActiveTab] = useState(() => resolveTab(initialSection, initialTab));
+  const [promptsSub, setPromptsSub] = useState("tracked");
+  const [siteSub, setSiteSub] = useState("audit");
   const [dateRange, setDateRange] = useState<DateRange>("7d");
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [topic, setTopic] = useState<TopicFilter>("all");
@@ -99,54 +105,78 @@ export default function DashboardPageInner() {
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [userLabel, setUserLabel] = useState("ME");
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
+  const [brandName, setBrandName] = useState("");
+  const [plan, setPlan] = useState("standard");
 
-  const updateSectionInUrl = useCallback(
-    (section: string | null) => {
+  const updateNavInUrl = useCallback(
+    (section: string | null, tab: string | null) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (section) {
-        params.set("section", section);
-      } else {
-        params.delete("section");
-      }
+      if (section) params.set("section", section);
+      else params.delete("section");
+      if (tab) params.set("tab", tab);
+      else params.delete("tab");
       const query = params.toString();
       router.replace(query ? `/app?${query}` : "/app", { scroll: false });
     },
     [router, searchParams]
   );
 
+  const openHubTab = useCallback(
+    (hub: string, tab: string) => {
+      setActiveNav(hub);
+      setActiveTab(tab);
+      if (appScreen !== "dash") setAppScreen("dash");
+      updateNavInUrl(hub, tab);
+    },
+    [appScreen, updateNavInUrl]
+  );
+
   const openSectionFromLaunch = useCallback(
     (sectionLabel: string) => {
       const navId = launchSectionToNavId(sectionLabel);
+      if (navId === "agent") return; // reserved, not selectable
+      const tab = defaultTabFor(navId);
       setActiveNav(navId);
+      setActiveTab(tab ?? "");
       setAppScreen("leaving");
       window.setTimeout(() => {
         setAppScreen("dash");
-        updateSectionInUrl(navId);
+        updateNavInUrl(navId, tab);
       }, 480);
     },
-    [updateSectionInUrl]
+    [updateNavInUrl]
   );
 
   const backToOrbit = useCallback(() => {
     setAppScreen("launch");
-    updateSectionInUrl(null);
-  }, [updateSectionInUrl]);
+    updateNavInUrl(null, null);
+  }, [updateNavInUrl]);
 
   const handleNavChange = useCallback(
     (navId: string) => {
+      const tab = defaultTabFor(navId);
       setActiveNav(navId);
-      if (appScreen !== "dash") {
-        setAppScreen("dash");
-      }
-      updateSectionInUrl(navId);
+      setActiveTab(tab ?? "");
+      if (appScreen !== "dash") setAppScreen("dash");
+      updateNavInUrl(navId, tab);
     },
-    [appScreen, updateSectionInUrl]
+    [appScreen, updateNavInUrl]
+  );
+
+  const handleTabChange = useCallback(
+    (tabId: string) => {
+      setActiveTab(tabId);
+      updateNavInUrl(activeNav, tabId);
+    },
+    [activeNav, updateNavInUrl]
   );
 
   useEffect(() => {
     const section = searchParams.get("section");
+    const tab = searchParams.get("tab");
     if (isDashboardNavId(section)) {
       setActiveNav(section);
+      setActiveTab(resolveTab(section, tab));
       setAppScreen("dash");
       return;
     }
@@ -155,50 +185,42 @@ export default function DashboardPageInner() {
 
   useEffect(() => {
     let mounted = true;
-
     (async () => {
       try {
         const res = await apiFetch("/api/workspace/me");
         if (!mounted) return;
-
         if (res.status === 401) {
           redirectToAuth();
           return;
         }
-
         if (!res.ok) {
           setError("Failed to resolve workspace");
           setLoading(false);
           return;
         }
-
         const me = await res.json();
         if (!me.onboardingCompleted || !me.workspaceSlug) {
           router.replace("/onboarding");
           return;
         }
-
         const fromQuery =
           typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search).get("workspace")?.trim() ??
-              ""
+            ? new URLSearchParams(window.location.search).get("workspace")?.trim() ?? ""
             : "";
         const slug = fromQuery || String(me.workspaceSlug);
-
         if (fromQuery && fromQuery !== me.workspaceSlug) {
           router.replace(`/app?workspace=${encodeURIComponent(me.workspaceSlug)}`);
           return;
         }
-
         setWorkspaceSlug(slug);
         setWorkspaceGoal(typeof me.goal === "string" ? me.goal : null);
+        setPlan(typeof me.plan === "string" ? me.plan : "standard");
+        if (typeof me.brandName === "string" && me.brandName) setBrandName(me.brandName);
         if (me.access && typeof me.access === "object") {
           setWorkspaceAccess(me.access as WorkspaceAccessSummary);
         }
         const email = String(me.email ?? "").trim();
-        if (email) {
-          setUserLabel(email.slice(0, 2).toUpperCase());
-        }
+        if (email) setUserLabel(email.slice(0, 2).toUpperCase());
       } catch {
         if (mounted) {
           setError("Failed to resolve workspace");
@@ -206,7 +228,6 @@ export default function DashboardPageInner() {
         }
       }
     })();
-
     return () => {
       mounted = false;
     };
@@ -236,6 +257,7 @@ export default function DashboardPageInner() {
       }
       setData(json as DashboardPayload);
       setWorkspaceLabel(String(json.brandName ?? workspaceSlug));
+      if (json.brandName) setBrandName(String(json.brandName));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard");
     } finally {
@@ -248,8 +270,6 @@ export default function DashboardPageInner() {
     void loadDashboard(workspaceSlug);
   }, [workspaceSlug, dateRange, platform, topic]);
 
-  // Post-onboarding kickoff: the first scan runs server-side; poll until
-  // results land (or give up after 6 minutes).
   const kickoffRequested = searchParams.get("kickoff") === "1";
   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
   const [workspaceGoal, setWorkspaceGoal] = useState<string | null>(null);
@@ -275,16 +295,11 @@ export default function DashboardPageInner() {
   }, [kickoffWaiting]);
 
   const GOAL_KICKOFF_COPY: Record<string, string> = {
-    "Brand Awareness":
-      "We'll show how often AI assistants mention your brand — your share of voice.",
-    "More Sales":
-      "We'll surface the buying-intent questions where your brand should appear.",
-    "Reputation Monitoring":
-      "We'll track the sentiment AI assistants attach to your brand.",
-    "Competitor Tracking":
-      "We'll rank you against your competitors inside AI answers.",
-    "SEO/Content Strategy":
-      "We'll find the sources AI cites — and the content gaps you can fill.",
+    "Brand Awareness": "We'll show how often AI assistants mention your brand — your share of voice.",
+    "More Sales": "We'll surface the buying-intent questions where your brand should appear.",
+    "Reputation Monitoring": "We'll track the sentiment AI assistants attach to your brand.",
+    "Competitor Tracking": "We'll rank you against your competitors inside AI answers.",
+    "SEO/Content Strategy": "We'll find the sources AI cites — and the content gaps you can fill.",
   };
 
   useEffect(() => {
@@ -302,8 +317,7 @@ export default function DashboardPageInner() {
   }, [kickoffRequested, workspaceSlug, data]);
 
   const dateRangeLabel =
-    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ??
-    "Last 7 days";
+    DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
 
   const topicOptions = useMemo(
     () => buildTopicFilterOptions(data?.topics ?? []),
@@ -312,7 +326,6 @@ export default function DashboardPageInner() {
 
   const viewData = useMemo(() => {
     if (!data) return null;
-
     let topics = data.topics;
     let promptAnalysis = data.promptAnalysis;
     let matrixValues = data.matrix.values;
@@ -324,9 +337,7 @@ export default function DashboardPageInner() {
     if (topic !== "all") {
       const selected = data.topics.find((row) => row.id === topic);
       topics = selected ? [selected] : [];
-      promptAnalysis = data.promptAnalysis.filter(
-        (row) => row.topic === selected?.name
-      );
+      promptAnalysis = data.promptAnalysis.filter((row) => row.topic === selected?.name);
     }
 
     const platformKey = platformFilterKey(platform);
@@ -347,9 +358,7 @@ export default function DashboardPageInner() {
                 : "flat",
           };
         }
-        promptAnalysis = promptAnalysis.filter(
-          (row) => row.platform === platformKey
-        );
+        promptAnalysis = promptAnalysis.filter((row) => row.platform === platformKey);
         topics = buildTopicsFromPromptRows(
           promptAnalysis.map((row) => ({
             topic: row.topic,
@@ -376,10 +385,7 @@ export default function DashboardPageInner() {
       deltaDisplay,
       topics,
       promptAnalysis,
-      matrix: {
-        ...data.matrix,
-        values: matrixValues,
-      },
+      matrix: { ...data.matrix, values: matrixValues },
     };
   }, [data, platform, topic]);
 
@@ -413,11 +419,8 @@ export default function DashboardPageInner() {
         }
         throw new Error(json.error ?? "Failed to run scan");
       }
-      if (json.dashboard) {
-        setData(json.dashboard as DashboardPayload);
-      } else {
-        await loadDashboard(workspaceSlug);
-      }
+      if (json.dashboard) setData(json.dashboard as DashboardPayload);
+      else await loadDashboard(workspaceSlug);
     } catch (err) {
       setScanError(err instanceof Error ? err.message : "Failed to run scan");
     } finally {
@@ -435,15 +438,178 @@ export default function DashboardPageInner() {
     }
   }
 
-  const isVisibility = activeNav === "visibility";
-  const stub = STUB_PAGES[activeNav];
-  const greetingBrand = greetingName(viewData?.brandName ?? workspaceLabel);
+  const greetingBrand = greetingName(brandName || viewData?.brandName || workspaceLabel);
   const launchState: LaunchScreenState =
-    appScreen === "launch"
-      ? "launch"
-      : appScreen === "leaving"
-        ? "leaving"
-        : "hidden";
+    appScreen === "launch" ? "launch" : appScreen === "leaving" ? "leaving" : "hidden";
+
+  const billingActive = activeNav === "workspace" && activeTab === "billing";
+  const showPaywall =
+    workspaceAccess &&
+    workspaceAccess.enforcementAvailable &&
+    workspaceAccess.accessState !== "active" &&
+    !billingActive;
+
+  const visibilityBlock =
+    viewData ? (
+      <>
+        <header className="dash-page-header">
+          <h1 className="dash-page-title">Visibility</h1>
+          <p className="dash-page-sub">{visibilitySubtitle}</p>
+          {platformNote ? <p className="dash-scan-note">{platformNote}</p> : null}
+          {scanError ? (
+            <p className="dash-page-sub" style={{ color: "#b0341d" }}>{scanError}</p>
+          ) : null}
+          {viewData.lastScanAt ? (
+            <p className="dash-scan-note">
+              Latest scan: {new Date(viewData.lastScanAt).toLocaleString()} · scan #{viewData.scanCount}. Run now again to refresh all cards.
+            </p>
+          ) : null}
+        </header>
+        <div className="dash-row-2">
+          <VisibilityScoreCard
+            score={viewData.score}
+            scoreDisplay={viewData.scoreDisplay}
+            confidence={viewData.confidence}
+            delta={viewData.delta}
+            deltaDisplay={viewData.deltaDisplay}
+            trend={viewData.trend}
+            dateRangeLabel={dateRangeLabel}
+            scoreVersion={viewData.scoreVersion}
+          />
+          <IndustryRankingCard rows={viewData.ranking} onViewAll={() => openHubTab("insights", "competitors")} />
+        </div>
+        <CompetitorRadarCard radar={viewData.radar} />
+        <LLMMatrixCard
+          platforms={viewData.matrix.platforms}
+          brands={viewData.matrix.brands}
+          values={viewData.matrix.values}
+          matrixReady={viewData.matrixReady}
+        />
+        <PromptAnalysisCard
+          rows={viewData.promptAnalysis}
+          brandName={viewData.brandName}
+          activePlatforms={viewData.activePlatforms}
+          platformFilter={platform}
+        />
+        <div className="dash-row-2">
+          <TopicVisibilityCard topics={viewData.topics} />
+          <CitationsCard
+            citations={viewData.citations}
+            brandName={viewData.brandName}
+            onViewAll={() => openHubTab("insights", "sources")}
+          />
+        </div>
+      </>
+    ) : kickoffWaiting ? (
+      <div className="dash-stub">
+        <h1 className="dash-page-title">Your first AI visibility scan is running</h1>
+        {workspaceGoal && GOAL_KICKOFF_COPY[workspaceGoal] ? (
+          <p className="dash-page-sub">{GOAL_KICKOFF_COPY[workspaceGoal]}</p>
+        ) : null}
+        <div className="dash-kickoff-stages">
+          {KICKOFF_STAGES.map((stage, index) => (
+            <p key={stage} className="dash-page-sub" style={{ opacity: index <= kickoffStage ? 1 : 0.35, fontWeight: index === kickoffStage ? 600 : 400, margin: "4px 0" }}>
+              {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"} {stage}
+            </p>
+          ))}
+        </div>
+        <p className="dash-page-sub">Usually ready in 2–3 minutes — this page refreshes automatically.</p>
+      </div>
+    ) : (
+      <div className="dash-stub">
+        <h1 className="dash-page-title">{kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}</h1>
+        <p className="dash-page-sub">
+          {kickoffTimedOut
+            ? "Your first scan hasn't finished yet — use Run now or check back shortly."
+            : "Run your first scan to populate visibility cards with live results."}
+        </p>
+        {scanError ? <p className="dash-page-sub" style={{ color: "#b0341d" }}>{scanError}</p> : null}
+        <button type="button" className="dash-btn dash-btn-primary" onClick={handleRunNow} disabled={scanning}>
+          {scanning ? "Scanning…" : "Run now"}
+        </button>
+      </div>
+    );
+
+  function renderContent() {
+    if (loading) {
+      return (
+        <div className="dash-stub">
+          <h1 className="dash-page-title">Loading dashboard</h1>
+          <p className="dash-page-sub">Fetching latest workspace data</p>
+        </div>
+      );
+    }
+    if (error) {
+      return (
+        <div className="dash-stub">
+          <h1 className="dash-page-title">Unable to load dashboard</h1>
+          <p className="dash-page-sub">{error}</p>
+          <button type="button" className="dash-btn dash-btn-primary" onClick={() => void loadDashboard(workspaceSlug)}>Retry</button>
+        </div>
+      );
+    }
+
+    if (activeNav === "overview") {
+      return (
+        <OverviewPanel
+          viewData={viewData}
+          dateRangeLabel={dateRangeLabel}
+          greetingBrand={greetingBrand}
+          onOpen={openHubTab}
+        />
+      );
+    }
+
+    if (activeNav === "insights") {
+      return (
+        <>
+          <TabStrip tabs={HUB_TABS.insights} active={activeTab} onChange={handleTabChange} />
+          {activeTab === "visibility" ? visibilityBlock
+            : activeTab === "competitors" ? <CompetitorsPanel />
+            : activeTab === "mentions" ? <MentionsPanel />
+            : activeTab === "sources" ? <SourcesPanel />
+            : activeTab === "traffic" ? <InsightsPanel onOpenOpportunities={() => openHubTab("actions", "recommendations")} />
+            : null}
+        </>
+      );
+    }
+
+    if (activeNav === "actions") {
+      return (
+        <>
+          <TabStrip tabs={HUB_TABS.actions} active={activeTab} onChange={handleTabChange} />
+          {activeTab === "recommendations" ? <OpportunitiesPanel onOpenTasks={() => handleTabChange("tasks")} />
+            : activeTab === "tasks" ? <TasksPanel />
+            : activeTab === "prompts" ? (
+              <>
+                <TabStrip size="sub" tabs={PROMPT_SUBTABS} active={promptsSub} onChange={setPromptsSub} />
+                {promptsSub === "tracked" ? <YourPromptsPanel /> : <PromptResearchPanel />}
+              </>
+            ) : activeTab === "site-health" ? (
+              <>
+                <TabStrip size="sub" tabs={SITE_SUBTABS} active={siteSub} onChange={setSiteSub} />
+                {siteSub === "audit" ? <SiteHealthPanel /> : <IssuesPanel />}
+              </>
+            ) : null}
+        </>
+      );
+    }
+
+    if (activeNav === "workspace") {
+      return (
+        <>
+          <TabStrip tabs={HUB_TABS.workspace} active={activeTab} onChange={handleTabChange} />
+          {activeTab === "brand" ? <BrandPanel />
+            : activeTab === "team" ? <TeamPanel />
+            : activeTab === "billing" ? <BillingPanel />
+            : activeTab === "integrations" ? <IntegrationsPanel />
+            : null}
+        </>
+      );
+    }
+
+    return null;
+  }
 
   return (
     <>
@@ -451,216 +617,42 @@ export default function DashboardPageInner() {
         state={launchState}
         onSelect={openSectionFromLaunch}
         greetingBrand={greetingBrand}
-        workspaceLabel={viewData?.brandName ?? workspaceLabel}
+        workspaceLabel={brandName || viewData?.brandName || workspaceLabel}
         accountInitials={userLabel}
       />
 
       <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
         <div className="dash-app">
           <div className="dash-shell">
-            <Sidebar
-              activeNav={activeNav}
-              onNavChange={handleNavChange}
-              onBackToOrbit={backToOrbit}
-            />
-
+            <Sidebar activeNav={activeNav} onNavChange={handleNavChange} onBackToOrbit={backToOrbit} />
             <div className="dash-content">
-          <Topbar
-            dateRange={dateRange}
-            platform={platform}
-            topic={topic}
-            topicOptions={topicOptions}
-            scanning={scanning}
-            onDateRangeChange={setDateRange}
-            onPlatformChange={setPlatform}
-            onTopicChange={setTopic}
-            onRunNow={handleRunNow}
-            onLogout={handleLogout}
-            userLabel={userLabel}
-          />
-
-          <main className="dash-main">
-            {workspaceAccess &&
-            workspaceAccess.enforcementAvailable &&
-            workspaceAccess.accessState !== "active" &&
-            activeNav !== "billing" ? (
-              <PaywallGate
-                accessState={workspaceAccess.accessState}
-                trialEndsAt={workspaceAccess.trialEndsAt}
-                graceEndsAt={workspaceAccess.graceEndsAt}
-                onOpenBilling={() => handleNavChange("billing")}
+              <Topbar
+                dateRange={dateRange}
+                platform={platform}
+                topic={topic}
+                topicOptions={topicOptions}
+                scanning={scanning}
+                onDateRangeChange={setDateRange}
+                onPlatformChange={setPlatform}
+                onTopicChange={setTopic}
+                onRunNow={handleRunNow}
+                onLogout={handleLogout}
+                userLabel={userLabel}
+                brandName={brandName || workspaceLabel}
+                plan={plan}
+                workspaceKey={workspaceSlug}
               />
-            ) : null}
-            {loading ? (
-              <div className="dash-stub">
-                <h1 className="dash-page-title">Loading dashboard</h1>
-                <p className="dash-page-sub">Fetching latest workspace data</p>
-              </div>
-            ) : error ? (
-              <div className="dash-stub">
-                <h1 className="dash-page-title">Unable to load dashboard</h1>
-                <p className="dash-page-sub">{error}</p>
-                <button
-                  type="button"
-                  className="dash-btn dash-btn-primary"
-                  onClick={() => void loadDashboard(workspaceSlug)}
-                >
-                  Retry
-                </button>
-              </div>
-            ) : isVisibility && viewData ? (
-              <>
-                <header className="dash-page-header">
-                  <h1 className="dash-page-title">Visibility</h1>
-                  <p className="dash-page-sub">{visibilitySubtitle}</p>
-                  {platformNote ? (
-                    <p className="dash-scan-note">{platformNote}</p>
-                  ) : null}
-                  {scanError ? (
-                    <p className="dash-page-sub" style={{ color: "#b0341d" }}>
-                      {scanError}
-                    </p>
-                  ) : null}
-                  {viewData.lastScanAt ? (
-                    <p className="dash-scan-note">
-                      Latest scan:{" "}
-                      {new Date(viewData.lastScanAt).toLocaleString()} · scan #
-                      {viewData.scanCount}. Run now again to refresh all cards.
-                    </p>
-                  ) : null}
-                </header>
-
-                <div className="dash-row-2">
-                  <VisibilityScoreCard
-                    score={viewData.score}
-                    scoreDisplay={viewData.scoreDisplay}
-                    confidence={viewData.confidence}
-                    delta={viewData.delta}
-                    deltaDisplay={viewData.deltaDisplay}
-                    trend={viewData.trend}
-                    dateRangeLabel={dateRangeLabel}
-                    scoreVersion={viewData.scoreVersion}
+              <main className="dash-main">
+                {showPaywall ? (
+                  <PaywallGate
+                    accessState={workspaceAccess!.accessState}
+                    trialEndsAt={workspaceAccess!.trialEndsAt}
+                    graceEndsAt={workspaceAccess!.graceEndsAt}
+                    onOpenBilling={() => openHubTab("workspace", "billing")}
                   />
-                  <IndustryRankingCard
-                    rows={viewData.ranking}
-                    onViewAll={() => handleNavChange("competitors")}
-                  />
-                </div>
-
-                <CompetitorRadarCard radar={viewData.radar} />
-
-                <LLMMatrixCard
-                  platforms={viewData.matrix.platforms}
-                  brands={viewData.matrix.brands}
-                  values={viewData.matrix.values}
-                  matrixReady={viewData.matrixReady}
-                />
-
-                <PromptAnalysisCard
-                  rows={viewData.promptAnalysis}
-                  brandName={viewData.brandName}
-                  activePlatforms={viewData.activePlatforms}
-                  platformFilter={platform}
-                />
-
-                <div className="dash-row-2">
-                  <TopicVisibilityCard topics={viewData.topics} />
-                  <CitationsCard
-                    citations={viewData.citations}
-                    brandName={viewData.brandName}
-                    onViewAll={() => handleNavChange("sources")}
-                  />
-                </div>
-              </>
-            ) : activeNav === "competitors" ? (
-              <CompetitorsPanel />
-            ) : activeNav === "sources" ? (
-              <SourcesPanel />
-            ) : activeNav === "billing" ? (
-              <BillingPanel />
-            ) : activeNav === "insights" ? (
-              <InsightsPanel onOpenOpportunities={() => handleNavChange("opportunities")} />
-            ) : activeNav === "opportunities" ? (
-              <OpportunitiesPanel onOpenTasks={() => handleNavChange("tasks")} />
-            ) : activeNav === "tasks" ? (
-              <TasksPanel />
-            ) : activeNav === "prompt-research" ? (
-              <PromptResearchPanel />
-            ) : activeNav === "site-health" ? (
-              <SiteHealthPanel />
-            ) : activeNav === "issues" ? (
-              <IssuesPanel />
-            ) : activeNav === "your-prompts" ? (
-              <YourPromptsPanel />
-            ) : isVisibility && kickoffWaiting ? (
-              <div className="dash-stub">
-                <h1 className="dash-page-title">
-                  Your first AI visibility scan is running
-                </h1>
-                {workspaceGoal && GOAL_KICKOFF_COPY[workspaceGoal] ? (
-                  <p className="dash-page-sub">
-                    {GOAL_KICKOFF_COPY[workspaceGoal]}
-                  </p>
                 ) : null}
-                <div className="dash-kickoff-stages">
-                  {KICKOFF_STAGES.map((stage, index) => (
-                    <p
-                      key={stage}
-                      className="dash-page-sub"
-                      style={{
-                        opacity: index <= kickoffStage ? 1 : 0.35,
-                        fontWeight: index === kickoffStage ? 600 : 400,
-                        margin: "4px 0",
-                      }}
-                    >
-                      {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"}{" "}
-                      {stage}
-                    </p>
-                  ))}
-                </div>
-                <p className="dash-page-sub">
-                  Usually ready in 2–3 minutes — this page refreshes
-                  automatically.
-                </p>
-              </div>
-            ) : isVisibility ? (
-              <div className="dash-stub">
-                <h1 className="dash-page-title">
-                  {kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}
-                </h1>
-                <p className="dash-page-sub">
-                  {kickoffTimedOut
-                    ? "Your first scan hasn't finished yet — use Run now or check back shortly."
-                    : "Run your first scan to populate visibility cards with live OpenAI results"}
-                </p>
-                {scanError ? (
-                  <p className="dash-page-sub" style={{ color: "#b0341d" }}>
-                    {scanError}
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  className="dash-btn dash-btn-primary"
-                  onClick={handleRunNow}
-                  disabled={scanning}
-                >
-                  {scanning ? "Scanning..." : "Run now"}
-                </button>
-              </div>
-            ) : stub ? (
-              <div className="dash-stub">
-                <h1 className="dash-page-title">{stub.title}</h1>
-                <p className="dash-page-sub">{stub.description}</p>
-                <button
-                  type="button"
-                  className="dash-btn dash-btn-primary"
-                  onClick={() => handleNavChange("visibility")}
-                >
-                  Back to Visibility
-                </button>
-              </div>
-            ) : null}
-          </main>
+                {renderContent()}
+              </main>
             </div>
           </div>
         </div>

@@ -1,30 +1,32 @@
+import { HUB_TABS, TOP_NAV_IDS } from "@/lib/dashboard-ui";
+
+// Orbit launch-screen node label → top-level nav id. V1 shows the 5
+// categories only (one per concentric ring).
 export const LAUNCH_SECTION_TO_NAV: Record<string, string> = {
   Overview: "overview",
-  Agent: "agent",
-  Tasks: "tasks",
-  Visibility: "visibility",
-  "AI Insights": "insights",
-  Competitors: "competitors",
-  Mentions: "mentions",
-  Sources: "sources",
-  Traffic: "traffic",
-  "Your Prompts": "your-prompts",
-  "Prompt Research": "prompt-research",
-  Opportunities: "opportunities",
-  Articles: "articles",
-  "Site Health": "site-health",
-  Issues: "issues",
-  Billing: "billing",
+  Insights: "insights",
+  Actions: "actions",
+  Workspace: "workspace",
+  "Cler Agent": "agent",
 };
 
-const NAV_IDS = new Set(Object.values(LAUNCH_SECTION_TO_NAV));
+const TOP_IDS = new Set<string>(TOP_NAV_IDS);
+const ALL_TAB_IDS = new Set<string>(
+  Object.values(HUB_TABS).flatMap((tabs) => tabs.map((t) => t.id))
+);
 
 export function launchSectionToNavId(section: string): string {
-  return LAUNCH_SECTION_TO_NAV[section] ?? "visibility";
+  return LAUNCH_SECTION_TO_NAV[section] ?? "overview";
 }
 
+/** A valid top-level destination (the 5 sidebar items). */
 export function isDashboardNavId(value: string | null | undefined): value is string {
-  return Boolean(value && NAV_IDS.has(value));
+  return Boolean(value && TOP_IDS.has(value));
+}
+
+/** A valid tab id inside any hub (used to validate the ?tab= param loosely). */
+export function isKnownTabId(value: string | null | undefined): value is string {
+  return Boolean(value && ALL_TAB_IDS.has(value));
 }
 
 export function greetingName(brandName: string): string {

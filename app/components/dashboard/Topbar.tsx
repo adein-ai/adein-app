@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
+import { NotificationBell } from "@/app/components/dashboard/NotificationBell";
 import {
   DATE_RANGE_OPTIONS,
   PLATFORM_OPTIONS,
@@ -15,6 +17,9 @@ interface TopbarProps {
   topicOptions: { value: TopicFilter; label: string }[];
   scanning: boolean;
   userLabel: string;
+  brandName: string;
+  plan: string;
+  workspaceKey: string;
   onDateRangeChange: (value: DateRange) => void;
   onPlatformChange: (value: PlatformFilter) => void;
   onTopicChange: (value: TopicFilter) => void;
@@ -29,6 +34,9 @@ export function Topbar({
   topicOptions,
   scanning,
   userLabel,
+  brandName,
+  plan,
+  workspaceKey,
   onDateRangeChange,
   onPlatformChange,
   onTopicChange,
@@ -37,6 +45,10 @@ export function Topbar({
 }: TopbarProps) {
   return (
     <header className="dash-topbar">
+      <BrandSwitcher brandName={brandName} plan={plan} />
+
+      <div className="dash-topbar-spacer" />
+
       <FilterSelect
         icon="calendar"
         value={dateRange}
@@ -56,15 +68,6 @@ export function Topbar({
         onChange={(v) => onTopicChange(v as TopicFilter)}
       />
 
-      <div className="dash-topbar-spacer" />
-
-      <span className="dash-filter-pill static">
-        Competitors
-        <span className="dash-chev" aria-hidden>
-          ▾
-        </span>
-      </span>
-
       <button
         type="button"
         className="dash-btn dash-btn-primary"
@@ -73,6 +76,8 @@ export function Topbar({
       >
         {scanning ? "Scanning…" : "Run now"}
       </button>
+
+      <NotificationBell workspaceKey={workspaceKey} />
 
       <button
         type="button"

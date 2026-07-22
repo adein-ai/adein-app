@@ -2,26 +2,13 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-const RING1_NODES = [
-  { section: "Overview", icon: "ti-layout-dashboard", a: "-90deg", r: "150px" },
-  { section: "Agent", icon: "ti-users", a: "30deg", r: "150px" },
-  { section: "Tasks", icon: "ti-checkbox", a: "150deg", r: "150px" },
-];
-
-const RING2_NODES = [
-  { section: "Visibility", icon: "ti-eye", a: "-50deg", r: "240px", grp: "Analytics" },
-  { section: "Mentions", icon: "ti-book", a: "30deg", r: "240px", grp: "Analytics" },
-  { section: "Sources", icon: "ti-link", a: "120deg", r: "240px", grp: "Analytics" },
-  { section: "Traffic", icon: "ti-chart-line", a: "200deg", r: "240px", grp: "Analytics" },
-];
-
-const RING3_NODES = [
-  { section: "Your Prompts", icon: "ti-message-circle", a: "-72deg", r: "330px", grp: "Prompts" },
-  { section: "Prompt Research", icon: "ti-search", a: "-18deg", r: "330px", grp: "Prompts" },
-  { section: "Opportunities", icon: "ti-bulb", a: "36deg", r: "330px", grp: "Actions" },
-  { section: "Articles", icon: "ti-file-text", a: "90deg", r: "330px", grp: "Actions" },
-  { section: "Site Health", icon: "ti-world", a: "144deg", r: "330px", grp: "On-Page" },
-  { section: "Issues", icon: "ti-alert-triangle", a: "208deg", r: "330px", grp: "On-Page" },
+// V1 orbit: 5 concentric rings, one category node per ring.
+const ORBIT_NODES: LaunchNode[] = [
+  { section: "Overview", icon: "ti-layout-dashboard", a: "-90deg", r: "90px" },
+  { section: "Insights", icon: "ti-chart-histogram", a: "-18deg", r: "165px" },
+  { section: "Actions", icon: "ti-checkbox", a: "54deg", r: "240px" },
+  { section: "Workspace", icon: "ti-building", a: "134deg", r: "315px" },
+  { section: "Cler Agent", icon: "ti-sparkles", a: "206deg", r: "390px", soon: true },
 ];
 
 type LaunchNode = {
@@ -29,7 +16,7 @@ type LaunchNode = {
   icon: string;
   a: string;
   r: string;
-  grp?: string;
+  soon?: boolean;
 };
 
 interface OrbitNodeProps {
@@ -42,6 +29,7 @@ function OrbitNode({ node, onSelect, delayIndex }: OrbitNodeProps) {
   const [flying, setFlying] = useState(false);
 
   function handleClick() {
+    if (node.soon) return;
     setFlying(true);
     onSelect(node.section);
     setTimeout(() => setFlying(false), 700);
@@ -52,16 +40,17 @@ function OrbitNode({ node, onSelect, delayIndex }: OrbitNodeProps) {
       <span className="node-spin">
         <button
           type="button"
-          className={`opt${flying ? " active-fly" : ""}`}
+          className={`opt${flying ? " active-fly" : ""}${node.soon ? " opt-soon" : ""}`}
           onClick={handleClick}
-          style={{ animationDelay: `${0.15 + delayIndex * 0.05}s` }}
-          aria-label={`Open ${node.section}`}
+          disabled={node.soon}
+          style={{ animationDelay: `${0.15 + delayIndex * 0.06}s` }}
+          aria-label={node.soon ? `${node.section} — coming soon` : `Open ${node.section}`}
         >
           <div className="opt-chip">
             <i className={`ti ${node.icon}`} aria-hidden="true" />
           </div>
           <div className="opt-label">{node.section}</div>
-          {node.grp ? <div className="opt-grp">{node.grp}</div> : null}
+          {node.soon ? <div className="opt-grp">Soon</div> : null}
         </button>
       </span>
     </div>
@@ -94,8 +83,8 @@ export function LaunchScreen({
       const pad = 120;
       const scale = Math.min(
         1,
-        (window.innerWidth - 40) / 760,
-        (window.innerHeight - pad) / 760
+        (window.innerWidth - 40) / 880,
+        (window.innerHeight - pad) / 880
       );
       stageRef.current.style.transform = `scale(${scale})`;
     }
@@ -112,8 +101,6 @@ export function LaunchScreen({
   const isHidden = state === "hidden";
   const isLeaving = state === "leaving";
 
-  let nodeIndex = 0;
-
   return (
     <section
       className={`screen launch-screen launchpad-root${isLeaving ? " leaving" : ""}${isHidden ? " hidden" : ""}`}
@@ -128,9 +115,7 @@ export function LaunchScreen({
             <circle cx="77" cy="65" r="6.5" fill="#FAFAFB" opacity=".5" />
             <circle cx="23" cy="65" r="6.5" fill="#FAFAFB" opacity=".5" />
           </svg>
-          <span className="wm">
-            Cler<b>AEO</b>
-          </span>
+          <span className="wm">Cler<b>AEO</b></span>
         </div>
         <div className="lp-acct">
           <span className="av">{accountInitials}</span>
@@ -141,9 +126,11 @@ export function LaunchScreen({
 
       <div className="stage-wrap">
         <div className={`stage${ready ? " lp-ready" : ""}`} ref={stageRef}>
-          <div className="guide" style={{ width: 300, height: 300 }} />
+          <div className="guide" style={{ width: 180, height: 180 }} />
+          <div className="guide" style={{ width: 330, height: 330 }} />
           <div className="guide" style={{ width: 480, height: 480 }} />
-          <div className="guide" style={{ width: 660, height: 660 }} />
+          <div className="guide" style={{ width: 630, height: 630 }} />
+          <div className="guide" style={{ width: 780, height: 780 }} />
 
           <div className="radar-sweep" />
           <div className="radar-ping r0" />
@@ -162,49 +149,20 @@ export function LaunchScreen({
             </g>
           </svg>
           <div className="core-greet">
-            <div className="greet">
-              Hello, <b>{greetingBrand}</b>
-            </div>
-            <div className="greet-sub">Click any node</div>
+            <div className="greet">Hello, <b>{greetingBrand}</b></div>
+            <div className="greet-sub">Click a category</div>
           </div>
 
           <div className="orbit r1">
-            {RING1_NODES.map((node) => (
-              <OrbitNode
-                key={node.section}
-                node={node}
-                onSelect={onSelect}
-                delayIndex={nodeIndex++}
-              />
-            ))}
-          </div>
-
-          <div className="orbit r2">
-            {RING2_NODES.map((node) => (
-              <OrbitNode
-                key={node.section}
-                node={node}
-                onSelect={onSelect}
-                delayIndex={nodeIndex++}
-              />
-            ))}
-          </div>
-
-          <div className="orbit r3">
-            {RING3_NODES.map((node) => (
-              <OrbitNode
-                key={node.section}
-                node={node}
-                onSelect={onSelect}
-                delayIndex={nodeIndex++}
-              />
+            {ORBIT_NODES.map((node, i) => (
+              <OrbitNode key={node.section} node={node} onSelect={onSelect} delayIndex={i} />
             ))}
           </div>
         </div>
       </div>
 
       <div className="lp-hint">
-        Press <kbd>Tab</kbd> to navigate nodes
+        Press <kbd>Tab</kbd> to navigate categories
       </div>
     </section>
   );

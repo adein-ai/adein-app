@@ -38,52 +38,60 @@ export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
   { value: "copilot", label: "Copilot" },
 ];
 
-export const NAV_SECTIONS = [
-  {
-    label: null,
-    items: [
-      { id: "overview", label: "Overview" },
-      { id: "agent", label: "Agent" },
-      { id: "tasks", label: "Tasks" },
-    ],
-  },
-  {
-    label: "Analytics",
-    items: [
-      { id: "visibility", label: "Visibility" },
-      { id: "insights", label: "AI Insights" },
-      { id: "competitors", label: "Competitors" },
-      { id: "mentions", label: "Mentions" },
-      { id: "sources", label: "Sources" },
-      { id: "traffic", label: "Traffic" },
-    ],
-  },
-  {
-    label: "Prompts",
-    items: [
-      { id: "your-prompts", label: "Your Prompts" },
-      { id: "prompt-research", label: "Prompt Research" },
-    ],
-  },
-  {
-    label: "Actions",
-    items: [
-      { id: "opportunities", label: "Opportunities" },
-      { id: "articles", label: "Articles" },
-    ],
-  },
-  {
-    label: "On-Page",
-    items: [
-      { id: "site-health", label: "Site Health" },
-      { id: "issues", label: "Issues" },
-    ],
-  },
-  {
-    label: "Account",
-    items: [{ id: "billing", label: "Billing" }],
-  },
+// ── Navigation (V1 — 5 top-level items, see PRD §0.8) ─────────────
+// Overview · Insights · Actions · Workspace are real hubs; Cler Agent is a
+// reserved "coming soon" slot. Insights/Actions/Workspace each open a page
+// with an in-page tab strip defined in HUB_TABS below.
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: string;
+  soon?: boolean;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { id: "overview", label: "Overview", icon: "ti-layout-dashboard" },
+  { id: "insights", label: "Insights", icon: "ti-chart-histogram" },
+  { id: "actions", label: "Actions", icon: "ti-checkbox" },
+  { id: "workspace", label: "Workspace", icon: "ti-building" },
+  { id: "agent", label: "Cler Agent", icon: "ti-sparkles", soon: true },
 ] as const;
+
+/** Hubs whose page renders an in-page tab strip. */
+export const HUB_TABS: Record<string, readonly NavItem[]> = {
+  insights: [
+    { id: "visibility", label: "Visibility", icon: "ti-eye" },
+    { id: "competitors", label: "Competitors", icon: "ti-users" },
+    { id: "mentions", label: "Mentions", icon: "ti-message-2" },
+    { id: "sources", label: "Sources", icon: "ti-link" },
+    { id: "traffic", label: "Traffic", icon: "ti-route" },
+  ],
+  actions: [
+    { id: "recommendations", label: "Recommendations", icon: "ti-bulb" },
+    { id: "tasks", label: "Tasks", icon: "ti-checkbox" },
+    { id: "prompts", label: "Prompts", icon: "ti-search" },
+    { id: "site-health", label: "Site Health", icon: "ti-stethoscope" },
+  ],
+  workspace: [
+    { id: "brand", label: "Brand", icon: "ti-color-swatch" },
+    { id: "team", label: "Team", icon: "ti-users-group" },
+    { id: "billing", label: "Billing", icon: "ti-credit-card" },
+    { id: "integrations", label: "Integrations", icon: "ti-plug" },
+  ],
+};
+
+export const HUB_IDS = Object.keys(HUB_TABS);
+export const TOP_NAV_IDS = NAV_ITEMS.map((n) => n.id);
+
+export function defaultTabFor(hubId: string): string | null {
+  return HUB_TABS[hubId]?.[0]?.id ?? null;
+}
+
+export function isValidTab(hubId: string, tabId: string | null | undefined): boolean {
+  if (!tabId) return false;
+  return (HUB_TABS[hubId] ?? []).some((t) => t.id === tabId);
+}
 
 export function buildTopicFilterOptions(
   topics: { id: string; name: string }[]
