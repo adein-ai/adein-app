@@ -1,3 +1,4 @@
+import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -7,9 +8,19 @@ interface WaitlistRequestBody {
 }
 
 const EMAIL_REGEX = /^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/i;
+const WAITLIST_RATE_LIMIT = 10;
+const WAITLIST_RATE_WINDOW_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    if (!rateLimit(`waitlist:ip:${ip}`, WAITLIST_RATE_LIMIT, WAITLIST_RATE_WINDOW_MS)) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        rateLimitResponseInit()
+      );
+    }
+
     const body = (await request.json()) as WaitlistRequestBody;
     const email = typeof body.email === "string" ? body.email.trim() : "";
 

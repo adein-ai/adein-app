@@ -57,6 +57,14 @@ export async function POST(request: Request) {
     if (message.includes("API key")) {
       status = message.includes("not configured") ? 503 : 401;
     }
-    return NextResponse.json({ error: message }, { status });
+    console.error(JSON.stringify({ event: "run_now_error", message }));
+    // Log the detail server-side; never echo raw internal errors to the client.
+    const clientMessage =
+      status === 503
+        ? "Scan service is not configured"
+        : status === 401
+          ? "Scan service authorization failed"
+          : "Failed to run scan";
+    return NextResponse.json({ error: clientMessage }, { status });
   }
 }

@@ -3,18 +3,43 @@ import { LlmRequestError } from "@/lib/llm/errors";
 import { executeScan } from "@/lib/scan";
 import { getClientIp } from "@/lib/request-ip";
 import { logSearchRequest } from "@/lib/search-log";
+import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
 import type { ScanRequestBody } from "@/lib/types";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 300;
 
+// Public endpoint that fans out paid LLM calls — keep inputs small and throttled.
+const MAX_FIELD_LENGTH = 200;
+const SCAN_RATE_LIMIT = 5;
+const SCAN_RATE_WINDOW_MS = 60 * 60 * 1000;
+
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    if (!rateLimit(`scan:ip:${ip}`, SCAN_RATE_LIMIT, SCAN_RATE_WINDOW_MS)) {
+      return NextResponse.json(
+        { error: "Too many scans from this address. Please try again later." },
+        rateLimitResponseInit()
+      );
+    }
+
     const body = (await request.json()) as ScanRequestBody;
     const brandInput = body.brandInput?.trim() ?? "";
     const category = body.category?.trim() ?? "";
     const brandName =
       body.brandName?.trim() || inferBrandFromInput(brandInput);
+
+    if (
+      brandInput.length > MAX_FIELD_LENGTH ||
+      category.length > MAX_FIELD_LENGTH ||
+      brandName.length > MAX_FIELD_LENGTH
+    ) {
+      return NextResponse.json(
+        { error: "Inputs must be 200 characters or fewer" },
+        { status: 400 }
+      );
+    }
 
     if (brandInput && category && brandName) {
       await logSearchRequest({
@@ -38,6 +63,19 @@ export async function POST(request: Request) {
     if (message.includes("API key")) {
       status = message.includes("not configured") ? 503 : 401;
     }
-    return NextResponse.json({ error: message }, { status });
+    // Known validation messages pass through; anything else stays generic so
+    // internal details never reach the client.
+    const clientMessage =
+      status === 400 && !message.includes("required") && !message.includes("brand name")
+        ? "Scan failed"
+        : status === 503
+          ? "Scan service is not configured"
+          : status === 401
+            ? "Scan service authorization failed"
+            : message;
+    if (clientMessage !== message) {
+      console.error(JSON.stringify({ event: "scan_error", message }));
+    }
+    return NextResponse.json({ error: clientMessage }, { status });
   }
 }

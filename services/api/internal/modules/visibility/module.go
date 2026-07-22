@@ -1,6 +1,7 @@
 package visibility
 
 import (
+	"crypto/subtle"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -129,7 +130,8 @@ func (m *Module) handleCollectSamples(w http.ResponseWriter, r *http.Request) {
 	}
 
 	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
-	if authHeader != "Bearer "+m.cfg.CronSecret {
+	expected := "Bearer " + m.cfg.CronSecret
+	if subtle.ConstantTimeCompare([]byte(authHeader), []byte(expected)) != 1 {
 		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
 		return
 	}

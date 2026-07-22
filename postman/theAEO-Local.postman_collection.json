@@ -15,11 +15,11 @@
     },
     {
       "key": "supabaseApiKey",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6cHJhbWlza215Y3JqaGF3dnp3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTA5MTI0MCwiZXhwIjoyMDk0NjY3MjQwfQ.TdPTO6Y-WfU7117KsJf4Ev49yHiCLWs8T1AaGknnr0w"
+      "value": ""
     },
     {
       "key": "supabaseServiceKey",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6cHJhbWlza215Y3JqaGF3dnp3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTA5MTI0MCwiZXhwIjoyMDk0NjY3MjQwfQ.TdPTO6Y-WfU7117KsJf4Ev49yHiCLWs8T1AaGknnr0w"
+      "value": ""
     },
     {
       "key": "testEmail",

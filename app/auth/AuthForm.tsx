@@ -7,6 +7,14 @@ import styles from "./styles.module.css";
 
 type Mode = "login" | "signup";
 
+// Only allow same-origin relative paths as post-auth redirect targets
+// ("/path" but not "//host" or "/\host") to prevent open redirects.
+function safeNextPath(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  return /^\/(?![/\\])/.test(value) ? value : null;
+}
+
 export default function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -24,7 +32,7 @@ export default function AuthForm() {
       try {
         const res = await apiFetch("/api/workspace/me");
         if (!mounted || !res.ok) return;
-        const next = searchParams.get("next")?.trim() || "/app";
+        const next = safeNextPath(searchParams.get("next")) ?? "/app";
         router.replace(next);
       } catch {
         // no-op
@@ -59,7 +67,7 @@ export default function AuthForm() {
         throw new Error(payload.error ?? "Authentication failed");
       }
 
-      const nextParam = searchParams.get("next")?.trim();
+      const nextParam = safeNextPath(searchParams.get("next"));
       if (nextParam) {
         window.location.assign(nextParam);
         return;

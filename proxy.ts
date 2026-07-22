@@ -4,12 +4,12 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 const PROTECTED_PREFIXES = ["/app", "/onboarding"];
 
-// SECURITY: this middleware gates navigation only — it must never accept an
+// SECURITY: this proxy gates navigation only — it must never accept an
 // unverified token. The session below is verified by the Auth server; if it
 // cannot be verified the request is treated as signed out (fail closed).
 // Data access is separately gated by getRequestUser() in every API route.
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const url = getSupabaseUrl();
   const anonKey = getSupabaseAnonKey();
   const pathname = request.nextUrl.pathname;

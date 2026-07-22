@@ -14,11 +14,7 @@ export function getSupabaseAnonKey(): string {
   );
 }
 
-/** Prefer anon key for password grant; fall back to service role for local dev */
+/** Anon key only — the service-role key must never be used as an auth apikey. */
 export function getSupabaseAuthApiKey(): string {
-  return (
-    getSupabaseAnonKey() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    ""
-  );
+  return getSupabaseAnonKey();
 }

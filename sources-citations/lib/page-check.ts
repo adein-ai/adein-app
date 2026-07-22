@@ -1,4 +1,5 @@
 import { canonicalBrandKey } from "@/lib/competitor-analysis";
+import { safeFetch } from "@/lib/net/safe-url";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 // "Brand Found on Page" = a normalized brand name or approved alias exists on
@@ -29,18 +30,15 @@ export async function fetchPageText(url: string): Promise<
 > {
   if (!/^https?:\/\//i.test(url)) return { error: "unsupported" };
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8_000);
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
+    // safeFetch enforces the SSRF policy and re-validates every redirect hop.
+    const res = await safeFetch(url, {
+      timeoutMs: 8_000,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml",
       },
     });
-    clearTimeout(timer);
     if (res.status === 403 || res.status === 401 || res.status === 429) {
       return { error: "blocked" };
     }

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -38,7 +39,12 @@ export async function POST(request: Request) {
   }
 
   const auth = request.headers.get("authorization")?.trim() ?? "";
-  if (auth !== `Bearer ${secret}`) {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const provided = Buffer.from(auth);
+  if (
+    expected.length !== provided.length ||
+    !timingSafeEqual(expected, provided)
+  ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

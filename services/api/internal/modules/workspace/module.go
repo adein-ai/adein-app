@@ -214,7 +214,7 @@ func mapServiceError(err error) (int, string) {
 		return http.StatusBadRequest, err.Error()
 	default:
 		if err != nil {
-			return http.StatusInternalServerError, err.Error()
+			slog.Error("workspace request failed", "error", err)
 		}
 		return http.StatusInternalServerError, "Request failed"
 	}

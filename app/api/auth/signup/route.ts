@@ -3,6 +3,8 @@ import {
   passwordGrantSignIn,
 } from "@/lib/auth-session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 import type { AuthError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -29,10 +31,18 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       return NextResponse.json(
-        { error: "Password must be at least 6 characters" },
+        { error: "Password must be at least 8 characters" },
         { status: 400 }
+      );
+    }
+
+    const ip = getClientIp(request);
+    if (!rateLimit(`signup:ip:${ip}`, 5, 15 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please try again later." },
+        { status: 429 }
       );
     }
 

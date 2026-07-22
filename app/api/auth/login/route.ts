@@ -1,5 +1,9 @@
 import { applySessionToResponse, passwordGrantSignIn } from "@/lib/auth-session";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 import { NextResponse } from "next/server";
+
+const WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
@@ -11,6 +15,17 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Email and password are required" },
         { status: 400 }
+      );
+    }
+
+    const ip = getClientIp(request);
+    if (
+      !rateLimit(`login:ip:${ip}`, 20, WINDOW_MS) ||
+      !rateLimit(`login:email:${email.toLowerCase()}`, 10, WINDOW_MS)
+    ) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please try again later." },
+        { status: 429 }
       );
     }
 
