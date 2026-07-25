@@ -1,10 +1,22 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
-import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreCard";
-import type { DashboardPayload } from "@/lib/types";
-import { useEffect, useState } from "react";
+import type {
+  DashboardPayload,
+  DashboardRankingRow,
+  DashboardTrendPoint,
+} from "@/lib/types";
+import { useEffect, useMemo, useState } from "react";
+
+/*
+ * Executive Overview v2 — the locked "Turn 8b" design from Claude Design.
+ * 4-KPI row (Visibility with real sparkline · Rank · Citations · Share of
+ * voice with the signature 3D donut) → presence-by-engine bars → "Where we
+ * stand" competitor table → bottom activity strip.
+ *
+ * Data honesty: only Visibility has a per-day series (trend[]), so it is the
+ * only KPI with a sparkline. Rank/Citations/SoV render value + real delta.
+ */
 
 interface OverviewPanelProps {
   viewData: DashboardPayload | null;
@@ -20,31 +32,166 @@ interface NotificationItem {
   href: string;
 }
 
+/* Per-engine display config (Turn 8b reference colors). */
+const ENGINE_META: Record<
+  string,
+  { label: string; icon: string; color: string; gradFrom: string }
+> = {
+  chatgpt: { label: "ChatGPT", icon: "ti-message-2", color: "#138A7E", gradFrom: "#0E9C90" },
+  claude: { label: "Claude", icon: "ti-sparkles", color: "#F59E0B", gradFrom: "#B87407" },
+  perplexity: { label: "Perplexity", icon: "ti-search", color: "#A855F7", gradFrom: "#7A45B5" },
+  gemini: { label: "AI Overview", icon: "ti-brand-google", color: "#3B82F6", gradFrom: "#2B57B5" },
+  copilot: { label: "Copilot", icon: "ti-brand-windows", color: "#3B82F6", gradFrom: "#2B57B5" },
+};
+
+/* SoV donut segment palette: you → cyan, then rank order. */
+const DONUT_COLORS = [
+  { top: "url(#ov8SovGrad)", mid: "#0E93A8", wall: "#0B6E7E", legend: "#14D8FF" },
+  { top: "#A855F7", mid: "#7A45B5", wall: "#5A2E86", legend: "#A855F7" },
+  { top: "#F59E0B", mid: "#B87407", wall: "#8A5406", legend: "#F59E0B" },
+  { top: "#3B82F6", mid: "#2B57B5", wall: "#1E3E86", legend: "#3B82F6" },
+];
+
+const NOTIF_ICON: Record<string, { icon: string; color: string }> = {
+  scan: { icon: "ti-circle-check", color: "#138A7E" },
+  recommendation: { icon: "ti-bulb", color: "#F59E0B" },
+  task: { icon: "ti-trending-up", color: "#22C55E" },
+  discovery: { icon: "ti-search", color: "#A855F7" },
+};
+
+function timeAgo(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return "";
+  const mins = Math.max(1, Math.round((Date.now() - then) / 60000));
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "Yesterday" : `${days}d`;
+}
+
+function greetingForNow(): { text: string; emoji: string } {
+  const h = new Date().getHours();
+  if (h < 12) return { text: "Good morning", emoji: "☀️" };
+  if (h < 17) return { text: "Good afternoon", emoji: "🌤️" };
+  return { text: "Good evening", emoji: "🌙" };
+}
+
+/* Smooth bezier path through trend points inside a 320x98 viewBox. */
+function sparklinePaths(trend: DashboardTrendPoint[]): {
+  line: string;
+  area: string;
+  points: Array<{ x: number; y: number }>;
+} {
+  const xs = { min: 6, max: 314 };
+  const yFor = (score: number) => 6 + (1 - Math.min(100, Math.max(0, score)) / 100) * 86;
+  const n = trend.length;
+  const points = trend.map((p, i) => ({
+    x: n === 1 ? xs.max : xs.min + (i / (n - 1)) * (xs.max - xs.min),
+    y: yFor(p.score),
+  }));
+  if (points.length === 0) return { line: "", area: "", points: [] };
+  let line = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const cur = points[i];
+    const cx = (prev.x + cur.x) / 2;
+    line += ` C${cx.toFixed(1)},${prev.y.toFixed(1)} ${cx.toFixed(1)},${cur.y.toFixed(1)} ${cur.x.toFixed(1)},${cur.y.toFixed(1)}`;
+  }
+  const last = points[points.length - 1];
+  const area = `${line} L${last.x.toFixed(1)},98 L${points[0].x.toFixed(1)},98 Z`;
+  return { line, area, points };
+}
+
+function DeltaChip({
+  value,
+  label,
+  suffix = "",
+}: {
+  value: number | null;
+  label: "up" | "down" | "flat";
+  suffix?: string;
+}) {
+  if (value === null || label === "flat") {
+    return <span className="ov8-chip ov8-chip-flat">–</span>;
+  }
+  const neg = label === "down";
+  return (
+    <span className={`ov8-chip ${neg ? "ov8-chip-neg" : "ov8-chip-pos"}`}>
+      <i className={`ti ${neg ? "ti-caret-down-filled" : "ti-caret-up-filled"}`} aria-hidden="true" />
+      {Math.abs(value)}
+      {suffix}
+    </span>
+  );
+}
+
 export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen }: OverviewPanelProps) {
-  const [fixes, setFixes] = useState<{ id: string; title: string; impact: number }[]>([]);
   const [recent, setRecent] = useState<NotificationItem[]>([]);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [oppRes, notifRes] = await Promise.all([
-          apiFetch("/api/workspace/opportunities"),
-          apiFetch("/api/workspace/notifications"),
-        ]);
-        if (oppRes.ok) {
-          const json = await oppRes.json();
-          const rows = (json.opportunities ?? json.rows ?? []) as Array<{ id: string; title: string; impact: number }>;
-          setFixes(rows.slice(0, 3).map((r) => ({ id: r.id, title: r.title, impact: r.impact })));
-        }
-        if (notifRes.ok) {
-          const json = await notifRes.json();
-          setRecent(((json.notifications ?? []) as NotificationItem[]).slice(0, 6));
+        const res = await apiFetch("/api/workspace/notifications");
+        if (res.ok) {
+          const json = await res.json();
+          setRecent(((json.notifications ?? []) as NotificationItem[]).slice(0, 4));
         }
       } catch {
         // best-effort
       }
     })();
   }, []);
+
+  const you = useMemo(
+    () => viewData?.ranking.find((r) => r.isYou) ?? null,
+    [viewData]
+  );
+
+  const citationsTotal = useMemo(
+    () => (viewData?.citations ?? []).reduce((sum, c) => sum + (c.count || 0), 0),
+    [viewData]
+  );
+
+  const top3Share = useMemo(() => {
+    const rows = viewData?.promptAnalysis ?? [];
+    if (rows.length === 0) return null;
+    const top3 = rows.filter((r) => r.mentioned && r.position !== null && r.position <= 3).length;
+    return Math.round((top3 / rows.length) * 100);
+  }, [viewData]);
+
+  const engines = useMemo(() => {
+    const scores = viewData?.platformScores ?? {};
+    return Object.entries(ENGINE_META)
+      .filter(([key]) => scores[key] && (scores[key].hasData ?? scores[key].promptCount > 0))
+      .map(([key, meta]) => {
+        const s = scores[key];
+        const value = Math.round(s.score ?? s.mentionRate * 100);
+        return { key, ...meta, value, delta: Math.round(s.delta) };
+      });
+  }, [viewData]);
+
+  const donut = useMemo(() => {
+    const ranked = (viewData?.ranking ?? []).filter(
+      (r) => typeof r.sov === "number" && r.sov !== null
+    );
+    if (ranked.length === 0) return null;
+    const youFirst = [
+      ...ranked.filter((r) => r.isYou),
+      ...ranked.filter((r) => !r.isYou),
+    ].slice(0, 3);
+    const used = youFirst.reduce((s, r) => s + (r.sov ?? 0), 0);
+    const others = Math.max(0, Math.round((100 - used) * 10) / 10);
+    const segs = youFirst.map((r, i) => ({
+      name: r.name,
+      pct: r.sov ?? 0,
+      isYou: !!r.isYou,
+      colors: DONUT_COLORS[Math.min(i, DONUT_COLORS.length - 1)],
+    }));
+    if (others > 0.5) {
+      segs.push({ name: "Others", pct: others, isYou: false, colors: DONUT_COLORS[3] });
+    }
+    return segs;
+  }, [viewData]);
 
   if (!viewData) {
     return (
@@ -55,67 +202,532 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     );
   }
 
-  return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Overview</h1>
-        <p className="dash-page-sub">Your AI visibility at a glance for {viewData.brandName}.</p>
-      </header>
+  const greeting = greetingForNow();
+  const spark = sparklinePaths(viewData.trend);
+  const hasSpark = viewData.trend.length >= 2;
+  const trendLabels =
+    viewData.trend.length >= 2
+      ? [
+          viewData.trend[0],
+          viewData.trend[Math.floor((viewData.trend.length - 1) / 3)],
+          viewData.trend[Math.floor(((viewData.trend.length - 1) * 2) / 3)],
+          viewData.trend[viewData.trend.length - 1],
+        ].filter((p, i, arr) => arr.findIndex((q) => q.label === p.label) === i)
+      : [];
+  const scoreText =
+    viewData.scoreDisplay !== null ? `${viewData.scoreDisplay}%` : `${Math.round(viewData.score)}%`;
+  const statusLine =
+    viewData.deltaDisplay.label === "up"
+      ? { text: "Visibility is up this week", cls: "ov8-status-up" }
+      : viewData.deltaDisplay.label === "down"
+        ? { text: "Visibility dipped this week", cls: "ov8-status-down" }
+        : { text: "Visibility is steady this week", cls: "ov8-status-flat" };
+  const topEngines = engines.slice(0, 2);
+  const presenceTier =
+    viewData.score >= 70 ? "Strong presence" : viewData.score >= 40 ? "Building presence" : "Low presence";
 
-      <div className="dash-row-2">
-        <VisibilityScoreCard
-          score={viewData.score}
-          scoreDisplay={viewData.scoreDisplay}
-          confidence={viewData.confidence}
-          delta={viewData.delta}
-          deltaDisplay={viewData.deltaDisplay}
-          trend={viewData.trend}
-          dateRangeLabel={dateRangeLabel}
-          scoreVersion={viewData.scoreVersion}
-        />
-        <IndustryRankingCard rows={viewData.ranking} onViewAll={() => onOpen("insights", "competitors")} />
+  const CIRC = 439.8; // 2π·70
+  let donutAngle = -90;
+
+  return (
+    <div className="ov8-page">
+      {/* Greeting */}
+      <div>
+        <div className="ov8-greeting">
+          {greeting.text}, {greetingBrand || viewData.brandName}{" "}
+          <span className="ov8-greeting-emoji">{greeting.emoji}</span>
+        </div>
+        <div className="ov8-subline">
+          <span className="ov8-subline-brand">{viewData.brandName}</span>
+          <span className="ov8-subline-dot" />
+          <span className={statusLine.cls}>{statusLine.text}</span>
+        </div>
       </div>
 
-      <div className="dash-row-2">
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <div>
-              <div className="dash-card-title">Needs attention</div>
-              <div className="dash-card-sub">Your highest-impact fixes right now</div>
-            </div>
-            <button type="button" className="dash-btn" onClick={() => onOpen("actions", "recommendations")}>View all →</button>
+      {/* KPI ROW */}
+      <div className="ov8-kpis">
+        {/* Visibility */}
+        <div className="ov8-kpi ov8-kpi-vis">
+          <div className="ov8-eyebrow">
+            <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
+            Visibility score
           </div>
-          {fixes.length === 0 ? (
-            <p className="dash-page-sub">No open recommendations — you're on top of things.</p>
-          ) : (
-            fixes.map((f) => (
-              <button key={f.id} type="button" className="dash-overview-fix" onClick={() => onOpen("actions", "recommendations")}>
-                <span className="dash-overview-fix-impact">{f.impact}</span>
-                <span className="dash-overview-fix-title">{f.title}</span>
-              </button>
-            ))
-          )}
+          <div className="ov8-hero-row">
+            <span className="ov8-hero">{scoreText}</span>
+            <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} />
+          </div>
+          <div className="ov8-spark-block">
+            <div className="ov8-spark-caption">vs {dateRangeLabel.toLowerCase()}</div>
+            {hasSpark ? (
+              <div className="ov8-spark-grid">
+                <div className="ov8-spark-yaxis">
+                  <span>100%</span>
+                  <span>75%</span>
+                  <span>50%</span>
+                  <span>25%</span>
+                  <span>0%</span>
+                </div>
+                <div className="ov8-spark-body">
+                  <div className="ov8-spark-canvas">
+                    <div className="ov8-spark-gridlines">
+                      <div /><div /><div /><div /><div />
+                    </div>
+                    <svg viewBox="0 0 320 98" preserveAspectRatio="none" className="ov8-spark-svg">
+                      <defs>
+                        <linearGradient id="ov8SparkVis" x1="0" x2="0" y1="0" y2="1">
+                          <stop offset="0%" stopColor="#14E3D3" stopOpacity=".32" />
+                          <stop offset="100%" stopColor="#14E3D3" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path d={spark.area} fill="url(#ov8SparkVis)" />
+                      <path
+                        d={spark.line}
+                        fill="none"
+                        stroke="#14E3D3"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {spark.points.slice(0, -1).map((p, i) => (
+                        <circle key={i} cx={p.x} cy={p.y} r="2.6" fill="#14E3D3" />
+                      ))}
+                      {spark.points.length > 0 ? (
+                        <>
+                          <circle
+                            cx={spark.points[spark.points.length - 1].x}
+                            cy={spark.points[spark.points.length - 1].y}
+                            r="7"
+                            fill="#14E3D3"
+                            opacity=".25"
+                          />
+                          <circle
+                            cx={spark.points[spark.points.length - 1].x}
+                            cy={spark.points[spark.points.length - 1].y}
+                            r="3.6"
+                            fill="#14E3D3"
+                          />
+                        </>
+                      ) : null}
+                    </svg>
+                  </div>
+                  <div className="ov8-spark-xaxis">
+                    {trendLabels.map((p) => (
+                      <span key={p.date}>{p.label}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="ov8-collecting">
+                Collecting daily data — the trend appears after a few scans.
+              </div>
+            )}
+          </div>
+          <div className="ov8-kpi-footer">
+            <span className="ov8-tier-chip">{presenceTier}</span>
+            {topEngines.length > 0 ? (
+              <span className="ov8-kpi-footnote">
+                Top engines: {topEngines.map((e) => `${e.label} ${e.value}`).join(" · ")}
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <div>
-              <div className="dash-card-title">Recent activity</div>
-              <div className="dash-card-sub">What changed lately</div>
+        {/* Rank */}
+        <div className="ov8-kpi ov8-kpi-rank">
+          <div className="ov8-eyebrow">
+            <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-rank)" }} />
+            Rank
+          </div>
+          <div className="ov8-hero-row">
+            <span className="ov8-hero">{you ? `#${you.rank}` : "—"}</span>
+            <DeltaChip
+              value={you && you.change !== 0 ? you.change : null}
+              label={you && you.change > 0 ? "up" : you && you.change < 0 ? "down" : "flat"}
+            />
+          </div>
+          <div className="ov8-kpi-body">
+            <div className="ov8-kpi-caption">Among tracked brands · {dateRangeLabel.toLowerCase()}</div>
+            {top3Share !== null ? (
+              <div className="ov8-kpi-stat">
+                Top-3 position in <strong>{top3Share}%</strong> of tracked prompts
+              </div>
+            ) : (
+              <div className="ov8-kpi-stat ov8-kpi-stat-muted">Run a scan to see prompt positions.</div>
+            )}
+          </div>
+          <div className="ov8-kpi-footer">
+            <button
+              type="button"
+              className="ov8-link"
+              onClick={() => onOpen("insights", "competitors")}
+            >
+              View leaderboard <i className="ti ti-arrow-right" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Citations */}
+        <div className="ov8-kpi ov8-kpi-cit">
+          <div className="ov8-eyebrow">
+            <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-cit)" }} />
+            Citations
+          </div>
+          <div className="ov8-hero-row">
+            <span className="ov8-hero">{citationsTotal}</span>
+          </div>
+          <div className="ov8-kpi-body">
+            <div className="ov8-kpi-caption">Source links in AI answers · {dateRangeLabel.toLowerCase()}</div>
+            <div className="ov8-kpi-stat">
+              Across <strong>{viewData.citations.length}</strong> cited sources
+              {viewData.citations.filter((c) => c.owned).length > 0 ? (
+                <>
+                  {" "}
+                  · <strong>{viewData.citations.filter((c) => c.owned).length}</strong> owned
+                </>
+              ) : null}
             </div>
           </div>
-          {recent.length === 0 ? (
-            <p className="dash-page-sub">Nothing new yet.</p>
-          ) : (
-            recent.map((n, i) => (
-              <div key={i} className="dash-overview-activity">
-                <span className="dash-overview-activity-title">{n.title}</span>
-                <span className="dash-overview-activity-at">{new Date(n.at).toLocaleDateString()}</span>
+          <div className="ov8-kpi-footer">
+            <button type="button" className="ov8-link" onClick={() => onOpen("insights", "sources")}>
+              View sources <i className="ti ti-arrow-right" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Share of voice */}
+        <div className="ov8-kpi ov8-kpi-sov">
+          <div className="ov8-eyebrow">
+            <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-sov)" }} />
+            Share of voice
+          </div>
+          <div className="ov8-hero-row">
+            <span className="ov8-hero">
+              {you && typeof you.sov === "number" ? `${Math.round(you.sov)}%` : "—"}
+            </span>
+          </div>
+          {donut ? (
+            <>
+              <div className="ov8-donut-stage">
+                <div className="ov8-donut-tilt">
+                  <svg viewBox="0 0 200 200" className="ov8-donut-svg">
+                    <defs>
+                      <linearGradient id="ov8SovGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#5BE9F5" />
+                        <stop offset="100%" stopColor="#12B6D8" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse cx="100" cy="150" rx="66" ry="11" fill="#000" opacity=".1" />
+                    {/* depth wall */}
+                    <g transform="translate(0,17)">
+                      {(() => {
+                        let a = -90;
+                        return donut.map((s, i) => {
+                          const dash = (s.pct / 100) * CIRC;
+                          const el = (
+                            <circle
+                              key={`w${i}`}
+                              cx="100"
+                              cy="100"
+                              r="70"
+                              fill="none"
+                              stroke={s.colors.wall}
+                              strokeWidth="30"
+                              strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
+                              transform={`rotate(${a.toFixed(1)} 100 100)`}
+                            />
+                          );
+                          a += (s.pct / 100) * 360;
+                          return el;
+                        });
+                      })()}
+                    </g>
+                    {/* mid layer */}
+                    <g transform="translate(0,8)" opacity=".55">
+                      {(() => {
+                        let a = -90;
+                        return donut.map((s, i) => {
+                          const dash = (s.pct / 100) * CIRC;
+                          const el = (
+                            <circle
+                              key={`m${i}`}
+                              cx="100"
+                              cy="100"
+                              r="70"
+                              fill="none"
+                              stroke={s.colors.mid}
+                              strokeWidth="30"
+                              strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
+                              transform={`rotate(${a.toFixed(1)} 100 100)`}
+                            />
+                          );
+                          a += (s.pct / 100) * 360;
+                          return el;
+                        });
+                      })()}
+                    </g>
+                    {/* top face */}
+                    {(() => {
+                      donutAngle = -90;
+                      return donut.map((s, i) => {
+                        const dash = (s.pct / 100) * CIRC;
+                        const el = (
+                          <circle
+                            key={`t${i}`}
+                            cx="100"
+                            cy="100"
+                            r="70"
+                            fill="none"
+                            stroke={s.colors.top}
+                            strokeWidth="30"
+                            strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
+                            transform={`rotate(${donutAngle.toFixed(1)} 100 100)`}
+                          />
+                        );
+                        donutAngle += (s.pct / 100) * 360;
+                        return el;
+                      });
+                    })()}
+                    {/* highlight on your segment */}
+                    {donut[0]?.isYou ? (
+                      <circle
+                        cx="100"
+                        cy="100"
+                        r="70"
+                        fill="none"
+                        stroke="#BFF6FF"
+                        strokeWidth="4"
+                        strokeDasharray={`${((donut[0].pct / 100) * CIRC).toFixed(1)} ${CIRC}`}
+                        strokeLinecap="round"
+                        transform="rotate(-90 100 100)"
+                        opacity=".5"
+                      />
+                    ) : null}
+                  </svg>
+                </div>
+                <div className="ov8-donut-center">
+                  <span className="ov8-donut-value">
+                    {you && typeof you.sov === "number" ? `${Math.round(you.sov)}%` : "—"}
+                  </span>
+                  <span className="ov8-donut-caption">Your share</span>
+                </div>
               </div>
-            ))
+              <div className="ov8-donut-legend">
+                {donut.map((s, i) => (
+                  <span key={i} className="ov8-legend-item">
+                    <span className="ov8-legend-swatch" style={{ background: s.colors.legend }} />
+                    {s.name}
+                    <strong>{Math.round(s.pct)}%</strong>
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="ov8-collecting ov8-collecting-tall">
+              Share of voice appears once competitor data is collected.
+            </div>
           )}
         </div>
+      </div>
+
+      {/* PRESENCE BY ENGINE */}
+      <div className="ov8-card">
+        <div className="ov8-card-head">
+          <div className="ov8-eyebrow">
+            <span className="ov8-eyebrow-dot" style={{ background: "var(--accent)" }} />
+            Presence by engine
+          </div>
+          <span className="ov8-card-hint">
+            Share of answers naming {viewData.brandName} · {dateRangeLabel}
+          </span>
+        </div>
+        {engines.length === 0 ? (
+          <p className="ov8-collecting">No engine data yet — run a scan.</p>
+        ) : (
+          <>
+            <div className="ov8-engines">
+              {engines.map((e) => (
+                <div key={e.key} className="ov8-engine-row">
+                  <span className="ov8-engine-name">
+                    <span className="ov8-engine-icon" style={{ color: e.color }}>
+                      <i className={`ti ${e.icon}`} aria-hidden="true" />
+                    </span>
+                    {e.label}
+                  </span>
+                  <div className="ov8-engine-track">
+                    <div
+                      className="ov8-engine-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, e.value))}%`,
+                        background: `linear-gradient(90deg,${e.gradFrom},${e.color})`,
+                        boxShadow: `0 0 12px ${e.color}55, inset 0 1px 0 rgba(255,255,255,.25)`,
+                      }}
+                    />
+                  </div>
+                  <span className="ov8-engine-score">{e.value}</span>
+                  <span
+                    className={`ov8-engine-delta ${
+                      e.delta > 0 ? "is-pos" : e.delta < 0 ? "is-neg" : "is-flat"
+                    }`}
+                  >
+                    {e.delta > 0 ? `▲ ${e.delta}` : e.delta < 0 ? `▼ ${Math.abs(e.delta)}` : "–"}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="ov8-engine-axis">
+              <span>0%</span>
+              <span>25%</span>
+              <span>50%</span>
+              <span>75%</span>
+              <span>100%</span>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* WHERE WE STAND */}
+      <div className="ov8-card">
+        <div className="ov8-card-head">
+          <div>
+            <div className="ov8-eyebrow">
+              <span className="ov8-eyebrow-dot" style={{ background: "var(--accent)" }} />
+              Where we stand
+            </div>
+            <div className="ov8-stand-row">
+              <span className="ov8-stand-rank">{you ? `#${you.rank}` : "—"}</span>
+              {you && you.change !== 0 ? (
+                <DeltaChip
+                  value={you.change}
+                  label={you.change > 0 ? "up" : "down"}
+                />
+              ) : null}
+              <span className="ov8-card-hint">
+                Top {viewData.ranking.length} brands by AI visibility
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="ov8-link"
+            onClick={() => onOpen("insights", "competitors")}
+          >
+            Open Competitors <i className="ti ti-arrow-right" aria-hidden="true" />
+          </button>
+        </div>
+        <table className="ov8-table">
+          <thead>
+            <tr>
+              <th className="ov8-th ov8-th-num">#</th>
+              <th className="ov8-th">Brand</th>
+              <th className="ov8-th">Status</th>
+              <th className="ov8-th ov8-th-right">Mentions</th>
+              <th className="ov8-th ov8-th-right">Avg position</th>
+              <th className="ov8-th ov8-th-right">Change</th>
+              <th className="ov8-th ov8-th-right">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {viewData.ranking.map((row) => (
+              <RankingRow key={row.name} row={row} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ACTIVITY STRIP */}
+      <div className="ov8-strip">
+        {recent.map((n, i) => {
+          const meta = NOTIF_ICON[n.type] ?? NOTIF_ICON.scan;
+          return (
+            <span key={i} className="ov8-strip-pill">
+              <i className={`ti ${meta.icon}`} style={{ color: meta.color }} aria-hidden="true" />
+              {n.title}
+              <span className="ov8-strip-time">{timeAgo(n.at)}</span>
+            </span>
+          );
+        })}
+        <div className="ov8-strip-spacer" />
+        <button
+          type="button"
+          className="ov8-strip-cta"
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent("cleraeo:open-notifications"))
+          }
+        >
+          See all notifications <i className="ti ti-arrow-right" aria-hidden="true" />
+        </button>
       </div>
     </div>
+  );
+}
+
+function RankingRow({ row }: { row: DashboardRankingRow }) {
+  const status =
+    row.visibility >= 70
+      ? row.rank === 1
+        ? { label: "Leading", cls: "is-teal" }
+        : { label: "Strong", cls: "is-teal" }
+      : row.visibility >= 40
+        ? { label: "Competitive", cls: "is-amber" }
+        : { label: "Behind", cls: "is-red" };
+  const ringColor =
+    row.visibility >= 70 ? "#138A7E" : row.visibility >= 40 ? "#F59E0B" : "#EF4444";
+  const RING_CIRC = 69.1; // 2π·11
+  const ringDash = (Math.min(100, Math.max(0, row.visibility)) / 100) * RING_CIRC;
+
+  return (
+    <tr className={row.isYou ? "ov8-tr ov8-tr-you" : "ov8-tr"}>
+      <td className="ov8-td ov8-td-num">{row.rank}</td>
+      <td className="ov8-td">
+        <div className="ov8-brand-cell">
+          <span className="ov8-brand-avatar" style={{ background: row.color }}>
+            {row.initials}
+          </span>
+          <span className="ov8-brand-name">{row.name}</span>
+          {row.isYou ? <span className="ov8-you-badge">YOU</span> : null}
+          {row.insufficientData ? (
+            <span className="ov8-early-badge">
+              Day {row.dataDays ?? 0}/{row.requiredDays ?? 3}
+            </span>
+          ) : null}
+        </div>
+      </td>
+      <td className="ov8-td">
+        <span className={`ov8-status ${status.cls}`}>{status.label}</span>
+      </td>
+      <td className="ov8-td ov8-td-right">{row.mentions}</td>
+      <td className="ov8-td ov8-td-right">{row.position > 0 ? row.position.toFixed(1) : "–"}</td>
+      <td
+        className={`ov8-td ov8-td-right ov8-td-change ${
+          row.change > 0 ? "is-pos" : row.change < 0 ? "is-neg" : "is-flat"
+        }`}
+      >
+        {row.change > 0
+          ? `▲ ${row.change.toFixed(1)}`
+          : row.change < 0
+            ? `▼ ${Math.abs(row.change).toFixed(1)}`
+            : "–"}
+      </td>
+      <td className="ov8-td ov8-td-right">
+        <span className="ov8-score-cell">
+          <svg viewBox="0 0 28 28" className="ov8-score-ring">
+            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--track)" strokeWidth="3.2" />
+            <circle
+              cx="14"
+              cy="14"
+              r="11"
+              fill="none"
+              stroke={ringColor}
+              strokeWidth="3.2"
+              strokeDasharray={`${ringDash.toFixed(1)} ${RING_CIRC}`}
+              strokeLinecap="round"
+              transform="rotate(-90 14 14)"
+            />
+          </svg>
+          <span className="ov8-score-num">{row.visibility.toFixed(1)}</span>
+        </span>
+      </td>
+    </tr>
   );
 }

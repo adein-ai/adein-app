@@ -624,7 +624,19 @@ export default function DashboardPageInner() {
       <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
         <div className="dash-app">
           <div className="dash-shell">
-            <Sidebar activeNav={activeNav} onNavChange={handleNavChange} onBackToOrbit={backToOrbit} />
+            <Sidebar
+              activeNav={activeNav}
+              onNavChange={handleNavChange}
+              onBackToOrbit={backToOrbit}
+              plan={plan}
+              promptsUsed={
+                viewData
+                  ? new Set(viewData.promptAnalysis.map((p) => p.prompt)).size
+                  : null
+              }
+              promptsQuota={plan === "pro" ? 40 : 20}
+              onUpgrade={() => openHubTab("workspace", "billing")}
+            />
             <div className="dash-content">
               <Topbar
                 dateRange={dateRange}

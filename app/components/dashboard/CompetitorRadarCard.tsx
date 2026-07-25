@@ -354,7 +354,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                         cy={point.y}
                         r={showValues ? 6 : 4.5}
                         fill={series.color}
-                        stroke="#ffffff"
+                        stroke="var(--white)"
                         strokeWidth={2}
                       />
                       {showValues ? (

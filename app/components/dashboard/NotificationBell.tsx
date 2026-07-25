@@ -51,6 +51,18 @@ export function NotificationBell({ workspaceKey }: { workspaceKey: string }) {
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
+  // The Overview activity strip's "See all notifications" opens the panel.
+  useEffect(() => {
+    function onOpenRequest() {
+      setOpen(true);
+      localStorage.setItem(seenKey, String(Date.now()));
+      setUnread(0);
+    }
+    window.addEventListener("cleraeo:open-notifications", onOpenRequest);
+    return () =>
+      window.removeEventListener("cleraeo:open-notifications", onOpenRequest);
+  }, [seenKey]);
+
   function toggle() {
     const next = !open;
     setOpen(next);

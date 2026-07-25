@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Sofia_Sans, Manrope } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -12,6 +12,22 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-mono",
+});
+
+// Design-system fonts (Turn 8b): Sofia Sans is the app face, Manrope reserved
+// for numeric/display fallbacks. Self-hosted via next/font to satisfy the CSP.
+const sofiaSans = Sofia_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-sofia",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-manrope",
 });
 
 export const metadata: Metadata = {
@@ -29,7 +45,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable} ${sofiaSans.variable} ${manrope.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

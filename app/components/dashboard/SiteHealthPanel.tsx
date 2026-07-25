@@ -15,9 +15,9 @@ const DIMENSION_LABELS: Record<string, string> = {
 };
 
 function scoreColor(score: number): string {
-  if (score >= 70) return "#137A3B";
-  if (score >= 40) return "#D89A2A";
-  return "#B0341D";
+  if (score >= 70) return "var(--pos)";
+  if (score >= 40) return "var(--warn)";
+  return "var(--neg)";
 }
 
 export function SiteHealthPanel() {

@@ -41,7 +41,7 @@
   z-index: 10;
   min-height: 100vh;
   overflow-y: auto;
-  background: #EBEDF0;
+  background: var(--bg);
   opacity: 0;
   pointer-events: none;
 }

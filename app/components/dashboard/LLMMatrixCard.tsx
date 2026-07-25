@@ -2,7 +2,6 @@
 
 import type { DashboardMatrixBrandRow } from "@/lib/types";
 import { useState } from "react";
-import { theme } from "@/lib/theme";
 
 interface LLMMatrixCardProps {
   platforms: string[];
@@ -11,19 +10,21 @@ interface LLMMatrixCardProps {
   matrixReady?: boolean;
 }
 
+// Cell ramp goes through CSS variables so it re-tunes per theme
+// (light: mint→teal on paper; dark: deep teal wells → bright teal).
 function cellColor(value: number | null): string {
-  if (value === null) return theme.matrix[15];
-  if (value >= 81) return theme.matrix[90];
-  if (value >= 66) return theme.matrix[75];
-  if (value >= 51) return theme.matrix[60];
-  if (value >= 36) return theme.matrix[45];
-  if (value >= 21) return theme.matrix[30];
-  return theme.matrix[15];
+  if (value === null) return "var(--matrix-15)";
+  if (value >= 81) return "var(--matrix-90)";
+  if (value >= 66) return "var(--matrix-75)";
+  if (value >= 51) return "var(--matrix-60)";
+  if (value >= 36) return "var(--matrix-45)";
+  if (value >= 21) return "var(--matrix-30)";
+  return "var(--matrix-15)";
 }
 
 function cellTextColor(value: number | null): string {
-  if (value === null) return theme.ink700;
-  return value >= 51 ? "#ffffff" : theme.ink700;
+  if (value === null) return "var(--ink-700)";
+  return value >= 51 ? "#ffffff" : "var(--matrix-cell-ink)";
 }
 
 export function LLMMatrixCard({

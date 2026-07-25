@@ -7,9 +7,30 @@ interface SidebarProps {
   activeNav: string;
   onNavChange: (id: string) => void;
   onBackToOrbit?: () => void;
+  /** Plan block (Turn 8b) — omitted values hide the block/meter. */
+  plan?: string;
+  promptsUsed?: number | null;
+  promptsQuota?: number | null;
+  onUpgrade?: () => void;
 }
 
-export function Sidebar({ activeNav, onNavChange, onBackToOrbit }: SidebarProps) {
+export function Sidebar({
+  activeNav,
+  onNavChange,
+  onBackToOrbit,
+  plan,
+  promptsUsed,
+  promptsQuota,
+  onUpgrade,
+}: SidebarProps) {
+  const planLabel = plan
+    ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} Plan`
+    : null;
+  const showQuota =
+    typeof promptsUsed === "number" &&
+    typeof promptsQuota === "number" &&
+    promptsQuota > 0;
+
   return (
     <aside className="dash-side">
       {onBackToOrbit ? (
@@ -52,6 +73,38 @@ export function Sidebar({ activeNav, onNavChange, onBackToOrbit }: SidebarProps)
           <i className="ti ti-atom-2" aria-hidden="true" />
           Back to orbit
         </button>
+      ) : null}
+
+      {planLabel ? (
+        <div className="ov8-plan">
+          <div>
+            <div className="ov8-plan-label">Your plan</div>
+            <div className="ov8-plan-name">{planLabel}</div>
+          </div>
+          {onUpgrade && plan !== "pro" ? (
+            <button type="button" className="ov8-plan-upgrade" onClick={onUpgrade}>
+              Upgrade plan
+            </button>
+          ) : null}
+          {showQuota ? (
+            <div>
+              <div className="ov8-plan-quota-row">
+                <span>Prompts</span>
+                <span className="ov8-plan-quota-num">
+                  {promptsUsed}/{promptsQuota}
+                </span>
+              </div>
+              <div className="ov8-plan-track">
+                <div
+                  className="ov8-plan-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((promptsUsed! / promptsQuota!) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </aside>
   );

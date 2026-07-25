@@ -2,6 +2,7 @@
 
 import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
 import { NotificationBell } from "@/app/components/dashboard/NotificationBell";
+import { useDashTheme } from "@/app/components/dashboard/ThemeProvider";
 import {
   DATE_RANGE_OPTIONS,
   PLATFORM_OPTIONS,
@@ -77,6 +78,8 @@ export function Topbar({
         {scanning ? "Scanning…" : "Run now"}
       </button>
 
+      <ThemeToggle />
+
       <NotificationBell workspaceKey={workspaceKey} />
 
       <button
@@ -88,6 +91,24 @@ export function Topbar({
         {userLabel}
       </button>
     </header>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggleTheme } = useDashTheme();
+  return (
+    <button
+      type="button"
+      className="dash-icon-btn"
+      title="Toggle light / dark"
+      aria-label="Toggle light / dark theme"
+      onClick={toggleTheme}
+    >
+      <i
+        className={`ti ${theme === "dark" ? "ti-sun" : "ti-moon"}`}
+        aria-hidden="true"
+      />
+    </button>
   );
 }
 
