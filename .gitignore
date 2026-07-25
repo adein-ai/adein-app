@@ -5,3 +5,4 @@ node_modules
 postman/*.generated.postman_environment.json
 *.log
 .DS_Store
+*.tsbuildinfo
