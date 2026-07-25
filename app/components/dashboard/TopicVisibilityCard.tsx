@@ -40,11 +40,12 @@ export function TopicVisibilityCard({ topics }: TopicVisibilityCardProps) {
                     </div>
                   </div>
                   <div className="dash-topic-score-block">
-                    <div
-                      className="dash-topic-bar"
-                      role="presentation"
-                      style={{ width: `${topic.score}%` }}
-                    />
+                    <div className="dash-topic-track" role="presentation">
+                      <div
+                        className="dash-topic-bar"
+                        style={{ width: `${topic.score}%` }}
+                      />
+                    </div>
                     <span className="dash-topic-score">{topic.score}</span>
                   </div>
                   <span className="dash-topic-chevron" aria-hidden>

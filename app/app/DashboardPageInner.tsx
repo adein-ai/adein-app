@@ -107,6 +107,29 @@ export default function DashboardPageInner() {
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
   const [brandName, setBrandName] = useState("");
   const [plan, setPlan] = useState("standard");
+  const [sideCollapsed, setSideCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("cleraeo:sidebar") === "collapsed") {
+        setSideCollapsed(true);
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSideCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("cleraeo:sidebar", next ? "collapsed" : "open");
+      } catch {
+        // storage unavailable
+      }
+      return next;
+    });
+  }, []);
 
   const updateNavInUrl = useCallback(
     (section: string | null, tab: string | null) => {
@@ -623,10 +646,25 @@ export default function DashboardPageInner() {
 
       <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
         <div className="dash-app">
-          <div className="dash-shell">
+          {sideCollapsed ? (
+            <button
+              type="button"
+              className="dash-side-reopen"
+              onClick={toggleSidebar}
+              aria-label="Show sidebar"
+              title="Show sidebar"
+            >
+              <i className="ti ti-layout-sidebar-left-expand" aria-hidden="true" />
+            </button>
+          ) : null}
+          <div className={`dash-shell${sideCollapsed ? " side-collapsed" : ""}`}>
             <Sidebar
               activeNav={activeNav}
+              activeTab={activeTab}
               onNavChange={handleNavChange}
+              onOpenTab={openHubTab}
+              collapsed={sideCollapsed}
+              onToggleCollapse={toggleSidebar}
               onBackToOrbit={backToOrbit}
               plan={plan}
               promptsUsed={

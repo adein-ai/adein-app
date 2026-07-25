@@ -135,8 +135,31 @@ function ScoreChart({
         );
       })}
 
-      <path d={areaPath} className="dash-chart-area" />
+      <defs>
+        <linearGradient id="visTrendFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--dv-vis)" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="var(--dv-vis)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      <path d={areaPath} className="dash-chart-area" fill="url(#visTrendFill)" />
       <path d={linePath} className="dash-chart-line" />
+      {points.length > 0 ? (
+        <g className="dash-chart-endpoint" aria-hidden>
+          <circle
+            cx={points[points.length - 1].x}
+            cy={points[points.length - 1].y}
+            r={7}
+            className="dash-chart-endpoint-halo"
+          />
+          <circle
+            cx={points[points.length - 1].x}
+            cy={points[points.length - 1].y}
+            r={3.6}
+            className="dash-chart-endpoint-core"
+          />
+        </g>
+      ) : null}
 
       {points.map((p) => (
         <g key={p.date}>

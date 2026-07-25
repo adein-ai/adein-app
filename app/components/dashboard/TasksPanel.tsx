@@ -116,9 +116,16 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
         ) : null}
       </div>
 
-      <div className="dash-trend-numbers">
-        <span>Before: <strong>{result.beforePct}%</strong></span>
-        <span>After: <strong>{result.afterPct}%</strong></span>
+      <div className="dash-trend-stats">
+        <div className="dash-trend-stat">
+          <span className="dash-trend-stat-label">Before</span>
+          <span className="dash-trend-stat-num">{result.beforePct}%</span>
+        </div>
+        <i className="ti ti-arrow-narrow-right dash-trend-stat-arrow" aria-hidden="true" />
+        <div className="dash-trend-stat">
+          <span className="dash-trend-stat-label">After</span>
+          <span className="dash-trend-stat-num">{result.afterPct}%</span>
+        </div>
         <span className={`dash-trend-delta ${tone}`}>
           {arrow} {result.display === "no_change"
             ? "No measurable change"

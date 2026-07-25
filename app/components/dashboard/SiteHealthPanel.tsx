@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { apiFetch } from "@/lib/auth-client";
 import type { AuditResult } from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
@@ -125,9 +127,28 @@ export function SiteHealthPanel() {
             </div>
 
             <div className="dash-exec-grid">
-              <div className="dash-health-ring" style={{ borderColor: scoreColor(audit.healthScore ?? 0) }}>
-                <strong>{audit.healthScore ?? "—"}</strong>
-                <span>/ 100</span>
+              <div className="dash-health-ring">
+                <svg viewBox="0 0 110 110" width="110" height="110" aria-hidden="true">
+                  <circle cx="55" cy="55" r="48" fill="none" stroke="var(--ink-100)" strokeWidth="8" />
+                  <circle
+                    cx="55"
+                    cy="55"
+                    r="48"
+                    fill="none"
+                    stroke={scoreColor(audit.healthScore ?? 0)}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(301.6 * (audit.healthScore ?? 0)) / 100} 301.6`}
+                    transform="rotate(-90 55 55)"
+                    style={{
+                      filter: `drop-shadow(0 0 6px color-mix(in srgb, ${scoreColor(audit.healthScore ?? 0)} 45%, transparent))`,
+                    }}
+                  />
+                </svg>
+                <div className="dash-health-ring-num">
+                  <strong>{audit.healthScore ?? "—"}</strong>
+                  <span>/ 100</span>
+                </div>
               </div>
               <div className="dash-exec-cols">
                 <div>
@@ -179,7 +200,7 @@ export function SiteHealthPanel() {
                   <div className="dash-dim-track">
                     <div
                       className="dash-dim-fill"
-                      style={{ width: `${score}%`, background: scoreColor(score) }}
+                      style={{ width: `${score}%`, "--bar-c": scoreColor(score) } as React.CSSProperties}
                     />
                   </div>
                   <em>{score}</em>

@@ -87,7 +87,23 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                     </span>
                   </td>
                   <td className="dash-td-visibility">
-                    {row.visibility.toFixed(1)}%
+                    <span className="ov8-score-cell">
+                      <svg viewBox="0 0 28 28" className="ov8-score-ring" aria-hidden="true">
+                        <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink-100)" strokeWidth="3.2" />
+                        <circle
+                          cx="14"
+                          cy="14"
+                          r="11"
+                          fill="none"
+                          stroke={row.visibility >= 70 ? "var(--accent)" : row.visibility >= 40 ? "var(--warn)" : "var(--neg)"}
+                          strokeWidth="3.2"
+                          strokeDasharray={`${((row.visibility / 100) * 69.1).toFixed(1)} 69.1`}
+                          strokeLinecap="round"
+                          transform="rotate(-90 14 14)"
+                        />
+                      </svg>
+                      {row.visibility.toFixed(1)}%
+                    </span>
                     {"insufficientData" in row && row.insufficientData ? (
                       <span
                         className="dash-early-tag"

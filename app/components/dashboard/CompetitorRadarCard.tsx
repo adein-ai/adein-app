@@ -320,7 +320,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                     <path
                       d={path}
                       fill={series.color}
-                      fillOpacity={isHovered ? 0.1 : 0.04}
+                      fillOpacity={isHovered ? 0.18 : 0.07}
                       stroke="none"
                     />
                   ) : null}
@@ -328,7 +328,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                     <path
                       d={path}
                       fill={series.color}
-                      fillOpacity={0.14}
+                      fillOpacity={0.22}
                       stroke="none"
                     />
                   ) : null}
@@ -345,6 +345,9 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                       strokeDasharray={style.dash}
                       strokeLinejoin="round"
                       strokeLinecap="round"
+                      style={{
+                        filter: `drop-shadow(0 0 5px color-mix(in srgb, ${series.color} 40%, transparent))`,
+                      }}
                     />
                   ) : null}
                   {plotPoints.map((point) => (

@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { apiFetch } from "@/lib/auth-client";
 import type {
   CompetitorWeakness,
@@ -247,8 +249,8 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                             className="dash-dim-fill"
                             style={{
                               width: `${Math.round((row.visits / Math.max(1, traffic.visits)) * 100)}%`,
-                              background: "#138A7E",
-                            }}
+                              "--bar-c": "var(--accent)",
+                            } as React.CSSProperties}
                           />
                         </div>
                         <em>{row.visits}</em>
@@ -324,11 +326,11 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                           className="dash-dim-fill"
                           style={{
                             width: `${entry.score}%`,
-                            background:
+                            "--bar-c":
                               entry.platform === data.llmRanking.weakest
-                                ? "#D89A2A"
-                                : "#138A7E",
-                          }}
+                                ? "var(--warn)"
+                                : "var(--accent)",
+                          } as React.CSSProperties}
                         />
                       </div>
                       <em>{entry.score}</em>

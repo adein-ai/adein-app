@@ -1,11 +1,15 @@
 "use client";
 
-import { NAV_ITEMS } from "@/lib/dashboard-ui";
+import { HUB_TABS, NAV_ITEMS } from "@/lib/dashboard-ui";
 import Link from "next/link";
 
 interface SidebarProps {
   activeNav: string;
+  activeTab?: string;
   onNavChange: (id: string) => void;
+  onOpenTab?: (hubId: string, tabId: string) => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   onBackToOrbit?: () => void;
   /** Plan block (Turn 8b) — omitted values hide the block/meter. */
   plan?: string;
@@ -16,7 +20,11 @@ interface SidebarProps {
 
 export function Sidebar({
   activeNav,
+  activeTab,
   onNavChange,
+  onOpenTab,
+  collapsed,
+  onToggleCollapse,
   onBackToOrbit,
   plan,
   promptsUsed,
@@ -32,40 +40,82 @@ export function Sidebar({
     promptsQuota > 0;
 
   return (
-    <aside className="dash-side">
-      {onBackToOrbit ? (
-        <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
-          <div className="dash-logo-mark" aria-hidden>C</div>
-          <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
-        </button>
-      ) : (
-        <Link href="/" className="dash-brand">
-          <div className="dash-logo-mark" aria-hidden>C</div>
-          <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
-        </Link>
-      )}
+    <aside className="dash-side" aria-hidden={collapsed || undefined}>
+      <div className="dash-side-head">
+        {onBackToOrbit ? (
+          <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
+            <div className="dash-logo-mark" aria-hidden>C</div>
+            <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
+          </button>
+        ) : (
+          <Link href="/" className="dash-brand">
+            <div className="dash-logo-mark" aria-hidden>C</div>
+            <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
+          </Link>
+        )}
+        {onToggleCollapse ? (
+          <button
+            type="button"
+            className="dash-side-collapse"
+            onClick={onToggleCollapse}
+            aria-label="Hide sidebar"
+            title="Hide sidebar"
+          >
+            <i className="ti ti-layout-sidebar-left-collapse" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
 
       <nav className="dash-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) =>
-          item.soon ? (
-            <div key={item.id} className="dash-nav-item soon" aria-disabled="true">
-              <i className={`ti ${item.icon}`} aria-hidden="true" />
-              {item.label}
-              <span className="dash-nav-soon">Soon</span>
+        {NAV_ITEMS.map((item) => {
+          const subs = HUB_TABS[item.id];
+          const isActive = activeNav === item.id;
+          if (item.soon) {
+            return (
+              <div key={item.id} className="dash-nav-item soon" aria-disabled="true">
+                <i className={`ti ${item.icon}`} aria-hidden="true" />
+                {item.label}
+                <span className="dash-nav-soon">Soon</span>
+              </div>
+            );
+          }
+          return (
+            <div key={item.id} className="dash-nav-group">
+              <button
+                type="button"
+                className={`dash-nav-item${isActive ? " active" : ""}`}
+                onClick={() => onNavChange(item.id)}
+                aria-current={isActive ? "page" : undefined}
+              >
+                <i className={`ti ${item.icon}`} aria-hidden="true" />
+                {item.label}
+              </button>
+              {subs ? (
+                <div className="dash-nav-subs">
+                  {subs.map((sub) => {
+                    const subActive = isActive && activeTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        className={`dash-nav-sub${subActive ? " active" : ""}`}
+                        onClick={() =>
+                          onOpenTab ? onOpenTab(item.id, sub.id) : onNavChange(item.id)
+                        }
+                        aria-current={subActive ? "page" : undefined}
+                      >
+                        <span className="dash-nav-sub-plus" aria-hidden>
+                          +
+                        </span>
+                        {sub.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
-          ) : (
-            <button
-              key={item.id}
-              type="button"
-              className={`dash-nav-item${activeNav === item.id ? " active" : ""}`}
-              onClick={() => onNavChange(item.id)}
-              aria-current={activeNav === item.id ? "page" : undefined}
-            >
-              <i className={`ti ${item.icon}`} aria-hidden="true" />
-              {item.label}
-            </button>
-          )
-        )}
+          );
+        })}
       </nav>
 
       {onBackToOrbit ? (
