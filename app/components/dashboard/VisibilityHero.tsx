@@ -18,13 +18,13 @@ const PLATFORM_LABELS: Record<string, string> = {
   copilot: "Copilot",
 };
 
-/** Chip anchor slots around the ring (matches the design board layout). */
+/** Chip anchors ON the dotted orbit circle (r=150 @ 350,160 on the 700x330 stage) —
+    compass points, matching the design board. */
 const CHIP_SLOTS = [
-  { left: "12%", top: "38%" },
-  { left: "88%", top: "38%" },
-  { left: "74%", top: "86%" },
-  { left: "26%", top: "86%" },
-  { left: "50%", top: "6%" },
+  { left: "78%", top: "160px" }, // right, just outside the orbit line
+  { left: "22%", top: "160px" }, // left
+  { left: "50%", top: "8px" }, // top
+  { left: "50%", top: "312px" }, // bottom
 ];
 
 interface LoopCard {
@@ -183,7 +183,8 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
 
       {view === "orbit" ? (
         <div className="vhero-stage">
-          <svg viewBox="0 0 700 320" className="vhero-orbits" aria-hidden="true">
+          <div className="vhero-stage-inner">
+          <svg viewBox="0 0 700 330" className="vhero-orbits" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             <circle cx="350" cy="160" r="150" fill="none" className="vhero-orbit-line" strokeDasharray="2 6" />
             <circle cx="350" cy="160" r="108" fill="none" className="vhero-orbit-line faint" strokeDasharray="2 6" />
           </svg>
@@ -233,6 +234,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
               </span>
             </div>
           ))}
+          </div>
         </div>
       ) : (
         <div className="vhero-bars">
