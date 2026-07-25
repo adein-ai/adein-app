@@ -26,6 +26,7 @@ import { TabStrip } from "@/app/components/dashboard/TabStrip";
 import { Sidebar } from "@/app/components/dashboard/Sidebar";
 import { Topbar } from "@/app/components/dashboard/Topbar";
 import { TopicVisibilityCard } from "@/app/components/dashboard/TopicVisibilityCard";
+import { VisibilityHero } from "@/app/components/dashboard/VisibilityHero";
 import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreCard";
 import {
   buildTopicFilterOptions,
@@ -488,6 +489,11 @@ export default function DashboardPageInner() {
             </p>
           ) : null}
         </header>
+        <VisibilityHero
+          viewData={viewData}
+          dateRangeLabel={dateRangeLabel}
+          onOpen={openHubTab}
+        />
         <div className="dash-row-2">
           <VisibilityScoreCard
             score={viewData.score}
