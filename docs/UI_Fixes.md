@@ -20,6 +20,10 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
   Backend Fixes.
 - [ ] 4. **Prompt Analysis layout** — too much dead space. ON HOLD: user is providing a
   design from the board. Do not improvise.
+- [x] 6. **Visibility matrix → design-board option 12a.** Replaced the flat heat-cell grid
+  with 12a: engine columns headed by icon tiles (the 8a presence-bar signs), brand rows
+  with a YOU chip, cells as proportional bars (deeper teal + longer bar = stronger), tone
+  ramp legend, horizontal scroll as brands grow.
 - [x] 5. **Explain the score calculation** — documented below and in chat.
 
 ## Spacing (global, pending)

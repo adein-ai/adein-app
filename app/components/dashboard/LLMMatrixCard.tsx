@@ -1,7 +1,6 @@
 "use client";
 
 import type { DashboardMatrixBrandRow } from "@/lib/types";
-import { useState } from "react";
 
 interface LLMMatrixCardProps {
   platforms: string[];
@@ -10,21 +9,30 @@ interface LLMMatrixCardProps {
   matrixReady?: boolean;
 }
 
-// Cell ramp goes through CSS variables so it re-tunes per theme
-// (light: mint→teal on paper; dark: deep teal wells → bright teal).
-function cellColor(value: number | null): string {
-  if (value === null) return "var(--matrix-15)";
-  if (value >= 81) return "var(--matrix-90)";
-  if (value >= 66) return "var(--matrix-75)";
-  if (value >= 51) return "var(--matrix-60)";
-  if (value >= 36) return "var(--matrix-45)";
-  if (value >= 21) return "var(--matrix-30)";
-  return "var(--matrix-15)";
+/* Engine icon tiles — same signs as the 8a presence bars. Keyed by label
+   (matrix platforms arrive as display labels) with a lowercase fallback. */
+const ENGINE_SIGNS: Record<string, { icon: string; color: string }> = {
+  chatgpt: { icon: "ti-message-2", color: "#138A7E" },
+  claude: { icon: "ti-sparkles", color: "#F59E0B" },
+  perplexity: { icon: "ti-search", color: "#A855F7" },
+  gemini: { icon: "ti-brand-google", color: "#3B82F6" },
+  "ai overview": { icon: "ti-brand-google", color: "#3B82F6" },
+  copilot: { icon: "ti-brand-windows", color: "#3B82F6" },
+};
+
+function engineSign(label: string): { icon: string; color: string } {
+  return (
+    ENGINE_SIGNS[label.toLowerCase()] ?? { icon: "ti-robot", color: "var(--accent)" }
+  );
 }
 
-function cellTextColor(value: number | null): string {
-  if (value === null) return "var(--ink-700)";
-  return value >= 51 ? "#ffffff" : "var(--matrix-cell-ink)";
+/* 12a tone ramp — deeper fill & longer bar = stronger score (theme-aware vars). */
+function cellFill(value: number): string {
+  if (value >= 81) return "var(--mx-5)";
+  if (value >= 61) return "var(--mx-4)";
+  if (value >= 41) return "var(--mx-3)";
+  if (value >= 21) return "var(--mx-2)";
+  return "var(--mx-1)";
 }
 
 export function LLMMatrixCard({
@@ -33,95 +41,78 @@ export function LLMMatrixCard({
   values,
   matrixReady = true,
 }: LLMMatrixCardProps) {
-  const [hovered, setHovered] = useState<{ row: number; col: number } | null>(
-    null
-  );
-
   return (
     <div className="dash-card">
       <div className="dash-card-header">
-        <div className="dash-card-title">LLM Matrix</div>
-        <div className="dash-card-sub">Per-platform visibility, last 7 days</div>
+        <div className="dash-card-title">Visibility matrix</div>
+        <div className="dash-card-sub">Score per brand across AI engines · last 7 days</div>
       </div>
 
       {!matrixReady ? (
         <p className="dash-empty-copy">
-          Run a scan to populate the LLM matrix for your connected platforms.
+          Run a scan to populate the visibility matrix for your connected platforms.
         </p>
       ) : (
-        <div className="dash-matrix-wrap">
-          <div className="dash-matrix-table">
-            <div
-              className="dash-matrix-head-row"
-              style={{
-                gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
-              }}
-            >
-              <div className="dash-matrix-corner" />
-              {platforms.map((p) => (
-                <div key={p} className="dash-matrix-head">
-                  {p}
+        <div className="mx12-wrap">
+          <div
+            className="mx12-grid"
+            style={{
+              gridTemplateColumns: `170px repeat(${platforms.length}, minmax(120px, 1fr))`,
+            }}
+          >
+            <div />
+            {platforms.map((p) => {
+              const sign = engineSign(p);
+              return (
+                <div key={p} className="mx12-engine">
+                  <span className="mx12-engine-tile" style={{ color: sign.color }}>
+                    <i className={`ti ${sign.icon}`} aria-hidden="true" />
+                  </span>
+                  <span className="mx12-engine-name">{p}</span>
                 </div>
-              ))}
-            </div>
+              );
+            })}
 
             {brands.map((brand, rowIdx) => (
-              <div
-                key={brand.name}
-                className={`dash-matrix-row${brand.isYou ? " you" : ""}`}
-                style={{
-                  gridTemplateColumns: `160px repeat(${platforms.length}, 1fr)`,
-                }}
-              >
-                <div className="dash-matrix-brand">
-                  <span
-                    className="dash-brand-avatar"
-                    style={{ background: brand.color }}
-                  >
-                    {brand.initials}
-                  </span>
-                  <span className="dash-brand-name">{brand.name}</span>
-                  {brand.isYou ? <span className="dash-you-tag">YOU</span> : null}
+              <div key={brand.name} className="mx12-row-contents" style={{ display: "contents" }}>
+                <div className="mx12-brand">
+                  <span className="mx12-brand-name">{brand.name}</span>
+                  {brand.isYou ? <span className="mx12-you">YOU</span> : null}
                 </div>
-                {values[rowIdx]?.map((value, colIdx) => {
-                  const isHovered =
-                    hovered?.row === rowIdx && hovered?.col === colIdx;
-
-                  return (
-                    <button
-                      key={`${brand.name}-${platforms[colIdx]}`}
-                      type="button"
-                      className={`dash-matrix-cell${isHovered ? " hovered" : ""}${brand.isYou ? " you" : ""}`}
-                      style={{
-                        background: cellColor(value),
-                        color: cellTextColor(value),
-                      }}
-                      onMouseEnter={() =>
-                        setHovered({ row: rowIdx, col: colIdx })
-                      }
-                      onMouseLeave={() => setHovered(null)}
-                      onFocus={() => setHovered({ row: rowIdx, col: colIdx })}
-                      onBlur={() => setHovered(null)}
-                      aria-label={`${brand.name} on ${platforms[colIdx]}: ${value ?? "no data"}`}
-                    >
-                      {value === null ? "—" : value}
-                    </button>
-                  );
-                })}
+                {values[rowIdx]?.map((value, colIdx) => (
+                  <div
+                    key={`${brand.name}-${platforms[colIdx]}`}
+                    className="mx12-cell"
+                    role="img"
+                    aria-label={`${brand.name} on ${platforms[colIdx]}: ${value ?? "no data"}`}
+                  >
+                    {value === null ? (
+                      <span className="mx12-cell-empty">—</span>
+                    ) : (
+                      <>
+                        <div
+                          className="mx12-cell-bar"
+                          style={{ width: `${value}%`, background: cellFill(value) }}
+                        />
+                        <span className="mx12-cell-score">{value}</span>
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
             ))}
           </div>
 
-          {hovered ? (
-            <p className="dash-matrix-hint" aria-live="polite">
-              {brands[hovered.row]?.name} · {platforms[hovered.col]}:{" "}
-              {values[hovered.row]?.[hovered.col] ?? "—"} visibility
-            </p>
-          ) : (
-            <p className="dash-matrix-hint muted">
-              Hover a cell to compare brand visibility across LLMs
-            </p>
-          )}
+          <div className="mx12-legend">
+            <span>Low</span>
+            <i style={{ background: "var(--mx-1)" }} />
+            <i style={{ background: "var(--mx-2)" }} />
+            <i style={{ background: "var(--mx-3)" }} />
+            <i style={{ background: "var(--mx-4)" }} />
+            <i style={{ background: "var(--mx-5)" }} />
+            <span>High · deeper fill &amp; longer bar = stronger score</span>
+            <span className="mx12-legend-note">Scrolls as brands grow</span>
+          </div>
         </div>
       )}
     </div>
