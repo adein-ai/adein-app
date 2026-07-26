@@ -45,14 +45,21 @@ function highlight(
   competitors: string[]
 ): ReactNode[] {
   if (!text) return [text];
+  const brandLower = brand?.toLowerCase() ?? null;
   const names = [
     ...(brand ? [{ name: brand, cls: "dash-mention-hit" }] : []),
-    ...competitors.map((c) => ({ name: c, cls: "dash-mention-comp-hit" })),
-  ].filter((n) => n.name.trim().length >= 3);
+    ...competitors
+      .filter((c) => c.toLowerCase() !== brandLower)
+      .map((c) => ({ name: c, cls: "dash-mention-comp-hit" })),
+  ].filter((n) => n.name.trim().length >= 3 && /[a-z0-9]/i.test(n.name));
   if (names.length === 0) return [text];
 
+  // Longest name first — JS alternation is first-match, so "Plum BodyLovin'"
+  // must beat its own prefix "Plum" or competitor mentions render as brand hits.
+  names.sort((a, b) => b.name.length - a.name.length);
+  // Lookarounds stop partial hits ("Cler" inside "ClerAEO").
   const pattern = new RegExp(
-    `(${names.map((n) => escapeRegExp(n.name)).join("|")})`,
+    `((?<![A-Za-z0-9])(?:${names.map((n) => escapeRegExp(n.name)).join("|")})(?![A-Za-z0-9]))`,
     "gi"
   );
   const classFor = (part: string): string | null => {
@@ -104,10 +111,11 @@ export function MentionsPanel() {
   const stats = useMemo(() => {
     const rows = data?.mentions ?? [];
     const mentioned = rows.filter((m) => m.mentioned);
-    const tone = { positive: 0, neutral: 0, negative: 0 };
+    const tone = { positive: 0, neutral: 0, mixed: 0, negative: 0 };
     for (const m of mentioned) {
       if (m.sentiment === "positive") tone.positive += 1;
       else if (m.sentiment === "negative") tone.negative += 1;
+      else if (m.sentiment === "mixed") tone.mixed += 1;
       else tone.neutral += 1;
     }
     return {
@@ -123,7 +131,7 @@ export function MentionsPanel() {
     return data.mentions.filter(
       (m) =>
         (platform === "all" || m.platform === platform) &&
-        (sentiment === "all" || m.sentiment === sentiment) &&
+        (sentiment === "all" || (m.mentioned && m.sentiment === sentiment)) &&
         (presence === "all" ||
           (presence === "mentioned" ? m.mentioned : !m.mentioned))
     );
@@ -162,14 +170,19 @@ export function MentionsPanel() {
             <div className="mn-verdict-main">
               <span className="mn-verdict-num">{stats.mentioned}</span>
               <span className="mn-verdict-copy">
-                of {stats.total} AI answers mention {data.brandName ?? "you"}
+                of {stats.total} AI answers mention{" "}
+                {data.brandName?.trim() ? data.brandName : "you"}
                 {stats.absent > 0 ? (
                   <>
                     {" · "}
                     <button
                       type="button"
                       className="mn-absent-link"
-                      onClick={() => setPresence("absent")}
+                      onClick={() => {
+                        setPresence("absent");
+                        setSentiment("all");
+                        setPlatform("all");
+                      }}
                     >
                       {stats.absent} without you
                     </button>
@@ -184,7 +197,7 @@ export function MentionsPanel() {
                 <div
                   className="mn-tone-bar"
                   role="img"
-                  aria-label={`Tone: ${stats.tone.positive} positive, ${stats.tone.neutral} neutral, ${stats.tone.negative} negative`}
+                  aria-label={`Tone: ${stats.tone.positive} positive, ${stats.tone.neutral} neutral, ${stats.tone.mixed} mixed, ${stats.tone.negative} negative`}
                 >
                   {stats.tone.positive > 0 ? (
                     <i
@@ -198,6 +211,12 @@ export function MentionsPanel() {
                       style={{ width: `${(stats.tone.neutral / stats.mentioned) * 100}%` }}
                     />
                   ) : null}
+                  {stats.tone.mixed > 0 ? (
+                    <i
+                      className="mn-tone-mix"
+                      style={{ width: `${(stats.tone.mixed / stats.mentioned) * 100}%` }}
+                    />
+                  ) : null}
                   {stats.tone.negative > 0 ? (
                     <i
                       className="mn-tone-neg"
@@ -206,7 +225,8 @@ export function MentionsPanel() {
                   ) : null}
                 </div>
                 <span className="mn-tone-legend">
-                  {stats.tone.positive} positive · {stats.tone.neutral} neutral ·{" "}
+                  {stats.tone.positive} positive · {stats.tone.neutral} neutral
+                  {stats.tone.mixed > 0 ? ` · ${stats.tone.mixed} mixed` : ""} ·{" "}
                   {stats.tone.negative} negative
                 </span>
               </div>
@@ -227,7 +247,12 @@ export function MentionsPanel() {
                     key={value}
                     type="button"
                     className={`dash-btn ${presence === value ? "dash-btn-primary" : ""}`}
-                    onClick={() => setPresence(value)}
+                    onClick={() => {
+                      setPresence(value);
+                      // the tone rail is hidden in the absent view — clear its
+                      // filter so the list can't silently dead-end
+                      if (value === "absent") setSentiment("all");
+                    }}
                   >
                     {label}
                   </button>
@@ -252,18 +277,20 @@ export function MentionsPanel() {
                   </button>
                 ))}
               </div>
-              <div className="dash-opp-filters" role="group" aria-label="Tone">
-                {["all", "positive", "neutral", "mixed", "negative"].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`dash-btn ${sentiment === s ? "dash-btn-primary" : ""}`}
-                    onClick={() => setSentiment(s)}
-                  >
-                    {s === "all" ? "All tones" : s.charAt(0).toUpperCase() + s.slice(1)}
-                  </button>
-                ))}
-              </div>
+              {presence !== "absent" ? (
+                <div className="dash-opp-filters" role="group" aria-label="Tone">
+                  {["all", "positive", "neutral", "mixed", "negative"].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`dash-btn ${sentiment === s ? "dash-btn-primary" : ""}`}
+                      onClick={() => setSentiment(s)}
+                    >
+                      {s === "all" ? "All tones" : s.charAt(0).toUpperCase() + s.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             {visible.length === 0 ? (
@@ -297,9 +324,17 @@ export function MentionsPanel() {
                 <p className="dash-mention-answer">
                   {highlight(m.answer, data.brandName, m.competitors)}
                 </p>
-                {m.competitors.length > 0 ? (
+                {m.competitors.filter(
+                  (c) => c.toLowerCase() !== (data.brandName ?? "").toLowerCase()
+                ).length > 0 ? (
                   <p className="dash-mention-comps">
-                    Also named: {m.competitors.join(" · ")}
+                    Also named:{" "}
+                    {m.competitors
+                      .filter(
+                        (c) =>
+                          c.toLowerCase() !== (data.brandName ?? "").toLowerCase()
+                      )
+                      .join(" · ")}
                   </p>
                 ) : null}
               </div>

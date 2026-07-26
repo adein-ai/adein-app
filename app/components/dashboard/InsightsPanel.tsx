@@ -40,9 +40,11 @@ interface Ga4Payload {
 
 function ago(iso: string): string {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 60) return `${Math.max(1, mins)} minutes ago`;
-  const hours = Math.round(mins / 60);
-  return hours < 24 ? `${hours} hours ago` : `${Math.round(hours / 24)} days ago`;
+  if (mins < 60) return `${Math.max(1, mins)} minute${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 function TrendBadge({ pct }: { pct: number | null }) {
@@ -62,7 +64,6 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
   const [propertyDraft, setPropertyDraft] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
-  const [range, setRange] = useState<"7" | "30" | "90">("30");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -138,12 +139,15 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                 </span>
               </div>
             </div>
-          ) : ga4?.state !== "not_configured" ? (
-            <div className="tf-verdict">
+          ) : ga4 && ["no_access", "bad_property", "api_error"].includes(ga4.state) ? (
+            <div className="tf-verdict tf-verdict-error">
               <div className="tf-verdict-main">
-                <span className="tf-verdict-copy tf-verdict-cta">
-                  Connect Google Analytics below to prove AI search drives real
-                  visits — 2-minute setup, read-only access.
+                <span className="tf-verdict-copy">
+                  {ga4.state === "no_access"
+                    ? "GA4 connection lost — our service account no longer has Viewer access. Re-add it below."
+                    : ga4.state === "bad_property"
+                      ? "GA4 property not found — double-check the property ID below."
+                      : "GA4 is connected but the last sync failed — we'll retry automatically."}
                 </span>
               </div>
             </div>
@@ -158,23 +162,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   Last updated {ago(data.generatedAt)} · {data.insightVersion}
                 </div>
               </div>
-              <div className="dash-window-toggle">
-                {(["7", "30", "90"] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    className={`dash-btn ${range === r ? "dash-btn-primary" : ""}`}
-                    onClick={() => setRange(r)}
-                    title={r === "30" ? "" : "Coming soon — 30 days is active"}
-                    disabled={r !== "30"}
-                  >
-                    {r}d
-                  </button>
-                ))}
-                <button type="button" className="dash-btn" disabled title="Coming soon">
-                  Export
-                </button>
-              </div>
+              <span className="dash-page-sub">Last 30 days</span>
             </div>
 
             <div className="dash-summary-stats">
@@ -290,10 +278,10 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   </p>
                 )}
 
-                {traffic.topPages.length > 0 ? (
+                {(traffic.topPages ?? []).length > 0 ? (
                   <div className="tf-pages">
                     <div className="tf-pages-title">Where AI visitors land</div>
-                    {traffic.topPages.map((row) => (
+                    {(traffic.topPages ?? []).map((row) => (
                       <div key={row.page} className="tf-page-row">
                         <span className="tf-page-path" title={row.page}>
                           {row.page}
@@ -307,6 +295,15 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
             ) : ga4?.state === "not_configured" ? (
               <p className="dash-page-sub">
                 GA4 integration isn&apos;t configured on ClerAEO&apos;s side yet.
+              </p>
+            ) : !ga4 ? (
+              <p className="dash-page-sub">
+                Couldn&apos;t load traffic data right now — refresh to retry.
+              </p>
+            ) : ga4.state === "api_error" ? (
+              <p className="dash-page-sub">
+                Your GA4 property is connected; the last sync failed and will
+                retry automatically. No action needed.
               </p>
             ) : (
               <div className="dash-ga4-connect">
@@ -359,11 +356,11 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               it: keep your brand name + domain consistent in AI answers (so
               typed-in visits correlate with scans), and use UTM-tagged links in
               any content AI assistants cite.
-              {traffic && traffic.unknownAiLikeSources.length > 0 ? (
+              {traffic && (traffic.unknownAiLikeSources ?? []).length > 0 ? (
                 <>
                   {" "}
                   We also spotted AI-like sources we don&apos;t count yet:{" "}
-                  {traffic.unknownAiLikeSources.join(", ")}.
+                  {(traffic.unknownAiLikeSources ?? []).join(", ")}.
                 </>
               ) : null}
             </p>

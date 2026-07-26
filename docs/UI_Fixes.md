@@ -75,6 +75,17 @@ Before launch, every number in the app must explain itself — competitive resea
 - [x] Old text gap lists removed; leaderboard + detected brands kept
 - Movement charts/alerts + content intelligence + gap simulator → V1.5 (parking lot)
 
+## Mentions + Traffic sections (done 2026-07-27, full authority, 2 verification rounds)
+- [x] Mentions: tone-split verdict header, presence/engine/tone filter rails, "Without you"
+  absent view, brand (teal+bold) vs competitor (dashed) highlighting, brand deduped from
+  competitor lists, longest-name-first + word-boundary matching
+- [x] Traffic: renamed from AI Insights; connected verdict strip; GA4 landing-pages query
+  (server-side AI-source filter); "Where AI visitors land"; undercounting honesty card;
+  distinct states for not-connected / no-access / bad-property / api-error / load-failure;
+  stale-cache crash guarded; dead disabled controls removed
+- Verification: logic agent 6 confirmed + UI agent 7 confirmed (2 overlapping) → all fixed;
+  round-2 re-verify: all VERIFIED + 2 residuals fixed. tsc/tests/build green.
+
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →
 Sources/Traffic → Workspace tabs.

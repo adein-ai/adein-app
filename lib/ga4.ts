@@ -167,6 +167,19 @@ export async function fetchAiTraffic(
       dateRanges: [{ startDate: "30daysAgo", endDate: "today" }],
       dimensions: [{ name: "landingPagePlusQueryString" }, { name: "sessionSource" }],
       metrics: [{ name: "sessions" }],
+      // Server-side AI-source filter: without it, page×source cardinality on a
+      // real site blows past any limit and the tiny AI rows are what gets dropped.
+      dimensionFilter: {
+        orGroup: {
+          expressions: AI_SOURCES.map((source) => ({
+            filter: {
+              fieldName: "sessionSource",
+              stringFilter: { matchType: "CONTAINS", value: source, caseSensitive: false },
+            },
+          })),
+        },
+      },
+      orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
       limit: 500,
     }),
   ]);

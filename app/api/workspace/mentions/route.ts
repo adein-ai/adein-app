@@ -31,11 +31,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ brandName: null, scanAt: null, mentions: [] });
     }
 
-    const { data: rows } = await supabase
+    const { data: rows, error: rowsError } = await supabase
       .from("scan_prompt_results")
       .select("prompt, topic, platform, mentioned, position, sentiment, competitors, answer_summary, evidence")
       .eq("scan_id", latestScan.id)
       .order("created_at", { ascending: true });
+    if (rowsError) {
+      return NextResponse.json({ error: "Failed to load answers" }, { status: 500 });
+    }
+
+    const brandName =
+      typeof latestScan.brand_name === "string" && latestScan.brand_name.trim()
+        ? latestScan.brand_name.trim()
+        : null;
 
     const mentions = (rows ?? []).map((row) => ({
       prompt: String(row.prompt),
@@ -53,7 +61,7 @@ export async function GET(request: Request) {
     }));
 
     return NextResponse.json({
-      brandName: String(latestScan.brand_name ?? ""),
+      brandName,
       scanAt: String(latestScan.created_at),
       mentions,
     });
