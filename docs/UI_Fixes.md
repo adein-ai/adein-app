@@ -31,6 +31,17 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
 - [ ] Density pass: card padding 22→18px, section gaps tightened
 - [ ] Wide-screen 3-column grid tiers instead of stretched 2-column
 
+## ⭐ REASON EVERYTHING (final pass — user asked to be reminded)
+
+Before launch, every number in the app must explain itself — competitive research
+(2026-07-26) showed our formula is top-of-market but the *explanation layer* is the gap:
+- [ ] Score-breakdown line under the Visibility hero (Mentioned % · Avg position · engine
+  coverage → the 50/30/20 composite)
+- [ ] Info tooltip on every metric stating its formula in one sentence (we publish our
+  weights openly — trust differentiator; no competitor does)
+- [ ] Same treatment for SoV, per-prompt scores, presence bars, site-health score
+- [ ] Consistent windows/labels so no two numbers appear to contradict (pairs with B3)
+
 ## Backend Fixes (do LAST, after all UI sections are done)
 
 - [ ] **B1. Competitor position + sentiment.** Parser only records position/sentiment for
