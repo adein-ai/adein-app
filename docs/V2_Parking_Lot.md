@@ -4,6 +4,14 @@ Features consciously deferred from V1 (decision log 2026-07-27, after Menttion s
 review). Do NOT pull these into V1 — the narrow launch ships the loop
 (see → recommend → ship → measure lift). Revisit after launch retention data.
 
+## V1.5 (next after section pass — user decision 2026-07-27)
+- **Competitor movement charts + overtake alerts** — per-competitor daily snapshots +
+  diff logic ("Plum passed you on prompt X"). NOTE: history cannot be backfilled; the
+  snapshot table should be the first V1.5 task so data starts accumulating.
+- **Competitor content intelligence** — crawl rival sites, link new pages to citation
+  wins (the real "why they win" moat).
+- **Gap simulator** — "close this gap → +N est." (pairs with simulator-lite below).
+
 ## V2 candidates
 - **Predictive citation score** ("Citation Probability" à la Menttion) — honest version
   requires 60+ days of daily snapshots across brands. Foundation = Backend Fix B4
