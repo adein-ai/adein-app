@@ -18,14 +18,10 @@ const PLATFORM_LABELS: Record<string, string> = {
   copilot: "Copilot",
 };
 
-/** Chip anchors ON the dotted orbit circle (r=150 @ 350,160 on the 700x330 stage) —
-    compass points, matching the design board. */
-const CHIP_SLOTS = [
-  { left: "78%", top: "160px" }, // right, just outside the orbit line
-  { left: "22%", top: "160px" }, // left
-  { left: "50%", top: "8px" }, // top
-  { left: "50%", top: "312px" }, // bottom
-];
+/** Orbit phase offsets (fraction of one 60s revolution) — chips revolve on the
+    r=150 orbit circle, evenly phase-spaced, text kept upright. */
+const ORBIT_PERIOD_S = 60;
+const CHIP_PHASES = [0, 0.5, 0.75, 0.25];
 
 interface LoopCard {
   eyebrow: string;
@@ -104,7 +100,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
       score: v.score ?? Math.round((v.mentionRate ?? 0) * 100),
     }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, CHIP_SLOTS.length);
+    .slice(0, CHIP_PHASES.length);
 
   const totalAnswers = viewData.promptAnalysis?.length ?? 0;
 
@@ -220,20 +216,21 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
               </text>
             </svg>
           </div>
-          {platforms.map((p, i) => (
-            <div
-              key={p.key}
-              className="vhero-chip-slot"
-              style={{ left: CHIP_SLOTS[i].left, top: CHIP_SLOTS[i].top }}
-            >
-              <span className="vhero-chip" style={{ animationDelay: `${i * 0.4}s` }}>
-                {p.label}{" "}
-                <span className={`vhero-chip-num${p.score < 40 ? " is-warn" : ""}`}>
-                  {p.score}
+          {platforms.map((p, i) => {
+            const delay = `-${(CHIP_PHASES[i] * ORBIT_PERIOD_S).toFixed(1)}s`;
+            return (
+              <div key={p.key} className="vhero-orbiter" style={{ animationDelay: delay }}>
+                <span className="vhero-orbit-arm">
+                  <span className="vhero-chip" style={{ animationDelay: delay }}>
+                    {p.label}{" "}
+                    <span className={`vhero-chip-num${p.score < 40 ? " is-warn" : ""}`}>
+                      {p.score}
+                    </span>
+                  </span>
                 </span>
-              </span>
-            </div>
-          ))}
+              </div>
+            );
+          })}
           </div>
         </div>
       ) : (

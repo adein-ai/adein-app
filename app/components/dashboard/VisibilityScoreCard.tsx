@@ -27,8 +27,9 @@ export function VisibilityScoreCard({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const displayScore = scoreDisplay ?? score;
   const showScore = confidence.tier !== "low" || scoreDisplay !== null;
-  const marginLabel =
-    confidence.margin !== null ? ` (±${confidence.margin}%)` : "";
+  // Margin intentionally not shown in the headline (UI_Fixes.md #2);
+  // confidence tier/message still renders below.
+  const marginLabel = "";
 
   return (
     <div className="dash-card">

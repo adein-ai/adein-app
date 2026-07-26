@@ -3742,9 +3742,18 @@
   fill: var(--ink-400);
 }
 
-.vhero-chip-slot {
+.vhero-orbiter {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 50%;
+  top: 160px;
+  width: 0;
+  height: 0;
+  animation: vhero-orbit 60s linear infinite;
+}
+
+.vhero-orbit-arm {
+  display: block;
+  transform: translateX(150px);
 }
 
 .vhero-chip {
@@ -3760,7 +3769,18 @@
   font-weight: 500;
   color: var(--ink-700);
   white-space: nowrap;
-  animation: vhero-floaty 9s ease-in-out infinite;
+  /* counter-rotation keeps the label upright while the orbiter revolves */
+  animation: vhero-orbit-counter 60s linear infinite;
+}
+
+@keyframes vhero-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes vhero-orbit-counter {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-360deg); }
 }
 
 .vhero-chip-num {
@@ -3928,13 +3948,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vhero-ring,
-  .vhero-chip {
+  .vhero-ring {
     animation: none;
+  }
+
+  /* paused (not none) keeps each chip parked at its phase position */
+  .vhero-orbiter,
+  .vhero-chip {
+    animation-play-state: paused;
   }
 }
 
 @media (max-width: 900px) {
-  .vhero-stage { height: 300px; }
-  .vhero-chip-slot { position: static; transform: none; display: inline-block; margin: 4px; }
+  .vhero-stage-inner { height: 300px; }
 }
