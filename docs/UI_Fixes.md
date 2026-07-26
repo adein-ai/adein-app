@@ -67,6 +67,14 @@ Before launch, every number in the app must explain itself — competitive resea
 - [x] **Dedup check (Otterly-style):** verified — one sample row per prompt-platform-scan,
   mention is boolean per answer, so multi-mention answers cannot inflate counts.
 
+## Competitors section (done 2026-07-27, full authority)
+- [x] Verdict strip (#N of tracked · SoV · biggest-threat chip / all-clear)
+- [x] Prompts They Win (rival rank vs yours per engine; latest scan)
+- [x] Head-to-head (scoreline, avg position, tone, SoV, engine duel bars, why-they-win)
+- [x] Citation share (you vs competitor domains vs other)
+- [x] Old text gap lists removed; leaderboard + detected brands kept
+- Movement charts/alerts + content intelligence + gap simulator → V1.5 (parking lot)
+
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →
 Sources/Traffic → Workspace tabs.
