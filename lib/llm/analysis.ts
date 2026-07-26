@@ -42,7 +42,15 @@ export function parseAnalysisJson(
   try {
     parsed = JSON.parse(content) as AnalysisJson;
   } catch {
-    throw new Error("Failed to parse LLM JSON response");
+    // Models sometimes wrap the JSON in markdown fences or prose —
+    // recover the outermost object before giving up.
+    const fenced = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const candidate = fenced?.[1] ?? content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
+    try {
+      parsed = JSON.parse(candidate) as AnalysisJson;
+    } catch {
+      throw new Error("Failed to parse LLM JSON response");
+    }
   }
 
   const rawCompetitors = Array.isArray(parsed.competitors) ? parsed.competitors : [];
