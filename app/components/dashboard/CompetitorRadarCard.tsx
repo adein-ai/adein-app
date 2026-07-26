@@ -433,8 +433,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
           ) : null}
 
           <p className="dash-radar-footnote">
-            Position and sentiment require direct brand mentions, so competitors
-            show N/A for those dimensions.
+            Competitor position and sentiment come from per-answer analysis; N/A means no data yet for that brand (scans before 27 Jul don't include it).
           </p>
         </div>
       </div>

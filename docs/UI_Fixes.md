@@ -18,8 +18,10 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
   brand's sentiment component is 0 (answers neutral in tone), instead of a misleading 0.
   Calculation documented below. Competitor sentiment/position stays N/A → moved to
   Backend Fixes.
-- [ ] 4. **Prompt Analysis layout** — too much dead space. ON HOLD: user is providing a
-  design from the board. Do not improvise.
+- [x] 4. **Prompt Analysis → "Prompt performance".** Rebuilt under full design authority
+  (2026-07-27): one row per prompt with per-engine score bars, weakest-first, By-topic
+  toggle, best position, sentiment verdict, competitor chips; full answers + evidence in
+  a slide-in drawer. Zero dead space.
 - [x] 6. **Visibility matrix → design-board option 12a.** Replaced the flat heat-cell grid
   with 12a: engine columns headed by icon tiles (the 8a presence-bar signs), brand rows
   with a YOU chip, cells as proportional bars (deeper teal + longer bar = stronger), tone

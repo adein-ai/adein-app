@@ -2,7 +2,9 @@ export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
 export const ANTHROPIC_MODEL =
   process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-4-6";
 export const MAX_PROMPTS_PER_SCAN = 10;
-export const MAX_TOKENS_PER_PROMPT = 400;
+// 400 truncated the richer B1 analysis JSON (per-competitor objects) mid-array.
+// 900 fits: ~120 for the summary + ~8 competitor objects + urls, with headroom.
+export const MAX_TOKENS_PER_PROMPT = 900;
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number.parseInt(value ?? "", 10);
