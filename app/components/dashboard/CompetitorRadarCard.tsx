@@ -116,8 +116,13 @@ function formatMetric(
   axisKey?: string
 ): string {
   if (value === null || value === undefined) return "N/A";
-  // Sentiment 0 means "answers were neutral in tone", not a zero score.
-  if (axisKey === "sentiment" && value === 0) return "Neutral";
+  // Sentiment is a tone average (positive=100 / neutral=50 / negative=0):
+  // show the verdict word, same scale for the brand and every competitor.
+  if (axisKey === "sentiment") {
+    if (value >= 70) return "Positive";
+    if (value >= 30) return "Neutral";
+    return "Negative";
+  }
   return String(value);
 }
 

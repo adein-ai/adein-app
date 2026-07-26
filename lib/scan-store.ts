@@ -454,13 +454,15 @@ const RADAR_AXES = [
   },
   {
     key: "position",
-    label: "Position",
-    description: "Ranking strength when mentioned in AI answers",
+    label: "Position strength",
+    description:
+      "0-100 rank quality: average of 100 ÷ rank across answers (always #1 = 100, #2 avg = 50). Not the rank itself.",
   },
   {
     key: "sentiment",
     label: "Sentiment",
-    description: "Tone of AI mentions when your brand appears",
+    description:
+      "Average tone of AI mentions (positive=100, neutral=50, negative=0), shown as a verdict word",
   },
   {
     key: "share",
@@ -524,10 +526,24 @@ function buildCompetitorRadar(params: {
   promptRows: Array<{
     topic: string;
     mentioned: boolean;
+    sentiment?: string;
     competitors: string[];
     competitorDetails?: Array<{ name?: string; position?: number | null; sentiment?: string }>;
   }>;
 }): DashboardRadar {
+  // Brand sentiment measured identically to competitors: per-answer tone
+  // mapped positive=100 / neutral=50 / negative=0, averaged over mentions.
+  const brandSentiments: number[] = params.promptRows
+    .filter((row) => row.mentioned)
+    .map((row) =>
+      row.sentiment === "positive" ? 100 : row.sentiment === "negative" ? 0 : 50
+    );
+  const brandSentimentScore =
+    brandSentiments.length > 0
+      ? Math.round(
+          brandSentiments.reduce((sum, v) => sum + v, 0) / brandSentiments.length
+        )
+      : null;
   const allMentions =
     params.promptMentionCount +
     params.competitors.reduce((sum, item) => sum + item.count, 0);
@@ -540,7 +556,7 @@ function buildCompetitorRadar(params: {
     params.breakdown
       ? pct(params.breakdown.positionPoints, 30)
       : positionStrengthFromAvg(params.avgPosition),
-    params.breakdown ? pct(params.breakdown.sentimentPoints, 30) : 0,
+    brandSentimentScore,
     pct(params.promptMentionCount, allMentions),
   ];
 
@@ -998,6 +1014,7 @@ export async function loadDashboardPayload(
   const promptRowsForRadar = aggregatePromptRows.map((row) => ({
     topic: String(row.topic),
     mentioned: Boolean(row.mentioned),
+    sentiment: String((row as { sentiment?: string }).sentiment ?? "neutral"),
     competitors: Array.isArray(row.competitors)
       ? row.competitors.filter((item): item is string => typeof item === "string")
       : [],
