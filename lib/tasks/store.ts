@@ -34,9 +34,11 @@ export const DAY_60 = 60;
 export interface TaskRow {
   id: string;
   workspaceId: string;
-  opportunityId: string;
+  opportunityId: string | null;
   recType: string;
   title: string;
+  /** QuickTask origin chip: {section, label, signature}; null for opportunity tasks. */
+  origin: { section: string; label: string; signature: string } | null;
   taskStatus: TaskStatus;
   measurementStatus: MeasurementStatus;
   affectedPromptsAtShip: string[];
@@ -224,9 +226,17 @@ function rowToTask(row: Record<string, unknown>): TaskRow {
   return {
     id: String(row.id),
     workspaceId: String(row.workspace_id),
-    opportunityId: String(row.opportunity_id),
+    opportunityId: row.opportunity_id === null ? null : String(row.opportunity_id),
     recType: String(row.rec_type),
     title: String(row.title),
+    origin:
+      row.origin && typeof row.origin === "object"
+        ? {
+            section: String((row.origin as Record<string, unknown>).section ?? ""),
+            label: String((row.origin as Record<string, unknown>).label ?? ""),
+            signature: String((row.origin as Record<string, unknown>).signature ?? ""),
+          }
+        : null,
     taskStatus: String(row.task_status) as TaskStatus,
     measurementStatus: String(row.measurement_status) as MeasurementStatus,
     affectedPromptsAtShip: Array.isArray(row.affected_prompts_at_ship)
@@ -295,6 +305,95 @@ export async function logTaskEvent(
  * captured immediately, due dates set once. Idempotent on opportunity_id.
  * Best-effort: returns null (never throws) so the scorecard flow can't break.
  */
+export interface QuickTaskInput {
+  title: string;
+  /** Where the button lived: "competitors" | "mentions" | "visibility" | "sources" */
+  originSection: string;
+  /** Human chip label, e.g. `⚔ Competitors · "vitamin C serum"` body text */
+  originLabel: string;
+  /** Stable dedupe signature, e.g. `competitors:they_win:<prompt>:<competitor>` */
+  originSignature: string;
+  /** Prompts this task aims to improve — feeds attribution at ship time. */
+  affectedPrompts?: string[];
+  note?: string | null;
+}
+
+/** QuickTask: a task born from a data point (no opportunity row).
+    Dedupes on origin signature — returns the existing open task instead. */
+export async function createQuickTask(
+  workspaceId: string,
+  input: QuickTaskInput,
+  ownerUserId?: string | null
+): Promise<{ task: TaskRow; existed: boolean } | null> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return null;
+  try {
+    const { data: existing } = await supabase
+      .from("tasks")
+      .select(TASK_COLUMNS)
+      .eq("workspace_id", workspaceId)
+      .eq("origin->>signature", input.originSignature)
+      .neq("task_status", "archived")
+      .maybeSingle();
+    if (existing) {
+      return { task: rowToTask(existing as Record<string, unknown>), existed: true };
+    }
+
+    const now = new Date();
+    const insert: Record<string, unknown> = {
+      workspace_id: workspaceId,
+      opportunity_id: null,
+      rec_type: "quick_fix",
+      title: input.title.slice(0, 300),
+      task_status: "pending",
+      measurement_status: "not_started",
+      opportunity_snapshot: {
+        recommendation: input.title,
+        whyThisExists: input.originLabel,
+        note: input.note ?? null,
+        affectedPrompts: input.affectedPrompts ?? [],
+      },
+      origin: {
+        section: input.originSection,
+        label: input.originLabel,
+        signature: input.originSignature,
+      },
+      recommendation_version: "quick_v1",
+      detector_version: "user",
+      impact_at_creation: null,
+      owner_user_id: ownerUserId ?? null,
+      suggested_owner: "Content",
+      deadline_at: new Date(
+        now.getTime() + DEFAULT_DEADLINE_DAYS * 86_400_000
+      ).toISOString(),
+      last_user_activity_at: now.toISOString(),
+    };
+
+    const { data: created, error } = await supabase
+      .from("tasks")
+      .insert(insert)
+      .select(TASK_COLUMNS)
+      .single();
+    if (error || !created) {
+      // Unique-index race: another click won — fetch the winner.
+      const { data: raced } = await supabase
+        .from("tasks")
+        .select(TASK_COLUMNS)
+        .eq("workspace_id", workspaceId)
+        .eq("origin->>signature", input.originSignature)
+        .neq("task_status", "archived")
+        .maybeSingle();
+      if (raced) return { task: rowToTask(raced as Record<string, unknown>), existed: true };
+      return null;
+    }
+    const task = rowToTask(created as Record<string, unknown>);
+    await logTaskEvent(task.id, "created", null, task.taskStatus, { via: "quick_task" });
+    return { task, existed: false };
+  } catch {
+    return null;
+  }
+}
+
 export async function createTaskFromOpportunity(
   workspaceId: string,
   opportunity: OpportunityRow,

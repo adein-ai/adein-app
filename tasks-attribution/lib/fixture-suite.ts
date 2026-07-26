@@ -30,7 +30,7 @@ function check(name: string, cond: boolean, detail = "") {
 const NOW = new Date("2026-07-19T12:00:00Z");
 function taskWith(over: Partial<TaskRow>): TaskRow {
   return {
-    id: "t1", workspaceId: "ws1", opportunityId: "o1", recType: "schema_fix",
+    id: "t1", workspaceId: "ws1", opportunityId: "o1", recType: "schema_fix", origin: null,
     title: "Add schema", taskStatus: "pending", measurementStatus: "not_started",
     affectedPromptsAtShip: [], trackedPlatformsAtShip: [], planAtShip: null,
     collectionCadenceAtShip: null, localeAtShip: null, opportunitySnapshot: {},

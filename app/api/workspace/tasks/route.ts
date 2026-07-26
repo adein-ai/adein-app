@@ -3,6 +3,7 @@ import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getOpportunity } from "@/lib/opportunities/store";
 import { recheckTrend } from "@/lib/tasks/attribution";
 import {
+  createQuickTask,
   createTaskFromOpportunity,
   deriveTaskFields,
   listTasks,
@@ -57,8 +58,47 @@ export async function POST(request: Request) {
       opportunityId?: string;
       notes?: string;
       deadlineAt?: string | null;
+      title?: string;
+      originSection?: string;
+      originLabel?: string;
+      originSignature?: string;
+      affectedPrompts?: string[];
     };
     const action = String(body.action ?? "");
+
+    if (action === "quick_create") {
+      const title = String(body.title ?? "").trim();
+      const originSection = String(body.originSection ?? "").trim();
+      const originLabel = String(body.originLabel ?? "").trim();
+      const originSignature = String(body.originSignature ?? "").trim();
+      if (!title || !originSection || !originSignature) {
+        return NextResponse.json(
+          { error: "title, originSection and originSignature required" },
+          { status: 422 }
+        );
+      }
+      const result = await createQuickTask(
+        workspace.workspaceId,
+        {
+          title,
+          originSection,
+          originLabel: originLabel || title,
+          originSignature,
+          affectedPrompts: Array.isArray(body.affectedPrompts)
+            ? body.affectedPrompts.filter((x): x is string => typeof x === "string").slice(0, 10)
+            : [],
+          note: body.notes ?? null,
+        },
+        user.id
+      );
+      if (!result) {
+        return NextResponse.json(
+          { error: "Task storage unavailable — apply the latest migration" },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json({ task: result.task, existed: result.existed });
+    }
 
     if (action === "create") {
       if (!body.opportunityId) {

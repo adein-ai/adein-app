@@ -7,6 +7,7 @@ import type {
   LeaderboardRow,
 } from "@/lib/competitor-analysis";
 import { canonicalBrandKey } from "@/lib/competitor-analysis";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useMemo, useRef, useState } from "react";
 
 /* Competitors redesign (2026-07-27, full design authority):
@@ -192,6 +193,7 @@ export function CompetitorBattleground({
               <span>Them</span>
               <span>You</span>
               <span>Competitor</span>
+              <span />
             </div>
             {theyWinEntries.map((e, i) => (
               <div key={`${e.competitor}-${e.platform}-${e.prompt}-${i}`} className="cb-battle-row">
@@ -204,6 +206,17 @@ export function CompetitorBattleground({
                   {e.yourPosition === null ? "absent" : `#${e.yourPosition}`}
                 </span>
                 <span className="cb-battle-comp">{e.competitor}</span>
+                <QuickTaskButton
+                  context={{
+                    title: `Win back "${e.prompt.slice(0, 80)}" — ${e.competitor} ${
+                      e.theirPosition ? `ranks #${e.theirPosition}` : "appears"
+                    }${e.yourPosition === null ? ", you're absent" : `, you're #${e.yourPosition}`}`,
+                    originSection: "competitors",
+                    originLabel: `Competitors · ${e.competitor}`,
+                    originSignature: `competitors:they_win:${e.platform}:${e.prompt}:${e.competitor}`,
+                    affectedPrompts: [e.prompt],
+                  }}
+                />
               </div>
             ))}
             {allTheyWin.length > theyWinEntries.length ? (

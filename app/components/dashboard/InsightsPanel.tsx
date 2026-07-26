@@ -382,8 +382,21 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               <>
                 <div className="dash-dim-bars">
                   {data.llmRanking.entries.map((entry) => (
-                    <div key={entry.platform} className="dash-dim-row">
-                      <span>{entry.platform}</span>
+                    <div key={entry.platform} className="dash-dim-row tf-llm-row">
+                      <span className="tf-llm-label">
+                        <span className={`pp-echip pp-echip-${entry.platform.toLowerCase()}`}>
+                          {entry.platform.toLowerCase() === "chatgpt"
+                            ? "GPT"
+                            : entry.platform.toLowerCase() === "claude"
+                              ? "CLD"
+                              : entry.platform.slice(0, 3).toUpperCase()}
+                        </span>
+                        {entry.platform.toLowerCase() === "chatgpt"
+                          ? "ChatGPT"
+                          : entry.platform.toLowerCase() === "claude"
+                            ? "Claude"
+                            : entry.platform}
+                      </span>
                       <div className="dash-dim-track">
                         <div
                           className="dash-dim-fill"
@@ -457,12 +470,25 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               </div>
             </div>
             {!data.promptRanking.unlocked ? (
-              <p className="dash-page-sub">
-                {data.promptRanking.requirement} Current progress:{" "}
-                {data.promptRanking.progress.current}/
-                {data.promptRanking.progress.needed} prompts. Unlocks: top
-                prompts, bottom prompts, trend analysis.
-              </p>
+              <div className="tf-unlock">
+                <p className="dash-page-sub">
+                  Your prompts are tracked — this ranking needs{" "}
+                  <strong>14 days of history per prompt</strong> before the
+                  numbers are trustworthy.{" "}
+                  {data.promptRanking.progress.current}/
+                  {data.promptRanking.progress.needed} prompts have enough
+                  history so far. Unlocks: top prompts, bottom prompts, trend
+                  analysis.
+                </p>
+                <div className="tf-unlock-track" role="img" aria-label={`${data.promptRanking.progress.current} of ${data.promptRanking.progress.needed} prompts ready`}>
+                  <div
+                    className="tf-unlock-fill"
+                    style={{
+                      width: `${Math.min(100, Math.round((data.promptRanking.progress.current / Math.max(1, data.promptRanking.progress.needed)) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="dash-prompt-rank-cols">
                 <div>

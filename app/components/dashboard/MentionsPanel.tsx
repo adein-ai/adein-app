@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 /* Mentions redesign (2026-07-27, full design authority):
@@ -141,6 +142,22 @@ export function MentionsPanel() {
     () => [...new Set((data?.mentions ?? []).map((m) => m.platform))],
     [data]
   );
+
+  // Option A: one card per prompt, engines side by side.
+  const grouped = useMemo(() => {
+    const byPrompt = new Map<string, Mention[]>();
+    for (const m of visible) {
+      const list = byPrompt.get(m.prompt) ?? [];
+      list.push(m);
+      byPrompt.set(m.prompt, list);
+    }
+    return [...byPrompt.entries()].map(([prompt, rows]) => ({
+      prompt,
+      topic: rows[0]?.topic ?? "General",
+      rows: rows.sort((a, b) => a.platform.localeCompare(b.platform)),
+      anyAbsent: rows.some((r) => !r.mentioned),
+    }));
+  }, [visible]);
 
   return (
     <div className="dash-prompts-page">
@@ -297,46 +314,68 @@ export function MentionsPanel() {
               <p className="dash-page-sub">No answers match these filters.</p>
             ) : null}
 
-            {visible.map((m, i) => (
+            {grouped.map((g) => (
               <div
-                key={`${m.platform}-${m.prompt}-${i}`}
-                className={`dash-mention-card${m.mentioned ? "" : " is-absent"}`}
+                key={g.prompt}
+                className={`mn-pair${g.anyAbsent ? " is-absent" : ""}`}
               >
-                <div className="dash-mention-top">
-                  <span className="dash-mention-platform">
-                    {PLATFORM_LABEL[m.platform] ?? m.platform}
-                  </span>
-                  <span
-                    className={`dash-mention-badge ${m.mentioned ? "hit" : "miss"}`}
-                  >
-                    {m.mentioned
-                      ? `Mentioned${m.position ? ` · #${m.position}` : ""}`
-                      : "You're absent"}
-                  </span>
-                  {m.mentioned ? (
-                    <span className={`dash-mention-sent ${m.sentiment}`}>
-                      {m.sentiment}
-                    </span>
+                <div className="mn-pair-head">
+                  <span className="mn-pair-prompt">{g.prompt}</span>
+                  {g.anyAbsent ? (
+                    <QuickTaskButton
+                      context={{
+                        title: `Show up for "${g.prompt.slice(0, 80)}" — you're missing from ${g.rows
+                          .filter((r) => !r.mentioned)
+                          .map((r) => PLATFORM_LABEL[r.platform] ?? r.platform)
+                          .join(" + ")}`,
+                        originSection: "mentions",
+                        originLabel: "Mentions · absent answer",
+                        originSignature: `mentions:absent:${g.prompt}`,
+                        affectedPrompts: [g.prompt],
+                      }}
+                    />
                   ) : null}
-                  <span className="dash-mention-topic">{m.topic}</span>
                 </div>
-                <div className="dash-mention-prompt">{m.prompt}</div>
-                <p className="dash-mention-answer">
-                  {highlight(m.answer, data.brandName, m.competitors)}
-                </p>
-                {m.competitors.filter(
-                  (c) => c.toLowerCase() !== (data.brandName ?? "").toLowerCase()
-                ).length > 0 ? (
-                  <p className="dash-mention-comps">
-                    Also named:{" "}
-                    {m.competitors
-                      .filter(
-                        (c) =>
-                          c.toLowerCase() !== (data.brandName ?? "").toLowerCase()
-                      )
-                      .join(" · ")}
-                  </p>
-                ) : null}
+                <div className="mn-pair-cols">
+                  {g.rows.map((m) => (
+                    <div
+                      key={m.platform}
+                      className={`mn-answer${m.mentioned ? "" : " is-absent"}`}
+                    >
+                      <div className="mn-answer-head">
+                        <span className={`pp-echip pp-echip-${m.platform}`}>
+                          {m.platform === "chatgpt"
+                            ? "GPT"
+                            : m.platform === "claude"
+                              ? "CLD"
+                              : m.platform.slice(0, 3).toUpperCase()}
+                        </span>
+                        <b>{PLATFORM_LABEL[m.platform] ?? m.platform}</b>
+                        {m.mentioned && m.position ? (
+                          <span className="mn-chip mn-chip-rank">#{m.position}</span>
+                        ) : null}
+                        {m.mentioned ? (
+                          <span className={`mn-chip mn-chip-${m.sentiment}`}>
+                            {m.sentiment}
+                          </span>
+                        ) : (
+                          <span className="mn-chip mn-chip-absent">absent</span>
+                        )}
+                      </div>
+                      <p className="mn-answer-text">
+                        {highlight(m.answer, data.brandName, m.competitors)}
+                      </p>
+                      {m.mentioned && m.evidence ? (
+                        <div className="mn-quote">
+                          <span className="mn-quote-mark" aria-hidden>
+                            &ldquo;
+                          </span>
+                          <span>{highlight(m.evidence, data.brandName, [])}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>

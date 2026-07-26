@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/auth-client";
 import type { DashboardPayload } from "@/lib/types";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useEffect, useState } from "react";
 
 interface VisibilityHeroProps {
@@ -270,6 +271,18 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             THE LOOP THIS WEEK
           </div>
           <div className="vhero-loop-row">
+            {weakest && weakest.score < 70 ? (
+              <div className="vhero-loop-task">
+                <QuickTaskButton
+                  context={{
+                    title: `Improve visibility on ${weakest.label} — currently ${weakest.score}`,
+                    originSection: "visibility",
+                    originLabel: `Visibility · ${weakest.label}`,
+                    originSignature: `visibility:weak_engine:${weakest.key}`,
+                  }}
+                />
+              </div>
+            ) : null}
             {loop.map((card, i) => (
               <div key={card.eyebrow} className="vhero-loop-item">
                 <button

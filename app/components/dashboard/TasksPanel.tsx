@@ -23,6 +23,7 @@ interface TrendResultPayload {
 }
 
 interface TaskPayload {
+  origin?: { section: string; label: string; signature: string } | null;
   id: string;
   recType: string;
   title: string;
@@ -315,6 +316,12 @@ export function TasksPanel() {
                   </span>
                 </div>
                 <div className="dash-task-title">{task.title}</div>
+                {task.origin ? (
+                  <span className="dash-task-origin">
+                    <i className="ti ti-arrow-back-up" aria-hidden="true" />
+                    {task.origin.label}
+                  </span>
+                ) : null}
                 <div className="dash-task-meta">
                   {MEASUREMENT_LABEL[task.measurementStatus] ?? task.measurementStatus}
                   {task.taskStatus === "shipped" && task.day28DueAt && !task.result ? (
