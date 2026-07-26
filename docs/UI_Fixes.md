@@ -35,8 +35,11 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
 
 Before launch, every number in the app must explain itself — competitive research
 (2026-07-26) showed our formula is top-of-market but the *explanation layer* is the gap:
-- [ ] Score-breakdown line under the Visibility hero (Mentioned % · Avg position · engine
-  coverage → the 50/30/20 composite)
+- [ ] Score-breakdown strip under the Visibility hero — **design approved 2026-07-26**
+  (mock: 3 components in a row — Mentioned % of answers · Avg position → pts · Engine
+  coverage — each with its weight beneath, + one formula line with a "how we calculate"
+  link). ~20–30 min build; components may need exposing on the dashboard payload.
+  Do with the rest of this section at the end.
 - [ ] Info tooltip on every metric stating its formula in one sentence (we publish our
   weights openly — trust differentiator; no competitor does)
 - [ ] Same treatment for SoV, per-prompt scores, presence bars, site-health score
