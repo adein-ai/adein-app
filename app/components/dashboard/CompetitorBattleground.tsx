@@ -1,13 +1,13 @@
 "use client";
 
 import type {
-  BattleEntry,
   CitationShare,
   CompetitorBattles,
   EngineEdgeRow,
   LeaderboardRow,
 } from "@/lib/competitor-analysis";
-import { useMemo, useState } from "react";
+import { canonicalBrandKey } from "@/lib/competitor-analysis";
+import { useMemo, useRef, useState } from "react";
 
 /* Competitors redesign (2026-07-27, full design authority):
    verdict strip → prompts-they-win battles → head-to-head → citation share.
@@ -56,6 +56,7 @@ export function CompetitorBattleground({
   citationShare,
 }: CompetitorBattlegroundProps) {
   const you = leaderboard.find((r) => r.isYou);
+  const h2hRef = useRef<HTMLDivElement | null>(null);
   const threat = battles.find((b) => b.theyWin > 0) ?? battles[0] ?? null;
   const [selected, setSelected] = useState<string | null>(null);
   const active = useMemo(
@@ -63,7 +64,7 @@ export function CompetitorBattleground({
     [battles, selected, threat]
   );
 
-  const theyWinEntries = useMemo(
+  const allTheyWin = useMemo(
     () =>
       battles
         .flatMap((b) =>
@@ -71,12 +72,21 @@ export function CompetitorBattleground({
             .filter((e) => e.outcome === "they_win")
             .map((e) => ({ ...e, competitor: b.competitor }))
         )
-        .slice(0, 12),
+        // Worst losses first: you absent, then by their rank.
+        .sort((a, b) => {
+          const absent = Number(a.yourPosition !== null) - Number(b.yourPosition !== null);
+          if (absent !== 0) return absent;
+          return (a.theirPosition ?? 99) - (b.theirPosition ?? 99);
+        }),
     [battles]
   );
+  const theyWinEntries = allTheyWin.slice(0, 12);
 
   const activeRow = leaderboard.find(
-    (r) => !r.isYou && active && r.name === active.competitor
+    (r) =>
+      !r.isYou &&
+      active &&
+      canonicalBrandKey(r.name) === canonicalBrandKey(active.competitor)
   );
   const activeEdge = active ? (engineEdge[active.competitor] ?? []) : [];
 
@@ -89,7 +99,9 @@ export function CompetitorBattleground({
       );
     }
     if (active.avgTheirPosition !== null && active.avgTheirPosition <= 2.5) {
-      whyTheyWin.push(`Strong average rank of #${active.avgTheirPosition} when mentioned`);
+      whyTheyWin.push(
+        `Averages position ${active.avgTheirPosition} when mentioned — near the top of answers`
+      );
     }
     const strongEngine = activeEdge.find((e) => e.them > e.you);
     if (strongEngine) {
@@ -106,7 +118,13 @@ export function CompetitorBattleground({
       );
     }
     if (whyTheyWin.length === 0) {
-      whyTheyWin.push(`No structural advantage found — you lead ${active.competitor} across the board`);
+      whyTheyWin.push(
+        active.entries.length === 0
+          ? `${active.competitor} didn't appear in any tracked answer this scan`
+          : active.youWin > 0
+            ? `No structural advantage found — ${active.competitor} takes no prompt from you`
+            : `Evenly matched — no clear wins either way this scan`
+      );
     }
   }
 
@@ -130,16 +148,23 @@ export function CompetitorBattleground({
             <button
               type="button"
               className="cb-verdict-threat"
-              onClick={() => setSelected(threat.competitor)}
+              onClick={() => {
+                setSelected(threat.competitor);
+                h2hRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
             >
               <i className="ti ti-swords" aria-hidden="true" />
               Biggest threat: <b>{threat.competitor}</b> — wins {threat.theyWin} prompt
               {threat.theyWin === 1 ? "" : "s"} against you
             </button>
-          ) : (
+          ) : battles.some((b) => b.entries.length > 0) ? (
             <span className="cb-verdict-clear">
               <i className="ti ti-shield-check" aria-hidden="true" />
               No competitor outranks you on any tracked prompt
+            </span>
+          ) : (
+            <span className="cb-verdict-pending">
+              Competitor battle data arrives with your next scan
             </span>
           )}
         </div>
@@ -168,8 +193,8 @@ export function CompetitorBattleground({
               <span>You</span>
               <span>Competitor</span>
             </div>
-            {theyWinEntries.map((e) => (
-              <div key={`${e.competitor}-${e.platform}-${e.prompt}`} className="cb-battle-row">
+            {theyWinEntries.map((e, i) => (
+              <div key={`${e.competitor}-${e.platform}-${e.prompt}-${i}`} className="cb-battle-row">
                 <span className="cb-battle-prompt">{e.prompt}</span>
                 <span className={`pp-echip pp-echip-${e.platform}`}>
                   {ENGINE_CHIP[e.platform] ?? e.platform}
@@ -181,13 +206,18 @@ export function CompetitorBattleground({
                 <span className="cb-battle-comp">{e.competitor}</span>
               </div>
             ))}
+            {allTheyWin.length > theyWinEntries.length ? (
+              <p className="cb-battle-more">
+                +{allTheyWin.length - theyWinEntries.length} more — see Head-to-head per rival
+              </p>
+            ) : null}
           </div>
         )}
       </div>
 
       {/* head-to-head */}
       {battles.length > 0 ? (
-        <div className="dash-card">
+        <div className="dash-card" ref={h2hRef}>
           <div className="dash-card-header">
             <div>
               <div className="dash-card-title">Head-to-head</div>
@@ -195,15 +225,15 @@ export function CompetitorBattleground({
                 {brandName} vs one rival at a time — pick your opponent
               </div>
             </div>
-            <div className="cb-picker" role="tablist" aria-label="Pick competitor">
+            <div className="cb-picker" aria-label="Pick competitor">
               {battles.map((b) => (
                 <button
                   key={b.competitor}
                   type="button"
-                  role="tab"
-                  aria-selected={active?.competitor === b.competitor}
+                  aria-pressed={active?.competitor === b.competitor}
                   className={`cb-pick${active?.competitor === b.competitor ? " active" : ""}`}
                   onClick={() => setSelected(b.competitor)}
+                  title={b.competitor}
                 >
                   {b.competitor}
                 </button>
@@ -245,7 +275,7 @@ export function CompetitorBattleground({
                 </div>
                 {activeRow ? (
                   <div className="cb-stat">
-                    <span className="cb-stat-label">Their share of voice</span>
+                    <span className="cb-stat-label">Their share of voice · window</span>
                     <span className="cb-stat-val">
                       {activeRow.sov !== null ? `${activeRow.sov}%` : "—"}
                     </span>
@@ -260,7 +290,12 @@ export function CompetitorBattleground({
                       <span className="cb-edge-engine">
                         {ENGINE_LABEL[row.platform] ?? row.platform}
                       </span>
-                      <div className="cb-edge-track">
+                      <div
+                        className="cb-edge-track"
+                        role="img"
+                        aria-label={`${brandName} ${row.you}% vs ${active.competitor} ${row.them}% on ${ENGINE_LABEL[row.platform] ?? row.platform}`}
+                        title={`${brandName} ${row.you}% · ${active.competitor} ${row.them}%`}
+                      >
                         <div className="cb-edge-you" style={{ width: `${row.you}%` }} />
                         <div className="cb-edge-them" style={{ width: `${row.them}%` }} />
                       </div>
@@ -285,7 +320,9 @@ export function CompetitorBattleground({
               ) : null}
 
               <div className="cb-why">
-                <span className="cb-why-title">Why they win</span>
+                <span className="cb-why-title">
+                  {active.theyWin > 0 ? "Why they win" : "Verdict"}
+                </span>
                 <ul>
                   {whyTheyWin.map((reason) => (
                     <li key={reason}>{reason}</li>
@@ -308,7 +345,11 @@ export function CompetitorBattleground({
               </div>
             </div>
           </div>
-          <div className="cb-cite-bar">
+          <div
+            className="cb-cite-bar"
+            role="img"
+            aria-label={`Citations: you ${citationShare.you}, competitors ${citationShare.competitors}, other sources ${citationShare.other}`}
+          >
             <div
               className="cb-cite-you"
               style={{ width: `${(citationShare.you / citationTotal) * 100}%` }}
@@ -336,7 +377,13 @@ export function CompetitorBattleground({
             </span>
             <span>
               <i className="cb-lg-other" /> Other {citationShare.other} (
-              {Math.round((citationShare.other / citationTotal) * 100)}%)
+              {Math.max(
+                0,
+                100 -
+                  Math.round((citationShare.you / citationTotal) * 100) -
+                  Math.round((citationShare.competitors / citationTotal) * 100)
+              )}
+              %)
             </span>
           </div>
           {citationShare.topCompetitorDomains.length > 0 ? (

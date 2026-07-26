@@ -404,9 +404,16 @@ function detailFor(
   row: BattlePromptRow,
   competitor: string
 ): { position: number | null; sentiment: string | null } | null {
-  const hit = row.competitorDetails.find(
-    (d) => typeof d.name === "string" && matchesTrackedName(d.name, competitor)
-  );
+  const key = canonicalBrandKey(competitor);
+  // Exact canonical match wins; fuzzy match is only a fallback so a short
+  // alias ("Plum") can't hijack a longer sibling brand's detail row.
+  const hit =
+    row.competitorDetails.find(
+      (d) => typeof d.name === "string" && canonicalBrandKey(d.name) === key
+    ) ??
+    row.competitorDetails.find(
+      (d) => typeof d.name === "string" && matchesTrackedName(d.name, competitor)
+    );
   if (hit) {
     return {
       position:
@@ -423,14 +430,34 @@ export function buildBattles(
   brandName: string,
   tracked: { name: string }[]
 ): CompetitorBattles[] {
+  // One row per prompt+platform (retried scan steps can duplicate rows).
+  const seenRows = new Set<string>();
+  const uniqueRows = rows.filter((row) => {
+    const k = `${row.platform}::${row.prompt}`;
+    if (seenRows.has(k)) return false;
+    seenRows.add(k);
+    return true;
+  });
+  // One battle per canonical competitor (tracked list can hold near-duplicates).
+  const seenCompetitors = new Set<string>();
   return tracked
     .filter((c) => !matchesTrackedName(c.name, brandName))
+    .filter((c) => {
+      const k = canonicalBrandKey(c.name);
+      if (!k || seenCompetitors.has(k)) return false;
+      seenCompetitors.add(k);
+      return true;
+    })
     .map((competitor) => {
       const entries: BattleEntry[] = [];
-      for (const row of rows) {
+      for (const row of uniqueRows) {
         const theirs = detailFor(row, competitor.name);
         if (!theirs) continue;
-        const yourPos = row.mentioned ? row.position : null;
+        // Positions <= 0 are "mentioned but unranked" encodings — treat as null.
+        const yourPos =
+          row.mentioned && row.position !== null && row.position > 0
+            ? row.position
+            : null;
         let outcome: BattleEntry["outcome"];
         if (!row.mentioned) {
           outcome = "they_win";
@@ -448,6 +475,9 @@ export function buildBattles(
           outcome = "you_win";
         } else if (yourPos !== null && theirs.position === null) {
           outcome = "you_win";
+        } else if (yourPos === null && theirs.position !== null) {
+          // Symmetric with the case above: they hold a rank, you're unranked.
+          outcome = "they_win";
         } else {
           outcome = "contested";
         }
@@ -498,21 +528,18 @@ export interface EngineEdgeRow {
   them: number;
 }
 
-/** Per-engine mention rate (%) for the brand vs one competitor. */
+/** Per-engine mention rate (%) for the brand vs one competitor —
+    computed from the SAME latest-scan rows as the battles so the
+    head-to-head card never mixes time windows. */
 export function buildEngineEdge(
-  samples: VisibilitySampleInput[],
-  competitor: string,
-  windowDays: number,
-  now: Date
+  rows: BattlePromptRow[],
+  competitor: string
 ): EngineEdgeRow[] {
-  const eligible = eligibleInWindow(samples, windowDays, now);
-  const platforms = [...new Set(eligible.map((s) => s.platform))];
+  const platforms = [...new Set(rows.map((r) => r.platform))];
   return platforms.map((platform) => {
-    const slice = eligible.filter((s) => s.platform === platform);
-    const you = slice.filter((s) => s.brandMentioned).length;
-    const them = slice.filter((s) =>
-      (s.competitorNames ?? []).some((n) => matchesTrackedName(n, competitor))
-    ).length;
+    const slice = rows.filter((r) => r.platform === platform);
+    const you = slice.filter((r) => r.mentioned).length;
+    const them = slice.filter((r) => detailFor(r, competitor) !== null).length;
     return {
       platform,
       you: slice.length > 0 ? Math.round((you / slice.length) * 100) : 0,
@@ -552,13 +579,17 @@ export function buildCitationShare(
   const domainCounts = new Map<string, { count: number; competitor: string }>();
   for (const row of citations) {
     const count = Number(row.citation_count) || 0;
-    const domain = row.domain.replace(/^www\./, "").toLowerCase();
+    const domain = row.domain
+      .replace(/^https?:\/\//, "")
+      .split("/")[0]
+      .replace(/^www\./, "")
+      .toLowerCase();
     if (row.is_owned) {
       you += count;
       continue;
     }
     const owner = competitorHosts.find(
-      (c) => domain === c.host || domain.endsWith(`.${c.host}`) || c.host.endsWith(`.${domain}`)
+      (c) => domain === c.host || domain.endsWith(`.${c.host}`)
     );
     if (owner) {
       competitors += count;

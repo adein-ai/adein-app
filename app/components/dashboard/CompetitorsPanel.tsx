@@ -171,10 +171,7 @@ export function CompetitorsPanel() {
                     <td>
                       <div className="dash-brand-cell">
                         <span
-                          className="dash-brand-avatar"
-                          style={{
-                            background: row.isYou ? "#138A7E" : "#79BBB2",
-                          }}
+                          className={`dash-brand-avatar${row.isYou ? " is-you" : " is-rival"}`}
                         >
                           {initialsOf(row.name)}
                         </span>
@@ -246,10 +243,7 @@ export function CompetitorsPanel() {
                       <tr key={brand.name} className="dash-table-row">
                         <td>
                           <div className="dash-brand-cell">
-                            <span
-                              className="dash-brand-avatar"
-                              style={{ background: "#ABD3CD" }}
-                            >
+                            <span className="dash-brand-avatar is-rival">
                               {initialsOf(brand.name)}
                             </span>
                             <span className="dash-brand-name">{brand.name}</span>

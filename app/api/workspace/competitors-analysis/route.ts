@@ -104,7 +104,7 @@ export async function GET(request: Request) {
 
     const battles = buildBattles(battleRows, brandName, trackedCompetitors);
     const engineEdge = Object.fromEntries(
-      battles.map((b) => [b.competitor, buildEngineEdge(samples, b.competitor, windowDays, now)])
+      battles.map((b) => [b.competitor, buildEngineEdge(battleRows, b.competitor)])
     );
     const citationShare = buildCitationShare(
       citationRows,
