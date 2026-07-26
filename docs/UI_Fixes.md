@@ -14,9 +14,10 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
 - [x] 2. **Remove the "(±6%)" margin** from the AI Visibility Score card headline. The
   confidence margin stays available in the tooltip/subtitle data, but the headline shows
   the clean score only.
-- [ ] 3. **Position + sentiment showing 0 / N/A** — explained (see notes below); product
-  decision pending: either compute competitor position+sentiment from mention context in
-  the parser, or relabel the radar axes honestly until then.
+- [x] 3. **Sentiment 0 → "Neutral".** The radar table/detail now prints "Neutral" when the
+  brand's sentiment component is 0 (answers neutral in tone), instead of a misleading 0.
+  Calculation documented below. Competitor sentiment/position stays N/A → moved to
+  Backend Fixes.
 - [ ] 4. **Prompt Analysis layout** — too much dead space. ON HOLD: user is providing a
   design from the board. Do not improvise.
 - [x] 5. **Explain the score calculation** — documented below and in chat.
@@ -26,6 +27,20 @@ Screen context: primary review on a 34-inch ultrawide — every fix must be chec
 - [ ] Density pass: card padding 22→18px, section gaps tightened
 - [ ] Wide-screen 3-column grid tiers instead of stretched 2-column
 
+## Backend Fixes (do LAST, after all UI sections are done)
+
+- [ ] **B1. Competitor position + sentiment.** Parser only records position/sentiment for
+  the tracked brand's mentions. Upgrade `scan_prompt_results` extraction to store each
+  competitor's rank + tone per answer, then light the radar's N/A cells.
+- [ ] **B2. Per-prompt score granularity.** `computePromptScore` (lib/scoring.ts) returns
+  only coarse values: not mentioned → 0; mentioned w/o parseable rank → 50; ranked →
+  100/position (pos 1=100, 2=50, 3=33). That's why the Prompt Analysis list is a wall of
+  50s and 100s. Fix: blend rank + sentiment + share-of-answer into a smoother 0–100.
+- [ ] **B3. Headline vs engine-chip score alignment.** Headline = 7-day-window composite;
+  chips = per-engine slices. Either align windows or label each explicitly so 88 next to
+  99/100 doesn't read as a bug.
+- [ ] **B4. Daily history for Rank / SoV / Citations** (enables their KPI sparklines).
+
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →
 Sources/Traffic → Workspace tabs.
@@ -34,14 +49,29 @@ Sources/Traffic → Workspace tabs.
 
 ## Notes
 
-### How the Visibility Score is calculated
-`score` = share of tracked AI answers that mention the brand, over the selected window:
-each scan asks every tracked prompt on every connected engine; the parser (alias-aware)
-marks each answer mentioned/not; score = mentioned ÷ total answers × 100. Daily snapshots
-(`daily_visibility_snapshots`) store it per day for the trend. The `(±N%)` was the
-**sampling margin** from `computeConfidence()` (lib/visibility/confidence.ts): with few
-answers/days the score could swing by that much; tier low/medium/high by days-of-data and
-sample count. Removed from the headline per fix #2.
+### How the Visibility Score is calculated (corrected, from lib/visibility/scoring.ts)
+The score is a **weighted composite over the selected window** (all eligible answers from
+every scan in the last 7/30/90 days):
+
+    score = 0.5 × mentionRate + 0.3 × positionQuality + 0.2 × llmCoverage
+
+- **mentionRate** — answers mentioning the brand ÷ all eligible answers × 100
+- **positionQuality** — average of `100 / position` over mentioned answers
+  (rank 1 = 100, rank 2 = 50, rank 3 = 33…)
+- **llmCoverage** — engines with ≥1 mention ÷ tracked engines × 100
+
+Per-engine chip scores are the same composite computed on that engine's slice. Because
+the headline pools the whole window (including older, weaker scans) while chips reflect
+their engine's slice, the headline can sit below every chip — see Backend Fix B3.
+The former `(±N%)` was the sampling margin from `computeConfidence()`; still computed
+for the confidence tier, no longer displayed.
+
+### How sentiment is calculated
+Each scanned answer gets a per-answer sentiment label (`positive` / `neutral` / `negative`)
+from the answer parser, stored on `scan_prompt_results.sentiment`. The radar's sentiment
+component converts these to points (sentimentPoints ÷ 30-point scale); when every answer
+is neutral — the norm for factual list-style AI answers — the component is 0 and the UI
+now says **"Neutral"** rather than 0.
 
 ### Why position/sentiment are 0 or N/A
 - **Your brand**: position = average rank of the brand within answers that mention it;

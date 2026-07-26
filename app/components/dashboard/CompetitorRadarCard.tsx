@@ -111,8 +111,13 @@ function buildSeriesPath(points: PlotPoint[]): string | null {
   return points.length >= 3 ? `${path} Z` : path;
 }
 
-function formatMetric(value: number | null | undefined): string {
+function formatMetric(
+  value: number | null | undefined,
+  axisKey?: string
+): string {
   if (value === null || value === undefined) return "N/A";
+  // Sentiment 0 means "answers were neutral in tone", not a zero score.
+  if (axisKey === "sentiment" && value === 0) return "Neutral";
   return String(value);
 }
 
@@ -420,7 +425,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                 {radar.axes.map((axis, axisIndex) => (
                   <div key={axis.key} className="dash-radar-detail-row">
                     <dt title={axis.description}>{axis.label}</dt>
-                    <dd>{formatMetric(detailSeries.values[axisIndex])}</dd>
+                    <dd>{formatMetric(detailSeries.values[axisIndex], axis.key)}</dd>
                   </div>
                 ))}
               </dl>
@@ -477,7 +482,7 @@ export function CompetitorRadarCard({ radar }: CompetitorRadarCardProps) {
                   </td>
                   {series.values.map((value, valueIndex) => (
                     <td key={`${series.name}-${radar.axes[valueIndex]?.key ?? valueIndex}`}>
-                      {formatMetric(value)}
+                      {formatMetric(value, radar.axes[valueIndex]?.key)}
                     </td>
                   ))}
                 </tr>
