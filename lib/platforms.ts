@@ -44,7 +44,15 @@ export function getEnabledScanPlatforms(): ScanPlatformId[] {
 }
 
 export function getTrackedPlatforms(): TrackedPlatformId[] {
-  return [...TRACKED_PLATFORMS];
+  // Track only platforms that are actually enabled (API key configured):
+  // scoring a brand's "LLM coverage" against engines we never scan silently
+  // deflates every visibility score (UI_Fixes B3). Falls back to the full
+  // roster when no keys are configured (tests / client bundles).
+  try {
+    return getEnabledScanPlatforms() as TrackedPlatformId[];
+  } catch {
+    return [...TRACKED_PLATFORMS];
+  }
 }
 
 export function getActivePlatformLabels(): string[] {

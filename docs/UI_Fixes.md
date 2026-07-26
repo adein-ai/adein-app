@@ -47,17 +47,21 @@ Before launch, every number in the app must explain itself — competitive resea
 
 ## Backend Fixes (do LAST, after all UI sections are done)
 
-- [ ] **B1. Competitor position + sentiment.** Parser only records position/sentiment for
-  the tracked brand's mentions. Upgrade `scan_prompt_results` extraction to store each
-  competitor's rank + tone per answer, then light the radar's N/A cells.
-- [ ] **B2. Per-prompt score granularity.** `computePromptScore` (lib/scoring.ts) returns
-  only coarse values: not mentioned → 0; mentioned w/o parseable rank → 50; ranked →
-  100/position (pos 1=100, 2=50, 3=33). That's why the Prompt Analysis list is a wall of
-  50s and 100s. Fix: blend rank + sentiment + share-of-answer into a smoother 0–100.
-- [ ] **B3. Headline vs engine-chip score alignment.** Headline = 7-day-window composite;
-  chips = per-engine slices. Either align windows or label each explicitly so 88 next to
-  99/100 doesn't read as a bug.
-- [ ] **B4. Daily history for Rank / SoV / Citations** (enables their KPI sparklines).
+- [x] **B1. Competitor position + sentiment.** Parser now extracts per-competitor rank +
+  tone per answer (`competitors` → objects), stored in `scan_prompt_results.competitor_details`
+  (migration 20260727153000); the radar computes competitor Position/Sentiment from these.
+  Populates on scans run after this fix; older scans stay N/A.
+- [x] **B2. Per-prompt score granularity.** New blend in `computePromptScore`: mentioned
+  base 45 + rank term (35/position; unknown rank 10) + sentiment (pos 20/neutral 10/neg 0).
+  #1 positive=100 · #1 neutral=90 · #2 neutral=73 · unranked=65 · absent=0.
+- [x] **B3. FIXED — root cause found.** Headline's llmCoverage counted all 5 roster
+  platforms while only 2 are connected (2/5=40% dragged 99.6→87.6). `getTrackedPlatforms()`
+  now returns enabled platforms only. Headline now sits between the engine chips.
+- [x] **B4. Daily KPI history.** New `daily_kpi_snapshots` table (rank, SoV, citations,
+  brand mentions per day; migration 20260727150000) written at scan completion — KPI
+  sparklines can light up as history accumulates.
+- [x] **Dedup check (Otterly-style):** verified — one sample row per prompt-platform-scan,
+  mention is boolean per answer, so multi-mention answers cannot inflate counts.
 
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →

@@ -151,6 +151,7 @@ export async function persistScanResult(input: {
       position: item.position,
       sentiment: item.sentiment,
       competitors: item.competitors,
+      competitor_details: item.competitorDetails ?? null,
       answer_summary: item.answerSummary,
       evidence: item.evidence,
     }))
@@ -219,6 +220,52 @@ export async function persistScanResult(input: {
     },
     { onConflict: "workspace_id,snapshot_date,platform" }
   );
+
+  // B4: daily KPI history (rank / SoV / citations) — powers the KPI sparklines.
+  {
+    const brandMentions = input.result.platformResults.reduce(
+      (sum, platformResult) =>
+        sum + platformResult.promptResults.filter((r) => r.mentioned).length,
+      0
+    );
+    const competitorMentions = input.result.topCompetitors.reduce(
+      (sum, c) => sum + c.count,
+      0
+    );
+    const totalMentions = brandMentions + competitorMentions;
+    const sov =
+      totalMentions > 0
+        ? Number(((brandMentions / totalMentions) * 100).toFixed(2))
+        : null;
+    // Rank among tracked entities by mention count (1 + competitors ahead of us).
+    const rank =
+      1 + input.result.topCompetitors.filter((c) => c.count > brandMentions).length;
+    const citations = input.result.platformResults.reduce(
+      (sum, platformResult) =>
+        sum +
+        platformResult.promptResults.reduce(
+          (inner, r) => inner + (Array.isArray(r.citedUrls) ? r.citedUrls.length : 0),
+          0
+        ),
+      0
+    );
+    const { error: kpiError } = await supabase.from("daily_kpi_snapshots").upsert(
+      {
+        workspace_id: input.workspaceId,
+        snapshot_date: now.slice(0, 10),
+        rank,
+        sov,
+        citations,
+        brand_mentions: brandMentions,
+        score_version: scoreVersion,
+      },
+      { onConflict: "workspace_id,snapshot_date" }
+    );
+    if (kpiError) {
+      // best-effort: table may predate the migration; never fail the scan
+      console.warn("daily_kpi_snapshots upsert skipped:", kpiError.message);
+    }
+  }
 
   if (isVisibilityV2Enabled()) {
     const aliases = buildAliasList(
@@ -474,7 +521,12 @@ function buildCompetitorRadar(params: {
   totalPrompts: number;
   competitors: { name: string; count: number }[];
   breakdown: ScoreBreakdown | null;
-  promptRows: Array<{ topic: string; mentioned: boolean; competitors: string[] }>;
+  promptRows: Array<{
+    topic: string;
+    mentioned: boolean;
+    competitors: string[];
+    competitorDetails?: Array<{ name?: string; position?: number | null; sentiment?: string }>;
+  }>;
 }): DashboardRadar {
   const allMentions =
     params.promptMentionCount +
@@ -506,6 +558,32 @@ function buildCompetitorRadar(params: {
     const name = normalizeCompetitorName(competitor.name);
     const mentionPct = pct(competitor.count, params.totalPrompts);
 
+    // B1: per-competitor position + sentiment from answer-level details
+    // (populated by scans after the parser upgrade; older scans stay N/A).
+    const details = params.promptRows.flatMap((row) =>
+      (row.competitorDetails ?? []).filter(
+        (d) => typeof d.name === "string" && normalizeCompetitorName(d.name) === name
+      )
+    );
+    const detailPositions = details
+      .map((d) => d.position)
+      .filter((p): p is number => typeof p === "number" && p > 0);
+    const positionScore =
+      detailPositions.length > 0
+        ? Math.round(
+            detailPositions.reduce((sum, p) => sum + 100 / p, 0) / detailPositions.length
+          )
+        : null;
+    const sentimentValues: number[] = details.map((d) =>
+      d.sentiment === "positive" ? 100 : d.sentiment === "negative" ? 0 : 50
+    );
+    const sentimentScore =
+      sentimentValues.length > 0
+        ? Math.round(
+            sentimentValues.reduce((sum, v) => sum + v, 0) / sentimentValues.length
+          )
+        : null;
+
     series.push({
       name,
       initials: initials(name) || "CP",
@@ -515,8 +593,8 @@ function buildCompetitorRadar(params: {
       values: [
         mentionPct,
         topicCoverageForEntity(params.promptRows, name, false),
-        null,
-        null,
+        positionScore,
+        sentimentScore,
         pct(competitor.count, allMentions),
       ],
     });
@@ -720,7 +798,7 @@ export async function loadDashboardPayload(
     supabase
       .from("scan_prompt_results")
       .select(
-        "id, platform, prompt, topic, mentioned, position, sentiment, competitors, answer_summary, evidence"
+        "id, platform, prompt, topic, mentioned, position, sentiment, competitors, competitor_details, answer_summary, evidence"
       )
       .eq("scan_id", scanId)
       .order("created_at", { ascending: true }),
@@ -922,6 +1000,13 @@ export async function loadDashboardPayload(
     mentioned: Boolean(row.mentioned),
     competitors: Array.isArray(row.competitors)
       ? row.competitors.filter((item): item is string => typeof item === "string")
+      : [],
+    competitorDetails: Array.isArray((row as { competitor_details?: unknown }).competitor_details)
+      ? ((row as { competitor_details?: unknown }).competitor_details as Array<{
+          name?: string;
+          position?: number | null;
+          sentiment?: string;
+        }>)
       : [],
   }));
 

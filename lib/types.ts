@@ -1,5 +1,11 @@
 export type Sentiment = "positive" | "neutral" | "mixed" | "negative";
 
+export interface CompetitorDetail {
+  name: string;
+  position: number | null;
+  sentiment: Sentiment;
+}
+
 export interface PromptResult {
   prompt: string;
   topic: string;
@@ -7,6 +13,8 @@ export interface PromptResult {
   position: number | null;
   sentiment: Sentiment;
   competitors: string[];
+  /** Per-competitor rank + tone within this answer (B1; new scans only). */
+  competitorDetails?: CompetitorDetail[];
   answerSummary: string;
   evidence: string;
   citedUrls?: string[];
