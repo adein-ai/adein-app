@@ -1,7 +1,7 @@
 "use client";
 
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
-import { PromptAnalysisCard } from "@/app/components/dashboard/PromptAnalysisCard";
+import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
 import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
 import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
 import { CompetitorsPanel } from "@/app/components/dashboard/CompetitorsPanel";
@@ -507,19 +507,17 @@ export default function DashboardPageInner() {
           />
           <IndustryRankingCard rows={viewData.ranking} onViewAll={() => openHubTab("insights", "competitors")} />
         </div>
-        <CompetitorRadarCard radar={viewData.radar} />
+        <PromptPerformanceCard
+          rows={viewData.promptAnalysis}
+          brandName={viewData.brandName}
+        />
         <LLMMatrixCard
           platforms={viewData.matrix.platforms}
           brands={viewData.matrix.brands}
           values={viewData.matrix.values}
           matrixReady={viewData.matrixReady}
         />
-        <PromptAnalysisCard
-          rows={viewData.promptAnalysis}
-          brandName={viewData.brandName}
-          activePlatforms={viewData.activePlatforms}
-          platformFilter={platform}
-        />
+        <CompetitorRadarCard radar={viewData.radar} />
         <div className="dash-row-2">
           <TopicVisibilityCard topics={viewData.topics} />
           <CitationsCard
