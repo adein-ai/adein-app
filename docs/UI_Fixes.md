@@ -46,6 +46,8 @@ Before launch, every number in the app must explain itself — competitive resea
   weights openly — trust differentiator; no competitor does)
 - [ ] Same treatment for SoV, per-prompt scores, presence bars, site-health score
 - [ ] Consistent windows/labels so no two numbers appear to contradict (pairs with B3)
+- [ ] "Day N/3" cold-start badge: visible tooltip ("Early data — figures settle after 3
+  days of scans"), not just hover title
 
 ## Backend Fixes (do LAST, after all UI sections are done)
 
