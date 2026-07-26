@@ -1,8 +1,12 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { CompetitorBattleground } from "@/app/components/dashboard/CompetitorBattleground";
 import type {
+  CitationShare,
+  CompetitorBattles,
   DetectedBrand,
+  EngineEdgeRow,
   GapGroup,
   LeaderboardRow,
 } from "@/lib/competitor-analysis";
@@ -16,6 +20,9 @@ interface AnalysisPayload {
   detected: DetectedBrand[];
   sampleCount: number;
   mentionTotals?: { totalMentions: number; eligibleResponses: number };
+  battles?: CompetitorBattles[];
+  engineEdge?: Record<string, EngineEdgeRow[]>;
+  citationShare?: CitationShare | null;
 }
 
 function initialsOf(name: string): string {
@@ -39,7 +46,6 @@ export function CompetitorsPanel() {
   const [windowDays, setWindowDays] = useState(7);
   const [showDetected, setShowDetected] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
-  const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (days: number) => {
     setLoading(true);
@@ -79,15 +85,6 @@ export function CompetitorsPanel() {
     }
   }
 
-  function toggleGap(competitor: string) {
-    setExpandedGaps((prev) => {
-      const next = new Set(prev);
-      if (next.has(competitor)) next.delete(competitor);
-      else next.add(competitor);
-      return next;
-    });
-  }
-
   return (
     <div className="dash-prompts-page">
       <header className="dash-page-header">
@@ -97,6 +94,16 @@ export function CompetitorsPanel() {
           position, and Share of Voice.
         </p>
       </header>
+
+      {!loading && data && data.sampleCount > 0 ? (
+        <CompetitorBattleground
+          brandName={data.brandName}
+          leaderboard={data.leaderboard}
+          battles={data.battles ?? []}
+          engineEdge={data.engineEdge ?? {}}
+          citationShare={data.citationShare ?? null}
+        />
+      ) : null}
 
       <div className="dash-card">
         <div className="dash-card-header">
@@ -271,64 +278,6 @@ export function CompetitorsPanel() {
         ) : null}
       </div>
 
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <div className="dash-card-title">Prompts competitors win</div>
-          <div className="dash-card-sub">
-            AI answers where a competitor appears and you don&apos;t — your
-            biggest visibility gaps.
-          </div>
-        </div>
-
-        {!loading && data && data.gaps.length === 0 ? (
-          <p className="dash-page-sub">
-            {data.sampleCount === 0
-              ? "Waiting for scan data."
-              : "No gaps found in this window — you appear everywhere your competitors do."}
-          </p>
-        ) : null}
-
-        {!loading && data
-          ? data.gaps.map((group) => {
-              const expanded = expandedGaps.has(group.competitor);
-              const visible = expanded
-                ? group.prompts
-                : group.prompts.slice(0, 3);
-              return (
-                <div key={group.competitor} className="dash-gap-group">
-                  <div className="dash-gap-head">
-                    <strong>{group.competitor}</strong>
-                    <span className="dash-page-sub">
-                      wins {group.gapCount} prompt
-                      {group.gapCount === 1 ? "" : "s"} you don&apos;t
-                    </span>
-                  </div>
-                  <ul className="dash-gap-list">
-                    {visible.map((prompt) => (
-                      <li key={prompt.promptText}>
-                        <span>{prompt.promptText}</span>
-                        <em>
-                          {prompt.topic} · {prompt.platforms.join(", ")}
-                        </em>
-                      </li>
-                    ))}
-                  </ul>
-                  {group.prompts.length > 3 || group.morePrompts > 0 ? (
-                    <button
-                      type="button"
-                      className="dash-btn"
-                      onClick={() => toggleGap(group.competitor)}
-                    >
-                      {expanded
-                        ? "Show less"
-                        : `Show all ${group.gapCount} prompts`}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })
-          : null}
-      </div>
     </div>
   );
 }

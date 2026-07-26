@@ -364,3 +364,220 @@ export function detectUntrackedBrands(
 
   return detected.sort((a, b) => b.mentions - a.mentions);
 }
+
+// ── Competitive battles (V1 Competitors redesign, 2026-07-27) ──────────────
+// Built from the latest scan's prompt rows (which carry competitor_details:
+// per-answer rank + tone for each competitor — populated by scans after the
+// B1 parser upgrade).
+
+export interface BattlePromptRow {
+  platform: string;
+  prompt: string;
+  topic: string;
+  mentioned: boolean;
+  position: number | null;
+  sentiment: string;
+  competitors: string[];
+  competitorDetails: Array<{ name?: string; position?: number | null; sentiment?: string }>;
+}
+
+export interface BattleEntry {
+  prompt: string;
+  platform: string;
+  yourPosition: number | null;
+  theirPosition: number | null;
+  theirSentiment: string | null;
+  outcome: "they_win" | "you_win" | "contested";
+}
+
+export interface CompetitorBattles {
+  competitor: string;
+  theyWin: number;
+  youWin: number;
+  contested: number;
+  sentimentScore: number | null;
+  avgTheirPosition: number | null;
+  entries: BattleEntry[];
+}
+
+function detailFor(
+  row: BattlePromptRow,
+  competitor: string
+): { position: number | null; sentiment: string | null } | null {
+  const hit = row.competitorDetails.find(
+    (d) => typeof d.name === "string" && matchesTrackedName(d.name, competitor)
+  );
+  if (hit) {
+    return {
+      position:
+        typeof hit.position === "number" && hit.position > 0 ? hit.position : null,
+      sentiment: typeof hit.sentiment === "string" ? hit.sentiment : null,
+    };
+  }
+  const named = row.competitors.some((c) => matchesTrackedName(c, competitor));
+  return named ? { position: null, sentiment: null } : null;
+}
+
+export function buildBattles(
+  rows: BattlePromptRow[],
+  brandName: string,
+  tracked: { name: string }[]
+): CompetitorBattles[] {
+  return tracked
+    .filter((c) => !matchesTrackedName(c.name, brandName))
+    .map((competitor) => {
+      const entries: BattleEntry[] = [];
+      for (const row of rows) {
+        const theirs = detailFor(row, competitor.name);
+        if (!theirs) continue;
+        const yourPos = row.mentioned ? row.position : null;
+        let outcome: BattleEntry["outcome"];
+        if (!row.mentioned) {
+          outcome = "they_win";
+        } else if (
+          theirs.position !== null &&
+          yourPos !== null &&
+          theirs.position < yourPos
+        ) {
+          outcome = "they_win";
+        } else if (
+          theirs.position !== null &&
+          yourPos !== null &&
+          yourPos < theirs.position
+        ) {
+          outcome = "you_win";
+        } else if (yourPos !== null && theirs.position === null) {
+          outcome = "you_win";
+        } else {
+          outcome = "contested";
+        }
+        entries.push({
+          prompt: row.prompt,
+          platform: row.platform,
+          yourPosition: yourPos,
+          theirPosition: theirs.position,
+          theirSentiment: theirs.sentiment,
+          outcome,
+        });
+      }
+      const sentiments: number[] = entries
+        .map((e) => e.theirSentiment)
+        .filter((s): s is string => s !== null)
+        .map((s) => (s === "positive" ? 100 : s === "negative" ? 0 : 50));
+      const theirPositions = entries
+        .map((e) => e.theirPosition)
+        .filter((p): p is number => p !== null);
+      const order = { they_win: 0, contested: 1, you_win: 2 } as const;
+      entries.sort((a, b) => order[a.outcome] - order[b.outcome]);
+      return {
+        competitor: competitor.name,
+        theyWin: entries.filter((e) => e.outcome === "they_win").length,
+        youWin: entries.filter((e) => e.outcome === "you_win").length,
+        contested: entries.filter((e) => e.outcome === "contested").length,
+        sentimentScore:
+          sentiments.length > 0
+            ? Math.round(sentiments.reduce((a, b) => a + b, 0) / sentiments.length)
+            : null,
+        avgTheirPosition:
+          theirPositions.length > 0
+            ? Number(
+                (
+                  theirPositions.reduce((a, b) => a + b, 0) / theirPositions.length
+                ).toFixed(1)
+              )
+            : null,
+        entries,
+      };
+    })
+    .sort((a, b) => b.theyWin - a.theyWin);
+}
+
+export interface EngineEdgeRow {
+  platform: string;
+  you: number;
+  them: number;
+}
+
+/** Per-engine mention rate (%) for the brand vs one competitor. */
+export function buildEngineEdge(
+  samples: VisibilitySampleInput[],
+  competitor: string,
+  windowDays: number,
+  now: Date
+): EngineEdgeRow[] {
+  const eligible = eligibleInWindow(samples, windowDays, now);
+  const platforms = [...new Set(eligible.map((s) => s.platform))];
+  return platforms.map((platform) => {
+    const slice = eligible.filter((s) => s.platform === platform);
+    const you = slice.filter((s) => s.brandMentioned).length;
+    const them = slice.filter((s) =>
+      (s.competitorNames ?? []).some((n) => matchesTrackedName(n, competitor))
+    ).length;
+    return {
+      platform,
+      you: slice.length > 0 ? Math.round((you / slice.length) * 100) : 0,
+      them: slice.length > 0 ? Math.round((them / slice.length) * 100) : 0,
+    };
+  });
+}
+
+export interface CitationShare {
+  you: number;
+  competitors: number;
+  other: number;
+  topCompetitorDomains: Array<{ domain: string; count: number; competitor: string }>;
+}
+
+export function buildCitationShare(
+  citations: Array<{ domain: string; citation_count: number; is_owned: boolean }>,
+  tracked: Array<{ name: string; websiteUrl?: string | null }>
+): CitationShare {
+  const hostFor = (url: string | null | undefined): string | null => {
+    if (!url) return null;
+    try {
+      return new URL(url.startsWith("http") ? url : `https://${url}`).hostname
+        .replace(/^www\./, "")
+        .toLowerCase();
+    } catch {
+      return null;
+    }
+  };
+  const competitorHosts = tracked
+    .map((t) => ({ name: t.name, host: hostFor(t.websiteUrl) }))
+    .filter((t): t is { name: string; host: string } => t.host !== null);
+
+  let you = 0;
+  let competitors = 0;
+  let other = 0;
+  const domainCounts = new Map<string, { count: number; competitor: string }>();
+  for (const row of citations) {
+    const count = Number(row.citation_count) || 0;
+    const domain = row.domain.replace(/^www\./, "").toLowerCase();
+    if (row.is_owned) {
+      you += count;
+      continue;
+    }
+    const owner = competitorHosts.find(
+      (c) => domain === c.host || domain.endsWith(`.${c.host}`) || c.host.endsWith(`.${domain}`)
+    );
+    if (owner) {
+      competitors += count;
+      const existing = domainCounts.get(domain);
+      domainCounts.set(domain, {
+        count: (existing?.count ?? 0) + count,
+        competitor: owner.name,
+      });
+    } else {
+      other += count;
+    }
+  }
+  return {
+    you,
+    competitors,
+    other,
+    topCompetitorDomains: [...domainCounts.entries()]
+      .map(([domain, v]) => ({ domain, count: v.count, competitor: v.competitor }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5),
+  };
+}
