@@ -26,6 +26,8 @@ export interface Ga4Traffic {
   momChangePct: number | null;
   trafficSharePct: number | null;
   bySource: Array<{ source: string; visits: number }>;
+  /** Pages AI-referred visitors land on (top 8, 30d). */
+  topPages: Array<{ page: string; visits: number }>;
   matchedSources: string[];
   unknownAiLikeSources: string[];
   fetchedAt: string;
@@ -154,12 +156,18 @@ export async function fetchAiTraffic(
     limit: 250,
   });
 
-  const [current, previous, totals] = await Promise.all([
+  const [current, previous, totals, pages] = await Promise.all([
     runReport(token, propertyId, bySourceBody("30daysAgo", "today")),
     runReport(token, propertyId, bySourceBody("60daysAgo", "31daysAgo")),
     runReport(token, propertyId, {
       dateRanges: [{ startDate: "30daysAgo", endDate: "today" }],
       metrics: [{ name: "sessions" }],
+    }),
+    runReport(token, propertyId, {
+      dateRanges: [{ startDate: "30daysAgo", endDate: "today" }],
+      dimensions: [{ name: "landingPagePlusQueryString" }, { name: "sessionSource" }],
+      metrics: [{ name: "sessions" }],
+      limit: 500,
     }),
   ]);
   if ("error" in current) return current;
@@ -205,6 +213,20 @@ export async function fetchAiTraffic(
     }
   }
 
+  const pageTotals = new Map<string, number>();
+  if (!("error" in pages)) {
+    for (const row of pages.rows) {
+      const source = String(row.dimensionValues?.[1]?.value ?? "");
+      if (!matchesAiSource(source)) continue;
+      const page = String(row.dimensionValues?.[0]?.value ?? "").split("?")[0] || "/";
+      pageTotals.set(page, (pageTotals.get(page) ?? 0) + Number(row.metricValues?.[0]?.value ?? 0));
+    }
+  }
+  const topPages = [...pageTotals.entries()]
+    .map(([page, pageVisits]) => ({ page, visits: pageVisits }))
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, 8);
+
   return {
     visits,
     users,
@@ -212,6 +234,7 @@ export async function fetchAiTraffic(
     momChangePct,
     trafficSharePct,
     bySource: bySource.sort((a, b) => b.visits - a.visits),
+    topPages,
     matchedSources,
     unknownAiLikeSources: unknownAiLikeSources.slice(0, 10),
     fetchedAt: new Date().toISOString(),

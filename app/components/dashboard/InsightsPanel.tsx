@@ -111,10 +111,9 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
   return (
     <div className="dash-prompts-page">
       <header className="dash-page-header">
-        <h1 className="dash-page-title">AI Insights</h1>
+        <h1 className="dash-page-title">Traffic</h1>
         <p className="dash-page-sub">
-          What&apos;s happening in your AI visibility — context and trends. For
-          actions, see Opportunities.
+          Proof that AI search sends real visitors — and where they land.
         </p>
       </header>
 
@@ -123,6 +122,33 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
 
       {data ? (
         <>
+          {/* verdict strip */}
+          {ga4?.state === "connected" && traffic ? (
+            <div className="tf-verdict">
+              <div className="tf-verdict-main">
+                <span className="tf-verdict-num">{traffic.visits}</span>
+                <span className="tf-verdict-copy">
+                  visits from AI search in 30 days
+                  {traffic.trafficSharePct !== null
+                    ? ` · ${traffic.trafficSharePct}% of all traffic`
+                    : ""}
+                  {traffic.momChangePct !== null
+                    ? ` · ${traffic.momChangePct >= 0 ? "▲" : "▼"} ${Math.abs(traffic.momChangePct)}% vs last month`
+                    : ""}
+                </span>
+              </div>
+            </div>
+          ) : ga4?.state !== "not_configured" ? (
+            <div className="tf-verdict">
+              <div className="tf-verdict-main">
+                <span className="tf-verdict-copy tf-verdict-cta">
+                  Connect Google Analytics below to prove AI search drives real
+                  visits — 2-minute setup, read-only access.
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           {/* Executive summary */}
           <div className="dash-card">
             <div className="dash-card-header">
@@ -202,7 +228,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
             ) : null}
           </div>
 
-          {/* Traffic */}
+          {/* Traffic (GA4) */}
           <div className="dash-card">
             <div className="dash-card-header">
               <div>
@@ -263,6 +289,20 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                     assistants send traffic.
                   </p>
                 )}
+
+                {traffic.topPages.length > 0 ? (
+                  <div className="tf-pages">
+                    <div className="tf-pages-title">Where AI visitors land</div>
+                    {traffic.topPages.map((row) => (
+                      <div key={row.page} className="tf-page-row">
+                        <span className="tf-page-path" title={row.page}>
+                          {row.page}
+                        </span>
+                        <span className="tf-page-visits">{row.visits}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </>
             ) : ga4?.state === "not_configured" ? (
               <p className="dash-page-sub">
@@ -301,6 +341,32 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                 ) : null}
               </div>
             )}
+          </div>
+
+          {/* the honest-attribution card — nobody productizes this truth */}
+          <div className="dash-card tf-honesty">
+            <div className="dash-card-header">
+              <div>
+                <div className="dash-card-title">Your AI traffic is undercounted</div>
+                <div className="dash-card-sub">
+                  Industry-wide, ~70% of AI-referred visits land in analytics as
+                  &quot;Direct&quot; because assistants strip referrer headers.
+                </div>
+              </div>
+            </div>
+            <p className="dash-page-sub">
+              The numbers above are a floor, not a ceiling. To capture more of
+              it: keep your brand name + domain consistent in AI answers (so
+              typed-in visits correlate with scans), and use UTM-tagged links in
+              any content AI assistants cite.
+              {traffic && traffic.unknownAiLikeSources.length > 0 ? (
+                <>
+                  {" "}
+                  We also spotted AI-like sources we don&apos;t count yet:{" "}
+                  {traffic.unknownAiLikeSources.join(", ")}.
+                </>
+              ) : null}
+            </p>
           </div>
 
           {/* Visibility */}

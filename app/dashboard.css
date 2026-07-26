@@ -4904,3 +4904,174 @@
 
   .cb-verdict-rank { font-size: 26px; }
 }
+
+/* ── Mentions redesign ── */
+.mn-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--white);
+  border: 0.5px solid var(--ink-200);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.mn-verdict-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.mn-verdict-num {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.mn-verdict-copy {
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.mn-absent-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--neg);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--neg) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.mn-absent-link:hover { text-decoration-color: var(--neg); }
+
+.mn-absent-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.mn-tone { min-width: 240px; flex: 0 1 320px; }
+
+.mn-tone-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ink-100);
+}
+
+.mn-tone-pos { background: var(--pos); }
+.mn-tone-neu { background: var(--ink-300); }
+.mn-tone-neg { background: var(--neg); }
+
+.mn-tone-legend {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+.mn-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dash-mention-card.is-absent {
+  border-left: 3px solid var(--neg);
+}
+
+/* ── Traffic redesign ── */
+.tf-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--white);
+  border: 0.5px solid var(--ink-200);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.tf-verdict-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.tf-verdict-num {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tf-verdict-copy {
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.tf-verdict-cta { color: var(--ink-700); }
+
+.tf-pages {
+  margin-top: 16px;
+  border-top: 1px solid var(--ink-100);
+  padding-top: 12px;
+}
+
+.tf-pages-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  margin-bottom: 8px;
+}
+
+.tf-page-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ink-100);
+  font-size: 12.5px;
+}
+
+.tf-page-path {
+  color: var(--ink-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tf-page-visits {
+  font-weight: 600;
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.tf-honesty {
+  border-left: 3px solid var(--warn);
+}
+
+/* competitor names in answer text — quiet neutral mark (brand stays teal) */
+.dash-mention-comp-hit {
+  background: var(--ink-100);
+  color: var(--ink-700);
+  border-radius: 4px;
+  padding: 0 3px;
+}
