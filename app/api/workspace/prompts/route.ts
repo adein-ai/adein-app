@@ -5,6 +5,7 @@ import {
   addWorkspacePrompt,
   deleteWorkspacePrompt,
   listWorkspacePrompts,
+  swapWorkspacePrompt,
 } from "@/lib/workspace-prompts";
 import { NextResponse } from "next/server";
 
@@ -40,7 +41,31 @@ export async function POST(request: Request) {
       return NextResponse.json(entitlementError, { status: 402 });
     }
 
-    const body = (await request.json()) as { promptText?: string };
+    const body = (await request.json()) as {
+      promptText?: string;
+      action?: string;
+      retirePromptId?: string;
+      candidateId?: string;
+    };
+
+    if (body.action === "swap") {
+      const retirePromptId = String(body.retirePromptId ?? "").trim();
+      const candidateId = String(body.candidateId ?? "").trim();
+      if (!retirePromptId || !candidateId) {
+        return NextResponse.json(
+          { error: "retirePromptId and candidateId are required" },
+          { status: 400 }
+        );
+      }
+      const prompt = await swapWorkspacePrompt(
+        workspace.workspaceId,
+        user.id,
+        retirePromptId,
+        candidateId
+      );
+      return NextResponse.json({ ok: true, prompt });
+    }
+
     const promptText = String(body.promptText ?? "").trim();
     const prompt = await addWorkspacePrompt(
       workspace.workspaceId,

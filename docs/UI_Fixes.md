@@ -161,3 +161,29 @@ now says **"Neutral"** rather than 0.
   competitor position/sentiment (CompetitorRadarCard note). Fixing it for real means the
   parser extracting per-competitor rank + tone per answer — a scan-pipeline change, not a
   UI one.
+
+## 2026-07-28 — Prompts section: Prompt Portfolio (Tracked tab rebuilt)
+- Reframe: prompts are a portfolio of 20 slots, not a settings list. Verdict strip
+  (earning/weak/dead split + segbar + pills), graded capsules (A/B/C/D with the exact
+  rule in tooltip + expanded detail), real engine icon chips (connected engines only,
+  absent = outline/strikethrough), avg rank, per-scan trend spark (nulls render as
+  gaps — never fake a trend), journey-on-expand with per-engine results + two-step
+  Remove. Quota footer reframed ("Swap Advisor keeps every slot working").
+- DEAL-BREAKER (free, no competitor has it): Swap Advisor — pairs a dead-weight
+  prompt (0 mentions across last 3 scans) with the top pending Discover candidate;
+  one-click atomic-ish swap (delete→add with compensating restore), honesty note
+  about history. HubSpot suggests additions from paid volume data; we suggest
+  upgrades from the user's own performance data.
+- Grade rules: A = mentioned on every scanned engine, avg rank ≤3 · B = mentioned on
+  most engines or avg rank ≤5 · C = weak/absent-latest · D = 0 mentions in all of the
+  last 3 scans (cold start <3 scans: no D, no Swap Advisor).
+- New: lib/prompt-portfolio.ts, /api/workspace/prompts/portfolio, swap action on
+  /api/workspace/prompts, swapWorkspacePrompt (compensating restore, same-text guard),
+  ilike wildcard escaping in addWorkspacePrompt.
+- Adversarial rounds: logic agent 14 findings, UI agent 12 findings — all confirmed
+  items fixed (B-rule mismatch, spark gap honesty, ilike wildcards, compensation
+  error surfacing, swap-card staleness, aria-controls, absent-chip contrast,
+  responsive verdict/quota, ultrawide cap 1560px, echip hex→tokens, two-step Remove).
+  Round-2 re-verify: 8/8 PASS, zero open defects. tsc + tests + next build green.
+- Costly (parked V1.5/V2): true search-volume data behind suggestions (HubSpot-style,
+  licensed datasets).

@@ -183,3 +183,5 @@ feature's subtotal AND the grand total at the bottom.
 - Deferred (costed) features logged in docs/V2_Parking_Lot.md: movement charts/alerts
   (V1.5, snapshot infra), competitor content crawling (V1.5, crawler infra), gap
   simulator (V1.5), predictive citation score (V2).
+
+| 2026-07-28 | Prompts Portfolio + Swap Advisor | $0 (LLM tokens only, existing data reused; no new services) |
