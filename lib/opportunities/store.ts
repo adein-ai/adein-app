@@ -388,23 +388,31 @@ export async function transitionStatus(
       // The list unlocks the TOP-ranked un-viewed rows; a direct API call on a
       // redacted row must not bypass that and shuffle the unlocked set.
       const remaining = Math.max(0, opensLimit - (count ?? 0));
-      const { data: unlockable } = await supabase
+      const { data: candidates } = await supabase
         .from("opportunities")
-        .select("id")
+        .select("id, impact, confidence")
         .eq("workspace_id", workspaceId)
         .eq("status", "detected")
         .is("viewed_at", null)
-        .lt("impact", CRITICAL_IMPACT)
-        .order("rank_score", { ascending: false })
-        .limit(remaining);
-      if (
-        unlockable &&
-        !unlockable.some((u) => String(u.id) === String(opportunityId))
-      ) {
-        return {
-          ok: false,
-          error: "This card isn't unlocked yet — open your highest-impact cards first.",
-        };
+        .lt("impact", CRITICAL_IMPACT);
+      if (candidates) {
+        // Same ranking the list uses (impact × confidence multiplier) — the
+        // unlocked set must match what listOpportunities left unredacted.
+        const unlockable = candidates
+          .map((c) => ({
+            id: String(c.id),
+            rank:
+              Number(c.impact) *
+              (CONFIDENCE_MULTIPLIER[String(c.confidence) as Confidence] ?? 0.7),
+          }))
+          .sort((a, b) => b.rank - a.rank)
+          .slice(0, remaining);
+        if (!unlockable.some((u) => u.id === String(opportunityId))) {
+          return {
+            ok: false,
+            error: "This card isn't unlocked yet — open your highest-impact cards first.",
+          };
+        }
       }
     }
     await supabase
