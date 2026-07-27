@@ -76,6 +76,32 @@ export async function GET(request: Request) {
       aliases,
     });
 
+    // Competitor-owned classification (Profound-style source classes): match
+    // cited domains against tracked competitors' sites.
+    const { data: competitorSites } = await supabase
+      .from("competitors")
+      .select("company_name, website_url")
+      .eq("workspace_id", workspace.workspaceId);
+    const competitorHosts = (competitorSites ?? [])
+      .map((r) => {
+        try {
+          const raw = String(r.website_url ?? "");
+          if (!raw) return null;
+          const host = new URL(raw.startsWith("http") ? raw : `https://${raw}`).hostname
+            .replace(/^www\./, "")
+            .toLowerCase();
+          return { name: String(r.company_name), host };
+        } catch {
+          return null;
+        }
+      })
+      .filter((x): x is { name: string; host: string } => x !== null);
+    const competitorFor = (domain: string): string | null => {
+      const d = domain.replace(/^www\./, "").toLowerCase();
+      const hit = competitorHosts.find((c) => d === c.host || d.endsWith(`.${c.host}`));
+      return hit?.name ?? null;
+    };
+
     const sources = rows.map((row) => {
       const check = pageChecks.checks.get(row.url);
       const brandOnPage =
@@ -87,6 +113,7 @@ export async function GET(request: Request) {
       return {
         ...row,
         brandOnPage,
+        competitorOwned: row.owned ? null : competitorFor(row.domain),
         checkedAt: check && check.reason !== "not_checked" ? true : false,
       };
     });

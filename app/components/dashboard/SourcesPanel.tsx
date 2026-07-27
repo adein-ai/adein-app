@@ -8,6 +8,7 @@ import type {
   SourceMixEntry,
 } from "@/lib/citation-analysis";
 import type { SourceType } from "@/lib/source-types";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useCallback, useEffect, useState } from "react";
 
 interface SourceRowPayload {
@@ -21,7 +22,9 @@ interface SourceRowPayload {
   platforms: string[];
   count: number;
   uniquePromptCount: number;
+  examplePrompts: string[];
   brandOnPage: "yes" | "no" | "na";
+  competitorOwned: string | null;
 }
 
 interface SourcesPayload {
@@ -53,6 +56,7 @@ export function SourcesPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [windowDays, setWindowDays] = useState(7);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(async (days: number) => {
     setLoading(true);
@@ -98,6 +102,78 @@ export function SourcesPanel() {
 
       {!loading && data && data.sampleCount > 0 ? (
         <>
+          {(() => {
+            const ownPct = data.mix.find((m) => m.type === "own_site")?.pct ?? 0;
+            return (
+              <div className="cb-verdict">
+                <div className="cb-verdict-main">
+                  <span className="cb-verdict-rank">{data.summary.uniqueDomains}</span>
+                  <span className="cb-verdict-copy">
+                    domains AI pulls from about your category · your own site is{" "}
+                    <strong>{ownPct}%</strong> of citations
+                  </span>
+                </div>
+                {ownPct < 15 ? (
+                  <span className="src-verdict-note">
+                    <i className="ti ti-info-circle" aria-hidden="true" />
+                    Most of your AI story is told by other sites — win the ones below
+                  </span>
+                ) : (
+                  <span className="cb-verdict-clear">
+                    <i className="ti ti-shield-check" aria-hidden="true" />
+                    Strong owned-citation share
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
+          {(() => {
+            const toWin = data.sources
+              .filter((row) => !row.owned && row.brandOnPage === "no")
+              .slice(0, 6);
+            if (toWin.length === 0) return null;
+            return (
+              <div className="dash-card">
+                <div className="dash-card-header">
+                  <div>
+                    <div className="dash-card-title">Domains to win</div>
+                    <div className="dash-card-sub">
+                      Sources AI already trusts where your brand isn&apos;t on the page —
+                      the highest-leverage placements available.
+                    </div>
+                  </div>
+                </div>
+                {toWin.map((row) => (
+                  <div key={row.id} className="src-win-row">
+                    <div className="src-win-main">
+                      <a href={row.url} target="_blank" rel="noreferrer" className="dash-source-link">
+                        {row.domain}
+                      </a>
+                      <span className="dash-source-path">{row.path}</span>
+                      {row.competitorOwned ? (
+                        <span className="src-comp-tag">{row.competitorOwned}&apos;s site</span>
+                      ) : null}
+                    </div>
+                    <span className="src-win-meta">
+                      {row.count} citation{row.count === 1 ? "" : "s"} · {row.uniquePromptCount}{" "}
+                      prompt{row.uniquePromptCount === 1 ? "" : "s"}
+                    </span>
+                    <QuickTaskButton
+                      context={{
+                        title: `Get ${data.brandName} featured on ${row.domain}${row.path !== "/" ? row.path : ""}`,
+                        originSection: "sources",
+                        originLabel: `Sources · ${row.domain}`,
+                        originSignature: `sources:win:${row.domain}${row.path}`,
+                        affectedPrompts: row.examplePrompts?.slice(0, 5) ?? [],
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
           <div className="dash-card">
             <div className="dash-card-header">
               <div>
@@ -223,20 +299,35 @@ export function SourcesPanel() {
                 </thead>
                 <tbody>
                   {data.sources.slice(0, 30).map((row) => (
-                    <tr key={row.id} className="dash-table-row">
+                    <tr
+                      key={row.id}
+                      className={`dash-table-row src-row${expanded === row.id ? " is-open" : ""}`}
+                      onClick={() => setExpanded(expanded === row.id ? null : row.id)}
+                    >
                       <td>
                         <a
                           href={row.url}
                           target="_blank"
                           rel="noreferrer"
                           className="dash-source-link"
+                          onClick={(e) => e.stopPropagation()}
                         >
                           {row.domain}
                           {row.owned ? (
                             <span className="dash-you-tag">OWNED</span>
                           ) : null}
+                          {row.competitorOwned ? (
+                            <span className="src-comp-tag">{row.competitorOwned}</span>
+                          ) : null}
                         </a>
                         <div className="dash-source-path">{row.path}</div>
+                        {expanded === row.id && (row.examplePrompts?.length ?? 0) > 0 ? (
+                          <ul className="src-drill">
+                            {row.examplePrompts.map((prompt) => (
+                              <li key={prompt}>{prompt}</li>
+                            ))}
+                          </ul>
+                        ) : null}
                       </td>
                       <td>
                         <span className="dash-source-tag" title={row.sourceRule}>
