@@ -214,3 +214,20 @@ now says **"Neutral"** rather than 0.
   pre-migration audits). Verified live: cold reload shows full 127-issue audit.
 - Robots table: 16px gap between matched rule and the Task button.
 - Verified live on real Minimalist audit (74.2, issues persisted: 127).
+
+## 2026-07-28 — Site Health round 3 (Searchable-style fix list + user polish)
+- Issues tab: findings grouped by RULE (127 findings → 12 fixes). Rule row = title,
+  affected-page count, cited count, effort·impact, ONE Task button (extreme right),
+  recommendation + why, expandable affected-pages list (per-page recommendation shown
+  when it differs, e.g. entity naming). Rules spanning priorities (cited escalation)
+  render once at their highest priority so group counts always sum to the verdict.
+  Verdict: "12 fixes cover all 127 findings", number colored by criticality.
+- Priority highlighting: colored left borders per group (red/amber), exec-summary
+  Open issues shows only non-zero counts in color, green all-clear line, zeros hidden.
+- Pages card: top 5 weakest + "+ Show all N pages" toggle (was 15 fixed).
+- Verdict: weakest dimension folded in ("Freshness is your weakest point (40/100)").
+- Robots table: Task button on the extreme right of the rule cell.
+- Adversarial check: 1 confirmed bug (priority-split rules) fixed; per-page rec
+  variance handled; tsc clean. Decisions logged: per-page drill-down parked
+  (analyst feature, persona is operator); written-interpretation paragraph rejected
+  (redundant with verdict+badges); competitor auto-discovery mock awaiting user go.

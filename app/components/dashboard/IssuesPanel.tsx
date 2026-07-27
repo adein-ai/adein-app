@@ -18,6 +18,7 @@ export function IssuesPanel() {
   const [loaded, setLoaded] = useState(false);
   const [dismissing, setDismissing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openRule, setOpenRule] = useState<string | null>(null);
 
   useEffect(() => {
     const cached = loadSessionAudit();
@@ -102,18 +103,33 @@ export function IssuesPanel() {
       {audit ? (
         <>
           {(() => {
-            const critical = audit.issues.filter((i) => i.priority === "critical").length;
+            const fixes = new Set(audit.issues.map((i) => i.ruleId)).size;
+            const criticalFixes = new Set(
+              audit.issues
+                .filter((i) => i.priority === "critical")
+                .map((i) => i.ruleId)
+            ).size;
             const cited = audit.issues.filter((i) => i.isCited).length;
             return audit.issues.length > 0 ? (
               <div className="cb-verdict">
                 <div className="cb-verdict-main">
-                  <span className="cb-verdict-rank">{audit.issues.length}</span>
+                  <span
+                    className="cb-verdict-rank"
+                    style={{
+                      color:
+                        criticalFixes > 0 ? "var(--neg)" : "var(--warn)",
+                    }}
+                  >
+                    {fixes}
+                  </span>
                   <span className="cb-verdict-copy">
-                    open issue{audit.issues.length === 1 ? "" : "s"} from the
-                    latest audit
-                    {critical > 0 ? ` — start with the ${critical} critical` : ""}
+                    fix{fixes === 1 ? "" : "es"} cover all{" "}
+                    {audit.issues.length} findings from the latest audit
+                    {criticalFixes > 0
+                      ? ` — start with the ${criticalFixes} critical`
+                      : ""}
                     {cited > 0
-                      ? ` · ${cited} sit on pages AI already cites, so they cost you directly`
+                      ? ` · ${cited} finding${cited === 1 ? " sits" : "s sit"} on pages AI already cites, so they cost you directly`
                       : ""}
                   </span>
                 </div>
@@ -128,10 +144,26 @@ export function IssuesPanel() {
             {audit.issues.length === 0 ? (
               <p className="dash-page-sub">No issues found — great shape.</p>
             ) : (
-              (["critical", "high", "medium", "low"] as const).map((prio) => {
-                const all = audit.issues.filter((i) => i.priority === prio);
-                const group = all.slice(0, 25);
-                if (all.length === 0) return null;
+              (() => {
+                // One row per rule (Searchable-style): a fix is one job, not
+                // one job per page. A rule whose findings span priorities
+                // (cited pages escalate) is shown ONCE at its highest priority
+                // so group counts always sum to the verdict's fix count.
+                const order = ["critical", "high", "medium", "low"] as const;
+                const byRule = new Map<string, typeof audit.issues>();
+                for (const issue of audit.issues) {
+                  const list = byRule.get(issue.ruleId) ?? [];
+                  list.push(issue);
+                  byRule.set(issue.ruleId, list);
+                }
+                const prioOf = (issues: typeof audit.issues) =>
+                  order.find((p) => issues.some((i) => i.priority === p)) ?? "low";
+                return order.map((prio) => {
+                const rules = [...byRule.entries()]
+                  .filter(([, issues]) => prioOf(issues) === prio)
+                  .sort((a, b) => b[1].length - a[1].length);
+                if (rules.length === 0) return null;
+                const all = rules.flatMap(([, issues]) => issues);
                 return (
                   <div key={prio} className="sh-issue-group">
                     <h3 className="sh-issue-group-title">
@@ -139,46 +171,90 @@ export function IssuesPanel() {
                         {prio}
                       </span>
                       <span>
-                        {all.length > group.length
-                          ? `showing ${group.length} of ${all.length}`
-                          : all.length}
+                        {rules.length} fix{rules.length === 1 ? "" : "es"} ·{" "}
+                        {all.length} finding{all.length === 1 ? "" : "s"}
                       </span>
                     </h3>
-                    {group.map((issue, index) => (
-                      <div
-                        key={`${issue.ruleId}-${issue.url}-${index}`}
-                        className="dash-gap-group"
-                      >
-                        <div className="dash-gap-head">
-                          <strong>{issue.issue}</strong>
-                          <QuickTaskButton
-                            context={{
-                              title: `Fix: ${issue.issue}${issue.url ? ` (${issue.url})` : ""}`,
-                              originSection: "site-health",
-                              originLabel: "Site Health · audit issue",
-                              originSignature: `site-health:${issue.ruleId}:${issue.url}`,
-                            }}
-                          />
-                          {issue.isCited ? (
-                            <span
-                              className="dash-source-tag"
-                              title="This page is already cited by AI — fixing it pays off immediately"
-                            >
-                              cited page
+                    {rules.map(([ruleId, issues]) => {
+                      const first = issues[0];
+                      const pages = issues.filter((i) => i.url);
+                      const cited = issues.filter((i) => i.isCited).length;
+                      const ruleKey = `${prio}:${ruleId}`;
+                      const open = openRule === ruleKey;
+                      const siteWide = pages.length === 0;
+                      return (
+                        <div
+                          key={ruleKey}
+                          className={`dash-gap-group sh-prio-${prio}`}
+                        >
+                          <div className="dash-gap-head">
+                            <strong>{first.issue}</strong>
+                            <span className="dash-source-tag">
+                              {siteWide
+                                ? "site-wide"
+                                : `${pages.length} page${pages.length === 1 ? "" : "s"}`}
                             </span>
+                            {cited > 0 ? (
+                              <span
+                                className="dash-source-tag"
+                                title="Pages AI already cites — fixing these pays off immediately"
+                              >
+                                {cited} cited
+                              </span>
+                            ) : null}
+                            <span className="dash-page-sub">
+                              {first.effort} · {first.estimatedImpact} impact
+                            </span>
+                            <span className="sh-task-right">
+                              <QuickTaskButton
+                                context={{
+                                  title: `Fix: ${first.issue}${siteWide ? "" : ` (${pages.length} page${pages.length === 1 ? "" : "s"})`}`,
+                                  originSection: "site-health",
+                                  originLabel: "Site Health · audit fix",
+                                  originSignature: `site-health:rule:${ruleId}`,
+                                  affectedPrompts: [],
+                                }}
+                              />
+                            </span>
+                          </div>
+                          <p className="dash-issue-rec">→ {first.recommendation}</p>
+                          <p className="dash-issue-why">{first.whyThisMatters}</p>
+                          {!siteWide ? (
+                            <button
+                              type="button"
+                              className="sh-rule-toggle"
+                              aria-expanded={open}
+                              onClick={() => setOpenRule(open ? null : ruleKey)}
+                            >
+                              {open
+                                ? "Hide affected pages"
+                                : `Show affected page${pages.length === 1 ? "" : "s"} (${pages.length})`}
+                            </button>
                           ) : null}
-                          <span className="dash-page-sub">
-                            {issue.effort} · {issue.estimatedImpact} impact
-                          </span>
+                          {open && !siteWide ? (
+                            <ul className="sh-rule-pages">
+                              {pages.map((i, idx) => (
+                                <li key={`${i.url}-${idx}`}>
+                                  <span className="dash-source-path">{i.url}</span>
+                                  {i.isCited ? (
+                                    <span className="dash-source-tag">cited</span>
+                                  ) : null}
+                                  {i.recommendation !== first.recommendation ? (
+                                    <span className="dash-page-sub">
+                                      → {i.recommendation}
+                                    </span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                         </div>
-                        <p className="dash-issue-rec">→ {issue.recommendation}</p>
-                        <p className="dash-source-path">{issue.url}</p>
-                        <p className="dash-issue-why">{issue.whyThisMatters}</p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
-              })
+                });
+              })()
             )}
           </div>
 

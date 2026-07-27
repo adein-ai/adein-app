@@ -28,6 +28,7 @@ export function SiteHealthPanel() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [showAllPages, setShowAllPages] = useState(false);
 
   useEffect(() => {
     const cached = loadSessionAudit();
@@ -119,6 +120,13 @@ export function SiteHealthPanel() {
             const high = audit.issues.filter((i) => i.priority === "high").length;
             const top = audit.issues.find((i) => i.priority === "critical") ?? audit.issues[0];
             const score = audit.healthScore;
+            const weakest = Object.entries(audit.dimensionScores).sort(
+              ([, a], [, b]) => a - b
+            )[0];
+            const weakestNote =
+              weakest && weakest[1] < 70
+                ? ` ${DIMENSION_LABELS[weakest[0]] ?? weakest[0]} is your weakest point (${weakest[1]}/100).`
+                : "";
             const verdictSentence =
               score === null
                 ? "Audit incomplete — re-run to get a score."
@@ -138,6 +146,7 @@ export function SiteHealthPanel() {
                   </span>
                   <span className="cb-verdict-copy">
                     {verdictSentence}
+                    {weakestNote}
                     {issuesKnown
                       ? ` ${audit.issues.length} open issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? ` — ${critical} critical` : high > 0 ? ` — ${high} high priority` : ""}.`
                       : ""}
@@ -245,10 +254,23 @@ export function SiteHealthPanel() {
                   <ul>
                     {audit.issuesOmitted ? (
                       <li>Re-run the audit to see issue counts</li>
+                    ) : audit.executiveSummary.criticalCount === 0 &&
+                      audit.executiveSummary.highCount === 0 ? (
+                      <li style={{ color: "var(--pos)" }}>
+                        No critical or high-priority issues
+                      </li>
                     ) : (
                       <>
-                        <li>Critical: {audit.executiveSummary.criticalCount}</li>
-                        <li>High priority: {audit.executiveSummary.highCount}</li>
+                        {audit.executiveSummary.criticalCount > 0 ? (
+                          <li style={{ color: "var(--neg)", fontWeight: 700 }}>
+                            Critical: {audit.executiveSummary.criticalCount}
+                          </li>
+                        ) : null}
+                        {audit.executiveSummary.highCount > 0 ? (
+                          <li style={{ color: "var(--warn)", fontWeight: 700 }}>
+                            High priority: {audit.executiveSummary.highCount}
+                          </li>
+                        ) : null}
                       </>
                     )}
                   </ul>
@@ -340,7 +362,7 @@ export function SiteHealthPanel() {
                     if (sb === null) return -1;
                     return sa - sb;
                   })
-                  .slice(0, 15)
+                  .slice(0, showAllPages ? audit.pages.length : 5)
                   .map((page) => {
                     const s = page.fullScore ?? page.bulkScore;
                     return (
@@ -385,10 +407,17 @@ export function SiteHealthPanel() {
                     );
                   })}
               </div>
-              {audit.pages.length > 15 ? (
-                <p className="dash-page-sub">
-                  Showing the 15 weakest of {audit.pages.length} audited pages.
-                </p>
+              {audit.pages.length > 5 ? (
+                <button
+                  type="button"
+                  className="sh-rule-toggle"
+                  aria-expanded={showAllPages}
+                  onClick={() => setShowAllPages((v) => !v)}
+                >
+                  {showAllPages
+                    ? "− Show only the 5 weakest"
+                    : `+ Show all ${audit.pages.length} pages`}
+                </button>
               ) : null}
             </div>
           ) : audit.issuesOmitted ? (
@@ -466,17 +495,21 @@ export function SiteHealthPanel() {
                         </span>
                       </td>
                       <td className="dash-source-path" title={`${row.matchedGroup}`}>
-                        {row.matchedRule}
-                        {row.status === "blocked" ? (
-                          <QuickTaskButton
-                            context={{
-                              title: `Unblock ${row.bot} in robots.txt so it can read and cite the site`,
-                              originSection: "site-health",
-                              originLabel: `Site Health · ${row.bot} blocked`,
-                              originSignature: `site-health:robots:${row.bot}`,
-                            }}
-                          />
-                        ) : null}
+                        <span className="sh-rule-cell">
+                          <span>{row.matchedRule}</span>
+                          {row.status === "blocked" ? (
+                            <span className="sh-task-right">
+                              <QuickTaskButton
+                                context={{
+                                  title: `Unblock ${row.bot} in robots.txt so it can read and cite the site`,
+                                  originSection: "site-health",
+                                  originLabel: `Site Health · ${row.bot} blocked`,
+                                  originSignature: `site-health:robots:${row.bot}`,
+                                }}
+                              />
+                            </span>
+                          ) : null}
+                        </span>
                       </td>
                     </tr>
                   ))}

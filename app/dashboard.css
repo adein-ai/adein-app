@@ -6078,3 +6078,24 @@
 
 /* Robots table: breathing room between the matched rule and the task button */
 .dash-table td .qt-wrap { margin-left: 16px; }
+
+/* Issues grouped-by-rule + right-aligned task buttons + priority accents */
+.sh-rule-toggle {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.sh-rule-toggle:hover { text-decoration: underline; }
+.sh-rule-pages { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.sh-rule-pages li { display: flex; align-items: center; gap: 8px; }
+.dash-gap-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sh-task-right { margin-left: auto; }
+.sh-rule-cell { display: flex; align-items: center; gap: 10px; width: 100%; }
+.sh-prio-critical { border-left: 3px solid var(--neg); padding-left: 12px; }
+.sh-prio-high { border-left: 3px solid var(--warn); padding-left: 12px; }
+.sh-prio-medium { border-left: 3px solid color-mix(in srgb, var(--warn) 45%, transparent); padding-left: 12px; }
+.sh-prio-low { border-left: 3px solid var(--ink-200); padding-left: 12px; }
