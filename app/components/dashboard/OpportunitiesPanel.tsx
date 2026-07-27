@@ -323,6 +323,30 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         </p>
       ))}
 
+      {data && data.active.length > 0 ? (
+        <div className="cb-verdict">
+          <div className="cb-verdict-main">
+            <span className="cb-verdict-rank">{data.active.length}</span>
+            <span className="cb-verdict-copy">
+              open opportunit{data.active.length === 1 ? "y" : "ies"}
+              {quota
+                ? ` · ${quota.opensUsed}/${quota.opensLimit} opened this week`
+                : ""}
+              {data.lockedCount > 0 ? ` · ${data.lockedCount} locked` : ""}
+            </span>
+          </div>
+          {(() => {
+            const top = [...data.active].sort((a, b) => b.impact - a.impact)[0];
+            return top ? (
+              <span className="src-verdict-note">
+                <i className="ti ti-bulb" aria-hidden="true" />
+                Highest impact: {top.title}
+              </span>
+            ) : null;
+          })()}
+        </div>
+      ) : null}
+
       <div className="dash-card">
         <div className="dash-card-header">
           <button

@@ -5404,3 +5404,31 @@
   color: var(--ink-500);
   line-height: 1.6;
 }
+
+/* mix ramp tokens (were hardcoded light-tuned hexes) */
+.dashboard-page {
+  --mix-editorial: #138a7e;
+  --mix-review: #46a398;
+  --mix-ugc: #79bbb2;
+  --mix-youtube: #abd3cd;
+  --mix-marketplace: #d89a2a;
+  --mix-press: #5c616b;
+  --mix-own: #0f5f56;
+  --mix-other: #b8bbc2;
+}
+
+.dashboard-page[data-theme="dark"] {
+  --mix-editorial: #2bb3a3;
+  --mix-review: #1f8d80;
+  --mix-ugc: #175e56;
+  --mix-youtube: #14473f;
+  --mix-marketplace: #d9a441;
+  --mix-press: #8f8b85;
+  --mix-own: #7fd6cb;
+  --mix-other: #4a4741;
+}
+
+.src-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

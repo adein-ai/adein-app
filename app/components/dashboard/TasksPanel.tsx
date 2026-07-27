@@ -250,7 +250,44 @@ export function TasksPanel() {
       {error ? <p className="dash-prompts-error">{error}</p> : null}
 
       {summary ? (
-        <div className="dash-task-summary">
+        <>
+          {(() => {
+            const measuredTasks = (data?.tasks ?? []).filter(
+              (t) => t.result && t.result.display !== "no_change"
+            );
+            const avgLift =
+              measuredTasks.length > 0
+                ? measuredTasks.reduce((s2, t) => s2 + (t.result?.aggregatePp ?? 0), 0) /
+                  measuredTasks.length
+                : null;
+            const open = summary.pending + summary.inProgress;
+            return (
+              <div className="cb-verdict">
+                <div className="cb-verdict-main">
+                  <span className="cb-verdict-rank">{open}</span>
+                  <span className="cb-verdict-copy">
+                    open task{open === 1 ? "" : "s"} · {summary.waitingMeasurement} shipped
+                    &amp; measuring · {summary.measured} measured
+                  </span>
+                </div>
+                {avgLift !== null ? (
+                  <span className={avgLift >= 0 ? "cb-verdict-clear" : "src-verdict-note"}>
+                    <i
+                      className={`ti ${avgLift >= 0 ? "ti-trending-up" : "ti-trending-down"}`}
+                      aria-hidden="true"
+                    />
+                    Shipped work moved visibility {avgLift >= 0 ? "+" : ""}
+                    {avgLift.toFixed(1)} pp on average
+                  </span>
+                ) : (
+                  <span className="cb-verdict-pending">
+                    Ship a task to start measuring real impact
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+          <div className="dash-task-summary">
           <span>Pending <strong>{summary.pending}</strong></span>
           <span>In Progress <strong>{summary.inProgress}</strong></span>
           <span>Waiting for Measurement <strong>{summary.waitingMeasurement}</strong></span>
@@ -258,7 +295,8 @@ export function TasksPanel() {
           {summary.expiringSoon > 0 ? (
             <span className="warn">Expiring Soon <strong>{summary.expiringSoon}</strong></span>
           ) : null}
-        </div>
+          </div>
+        </>
       ) : null}
       {ms && (ms.trendingUp + ms.noMeasurableChange + ms.trendingDown + ms.lowConfidence > 0) ? (
         <div className="dash-task-msummary">

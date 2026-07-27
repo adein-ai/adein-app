@@ -41,14 +41,14 @@ interface SourcesPayload {
 }
 
 const MIX_COLORS: Record<string, string> = {
-  editorial: "#138A7E",
-  review: "#46A398",
-  ugc: "#79BBB2",
-  youtube: "#ABD3CD",
-  marketplace: "#D89A2A",
-  press: "#5C616B",
-  own_site: "#0F5F56",
-  other: "#B8BBC2",
+  editorial: "var(--mix-editorial)",
+  review: "var(--mix-review)",
+  ugc: "var(--mix-ugc)",
+  youtube: "var(--mix-youtube)",
+  marketplace: "var(--mix-marketplace)",
+  press: "var(--mix-press)",
+  own_site: "var(--mix-own)",
+  other: "var(--mix-other)",
 };
 
 export function SourcesPanel() {
@@ -78,6 +78,23 @@ export function SourcesPanel() {
   }, [windowDays, load]);
 
   const displayedGaps = data?.gap.filter((row) => row.displayed) ?? [];
+
+  const brandToken = (data?.brandName ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  const domainsToWin = (data?.sources ?? [])
+    .filter(
+      (row) =>
+        !row.owned &&
+        row.brandOnPage === "no" &&
+        // never suggest winning a competitor's own site
+        !row.competitorOwned &&
+        // brand-lookalike domains (e.g. minimalist.co.in when you own
+        // beminimalist.co) are an ownership question, not a placement target
+        !(brandToken.length >= 4 &&
+          row.domain.toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandToken))
+    )
+    .slice(0, 6);
 
   return (
     <div className="dash-prompts-page">
@@ -113,10 +130,15 @@ export function SourcesPanel() {
                     <strong>{ownPct}%</strong> of citations
                   </span>
                 </div>
-                {ownPct < 15 ? (
+                {ownPct < 15 && domainsToWin.length > 0 ? (
                   <span className="src-verdict-note">
                     <i className="ti ti-info-circle" aria-hidden="true" />
                     Most of your AI story is told by other sites — win the ones below
+                  </span>
+                ) : ownPct < 15 ? (
+                  <span className="src-verdict-note">
+                    <i className="ti ti-info-circle" aria-hidden="true" />
+                    Most of your AI story is told by other sites
                   </span>
                 ) : (
                   <span className="cb-verdict-clear">
@@ -129,9 +151,7 @@ export function SourcesPanel() {
           })()}
 
           {(() => {
-            const toWin = data.sources
-              .filter((row) => !row.owned && row.brandOnPage === "no")
-              .slice(0, 6);
+            const toWin = domainsToWin;
             if (toWin.length === 0) return null;
             return (
               <div className="dash-card">
@@ -139,8 +159,8 @@ export function SourcesPanel() {
                   <div>
                     <div className="dash-card-title">Domains to win</div>
                     <div className="dash-card-sub">
-                      Sources AI already trusts where your brand isn&apos;t on the page —
-                      the highest-leverage placements available.
+                      Sources AI already trusts where your brand isn&apos;t on the
+                      page — checked among your top 20 cited sources.
                     </div>
                   </div>
                 </div>
@@ -249,7 +269,7 @@ export function SourcesPanel() {
               </>
             ) : null}
 
-            {data.health.length > 0 ? (
+            {data.health.length > 0 && data.health.some((h) => (h.health ?? 100) < 100) ? (
               <div className="dash-health-row">
                 {data.health.map((entry) => (
                   <span
@@ -262,13 +282,13 @@ export function SourcesPanel() {
                       style={{
                         color:
                           (entry.health ?? 0) >= 60
-                            ? "#137A3B"
+                            ? "var(--pos)"
                             : (entry.health ?? 0) >= 35
-                              ? "#D89A2A"
-                              : "#B0341D",
+                              ? "var(--warn)"
+                              : "var(--neg)",
                       }}
                     >
-                      {entry.health}
+                      {entry.health}/100
                     </strong>
                   </span>
                 ))}
@@ -303,6 +323,15 @@ export function SourcesPanel() {
                       key={row.id}
                       className={`dash-table-row src-row${expanded === row.id ? " is-open" : ""}`}
                       onClick={() => setExpanded(expanded === row.id ? null : row.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setExpanded(expanded === row.id ? null : row.id);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      aria-expanded={expanded === row.id}
                     >
                       <td>
                         <a

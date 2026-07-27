@@ -96,9 +96,19 @@ export async function GET(request: Request) {
         }
       })
       .filter((x): x is { name: string; host: string } => x !== null);
+    // Shared platforms must never be classified as a competitor's site even
+    // if a competitor's stored website_url points at their store page there.
+    const PLATFORM_HOSTS = [
+      "amazon.", "flipkart.", "nykaa.", "linkedin.", "instagram.",
+      "facebook.", "youtube.", "x.com", "twitter.", "reddit.",
+    ];
     const competitorFor = (domain: string): string | null => {
       const d = domain.replace(/^www\./, "").toLowerCase();
-      const hit = competitorHosts.find((c) => d === c.host || d.endsWith(`.${c.host}`));
+      const hit = competitorHosts.find(
+        (c) =>
+          !PLATFORM_HOSTS.some((p) => c.host.startsWith(p) || c.host.includes(`.${p}`)) &&
+          (d === c.host || d.endsWith(`.${c.host}`))
+      );
       return hit?.name ?? null;
     };
 
@@ -114,13 +124,15 @@ export async function GET(request: Request) {
         ...row,
         brandOnPage,
         competitorOwned: row.owned ? null : competitorFor(row.domain),
-        checkedAt: check && check.reason !== "not_checked" ? true : false,
       };
     });
 
-    const checkedResults = [...pageChecks.checks.values()].filter(
-      (c) => c.brandMentioned !== null
-    );
+    // Owned pages are synthesized as brand-mentioned without fetching —
+    // exclude them or the third-party stat inflates.
+    const ownedUrls = new Set(rows.filter((r) => r.owned).map((r) => r.url));
+    const checkedResults = [...pageChecks.checks.entries()]
+      .filter(([url, c]) => c.brandMentioned !== null && !ownedUrls.has(url))
+      .map(([, c]) => c);
     const brandFoundPct =
       checkedResults.length > 0
         ? Math.round(
