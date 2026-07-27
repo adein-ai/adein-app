@@ -94,7 +94,7 @@ export function IssuesPanel() {
                     <QuickTaskButton
                       context={{
                         title: `Fix: ${issue.issue}${issue.url ? ` (${issue.url})` : ""}`,
-                        originSection: "sources",
+                        originSection: "site-health",
                         originLabel: "Site Health · audit issue",
                         originSignature: `site-health:${issue.ruleId}:${issue.url}`,
                       }}

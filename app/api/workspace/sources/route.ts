@@ -106,8 +106,12 @@ export async function GET(request: Request) {
       const d = domain.replace(/^www\./, "").toLowerCase();
       const hit = competitorHosts.find(
         (c) =>
-          !PLATFORM_HOSTS.some((p) => c.host.startsWith(p) || c.host.includes(`.${p}`)) &&
-          (d === c.host || d.endsWith(`.${c.host}`))
+          // Exact host equality always counts (tracking Nykaa the brand means
+          // nykaa.com IS their site); the platform guard only blocks fuzzy
+          // subdomain matches against shared platforms.
+          d === c.host ||
+          (!PLATFORM_HOSTS.some((p) => c.host.startsWith(p) || c.host.includes(`.${p}`)) &&
+            d.endsWith(`.${c.host}`))
       );
       return hit?.name ?? null;
     };

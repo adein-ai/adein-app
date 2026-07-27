@@ -172,3 +172,14 @@ feature's subtotal AND the grand total at the bottom.
 | Pro (1 brand) | $59 | $15 | 75% |
 | Studio (5 brands) | $149 | $75 | 50% |
 | Agency (10 brands) | $299 | $150 | 50% |
+
+
+## Design-system + section redesign pass (2026-07-26 → 27)
+- Infra cost: ₹0 — all features built on existing scan data and GA4 integration.
+- LLM cost delta: scan analysis max_tokens 400→900 (richer per-competitor extraction):
+  ≈ +500 output tokens × 40 answers ≈ 20k tokens/scan ≈ $0.01-0.02/scan on current mix.
+- Migrations: daily_kpi_snapshots, competitor_details, tasks quick-create (no storage
+  cost at current scale).
+- Deferred (costed) features logged in docs/V2_Parking_Lot.md: movement charts/alerts
+  (V1.5, snapshot infra), competitor content crawling (V1.5, crawler infra), gap
+  simulator (V1.5), predictive citation score (V2).

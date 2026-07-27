@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 export interface QuickTaskContext {
   /** Pre-written, editable task title. */
   title: string;
-  originSection: "competitors" | "mentions" | "visibility" | "sources";
+  originSection: "competitors" | "mentions" | "visibility" | "sources" | "site-health";
   /** Chip copy shown on the task list, e.g. `Competitors · "vitamin C serum"` */
   originLabel: string;
   /** Stable dedupe key, e.g. `competitors:they_win:<prompt>:<rival>` */

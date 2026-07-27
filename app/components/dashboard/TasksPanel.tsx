@@ -252,9 +252,12 @@ export function TasksPanel() {
       {summary ? (
         <>
           {(() => {
-            const measuredTasks = (data?.tasks ?? []).filter(
-              (t) => t.result && t.result.display !== "no_change"
-            );
+            const measuredTasks =
+              filter === "all"
+                ? (data?.tasks ?? []).filter(
+                    (t) => t.result && t.result.display !== "no_change"
+                  )
+                : [];
             const avgLift =
               measuredTasks.length > 0
                 ? measuredTasks.reduce((s2, t) => s2 + (t.result?.aggregatePp ?? 0), 0) /
@@ -276,8 +279,8 @@ export function TasksPanel() {
                       className={`ti ${avgLift >= 0 ? "ti-trending-up" : "ti-trending-down"}`}
                       aria-hidden="true"
                     />
-                    Shipped work moved visibility {avgLift >= 0 ? "+" : ""}
-                    {avgLift.toFixed(1)} pp on average
+                    Shipped work has moved visibility {avgLift >= 0 ? "+" : ""}
+                    {avgLift.toFixed(1)} pp on average so far
                   </span>
                 ) : (
                   <span className="cb-verdict-pending">

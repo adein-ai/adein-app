@@ -171,9 +171,6 @@ export function SourcesPanel() {
                         {row.domain}
                       </a>
                       <span className="dash-source-path">{row.path}</span>
-                      {row.competitorOwned ? (
-                        <span className="src-comp-tag">{row.competitorOwned}&apos;s site</span>
-                      ) : null}
                     </div>
                     <span className="src-win-meta">
                       {row.count} citation{row.count === 1 ? "" : "s"} · {row.uniquePromptCount}{" "}

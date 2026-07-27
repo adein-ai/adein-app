@@ -105,6 +105,9 @@ export function SiteHealthPanel() {
           ) : null}
 
           {(() => {
+            // Restored audits don't persist the issue list — never claim a
+            // clean bill of health from missing data.
+            const issuesKnown = !audit.issuesOmitted;
             const critical = audit.issues.filter((i) => i.priority === "critical").length;
             const high = audit.issues.filter((i) => i.priority === "high").length;
             const top = audit.issues.find((i) => i.priority === "critical") ?? audit.issues[0];
@@ -118,10 +121,10 @@ export function SiteHealthPanel() {
                     {audit.healthScore ?? "—"}
                   </span>
                   <span className="cb-verdict-copy">
-                    site health · {audit.issues.length} issue
-                    {audit.issues.length === 1 ? "" : "s"}
-                    {critical > 0 ? ` · ${critical} critical` : ""}
-                    {high > 0 ? ` · ${high} high` : ""}
+                    site health
+                    {issuesKnown
+                      ? ` · ${audit.issues.length} issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? ` · ${critical} critical` : ""}${high > 0 ? ` · ${high} high` : ""}`
+                      : ""}
                   </span>
                 </div>
                 {top ? (
@@ -129,10 +132,14 @@ export function SiteHealthPanel() {
                     <i className="ti ti-alert-triangle" aria-hidden="true" />
                     Top fix: {top.issue}
                   </span>
-                ) : (
+                ) : issuesKnown ? (
                   <span className="cb-verdict-clear">
                     <i className="ti ti-shield-check" aria-hidden="true" />
                     No open issues
+                  </span>
+                ) : (
+                  <span className="cb-verdict-pending">
+                    Re-run the audit to refresh the fix list
                   </span>
                 )}
               </div>
@@ -325,7 +332,9 @@ function storedToResult(row: Record<string, unknown>): AuditResult {
   const positives = Array.isArray(row.positives) ? row.positives : [];
   const dimensionScores = (row.dimension_scores ?? {}) as AuditResult["dimensionScores"];
   const issuesEmpty: AuditResult["issues"] = [];
+  // flag consumed by the verdict strip — see issuesOmitted usage above
   return {
+    issuesOmitted: true,
     healthScore: row.health_score === null ? null : Number(row.health_score),
     auditConfidence: Number(row.audit_confidence ?? 0),
     auditDate: String(row.created_at ?? new Date().toISOString()),

@@ -2,6 +2,7 @@ import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getRequestUser } from "@/lib/auth-server";
 import { promptQuotaForPlan } from "@/lib/plan";
+import { getActivePlatformLabels } from "@/lib/platforms";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -48,6 +49,13 @@ export async function GET(request: Request) {
     email: user.email,
     plan: workspace.plan,
     promptQuota: promptQuotaForPlan(workspace.plan),
+    activePlatforms: (() => {
+      try {
+        return getActivePlatformLabels();
+      } catch {
+        return [];
+      }
+    })(),
     goal: workspace.goal,
     brandName: await getBrandName(workspace.workspaceId),
     access: await getWorkspaceAccessSummary(workspace.workspaceId),

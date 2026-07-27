@@ -117,6 +117,8 @@ export interface AuditResult {
   executiveSummary: ExecutiveSummary;
   positives: PositiveFinding[];
   issues: AuditIssue[];
+  /** True when restored from storage without the persisted issue list. */
+  issuesOmitted?: boolean;
   pages: PageAuditResult[];
   robotsMatrix: BotMatrixRow[];
   llmsTxt: {

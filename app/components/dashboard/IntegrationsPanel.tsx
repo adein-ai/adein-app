@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export function IntegrationsPanel() {
   const [state, setState] = useState<string>("loading");
+  const [activeEngines, setActiveEngines] = useState<string[]>([]);
   const [serviceEmail, setServiceEmail] = useState<string | null>(null);
   const [propertyId, setPropertyId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -23,6 +24,18 @@ export function IntegrationsPanel() {
 
   useEffect(() => {
     void load();
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/me");
+        if (!res.ok) return;
+        const json = await res.json();
+        if (Array.isArray(json.activePlatforms)) {
+          setActiveEngines(json.activePlatforms.map((x: unknown) => String(x)));
+        }
+      } catch {
+        // tiles fall back to coming-soon state
+      }
+    })();
   }, [load]);
 
   async function connect() {
@@ -61,26 +74,21 @@ export function IntegrationsPanel() {
           </div>
         </div>
         <div className="int-tiles">
-          <div className="int-tile is-on">
-            <span className="pp-echip pp-echip-chatgpt">GPT</span>
-            <b>ChatGPT</b>
-            <span className="int-tile-state">Scanning</span>
-          </div>
-          <div className="int-tile is-on">
-            <span className="pp-echip pp-echip-claude">CLD</span>
-            <b>Claude</b>
-            <span className="int-tile-state">Scanning</span>
-          </div>
-          <div className="int-tile">
-            <span className="pp-echip pp-echip-perplexity">PPX</span>
-            <b>Perplexity</b>
-            <span className="int-tile-state">Coming soon</span>
-          </div>
-          <div className="int-tile">
-            <span className="pp-echip pp-echip-gemini">GEM</span>
-            <b>Gemini</b>
-            <span className="int-tile-state">Coming soon</span>
-          </div>
+          {[
+            { key: "chatgpt", chip: "GPT", label: "ChatGPT" },
+            { key: "claude", chip: "CLD", label: "Claude" },
+            { key: "perplexity", chip: "PPX", label: "Perplexity" },
+            { key: "gemini", chip: "GEM", label: "Gemini" },
+          ].map((engine) => {
+            const on = activeEngines.includes(engine.label);
+            return (
+              <div key={engine.key} className={`int-tile${on ? " is-on" : ""}`}>
+                <span className={`pp-echip pp-echip-${engine.key}`}>{engine.chip}</span>
+                <b>{engine.label}</b>
+                <span className="int-tile-state">{on ? "Scanning" : "Coming soon"}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

@@ -86,6 +86,27 @@ Before launch, every number in the app must explain itself — competitive resea
 - Verification: logic agent 6 confirmed + UI agent 7 confirmed (2 overlapping) → all fixed;
   round-2 re-verify: all VERIFIED + 2 residuals fixed. tsc/tests/build green.
 
+## Sources + Actions hub + Workspace hub (done 2026-07-27 morning run, brief-driven)
+- [x] Sources: verdict strip (domains · own-site share), Domains to Win + QuickTask,
+  competitor-owned tags (platform-host-guarded, exact-host bypass), per-source prompt
+  drill (keyboard-accessible), tokenized mix ramp, honest brand-found % (owned excluded),
+  honest top-20 scope note. 8 adversarial findings fixed + round-2 residuals.
+- [x] Opportunities: verdict strip (open · weekly quota · locked · highest impact)
+- [x] Tasks: verdict strip with attribution proof line (avg pp lift, all-view only,
+  "so far" honesty); origin chips
+- [x] Prompts: quota verdict (loading-gated) + pointer to Prompt performance
+- [x] Site Health: verdict strip (tier-colored score · counts · top fix; honest on
+  restored audits w/o persisted issues); Issues: severity chips + QuickTask per issue
+  (origin section "site-health")
+- [x] Workspace: Integrations engine tiles driven by real server platform state,
+  GA4/Reddit cards; Brand kit completeness ring; Team tokenized
+
+## QuickTask system (2026-07-27)
+- [x] Popup task creation from losing prompts / absent answers / weak engines /
+  domains-to-win / audit issues; fixed-position popup; server dedupe on origin
+  signature (open tasks only — recurrences re-raisable); origin chips in Tasks;
+  same lifecycle + day-28/60 attribution. E2E verified.
+
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →
 Sources/Traffic → Workspace tabs.

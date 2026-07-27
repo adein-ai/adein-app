@@ -105,6 +105,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
         </p>
       </header>
 
+      {!loading ? (
       <div className="cb-verdict">
         <div className="cb-verdict-main">
           <span className="cb-verdict-rank">{prompts.length}</span>
@@ -119,6 +120,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
           Per-prompt performance lives in Insights → Visibility → Prompt performance
         </span>
       </div>
+      ) : null}
 
       <div className="dash-card">
         <div className="dash-card-header">
