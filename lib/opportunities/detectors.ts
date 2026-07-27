@@ -484,16 +484,19 @@ function detectPromptWinbacks(
     const prev = latestByKey.get(key);
     if (!prev || s.sampledAt > prev.sampledAt) latestByKey.set(key, s);
   }
-  const lostByPrompt = new Map<string, { platforms: string[]; rivals: Set<string> }>();
+  const lostByPrompt = new Map<string, { display: string; platforms: string[]; rivals: Set<string> }>();
   for (const s of latestByKey.values()) {
     if (s.brandMentioned) continue;
     const rivals = (s.competitorNames ?? []).filter((n) =>
       ctx.trackedCompetitors.some((c) => matchesTrackedName(n, c.name))
     );
     if (rivals.length === 0) continue;
-    const promptKey = s.prompt.trim();
-    if (alreadyCovered.has(promptKey.toLowerCase())) continue;
-    const entry = lostByPrompt.get(promptKey) ?? { platforms: [], rivals: new Set<string>() };
+    const display = s.prompt.trim();
+    const promptKey = display.toLowerCase();
+    if (alreadyCovered.has(promptKey)) continue;
+    const entry =
+      lostByPrompt.get(promptKey) ??
+      { display, platforms: [] as string[], rivals: new Set<string>() };
     if (!entry.platforms.includes(s.platform)) entry.platforms.push(s.platform);
     rivals.forEach((r) => entry.rivals.add(r));
     lostByPrompt.set(promptKey, entry);
@@ -502,7 +505,8 @@ function detectPromptWinbacks(
   return [...lostByPrompt.entries()]
     .sort((a, b) => b[1].platforms.length - a[1].platforms.length)
     .slice(0, 5)
-    .map(([prompt, info]) => {
+    .map(([, info]) => {
+      const prompt = info.display;
     const rivalList = [...info.rivals];
     const breakdown = impactOf(1, Math.min(1, rivalList.length / 2), 1 - mentionRate);
     return {

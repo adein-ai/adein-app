@@ -420,7 +420,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           {(() => {
             const openRows = data.active.filter((r) => !r.locked);
             const uniquePrompts = new Set(
-              openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.toLowerCase()))
+              openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.trim().toLowerCase()))
             );
             const totalEst = estPts(uniquePrompts.size, totalPrompts);
             return (
@@ -452,7 +452,13 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
             <span className="cb-verdict-clear">
               <i className="ti ti-trending-up" aria-hidden="true" />
               Track record: {proof.length} measured ·{" "}
-              {(proof.reduce((s2, t) => s2 + t.aggregatePp, 0) / proof.length).toFixed(1)} pp avg
+              {(
+                proof.reduce(
+                  (s2, t) => s2 + (Number.isFinite(t.aggregatePp) ? t.aggregatePp : 0),
+                  0
+                ) / proof.length
+              ).toFixed(1)}{" "}
+              pp avg
             </span>
           ) : (
             (() => {

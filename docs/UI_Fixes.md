@@ -107,6 +107,18 @@ Before launch, every number in the app must explain itself — competitive resea
   signature (open tasks only — recurrences re-raisable); origin chips in Tasks;
   same lifecycle + day-28/60 attribution. E2E verified.
 
+## Recommendations / KSE (done 2026-07-27 evening, 2 verification rounds)
+- [x] Detectors 9+10 (citation_win by source class, prompt_winback w/ covered-set dedupe);
+  offsite_action; KNOWLEDGE_ASSETS menu (3 V1 + 15 roadmap, extensible)
+- [x] Hook-number verdict (+X pts over unique prompts, tooltip-documented, honest zero
+  fallback) + measured track-record pill
+- [x] This Week's Plan hero cards (A) · Impact×Effort quadrant · brief lead-first skim ·
+  Proof section w/ ship-marker sparklines · Authority filter
+- [x] SECURITY: weekly-opens quota now enforced server-side (payload redaction) + API
+  guard against unlocking redacted cards directly; brief framings for new types;
+  per-class citation dedupKeys
+- Verification: round-1 8 confirmed → fixed; round-2 all VERIFIED + 3 residuals → fixed
+
 ## Later sections (order agreed)
 Prompts (awaiting A/B/C/D pick) → Competitors → Recommendations → Mentions → Tasks →
 Sources/Traffic → Workspace tabs.

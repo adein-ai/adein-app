@@ -385,6 +385,27 @@ export async function transitionStatus(
       if ((count ?? 0) >= opensLimit) {
         return { ok: false, error: `Weekly open limit reached (${opensLimit}). Resets Monday.` };
       }
+      // The list unlocks the TOP-ranked un-viewed rows; a direct API call on a
+      // redacted row must not bypass that and shuffle the unlocked set.
+      const remaining = Math.max(0, opensLimit - (count ?? 0));
+      const { data: unlockable } = await supabase
+        .from("opportunities")
+        .select("id")
+        .eq("workspace_id", workspaceId)
+        .eq("status", "detected")
+        .is("viewed_at", null)
+        .lt("impact", CRITICAL_IMPACT)
+        .order("rank_score", { ascending: false })
+        .limit(remaining);
+      if (
+        unlockable &&
+        !unlockable.some((u) => String(u.id) === String(opportunityId))
+      ) {
+        return {
+          ok: false,
+          error: "This card isn't unlocked yet — open your highest-impact cards first.",
+        };
+      }
     }
     await supabase
       .from("opportunities")
