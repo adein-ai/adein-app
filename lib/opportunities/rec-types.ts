@@ -6,6 +6,9 @@ export type RecType =
   | "onpage_rewrite"
   | "schema_fix"
   | "freshness_decay"
+  | "citation_win"
+  | "prompt_winback"
+  | "offsite_action"
   | "per_llm"
   | "prompt_recommendation"
   | "cannibalization_fix"
@@ -36,6 +39,32 @@ export type DisplayPriority =
   | "Nice to Have";
 export type Confidence = "low" | "medium" | "high";
 export type Owner = "Content" | "Engineering" | "Marketing" | "SEO" | "PR";
+
+/** Knowledge Strategy Engine asset menu (PRD §0.2-0.3).
+    V1 recommends the first three; roadmap types render in the asset library
+    (dimmed) and become recommendable as their evidence rules land. */
+export const KNOWLEDGE_ASSETS = [
+  { id: "faq", label: "FAQ Hub", icon: "❓", v1: true },
+  { id: "comparison", label: "Comparison Page", icon: "⚖️", v1: true },
+  { id: "case_study", label: "Original Case Study", icon: "📖", v1: true },
+  { id: "research_report", label: "Research Report", icon: "🔬", v1: false },
+  { id: "benchmark", label: "Benchmark", icon: "📊", v1: false },
+  { id: "dataset", label: "Dataset", icon: "🗄️", v1: false },
+  { id: "calculator", label: "Calculator", icon: "🧮", v1: false },
+  { id: "quiz", label: "Quiz", icon: "🎯", v1: false },
+  { id: "video", label: "Video / Webinar", icon: "🎥", v1: false },
+  { id: "infographic", label: "Infographic / Carousel", icon: "🖼️", v1: false },
+  { id: "glossary", label: "Glossary", icon: "📚", v1: false },
+  { id: "whitepaper", label: "Whitepaper", icon: "📄", v1: false },
+  { id: "podcast", label: "Podcast", icon: "🎙️", v1: false },
+  { id: "community", label: "Community Strategy", icon: "👥", v1: false },
+  { id: "founder_story", label: "Founder Story", icon: "🌱", v1: false },
+  { id: "entity_page", label: "Entity / API Page", icon: "🔗", v1: false },
+  { id: "timeline", label: "Timeline", icon: "🕰️", v1: false },
+  { id: "knowledge_feed", label: "Knowledge Feed", icon: "📡", v1: false },
+] as const;
+
+export type KnowledgeAssetId = (typeof KNOWLEDGE_ASSETS)[number]["id"];
 
 export interface RecTypeMeta {
   label: string;
@@ -138,6 +167,45 @@ export const REC_TYPES: Record<RecType, RecTypeMeta> = {
       "Consolidate: 301-redirect the weaker page to the stronger one",
       "Or differentiate: retarget one page to a different angle/audience",
       "Or dismiss if the pages intentionally serve different purposes",
+    ],
+  },
+  citation_win: {
+    label: "Citation Win",
+    category: "Authority",
+    owner: "PR",
+    effort: "2 hours",
+    difficulty: "Medium",
+    fixedButtonLabel: "Mark as placed",
+    fixSteps: [
+      "Reach out to the publisher or marketplace listing owner",
+      "Get your brand added to the cited page (listing, roundup, or review)",
+      "Recheck after the next scan — the citation should start counting you",
+    ],
+  },
+  prompt_winback: {
+    label: "Prompt Win-back",
+    category: "Content",
+    owner: "Content",
+    effort: "Half Day",
+    difficulty: "Medium",
+    fixedButtonLabel: "Mark as shipped",
+    fixSteps: [
+      "Study the answer that currently wins this prompt",
+      "Publish or strengthen the page that should own it (asset per brief)",
+      "Track the prompt's rank over the next scans",
+    ],
+  },
+  offsite_action: {
+    label: "Off-site Action",
+    category: "Authority",
+    owner: "Marketing",
+    effort: "2 hours",
+    difficulty: "Easy",
+    fixedButtonLabel: "Mark as done",
+    fixSteps: [
+      "Publish the suggested off-site piece (LinkedIn post, PR note, forum answer)",
+      "Link it to the target page with consistent brand naming",
+      "Watch for new citations from the platform in upcoming scans",
     ],
   },
   competitor_prompt_mining: {

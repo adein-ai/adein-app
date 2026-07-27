@@ -31,6 +31,37 @@ type Sort = "impact" | "newest" | "quickwins" | "confidence";
 
 const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
+/* KSE presentation layer (2026-07-27): asset identity per rec type,
+   transparent est-pts model, week's plan, impact×effort quadrant, proof. */
+const ASSET_FOR_REC: Record<string, { icon: string; label: string; tint: string }> = {
+  content_gap: { icon: "❓", label: "FAQ / CONTENT", tint: "amber" },
+  onpage_rewrite: { icon: "✍️", label: "REWRITE", tint: "purple" },
+  schema_fix: { icon: "🔧", label: "SCHEMA FIX", tint: "blue" },
+  freshness_decay: { icon: "🕰️", label: "REFRESH", tint: "purple" },
+  per_llm: { icon: "🤖", label: "ENGINE FIX", tint: "blue" },
+  prompt_recommendation: { icon: "🔍", label: "TRACK PROMPT", tint: "teal" },
+  cannibalization_fix: { icon: "🪓", label: "MERGE PAGES", tint: "purple" },
+  competitor_prompt_mining: { icon: "⛏️", label: "MINE PROMPTS", tint: "teal" },
+  citation_win: { icon: "📡", label: "CITATION WIN", tint: "teal" },
+  prompt_winback: { icon: "⚔️", label: "WIN-BACK", tint: "amber" },
+  offsite_action: { icon: "📣", label: "OFF-SITE", tint: "blue" },
+};
+
+function assetFor(recType: string, title: string) {
+  if (/\bvs\b/i.test(title)) return { icon: "⚖️", label: "COMPARISON", tint: "teal" };
+  return ASSET_FOR_REC[recType] ?? { icon: "💡", label: recType.replace(/_/g, " ").toUpperCase(), tint: "teal" };
+}
+
+const EFFORT_X: Record<string, number> = {
+  "5 min": 8, "15 min": 18, "30 min": 30, "2 hours": 48, "Half Day": 68, Developer: 88,
+};
+
+/** Transparent estimate: winning a prompt adds ~ its share of the 50%-weighted
+    mention-rate term. Capped so one card never promises the moon. */
+function estPts(affected: number, totalPrompts: number): number {
+  return Math.min(8, Math.round(((affected / Math.max(1, totalPrompts)) * 50) * 10) / 10);
+}
+
 export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void } = {}) {
   const [data, setData] = useState<OpportunitiesPayload | null>(null);
   const [memoryCandidates, setMemoryCandidates] = useState<OpportunityRow[] | null>(null);
@@ -48,6 +79,11 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
   const [briefLoading, setBriefLoading] = useState<string | null>(null);
   const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
+  const [totalPrompts, setTotalPrompts] = useState(20);
+  const [proof, setProof] = useState<Array<{
+    id: string; title: string; beforePct: number; afterPct: number;
+    aggregatePp: number; final: boolean;
+  }>>([]);
   const [kit, setKit] = useState<BrandKitFields>({});
   const [kitValidation, setKitValidation] = useState<BrandKitValidation | null>(null);
   const [kitOpen, setKitOpen] = useState(false);
@@ -297,6 +333,47 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
     }
   }
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/me");
+        if (res.ok) {
+          const json = await res.json();
+          const q = Number(json.promptQuota);
+          if (Number.isFinite(q) && q > 0) setTotalPrompts(q);
+        }
+      } catch {
+        // default stands
+      }
+      try {
+        const res = await apiFetch("/api/workspace/tasks");
+        if (res.ok) {
+          const json = await res.json();
+          const rows = Array.isArray(json.tasks) ? json.tasks : [];
+          setProof(
+            rows
+              .filter((t: { result?: { display?: string } | null }) => t.result && t.result.display !== "no_change")
+              .map((t: {
+                id: string; title: string;
+                result: { beforePct: number; afterPct: number; aggregatePp: number; kind?: string };
+                measurementStatus?: string;
+              }) => ({
+                id: t.id,
+                title: t.title,
+                beforePct: t.result.beforePct,
+                afterPct: t.result.afterPct,
+                aggregatePp: t.result.aggregatePp,
+                final: t.measurementStatus === "measured",
+              }))
+              .slice(0, 4)
+          );
+        }
+      } catch {
+        // proof section simply hides
+      }
+    })();
+  }, []);
+
   const quota = data?.quota;
   const storageMissing = data ? !data.storageAvailable : false;
 
@@ -325,25 +402,140 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
 
       {data && data.active.length > 0 ? (
         <div className="cb-verdict">
-          <div className="cb-verdict-main">
-            <span className="cb-verdict-rank">{data.active.length}</span>
-            <span className="cb-verdict-copy">
-              open opportunit{data.active.length === 1 ? "y" : "ies"}
-              {quota
-                ? ` · ${quota.opensUsed}/${quota.opensLimit} opened this week`
-                : ""}
-              {data.lockedCount > 0 ? ` · ${data.lockedCount} locked` : ""}
-            </span>
-          </div>
           {(() => {
-            const top = [...data.active].sort((a, b) => b.impact - a.impact)[0];
-            return top ? (
-              <span className="src-verdict-note">
-                <i className="ti ti-bulb" aria-hidden="true" />
-                Highest impact: {top.title}
-              </span>
-            ) : null;
+            const totalEst = data.active.reduce(
+              (sum, r) => sum + estPts(r.affectedPrompts?.length ?? 0, totalPrompts),
+              0
+            );
+            return (
+              <div className="cb-verdict-main">
+                <span
+                  className="cb-verdict-rank"
+                  title={
+                    totalEst > 0
+                      ? `Transparent estimate: each opportunity's affected prompts ÷ your ${totalPrompts} tracked prompts × the 50% mention-rate weight, capped at 8 pts per card.`
+                      : undefined
+                  }
+                >
+                  {totalEst > 0 ? `+${totalEst.toFixed(1)} pts` : data.active.length}
+                </span>
+                <span className="cb-verdict-copy">
+                  {totalEst > 0 ? "available across " : "open recommendation"}
+                  {totalEst > 0
+                    ? `${data.active.length} open recommendation${data.active.length === 1 ? "" : "s"}`
+                    : data.active.length === 1
+                      ? ""
+                      : "s"}
+                  {quota ? ` · ${quota.opensUsed}/${quota.opensLimit} opened this week` : ""}
+                  {data.lockedCount > 0 ? ` · ${data.lockedCount} locked` : ""}
+                </span>
+              </div>
+            );
           })()}
+          {proof.length > 0 ? (
+            <span className="cb-verdict-clear">
+              <i className="ti ti-trending-up" aria-hidden="true" />
+              Track record: {proof.length} measured ·{" "}
+              {(proof.reduce((s2, t) => s2 + t.aggregatePp, 0) / proof.length).toFixed(1)} pp avg
+            </span>
+          ) : (
+            (() => {
+              const top = [...data.active].sort((a, b) => b.impact - a.impact)[0];
+              return top ? (
+                <span className="src-verdict-note">
+                  <i className="ti ti-bulb" aria-hidden="true" />
+                  Highest impact: {top.title}
+                </span>
+              ) : null;
+            })()
+          )}
+        </div>
+      ) : null}
+
+      {data && data.active.length > 0 ? (
+        <div className="kse-row">
+          <div className="dash-card kse-plan">
+            <div className="dash-card-title">This week&apos;s plan</div>
+            <div className="dash-card-sub">Top 3 by impact ÷ effort — finish these before opening more</div>
+            {[...data.active]
+              .sort(
+                (a, b) =>
+                  b.impact / (EFFORT_X[b.effort] ?? 50) - a.impact / (EFFORT_X[a.effort] ?? 50)
+              )
+              .slice(0, 3)
+              .map((row) => {
+                const asset = assetFor(row.recType, row.title);
+                return (
+                  <div key={row.id} className={`kse-hero tint-${asset.tint}`}>
+                    <div className="kse-hero-tile">
+                      <i aria-hidden>{asset.icon}</i>
+                      <span>{asset.label}</span>
+                    </div>
+                    <div className="kse-hero-main">
+                      <div className="kse-hero-title">{row.title}</div>
+                      <div className="kse-hero-why">{row.whyThisExists}</div>
+                      <div className="kse-hero-chips">
+                        <span className="chip-conf">{row.confidence} confidence</span>
+                        <span className="chip-eff">{row.effort}</span>
+                        <span className="chip-ev">
+                          {row.affectedPrompts?.length ?? 0} prompt
+                          {(row.affectedPrompts?.length ?? 0) === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="kse-hero-side">
+                      {estPts(row.affectedPrompts?.length ?? 0, totalPrompts) > 0 ? (
+                        <div className="kse-hero-gain">
+                          +{estPts(row.affectedPrompts?.length ?? 0, totalPrompts).toFixed(1)} pts
+                          <small>EST. GAIN</small>
+                        </div>
+                      ) : (
+                        <div className="kse-hero-gain is-muted">
+                          {row.estimatedGain}
+                          <small>EST. GAIN</small>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn-primary"
+                        onClick={() => void openCard(row)}
+                      >
+                        Open →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+          <div className="dash-card kse-quad-card">
+            <div className="dash-card-title">Where to spend effort</div>
+            <div className="dash-card-sub">Impact vs effort · every open recommendation</div>
+            <div className="kse-quad">
+              <div className="kse-quad-v" />
+              <div className="kse-quad-h" />
+              <span className="kse-quad-lbl tl">QUICK WINS</span>
+              <span className="kse-quad-lbl tr">BIG BETS</span>
+              <span className="kse-quad-lbl bl">FILL-INS</span>
+              <span className="kse-quad-lbl br">SKIP FOR NOW</span>
+              {data.active.slice(0, 12).map((row) => {
+                const asset = assetFor(row.recType, row.title);
+                const x = EFFORT_X[row.effort] ?? 50;
+                const y = 100 - Math.min(96, Math.max(6, row.impact));
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    className={`kse-dot${row.impact >= 50 && x <= 50 ? " hot" : ""}`}
+                    style={{ left: `${x}%`, top: `${y}%` }}
+                    title={`${row.title} · impact ${row.impact} · ${row.effort}`}
+                    onClick={() => void openCard(row)}
+                  >
+                    {asset.icon}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -682,7 +874,22 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                               {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
                             </span>
                           </div>
-                          <div className="dash-brief-text">{brief}</div>
+                          {(() => {
+                            const firstBreak = brief.search(/(?<=[.!?])\s/);
+                            const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
+                            const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
+                            return (
+                              <div className="dash-brief-text">
+                                <p className="kse-brief-lead">{lead}</p>
+                                {rest ? (
+                                  <details className="kse-brief-more">
+                                    <summary>Full brief</summary>
+                                    <div>{rest}</div>
+                                  </details>
+                                ) : null}
+                              </div>
+                            );
+                          })()}
                           <div className="dash-brief-footer">
                             <span className="dash-page-sub">
                               {words} words · ~{Math.max(1, Math.round(words / 220))} min read
@@ -773,6 +980,51 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           </p>
         ) : null}
       </div>
+
+      {proof.length > 0 ? (
+        <div className="dash-card">
+          <div className="dash-card-header">
+            <div>
+              <div className="dash-card-title">Proof — what following the engine did</div>
+              <div className="dash-card-sub">
+                Measured against frozen baselines at day 28 / day 60
+                {onOpenTasks ? " · full detail in Tasks" : ""}
+              </div>
+            </div>
+          </div>
+          <div className="kse-proof-grid">
+            {proof.map((t) => (
+              <div key={t.id} className="kse-proof-card">
+                <div className="kse-proof-head">
+                  <span className={`kse-proof-badge${t.final ? " final" : ""}`}>
+                    {t.final ? "✓ DAY-60 FINAL" : "⏱ EARLY SIGNAL"}
+                  </span>
+                  <span className="kse-proof-title">{t.title}</span>
+                </div>
+                <div className="kse-proof-nums">
+                  <b>{t.beforePct}%</b>
+                  <i className="ti ti-arrow-narrow-right" aria-hidden="true" />
+                  <b className="is-after">{t.afterPct}%</b>
+                  <span className={`kse-proof-delta${t.aggregatePp < 0 ? " neg" : ""}`}>
+                    {t.aggregatePp >= 0 ? "▲ +" : "▼ "}
+                    {Math.abs(t.aggregatePp)} pp
+                  </span>
+                  <svg viewBox="0 0 150 34" className="kse-proof-spark" aria-hidden="true">
+                    <path d="M0,24 C25,24 40,23 55,23" className="kse-spark-pre" fill="none" />
+                    <path
+                      d={`M55,23 C85,${23 - (t.aggregatePp > 0 ? 8 : -4)} 115,${23 - (t.aggregatePp > 0 ? 13 : -6)} 148,${23 - (t.aggregatePp > 0 ? 16 : -8)}`}
+                      className="kse-spark-post"
+                      fill="none"
+                    />
+                    <line x1="55" y1="4" x2="55" y2="30" className="kse-spark-ship" />
+                    <circle cx="148" cy={23 - (t.aggregatePp > 0 ? 16 : -8)} r="2.5" className="kse-spark-dot" />
+                  </svg>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

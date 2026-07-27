@@ -112,11 +112,25 @@ function detectCitationGaps(ctx: DetectorContext): OpportunityCandidate[] {
       row.competitorCitations / Math.max(1, row.brandCitations + row.competitorCitations),
       1 - mentionRate
     );
+    // The fix differs by source class: listings/reviews are a placement
+    // battle (citation_win), community threads are participation
+    // (offsite_action), editorial stays a content play (content_gap).
+    const recType: RecType =
+      row.sourceType === "marketplace" || row.sourceType === "review"
+        ? "citation_win"
+        : row.sourceType === "ugc"
+          ? "offsite_action"
+          : "content_gap";
     return {
-      recType: "content_gap" as const,
+      recType,
       gapType: "citation" as const,
       dedupKey: `citation:${row.domain}`,
-      title: `Get cited on ${row.domain}`,
+      title:
+        recType === "citation_win"
+          ? `Get listed on ${row.domain}`
+          : recType === "offsite_action"
+            ? `Join the conversation on ${row.domain}`
+            : `Get cited on ${row.domain}`,
       recommendation: row.action,
       whyThisExists: `${row.competitors.join(", ")} ${row.competitors.length === 1 ? "is" : "are"} cited on ${row.domain} across ${row.uniquePromptCount} prompt${row.uniquePromptCount === 1 ? "" : "s"} while your brand is never cited there.`,
       expectedOutcome: `Increase citations from ${row.domain} for your tracked prompts.`,
@@ -455,6 +469,57 @@ function shiftDays(now: Date, days: number): Date {
   return d;
 }
 
+function detectPromptWinbacks(ctx: DetectorContext): OpportunityCandidate[] {
+  const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
+  const mentionRate = brandMentionRate(eligible);
+
+  // Latest state per prompt+platform: absent while a competitor is present.
+  const latestByKey = new Map<string, VisibilitySampleInput>();
+  for (const s of eligible) {
+    const key = `${s.platform}::${s.prompt}`;
+    const prev = latestByKey.get(key);
+    if (!prev || s.sampledAt > prev.sampledAt) latestByKey.set(key, s);
+  }
+  const lostByPrompt = new Map<string, { platforms: string[]; rivals: Set<string> }>();
+  for (const s of latestByKey.values()) {
+    if (s.brandMentioned) continue;
+    const rivals = (s.competitorNames ?? []).filter((n) =>
+      ctx.trackedCompetitors.some((c) => c.name.toLowerCase() === n.toLowerCase())
+    );
+    if (rivals.length === 0) continue;
+    const entry = lostByPrompt.get(s.prompt) ?? { platforms: [], rivals: new Set<string>() };
+    entry.platforms.push(s.platform);
+    rivals.forEach((r) => entry.rivals.add(r));
+    lostByPrompt.set(s.prompt, entry);
+  }
+
+  return [...lostByPrompt.entries()].slice(0, 5).map(([prompt, info]) => {
+    const rivalList = [...info.rivals];
+    const breakdown = impactOf(1, Math.min(1, rivalList.length / 2), 1 - mentionRate);
+    return {
+      recType: "prompt_winback" as const,
+      gapType: "topic" as const,
+      dedupKey: `winback:${prompt}`,
+      title: `Win back "${prompt.slice(0, 70)}"`,
+      recommendation: `Publish or strengthen the page that should own this prompt — ${rivalList[0]} currently takes the answer${info.platforms.length > 1 ? ` on ${info.platforms.length} engines` : ""}.`,
+      whyThisExists: `You are absent from this answer on ${info.platforms.join(" + ")} while ${rivalList.join(", ")} appear${rivalList.length === 1 ? "s" : ""}.`,
+      expectedOutcome: "Reappear in this answer and recover the prompt's visibility contribution.",
+      evidence: info.platforms.map((platform) => ({
+        prompt,
+        platform,
+        competitor: rivalList[0],
+      })),
+      impact: breakdown.finalImpact,
+      impactBreakdown: breakdown,
+      confidence: confidenceOf(eligible.length, info.platforms.length),
+      confidenceSources: `${info.platforms.length} engine answer${info.platforms.length === 1 ? "" : "s"}, ${rivalList.length} tracked rival${rivalList.length === 1 ? "" : "s"} present`,
+      affectedCompetitor: rivalList[0],
+      affectedPrompts: [prompt],
+      detectorVersion: DETECTOR_VERSION,
+    };
+  });
+}
+
 export function runDetectors(ctx: DetectorContext): {
   candidates: OpportunityCandidate[];
   dropped: number;
@@ -473,6 +538,7 @@ export function runDetectors(ctx: DetectorContext): {
     ...detectTopicGaps(ctx),
     ...detectFreshnessDecay(ctx),
     ...detectGeoIssues(ctx),
+    ...detectPromptWinbacks(ctx),
   ].sort((a, b) => b.impact - a.impact);
 
   const dropped = Math.max(0, all.length - MAX_CANDIDATES);
