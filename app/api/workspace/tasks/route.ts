@@ -93,7 +93,7 @@ export async function POST(request: Request) {
       );
       if (!result) {
         return NextResponse.json(
-          { error: "Task storage unavailable — apply the latest migration" },
+          { error: "Could not create the task — try again. If it keeps failing, the tasks migration may be missing." },
           { status: 503 }
         );
       }

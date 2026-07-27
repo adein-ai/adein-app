@@ -93,15 +93,16 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   const youRow = viewData.ranking.find((r) => r.isYou);
   const rank = youRow?.rank ?? null;
 
-  const platforms = Object.entries(viewData.platformScores ?? {})
+  const platformsAll = Object.entries(viewData.platformScores ?? {})
     .filter(([, v]) => v && (v.hasData ?? true))
     .map(([key, v]) => ({
       key,
       label: PLATFORM_LABELS[key] ?? key,
       score: v.score ?? Math.round((v.mentionRate ?? 0) * 100),
     }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, CHIP_PHASES.length);
+    .sort((a, b) => b.score - a.score);
+  // Orbit chips show the top engines; weakest-engine logic must use ALL of them.
+  const platforms = platformsAll.slice(0, CHIP_PHASES.length);
 
   const totalAnswers = viewData.promptAnalysis?.length ?? 0;
 
@@ -112,12 +113,12 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
 
   // The loop, from real signals only — cards without data are hidden.
   const loop: LoopCard[] = [];
-  const weakest = [...platforms].sort((a, b) => a.score - b.score)[0];
-  if (weakest && platforms.length > 1) {
+  const weakest = [...platformsAll].sort((a, b) => a.score - b.score)[0];
+  if (weakest && platformsAll.length > 1) {
     loop.push({
       eyebrow: "Weakest engine",
       tone: weakest.score < 40 ? "neg" : "muted",
-      text: `${weakest.label} at ${weakest.score} — lowest of ${platforms.length} tracked engines`,
+      text: `${weakest.label} at ${weakest.score} — lowest of ${platformsAll.length} tracked engines`,
     });
   }
   if (opps[0]) {
@@ -271,7 +272,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             THE LOOP THIS WEEK
           </div>
           <div className="vhero-loop-row">
-            {weakest && weakest.score < 70 ? (
+            {weakest && platformsAll.length > 1 && weakest.score < 70 ? (
               <div className="vhero-loop-task">
                 <QuickTaskButton
                   context={{

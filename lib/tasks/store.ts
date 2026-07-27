@@ -320,6 +320,16 @@ export interface QuickTaskInput {
 
 /** QuickTask: a task born from a data point (no opportunity row).
     Dedupes on origin signature — returns the existing open task instead. */
+function capSignature(signature: string): string {
+  if (signature.length <= 200) return signature;
+  // djb2 keeps long prompt-based signatures unique without unbounded index rows.
+  let hash = 5381;
+  for (let i = 0; i < signature.length; i++) {
+    hash = ((hash << 5) + hash + signature.charCodeAt(i)) | 0;
+  }
+  return `${signature.slice(0, 160)}#${(hash >>> 0).toString(36)}`;
+}
+
 export async function createQuickTask(
   workspaceId: string,
   input: QuickTaskInput,
@@ -327,13 +337,16 @@ export async function createQuickTask(
 ): Promise<{ task: TaskRow; existed: boolean } | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
+  const signature = capSignature(input.originSignature);
   try {
+    // Dedupe against OPEN tasks only — a shipped/measured task shouldn't block
+    // re-raising the same problem if it recurs later.
     const { data: existing } = await supabase
       .from("tasks")
       .select(TASK_COLUMNS)
       .eq("workspace_id", workspaceId)
-      .eq("origin->>signature", input.originSignature)
-      .neq("task_status", "archived")
+      .eq("origin->>signature", signature)
+      .in("task_status", ["pending", "in_progress"])
       .maybeSingle();
     if (existing) {
       return { task: rowToTask(existing as Record<string, unknown>), existed: true };
@@ -348,15 +361,15 @@ export async function createQuickTask(
       task_status: "pending",
       measurement_status: "not_started",
       opportunity_snapshot: {
-        recommendation: input.title,
+        recommendation: input.title.slice(0, 300),
         whyThisExists: input.originLabel,
         note: input.note ?? null,
         affectedPrompts: input.affectedPrompts ?? [],
       },
       origin: {
         section: input.originSection,
-        label: input.originLabel,
-        signature: input.originSignature,
+        label: input.originLabel.slice(0, 120),
+        signature,
       },
       recommendation_version: "quick_v1",
       detector_version: "user",
@@ -380,10 +393,11 @@ export async function createQuickTask(
         .from("tasks")
         .select(TASK_COLUMNS)
         .eq("workspace_id", workspaceId)
-        .eq("origin->>signature", input.originSignature)
-        .neq("task_status", "archived")
+        .eq("origin->>signature", signature)
+        .in("task_status", ["pending", "in_progress"])
         .maybeSingle();
       if (raced) return { task: rowToTask(raced as Record<string, unknown>), existed: true };
+      if (error) console.error("createQuickTask insert failed:", error.message);
       return null;
     }
     const task = rowToTask(created as Record<string, unknown>);

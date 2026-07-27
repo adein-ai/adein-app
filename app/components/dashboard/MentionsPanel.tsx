@@ -127,37 +127,42 @@ export function MentionsPanel() {
     };
   }, [data]);
 
-  const visible = useMemo(() => {
-    if (!data) return [];
-    return data.mentions.filter(
-      (m) =>
-        (platform === "all" || m.platform === platform) &&
-        (sentiment === "all" || (m.mentioned && m.sentiment === sentiment)) &&
-        (presence === "all" ||
-          (presence === "mentioned" ? m.mentioned : !m.mentioned))
-    );
-  }, [data, platform, sentiment, presence]);
-
   const platforms = useMemo(
     () => [...new Set((data?.mentions ?? []).map((m) => m.platform))],
     [data]
   );
 
-  // Option A: one card per prompt, engines side by side.
+  // Option A: one card per prompt, engines side by side. Presence filters
+  // SELECT groups but never amputate a pair — the comparison is the point.
   const grouped = useMemo(() => {
+    if (!data) return [];
+    const engineToneFiltered = data.mentions.filter(
+      (m) =>
+        (platform === "all" || m.platform === platform) &&
+        (sentiment === "all" || (m.mentioned && m.sentiment === sentiment))
+    );
     const byPrompt = new Map<string, Mention[]>();
-    for (const m of visible) {
+    for (const m of engineToneFiltered) {
       const list = byPrompt.get(m.prompt) ?? [];
       list.push(m);
       byPrompt.set(m.prompt, list);
     }
-    return [...byPrompt.entries()].map(([prompt, rows]) => ({
-      prompt,
-      topic: rows[0]?.topic ?? "General",
-      rows: rows.sort((a, b) => a.platform.localeCompare(b.platform)),
-      anyAbsent: rows.some((r) => !r.mentioned),
-    }));
-  }, [visible]);
+    return [...byPrompt.entries()]
+      .map(([prompt, rows]) => ({
+        prompt,
+        topic: rows[0]?.topic ?? "General",
+        rows: rows.sort((a, b) => a.platform.localeCompare(b.platform)),
+        anyAbsent: rows.some((r) => !r.mentioned),
+        allMentioned: rows.every((r) => r.mentioned),
+      }))
+      .filter((g) =>
+        presence === "all"
+          ? true
+          : presence === "absent"
+            ? g.anyAbsent
+            : g.allMentioned
+      );
+  }, [data, platform, sentiment, presence]);
 
   return (
     <div className="dash-prompts-page">
@@ -310,7 +315,7 @@ export function MentionsPanel() {
               ) : null}
             </div>
 
-            {visible.length === 0 ? (
+            {grouped.length === 0 ? (
               <p className="dash-page-sub">No answers match these filters.</p>
             ) : null}
 
@@ -324,8 +329,9 @@ export function MentionsPanel() {
                   {g.anyAbsent ? (
                     <QuickTaskButton
                       context={{
-                        title: `Show up for "${g.prompt.slice(0, 80)}" — you're missing from ${g.rows
-                          .filter((r) => !r.mentioned)
+                        title: `Show up for "${g.prompt.slice(0, 80)}" — you're missing from ${(
+                          data.mentions.filter((m) => m.prompt === g.prompt && !m.mentioned)
+                        )
                           .map((r) => PLATFORM_LABEL[r.platform] ?? r.platform)
                           .join(" + ")}`,
                         originSection: "mentions",

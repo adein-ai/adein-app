@@ -25,15 +25,24 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
   const [title, setTitle] = useState(context.title);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
-    if (state !== "open") return;
+    if (state !== "open" && state !== "error") return;
+    titleRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setState("idle");
     };
     const onClick = (e: MouseEvent) => {
-      if (popRef.current && !popRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (
+        popRef.current &&
+        !popRef.current.contains(t) &&
+        !btnRef.current?.contains(t)
+      ) {
         setState("idle");
       }
     };
@@ -83,9 +92,26 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
     <span className="qt-wrap">
       <button
         type="button"
+        ref={btnRef}
         className="qt-btn"
         onClick={() => {
+          if (state === "open") {
+            setState("idle");
+            return;
+          }
+          const rect = btnRef.current?.getBoundingClientRect();
+          if (rect) {
+            // Fixed positioning escapes overflow-clipping table containers.
+            const width = 300;
+            const left = Math.max(
+              8,
+              Math.min(rect.right - width, window.innerWidth - width - 8)
+            );
+            const top = Math.min(rect.bottom + 8, window.innerHeight - 260);
+            setAnchor({ top, left });
+          }
           setTitle(context.title);
+          setMessage(null);
           setState("open");
         }}
         aria-haspopup="dialog"
@@ -100,9 +126,11 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
           className="qt-pop"
           role="dialog"
           aria-label="Create task"
+          style={anchor ? { position: "fixed", top: anchor.top, left: anchor.left, right: "auto" } : undefined}
         >
           <div className="qt-pop-origin">{context.originLabel}</div>
           <textarea
+            ref={titleRef}
             className="qt-pop-title"
             value={title}
             rows={2}
