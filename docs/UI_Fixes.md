@@ -187,3 +187,19 @@ now says **"Neutral"** rather than 0.
   Round-2 re-verify: 8/8 PASS, zero open defects. tsc + tests + next build green.
 - Costly (parked V1.5/V2): true search-volume data behind suggestions (HubSpot-style,
   licensed datasets).
+
+## 2026-07-28 — Site Health section (full treatment)
+- Verdict strip: sentence verdict tiered by score + issue counts + Top-fix with QuickTask.
+- Dimensions: weakest-first ordering + "−N pts" deduction badges (from scoreDrivers, tooltip explains).
+- NEW Pages card: per-page audit results (previously computed but never shown) — weakest first,
+  "cited page" flags (our differentiator vs standalone audit tools: we know what AI cites),
+  QuickTask on pages <70; honest fallback for restored audits (per-page data not persisted).
+- Robots matrix: sub-verdict ("N of M AI crawlers blocked — a blocked crawler can never cite you"),
+  QuickTask on blocked bots. llms.txt card unchanged (already honest + download).
+- Issues tab: verdict strip (total/critical/cited-costs-you-directly), priority-grouped fix list
+  (25/group with honest "showing X of N"), cited-page tooltip.
+- Error honesty: domain_not_verified now maps to plain copy pointing to Workspace → Brand.
+- Adversarial round 1: 3 confirmed (fabricated zeros on restored audits; silent truncation
+  mismatch; null score painted red) — all fixed. Round 2: 4/4 PASS, no new defects.
+  tsc + tests + build green. Mock (E2E domain unverified, live audit blocked): docs/mocks-site-health.png
+- Costly (parked): scheduled audit alerts (V1.5 triggers), JS-rendered crawling, competitor site audits.

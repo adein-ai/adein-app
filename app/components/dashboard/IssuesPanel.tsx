@@ -77,6 +77,26 @@ export function IssuesPanel() {
 
       {audit ? (
         <>
+          {(() => {
+            const critical = audit.issues.filter((i) => i.priority === "critical").length;
+            const cited = audit.issues.filter((i) => i.isCited).length;
+            return audit.issues.length > 0 ? (
+              <div className="cb-verdict">
+                <div className="cb-verdict-main">
+                  <span className="cb-verdict-rank">{audit.issues.length}</span>
+                  <span className="cb-verdict-copy">
+                    open issue{audit.issues.length === 1 ? "" : "s"} from the
+                    latest audit
+                    {critical > 0 ? ` — start with the ${critical} critical` : ""}
+                    {cited > 0
+                      ? ` · ${cited} sit on pages AI already cites, so they cost you directly`
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            ) : null;
+          })()}
+
           <div className="dash-card">
             <div className="dash-card-title">
               Fix list ({audit.issues.length})
@@ -84,33 +104,57 @@ export function IssuesPanel() {
             {audit.issues.length === 0 ? (
               <p className="dash-page-sub">No issues found — great shape.</p>
             ) : (
-              audit.issues.slice(0, 50).map((issue, index) => (
-                <div key={`${issue.ruleId}-${issue.url}-${index}`} className="dash-gap-group">
-                  <div className="dash-gap-head">
-                    <span className={PRIORITY_CLASS[issue.priority] ?? "sh-sev sh-sev-low"}>
-                      {issue.priority}
-                    </span>
-                    <strong>{issue.issue}</strong>
-                    <QuickTaskButton
-                      context={{
-                        title: `Fix: ${issue.issue}${issue.url ? ` (${issue.url})` : ""}`,
-                        originSection: "site-health",
-                        originLabel: "Site Health · audit issue",
-                        originSignature: `site-health:${issue.ruleId}:${issue.url}`,
-                      }}
-                    />
-                    {issue.isCited ? (
-                      <span className="dash-source-tag">cited page</span>
-                    ) : null}
-                    <span className="dash-page-sub">
-                      {issue.effort} · {issue.estimatedImpact} impact
-                    </span>
+              (["critical", "high", "medium", "low"] as const).map((prio) => {
+                const all = audit.issues.filter((i) => i.priority === prio);
+                const group = all.slice(0, 25);
+                if (all.length === 0) return null;
+                return (
+                  <div key={prio} className="sh-issue-group">
+                    <h3 className="sh-issue-group-title">
+                      <span className={PRIORITY_CLASS[prio] ?? "sh-sev sh-sev-low"}>
+                        {prio}
+                      </span>
+                      <span>
+                        {all.length > group.length
+                          ? `showing ${group.length} of ${all.length}`
+                          : all.length}
+                      </span>
+                    </h3>
+                    {group.map((issue, index) => (
+                      <div
+                        key={`${issue.ruleId}-${issue.url}-${index}`}
+                        className="dash-gap-group"
+                      >
+                        <div className="dash-gap-head">
+                          <strong>{issue.issue}</strong>
+                          <QuickTaskButton
+                            context={{
+                              title: `Fix: ${issue.issue}${issue.url ? ` (${issue.url})` : ""}`,
+                              originSection: "site-health",
+                              originLabel: "Site Health · audit issue",
+                              originSignature: `site-health:${issue.ruleId}:${issue.url}`,
+                            }}
+                          />
+                          {issue.isCited ? (
+                            <span
+                              className="dash-source-tag"
+                              title="This page is already cited by AI — fixing it pays off immediately"
+                            >
+                              cited page
+                            </span>
+                          ) : null}
+                          <span className="dash-page-sub">
+                            {issue.effort} · {issue.estimatedImpact} impact
+                          </span>
+                        </div>
+                        <p className="dash-issue-rec">→ {issue.recommendation}</p>
+                        <p className="dash-source-path">{issue.url}</p>
+                        <p className="dash-issue-why">{issue.whyThisMatters}</p>
+                      </div>
+                    ))}
                   </div>
-                  <p className="dash-issue-rec">→ {issue.recommendation}</p>
-                  <p className="dash-source-path">{issue.url}</p>
-                  <p className="dash-issue-why">{issue.whyThisMatters}</p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
 

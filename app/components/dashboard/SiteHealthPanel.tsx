@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/auth-client";
 import type { AuditResult } from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
 import { loadSessionAudit, saveSessionAudit } from "./audit-shared";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 
 const DIMENSION_LABELS: Record<string, string> = {
   crawlability: "Crawlability",
@@ -61,7 +62,13 @@ export function SiteHealthPanel() {
       setAudit(json.audit as AuditResult);
       saveSessionAudit(json.audit as AuditResult);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Audit failed");
+      const raw = err instanceof Error ? err.message : "Audit failed";
+      // Known API error codes → founder-readable copy.
+      const friendly: Record<string, string> = {
+        domain_not_verified:
+          "Your website domain isn't verified yet — verify it in Workspace → Brand, then run the audit.",
+      };
+      setError(friendly[raw] ?? raw);
     } finally {
       setRunning(false);
     }
@@ -111,19 +118,28 @@ export function SiteHealthPanel() {
             const critical = audit.issues.filter((i) => i.priority === "critical").length;
             const high = audit.issues.filter((i) => i.priority === "high").length;
             const top = audit.issues.find((i) => i.priority === "critical") ?? audit.issues[0];
+            const score = audit.healthScore;
+            const verdictSentence =
+              score === null
+                ? "Audit incomplete — re-run to get a score."
+                : score >= 80
+                  ? "Your site is in good shape for AI — assistants can read, understand and cite it."
+                  : score >= 55
+                    ? "AI can read your site, but avoidable issues are costing you citations."
+                    : "Your site is hard for AI to read — fixing the basics below is the fastest visibility win available.";
             return (
               <div className="cb-verdict">
                 <div className="cb-verdict-main">
                   <span
                     className="cb-verdict-rank"
-                    style={{ color: scoreColor(audit.healthScore ?? 0) }}
+                    style={{ color: score === null ? "var(--ink-400)" : scoreColor(score) }}
                   >
-                    {audit.healthScore ?? "—"}
+                    {score ?? "—"}
                   </span>
                   <span className="cb-verdict-copy">
-                    site health
+                    {verdictSentence}
                     {issuesKnown
-                      ? ` · ${audit.issues.length} issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? ` · ${critical} critical` : ""}${high > 0 ? ` · ${high} high` : ""}`
+                      ? ` ${audit.issues.length} open issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? ` — ${critical} critical` : high > 0 ? ` — ${high} high priority` : ""}.`
                       : ""}
                   </span>
                 </div>
@@ -131,6 +147,14 @@ export function SiteHealthPanel() {
                   <span className="src-verdict-note">
                     <i className="ti ti-alert-triangle" aria-hidden="true" />
                     Top fix: {top.issue}
+                    <QuickTaskButton
+                      context={{
+                        title: `Fix: ${top.issue}${top.url ? ` (${top.url})` : ""}`,
+                        originSection: "site-health",
+                        originLabel: "Site Health · top fix",
+                        originSignature: `site-health:${top.ruleId}:${top.url}`,
+                      }}
+                    />
                   </span>
                 ) : issuesKnown ? (
                   <span className="cb-verdict-clear">
@@ -177,13 +201,16 @@ export function SiteHealthPanel() {
                     cy="55"
                     r="48"
                     fill="none"
-                    stroke={scoreColor(audit.healthScore ?? 0)}
+                    stroke={audit.healthScore === null ? "var(--ink-300)" : scoreColor(audit.healthScore)}
                     strokeWidth="8"
                     strokeLinecap="round"
                     strokeDasharray={`${(301.6 * (audit.healthScore ?? 0)) / 100} 301.6`}
                     transform="rotate(-90 55 55)"
                     style={{
-                      filter: `drop-shadow(0 0 6px color-mix(in srgb, ${scoreColor(audit.healthScore ?? 0)} 45%, transparent))`,
+                      filter:
+                        audit.healthScore === null
+                          ? undefined
+                          : `drop-shadow(0 0 6px color-mix(in srgb, ${scoreColor(audit.healthScore)} 45%, transparent))`,
                     }}
                   />
                 </svg>
@@ -216,8 +243,14 @@ export function SiteHealthPanel() {
                 <div>
                   <h3>Open issues</h3>
                   <ul>
-                    <li>Critical: {audit.executiveSummary.criticalCount}</li>
-                    <li>High priority: {audit.executiveSummary.highCount}</li>
+                    {audit.issuesOmitted ? (
+                      <li>Re-run the audit to see issue counts</li>
+                    ) : (
+                      <>
+                        <li>Critical: {audit.executiveSummary.criticalCount}</li>
+                        <li>High priority: {audit.executiveSummary.highCount}</li>
+                      </>
+                    )}
                   </ul>
                 </div>
               </div>
@@ -234,20 +267,41 @@ export function SiteHealthPanel() {
           </div>
 
           <div className="dash-card">
-            <div className="dash-card-title">Dimensions</div>
+            <div className="dash-card-header">
+              <div className="dash-card-title">Dimensions</div>
+              <div className="dash-card-sub">
+                Weakest first — the badge shows how many points each weakness
+                costs your score
+              </div>
+            </div>
             <div className="dash-dim-bars">
-              {Object.entries(audit.dimensionScores).map(([dim, score]) => (
-                <div key={dim} className="dash-dim-row">
-                  <span>{DIMENSION_LABELS[dim] ?? dim}</span>
-                  <div className="dash-dim-track">
-                    <div
-                      className="dash-dim-fill"
-                      style={{ width: `${score}%`, "--bar-c": scoreColor(score) } as React.CSSProperties}
-                    />
-                  </div>
-                  <em>{score}</em>
-                </div>
-              ))}
+              {Object.entries(audit.dimensionScores)
+                .sort(([, a], [, b]) => a - b)
+                .map(([dim, score]) => {
+                  const driver = audit.scoreDrivers.find((d) => d.dimension === dim);
+                  return (
+                    <div key={dim} className="dash-dim-row">
+                      <span>
+                        {DIMENSION_LABELS[dim] ?? dim}
+                        {driver ? (
+                          <em
+                            className="sh-deduction"
+                            title={`${DIMENSION_LABELS[dim] ?? dim} deducts ${Math.abs(driver.deduction)} points from your health score`}
+                          >
+                            −{Math.abs(driver.deduction)} pts
+                          </em>
+                        ) : null}
+                      </span>
+                      <div className="dash-dim-track">
+                        <div
+                          className="dash-dim-fill"
+                          style={{ width: `${score}%`, "--bar-c": scoreColor(score) } as React.CSSProperties}
+                        />
+                      </div>
+                      <em>{score}</em>
+                    </div>
+                  );
+                })}
             </div>
             {audit.positives.length > 0 ? (
               <div className="dash-positives">
@@ -262,6 +316,88 @@ export function SiteHealthPanel() {
               </div>
             ) : null}
           </div>
+
+          {audit.pages.length > 0 ? (
+            <div className="dash-card">
+              <div className="dash-card-header">
+                <div>
+                  <div className="dash-card-title">
+                    Pages · {audit.pages.length} audited
+                  </div>
+                  <div className="dash-card-sub">
+                    Weakest first — pages AI already cites are flagged; fix
+                    those before anything else
+                  </div>
+                </div>
+              </div>
+              <div className="sh-pages">
+                {[...audit.pages]
+                  .sort((a, b) => {
+                    const sa = a.fullScore ?? a.bulkScore;
+                    const sb = b.fullScore ?? b.bulkScore;
+                    if (sa === null && sb === null) return 0;
+                    if (sa === null) return 1;
+                    if (sb === null) return -1;
+                    return sa - sb;
+                  })
+                  .slice(0, 15)
+                  .map((page) => {
+                    const s = page.fullScore ?? page.bulkScore;
+                    return (
+                      <div key={page.url} className="sh-page-row">
+                        <span
+                          className="sh-page-score"
+                          style={{ color: s === null ? "var(--ink-400)" : scoreColor(s) }}
+                          title={
+                            s === null
+                              ? page.fetchError
+                                ? `Could not audit: ${page.fetchError}`
+                                : "Not scored"
+                              : `Page readiness ${s}/100 (${page.fullScore !== null ? "full audit" : "bulk check"})`
+                          }
+                        >
+                          {s ?? "—"}
+                        </span>
+                        <span className="sh-page-main">
+                          <span className="sh-page-title">
+                            {page.title || page.url}
+                          </span>
+                          <span className="sh-page-url">{page.url}</span>
+                        </span>
+                        {page.isCited ? (
+                          <span className="dash-source-tag" title="AI assistants already cite this page — issues here cost you directly">
+                            cited page
+                          </span>
+                        ) : null}
+                        {s !== null && s < 70 ? (
+                          <QuickTaskButton
+                            context={{
+                              title: `Improve AI readiness of ${page.url} (score ${s}/100)`,
+                              originSection: "site-health",
+                              originLabel: "Site Health · weak page",
+                              originSignature: `site-health:page:${page.url}`,
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+              </div>
+              {audit.pages.length > 15 ? (
+                <p className="dash-page-sub">
+                  Showing the 15 weakest of {audit.pages.length} audited pages.
+                </p>
+              ) : null}
+            </div>
+          ) : audit.issuesOmitted ? (
+            <div className="dash-card">
+              <div className="dash-card-title">Pages</div>
+              <p className="dash-page-sub">
+                Per-page results aren&apos;t stored between sessions — re-run
+                the audit to see them.
+              </p>
+            </div>
+          ) : null}
 
           <div className="dash-card">
             <div className="dash-card-header">
@@ -281,7 +417,21 @@ export function SiteHealthPanel() {
           </div>
 
           <div className="dash-card">
-            <div className="dash-card-title">AI crawler access (robots.txt)</div>
+            <div className="dash-card-header">
+              <div>
+                <div className="dash-card-title">AI crawler access (robots.txt)</div>
+                <div className="dash-card-sub">
+                  {(() => {
+                    const blocked = audit.robotsMatrix.filter((r) => r.status === "blocked");
+                    const totalBots = audit.robotsMatrix.length;
+                    if (totalBots === 0) return "No robots.txt data from this audit.";
+                    if (blocked.length === 0)
+                      return `All ${totalBots} AI crawlers can read your site.`;
+                    return `${blocked.length} of ${totalBots} AI crawlers are blocked — a blocked crawler can never cite you.`;
+                  })()}
+                </div>
+              </div>
+            </div>
             <div className="dash-table-wrap">
               <table className="dash-table">
                 <thead>
@@ -315,6 +465,16 @@ export function SiteHealthPanel() {
                       </td>
                       <td className="dash-source-path" title={`${row.matchedGroup}`}>
                         {row.matchedRule}
+                        {row.status === "blocked" ? (
+                          <QuickTaskButton
+                            context={{
+                              title: `Unblock ${row.bot} in robots.txt so it can read and cite the site`,
+                              originSection: "site-health",
+                              originLabel: `Site Health · ${row.bot} blocked`,
+                              originSignature: `site-health:robots:${row.bot}`,
+                            }}
+                          />
+                        ) : null}
                       </td>
                     </tr>
                   ))}

@@ -185,3 +185,4 @@ feature's subtotal AND the grand total at the bottom.
   simulator (V1.5), predictive citation score (V2).
 
 | 2026-07-28 | Prompts Portfolio + Swap Advisor | $0 (LLM tokens only, existing data reused; no new services) |
+| 2026-07-28 | Site Health full treatment | $0 (reuses existing audit runner; no new services) |
