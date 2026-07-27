@@ -19,6 +19,7 @@ export function IssuesPanel() {
   const [dismissing, setDismissing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRule, setOpenRule] = useState<string | null>(null);
+  const [showAllPairs, setShowAllPairs] = useState(false);
 
   useEffect(() => {
     const cached = loadSessionAudit();
@@ -258,19 +259,22 @@ export function IssuesPanel() {
             )}
           </div>
 
+          {/* Zero pairs = zero pixels; the card earns its place only with data. */}
+          {audit.cannibalization.length > 0 ? (
           <div className="dash-card">
             <div className="dash-card-header">
               <div className="dash-card-title">
                 Cannibalization ({audit.cannibalization.length})
               </div>
               <div className="dash-card-sub">
-                Your own pages competing against each other in AI answers.
+                Your own pages competing against each other in AI answers —
+                consolidate or differentiate so AI picks one clear winner.
               </div>
             </div>
-            {audit.cannibalization.length === 0 ? (
-              <p className="dash-page-sub">No competing page pairs found.</p>
-            ) : (
-              audit.cannibalization.map((pair) => {
+            {(showAllPairs
+              ? audit.cannibalization
+              : audit.cannibalization.slice(0, 3)
+            ).map((pair) => {
                 const key = `${pair.urlA}|${pair.urlB}`;
                 return (
                   <div key={key} className="dash-gap-group">
@@ -298,9 +302,21 @@ export function IssuesPanel() {
                     </button>
                   </div>
                 );
-              })
-            )}
+              })}
+            {audit.cannibalization.length > 3 ? (
+              <button
+                type="button"
+                className="sh-rule-toggle"
+                aria-expanded={showAllPairs}
+                onClick={() => setShowAllPairs((v) => !v)}
+              >
+                {showAllPairs
+                  ? "− Show less"
+                  : `+ Show all ${audit.cannibalization.length} pairs`}
+              </button>
+            ) : null}
           </div>
+          ) : null}
         </>
       ) : null}
     </div>

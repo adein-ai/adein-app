@@ -415,7 +415,7 @@ export function SiteHealthPanel() {
                   onClick={() => setShowAllPages((v) => !v)}
                 >
                   {showAllPages
-                    ? "− Show only the 5 weakest"
+                    ? "− Show less"
                     : `+ Show all ${audit.pages.length} pages`}
                 </button>
               ) : null}
