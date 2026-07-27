@@ -32,7 +32,7 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
 
   useEffect(() => {
     if (state !== "open" && state !== "error") return;
-    titleRef.current?.focus();
+    if (state === "open") titleRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setState("idle");
     };

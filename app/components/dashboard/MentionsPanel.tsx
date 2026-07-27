@@ -139,7 +139,9 @@ export function MentionsPanel() {
     const engineToneFiltered = data.mentions.filter(
       (m) =>
         (platform === "all" || m.platform === platform) &&
-        (sentiment === "all" || (m.mentioned && m.sentiment === sentiment))
+        // Tone narrows mentioned rows only; absent rows have no tone and ride
+        // along so a pair never loses its absent card (or its task button).
+        (sentiment === "all" || !m.mentioned || m.sentiment === sentiment)
     );
     const byPrompt = new Map<string, Mention[]>();
     for (const m of engineToneFiltered) {

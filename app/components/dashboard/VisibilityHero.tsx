@@ -88,7 +88,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   const scoreRounded = Math.round(score);
   const tier = presenceTier(score);
   const delta = viewData.deltaDisplay?.value;
-  const answers = viewData.trend.length > 0 ? null : null;
 
   const youRow = viewData.ranking.find((r) => r.isYou);
   const rank = youRow?.rank ?? null;
