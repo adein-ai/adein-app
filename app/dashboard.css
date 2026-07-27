@@ -5432,3 +5432,56 @@
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+/* site-health severity chips */
+.sh-sev {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.sh-sev-critical { background: var(--neg-bg); color: var(--neg); border: 1px solid var(--neg); }
+.sh-sev-high { background: var(--warn-bg); color: var(--ink-900); border: 1px solid var(--warn); }
+.sh-sev-medium { background: var(--ink-100); color: var(--ink-700); }
+.sh-sev-low { background: var(--ink-100); color: var(--ink-500); }
+
+/* integrations engine tiles */
+.int-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.int-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed var(--ink-200);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+
+.int-tile b { color: var(--ink-900); font-size: 12.5px; }
+
+.int-tile.is-on {
+  border-style: solid;
+  border-color: var(--accent-soft-2);
+  background: var(--accent-soft);
+}
+
+.int-tile-state {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+
+.int-tile.is-on .int-tile-state { color: var(--accent); }

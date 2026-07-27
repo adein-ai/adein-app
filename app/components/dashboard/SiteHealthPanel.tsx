@@ -104,6 +104,41 @@ export function SiteHealthPanel() {
             <p className="dash-prompts-error">{audit.warning}</p>
           ) : null}
 
+          {(() => {
+            const critical = audit.issues.filter((i) => i.priority === "critical").length;
+            const high = audit.issues.filter((i) => i.priority === "high").length;
+            const top = audit.issues.find((i) => i.priority === "critical") ?? audit.issues[0];
+            return (
+              <div className="cb-verdict">
+                <div className="cb-verdict-main">
+                  <span
+                    className="cb-verdict-rank"
+                    style={{ color: scoreColor(audit.healthScore ?? 0) }}
+                  >
+                    {audit.healthScore ?? "—"}
+                  </span>
+                  <span className="cb-verdict-copy">
+                    site health · {audit.issues.length} issue
+                    {audit.issues.length === 1 ? "" : "s"}
+                    {critical > 0 ? ` · ${critical} critical` : ""}
+                    {high > 0 ? ` · ${high} high` : ""}
+                  </span>
+                </div>
+                {top ? (
+                  <span className="src-verdict-note">
+                    <i className="ti ti-alert-triangle" aria-hidden="true" />
+                    Top fix: {top.issue}
+                  </span>
+                ) : (
+                  <span className="cb-verdict-clear">
+                    <i className="ti ti-shield-check" aria-hidden="true" />
+                    No open issues
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
           <div className="dash-card">
             <div className="dash-card-header">
               <div>

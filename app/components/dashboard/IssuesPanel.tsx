@@ -4,12 +4,13 @@ import { apiFetch } from "@/lib/auth-client";
 import type { AuditResult, CannibalPair } from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
 import { loadSessionAudit } from "./audit-shared";
+import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 
 const PRIORITY_CLASS: Record<string, string> = {
-  critical: "dash-check-no",
-  high: "dash-priority-high",
-  medium: "dash-check-na",
-  low: "dash-check-na",
+  critical: "sh-sev sh-sev-critical",
+  high: "sh-sev sh-sev-high",
+  medium: "sh-sev sh-sev-medium",
+  low: "sh-sev sh-sev-low",
 };
 
 export function IssuesPanel() {
@@ -86,10 +87,18 @@ export function IssuesPanel() {
               audit.issues.slice(0, 50).map((issue, index) => (
                 <div key={`${issue.ruleId}-${issue.url}-${index}`} className="dash-gap-group">
                   <div className="dash-gap-head">
-                    <span className={PRIORITY_CLASS[issue.priority] ?? "dash-check-na"}>
+                    <span className={PRIORITY_CLASS[issue.priority] ?? "sh-sev sh-sev-low"}>
                       {issue.priority}
                     </span>
                     <strong>{issue.issue}</strong>
+                    <QuickTaskButton
+                      context={{
+                        title: `Fix: ${issue.issue}${issue.url ? ` (${issue.url})` : ""}`,
+                        originSection: "sources",
+                        originLabel: "Site Health · audit issue",
+                        originSignature: `site-health:${issue.ruleId}:${issue.url}`,
+                      }}
+                    />
                     {issue.isCited ? (
                       <span className="dash-source-tag">cited page</span>
                     ) : null}

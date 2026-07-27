@@ -54,6 +54,37 @@ export function IntegrationsPanel() {
       </header>
 
       <div className="dash-card">
+        <div className="dash-card-header">
+          <div>
+            <div className="dash-card-title">AI engines</div>
+            <div className="dash-card-sub">Which answer engines your scans cover.</div>
+          </div>
+        </div>
+        <div className="int-tiles">
+          <div className="int-tile is-on">
+            <span className="pp-echip pp-echip-chatgpt">GPT</span>
+            <b>ChatGPT</b>
+            <span className="int-tile-state">Scanning</span>
+          </div>
+          <div className="int-tile is-on">
+            <span className="pp-echip pp-echip-claude">CLD</span>
+            <b>Claude</b>
+            <span className="int-tile-state">Scanning</span>
+          </div>
+          <div className="int-tile">
+            <span className="pp-echip pp-echip-perplexity">PPX</span>
+            <b>Perplexity</b>
+            <span className="int-tile-state">Coming soon</span>
+          </div>
+          <div className="int-tile">
+            <span className="pp-echip pp-echip-gemini">GEM</span>
+            <b>Gemini</b>
+            <span className="int-tile-state">Coming soon</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="dash-card">
         <div className="dash-integration-row">
           <div>
             <div className="dash-card-title">Google Analytics 4</div>

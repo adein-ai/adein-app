@@ -69,6 +69,27 @@ export function BrandPanel() {
         </p>
       </header>
 
+      {completeness !== null ? (
+        <div className="cb-verdict">
+          <div className="cb-verdict-main">
+            <svg viewBox="0 0 28 28" className="ov8-score-ring" aria-hidden="true" style={{ width: 34, height: 34 }}>
+              <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink-100)" strokeWidth="3.2" />
+              <circle
+                cx="14" cy="14" r="11" fill="none"
+                stroke={completeness >= 70 ? "var(--accent)" : completeness >= 40 ? "var(--warn)" : "var(--neg)"}
+                strokeWidth="3.2"
+                strokeDasharray={`${((completeness / 100) * 69.1).toFixed(1)} 69.1`}
+                strokeLinecap="round" transform="rotate(-90 14 14)"
+              />
+            </svg>
+            <span className="cb-verdict-copy">
+              Brand kit <strong>{completeness}% complete</strong> — briefs get sharper
+              with every field you fill
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       {loading ? (
         <p className="dash-page-sub">Loading…</p>
       ) : (

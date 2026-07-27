@@ -9,7 +9,7 @@ export function TeamPanel() {
       </header>
       <div className="dash-card">
         <div className="dash-empty-state">
-          <i className="ti ti-users-group" aria-hidden="true" style={{ fontSize: 28, color: "#8a919a" }} />
+          <i className="ti ti-users-group" aria-hidden="true" style={{ fontSize: 28, color: "var(--ink-400)" }} />
           <div className="dash-card-title" style={{ marginTop: 8 }}>Team invites are coming soon</div>
           <p className="dash-page-sub">
             V1 is single-seat per workspace. Shared access and roles arrive with

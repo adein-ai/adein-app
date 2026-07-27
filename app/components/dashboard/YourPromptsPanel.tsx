@@ -105,6 +105,21 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
         </p>
       </header>
 
+      <div className="cb-verdict">
+        <div className="cb-verdict-main">
+          <span className="cb-verdict-rank">{prompts.length}</span>
+          <span className="cb-verdict-copy">
+            of {promptQuota} prompt slots used
+            {prompts.length >= promptQuota
+              ? " — quota full; remove one to add another"
+              : ""}
+          </span>
+        </div>
+        <span className="cb-verdict-pending">
+          Per-prompt performance lives in Insights → Visibility → Prompt performance
+        </span>
+      </div>
+
       <div className="dash-card">
         <div className="dash-card-header">
           <div className="dash-card-title">Add prompt</div>
