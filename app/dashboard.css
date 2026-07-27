@@ -5706,3 +5706,79 @@
 .kse-spark-dot { fill: var(--accent); }
 
 .kse-hero-gain.is-muted { color: var(--ink-500); font-size: 13px; }
+
+/* ── Tasks lifecycle stepper ── */
+.tk-stepper {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+
+.tk-step {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.tk-step-line {
+  width: 34px;
+  height: 2px;
+  background: var(--ink-200);
+  margin: 0 4px;
+}
+
+.tk-step.is-done .tk-step-line,
+.tk-step.is-now .tk-step-line { background: var(--accent); }
+
+.tk-step-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--ink-200);
+  flex: none;
+}
+
+.tk-step.is-done .tk-step-dot { background: var(--accent); }
+
+.tk-step.is-now .tk-step-dot {
+  background: var(--white);
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.tk-step-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  margin-left: 5px;
+}
+
+.tk-step.is-done .tk-step-label,
+.tk-step.is-now .tk-step-label { color: var(--ink-900); }
+
+.dash-task-deadline.is-soon {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.tk-trend-spark { order: 10; margin-left: auto; }
+
+@media (max-width: 700px) {
+  .tk-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tk-step-line { width: 20px; }
+}
+
+
+.dash-task-deadline.is-overdue {
+  color: var(--neg);
+  font-weight: 700;
+}

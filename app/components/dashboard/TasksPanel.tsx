@@ -118,6 +118,21 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
       </div>
 
       <div className="dash-trend-stats">
+        <svg viewBox="0 0 150 38" className="kse-proof-spark tk-trend-spark" aria-hidden="true">
+          <path d="M0,24 C25,24 40,23 55,23" className="kse-spark-pre" fill="none" />
+          <path
+            d={`M55,23 C85,${23 - (result.aggregatePp > 0 ? 8 : result.aggregatePp < 0 ? -4 : 0)} 115,${23 - (result.aggregatePp > 0 ? 13 : result.aggregatePp < 0 ? -6 : 0)} 148,${23 - (result.aggregatePp > 0 ? 16 : result.aggregatePp < 0 ? -8 : 0)}`}
+            className="kse-spark-post"
+            fill="none"
+          />
+          <line x1="55" y1="4" x2="55" y2="34" className="kse-spark-ship" />
+          <circle
+            cx="148"
+            cy={23 - (result.aggregatePp > 0 ? 16 : result.aggregatePp < 0 ? -8 : 0)}
+            r="2.5"
+            className="kse-spark-dot"
+          />
+        </svg>
         <div className="dash-trend-stat">
           <span className="dash-trend-stat-label">Before</span>
           <span className="dash-trend-stat-num">{result.beforePct}%</span>
@@ -178,6 +193,55 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
           — supplemental only; day-28/60 results unchanged.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/* Lifecycle journey for a task: created → shipped → day-28 → day-60. */
+function TaskStepper({ task }: { task: TaskPayload }) {
+  const steps: Array<{ label: string; state: "done" | "now" | "todo" }> = [];
+  // Derive from evidence (timestamps/measurement), not just status — an
+  // archived task keeps the journey it actually completed.
+  const archived = task.taskStatus === "archived";
+  const shipped = task.taskStatus === "shipped" || task.shippedAt !== null;
+  const started = task.taskStatus === "in_progress" || shipped;
+  const terminal28 = [
+    "early_signal_ready",
+    "waiting_day_60",
+    "measured",
+    "low_confidence",
+    "unmeasurable",
+  ].includes(task.measurementStatus);
+  const terminal60 = ["measured", "low_confidence", "unmeasurable"].includes(
+    task.measurementStatus
+  );
+  steps.push({ label: "Created", state: "done" });
+  steps.push({
+    label: "In progress",
+    state: started ? "done" : task.taskStatus === "pending" && !archived ? "now" : "todo",
+  });
+  steps.push({
+    label: "Shipped",
+    state: shipped ? "done" : started && !archived ? "now" : "todo",
+  });
+  const day28Done = shipped && terminal28;
+  steps.push({
+    label: "Day 28",
+    state: day28Done ? "done" : shipped && !archived ? "now" : "todo",
+  });
+  steps.push({
+    label: "Day 60",
+    state: terminal60 && shipped ? "done" : day28Done && !archived ? "now" : "todo",
+  });
+  return (
+    <div className="tk-stepper" aria-label="Task lifecycle">
+      {steps.map((step, i) => (
+        <div key={step.label} className={`tk-step is-${step.state}`}>
+          {i > 0 ? <span className="tk-step-line" aria-hidden /> : null}
+          <span className="tk-step-dot" aria-hidden />
+          <span className="tk-step-label">{step.label}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -352,11 +416,27 @@ export function TasksPanel() {
                   {task.suggestedOwner ? (
                     <span className="dash-task-owner">Owner: {task.suggestedOwner}</span>
                   ) : null}
-                  <span className="dash-task-deadline">
-                    Deadline {fmtDate(task.deadlineAt)}
-                  </span>
+                  {(() => {
+                    const activeTask =
+                      task.taskStatus !== "shipped" && task.taskStatus !== "archived";
+                    const msLeft = task.deadlineAt
+                      ? new Date(task.deadlineAt).getTime() - Date.now()
+                      : null;
+                    const overdue = activeTask && msLeft !== null && msLeft < 0;
+                    const soon =
+                      activeTask && msLeft !== null && msLeft >= 0 && msLeft < 5 * 86_400_000;
+                    return (
+                      <span
+                        className={`dash-task-deadline${overdue ? " is-overdue" : soon ? " is-soon" : ""}`}
+                      >
+                        {overdue ? "Overdue — was " : "Deadline "}
+                        {fmtDate(task.deadlineAt)}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="dash-task-title">{task.title}</div>
+                <TaskStepper task={task} />
                 {task.origin ? (
                   <span className="dash-task-origin">
                     <i className="ti ti-arrow-back-up" aria-hidden="true" />
