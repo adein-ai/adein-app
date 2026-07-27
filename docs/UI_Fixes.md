@@ -231,3 +231,13 @@ now says **"Neutral"** rather than 0.
   variance handled; tsc clean. Decisions logged: per-page drill-down parked
   (analyst feature, persona is operator); written-interpretation paragraph rejected
   (redundant with verdict+badges); competitor auto-discovery mock awaiting user go.
+
+## 2026-07-28 — Cannibalization verdicts (option 1, no actions)
+- Each pair now gets an automated verdict from stored page data: stake line
+  ("AI cites both for <prompt> — authority is split"), Keep-vs-Redirect duel
+  (green/red cards with score + cited facts), plain-English why. Both-strong
+  pairs get an amber differentiate verdict. No copy-paste snippet, no pathway,
+  no Task button per user decision — user acts on their own. Snippets/briefs
+  and site-write automation logged for later (V2 / Cler Agent).
+- Winner logic deterministic: higher audit score; near-ties broken by cited
+  status; close + both cited → differentiate; unscored pages → honest re-run note.

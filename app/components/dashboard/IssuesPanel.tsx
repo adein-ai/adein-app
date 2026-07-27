@@ -1,10 +1,62 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import type { AuditResult, CannibalPair } from "@/lib/geo-audit/types";
+import type {
+  AuditResult,
+  CannibalPair,
+  PageAuditResult,
+} from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
 import { loadSessionAudit, storedToResult } from "./audit-shared";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
+
+/* Cannibalization verdict — we check both pages so the user doesn't have to.
+   Winner = higher audit score; ties broken by cited status. When both pages
+   are close AND both cited, no winner is declared (differentiate instead). */
+interface PairVerdict {
+  kind: "consolidate" | "differentiate" | "none";
+  keep: PageAuditResult | null;
+  retire: PageAuditResult | null;
+  why: string;
+}
+
+function pageScore(p: PageAuditResult | undefined): number | null {
+  if (!p) return null;
+  return p.fullScore ?? p.bulkScore;
+}
+
+function judgePair(pair: CannibalPair, pages: PageAuditResult[]): PairVerdict {
+  const a = pages.find((p) => p.url === pair.urlA);
+  const b = pages.find((p) => p.url === pair.urlB);
+  const sa = pageScore(a);
+  const sb = pageScore(b);
+  if (!a || !b || sa === null || sb === null) {
+    return { kind: "none", keep: null, retire: null, why: "" };
+  }
+  const close = Math.abs(sa - sb) < 5;
+  if (close && a.isCited && b.isCited) {
+    return {
+      kind: "differentiate",
+      keep: null,
+      retire: null,
+      why: "Both pages are strong and both earn citations — retarget one at a different question instead of redirecting.",
+    };
+  }
+  // Winner: score first, cited status breaks near-ties.
+  let keep = sa >= sb ? a : b;
+  let retire = keep === a ? b : a;
+  if (close && keep.isCited !== retire.isCited && retire.isCited) {
+    [keep, retire] = [retire, keep];
+  }
+  const ks = pageScore(keep);
+  const rs = pageScore(retire);
+  return {
+    kind: "consolidate",
+    keep,
+    retire,
+    why: `The stronger page scores ${ks}/100${keep.isCited ? " and is already cited by AI" : ""}; the weaker one (${rs}/100${retire.isCited ? "" : ", never cited"}) splits AI's attention. Redirecting it concentrates authority on one clear winner.`,
+  };
+}
 
 const PRIORITY_CLASS: Record<string, string> = {
   critical: "sh-sev sh-sev-critical",
@@ -276,22 +328,76 @@ export function IssuesPanel() {
               : audit.cannibalization.slice(0, 3)
             ).map((pair) => {
                 const key = `${pair.urlA}|${pair.urlB}`;
+                const verdict = judgePair(pair, audit.pages);
+                const stake =
+                  pair.trigger === "citation"
+                    ? `AI cites both pages${pair.prompt ? ` for "${pair.prompt}"` : " for the same question"} — the authority is split`
+                    : `${Math.round((pair.similarity ?? 0) * 100)}% similar content — AI can't tell which page is the answer`;
+                const cell = (p: PageAuditResult | null, url: string) => (
+                  <div className="sh-duel-page">
+                    <div className="sh-duel-title">{p?.title || url}</div>
+                    <div className="sh-duel-url">{url}</div>
+                    {p ? (
+                      <div className="sh-duel-facts">
+                        <span
+                          className={`sh-fact${(pageScore(p) ?? 0) >= 70 ? " is-good" : " is-bad"}`}
+                        >
+                          score {pageScore(p) ?? "—"}
+                        </span>
+                        <span className={`sh-fact${p.isCited ? " is-good" : ""}`}>
+                          {p.isCited ? "cited by AI" : "never cited"}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                );
                 return (
-                  <div key={key} className="dash-gap-group">
-                    <div className="dash-gap-head">
-                      <span className="dash-source-tag">
-                        {pair.trigger === "citation"
-                          ? `cited together${pair.prompt ? `: "${pair.prompt}"` : ""}`
-                          : `${Math.round((pair.similarity ?? 0) * 100)}% similar content`}
-                      </span>
-                    </div>
-                    <p className="dash-source-path">{pair.urlA}</p>
-                    <p className="dash-source-path">{pair.urlB}</p>
-                    <p className="dash-issue-rec">
-                      Options: <strong>Consolidate</strong> (redirect the weaker
-                      page) · <strong>Differentiate</strong> (retarget one page)
-                      · or dismiss if intentional.
-                    </p>
+                  <div key={key} className="dash-gap-group sh-pair">
+                    <div className="sh-pair-stake">⚠ {stake}</div>
+                    {verdict.kind === "consolidate" && verdict.keep && verdict.retire ? (
+                      <>
+                        <div className="sh-duel">
+                          <div className="sh-duel-side is-keep">
+                            <div className="sh-duel-lbl">✓ Keep — the stronger page</div>
+                            {cell(verdict.keep, verdict.keep.url)}
+                          </div>
+                          <div className="sh-duel-arrow" aria-hidden="true">→</div>
+                          <div className="sh-duel-side is-retire">
+                            <div className="sh-duel-lbl">✗ Redirect this one to it</div>
+                            {cell(verdict.retire, verdict.retire.url)}
+                          </div>
+                        </div>
+                        <p className="dash-issue-why">{verdict.why}</p>
+                      </>
+                    ) : verdict.kind === "differentiate" ? (
+                      <>
+                        <div className="sh-duel">
+                          <div className="sh-duel-side is-even">
+                            {cell(
+                              audit.pages.find((p) => p.url === pair.urlA) ?? null,
+                              pair.urlA
+                            )}
+                          </div>
+                          <div className="sh-duel-arrow" aria-hidden="true">⚖</div>
+                          <div className="sh-duel-side is-even">
+                            {cell(
+                              audit.pages.find((p) => p.url === pair.urlB) ?? null,
+                              pair.urlB
+                            )}
+                          </div>
+                        </div>
+                        <p className="dash-issue-why">{verdict.why}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="dash-source-path">{pair.urlA}</p>
+                        <p className="dash-source-path">{pair.urlB}</p>
+                        <p className="dash-issue-why">
+                          Re-run the audit to score both pages and get a
+                          keep/redirect verdict.
+                        </p>
+                      </>
+                    )}
                     <button
                       type="button"
                       className="dash-btn"
