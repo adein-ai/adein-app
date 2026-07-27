@@ -331,14 +331,15 @@ export async function listOpportunities(workspaceId: string): Promise<{
       row.status !== "detected" || row.critical || row.viewedAt !== null;
     if (alreadyOpen) return row;
     if (newOpensAvailable > 0) {
-      // Previewable (title visible) but detail requires consuming an open —
-      // keep full data; the client gates the detail view via quota state.
+      // Each remaining weekly open unlocks exactly one un-viewed card's
+      // detail; everything beyond that ships redacted so full content never
+      // reaches the network payload past the quota.
+      newOpensAvailable -= 1;
       return row;
     }
     lockedCount += 1;
     return redact(row);
   });
-  void newOpensAvailable;
 
   return {
     storageAvailable: true,

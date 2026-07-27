@@ -352,7 +352,22 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           const rows = Array.isArray(json.tasks) ? json.tasks : [];
           setProof(
             rows
-              .filter((t: { result?: { display?: string } | null }) => t.result && t.result.display !== "no_change")
+              .filter(
+                (t: {
+                  result?: { display?: string; beforePct?: number; afterPct?: number } | null;
+                  taskStatus?: string;
+                }) =>
+                  t.taskStatus !== "archived" &&
+                  t.result &&
+                  t.result.display !== "no_change" &&
+                  Number.isFinite(t.result.beforePct) &&
+                  Number.isFinite(t.result.afterPct)
+              )
+              .sort(
+                (a: { measurementStatus?: string }, b: { measurementStatus?: string }) =>
+                  Number(b.measurementStatus === "measured") -
+                  Number(a.measurementStatus === "measured")
+              )
               .map((t: {
                 id: string; title: string;
                 result: { beforePct: number; afterPct: number; aggregatePp: number; kind?: string };
@@ -403,27 +418,28 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       {data && data.active.length > 0 ? (
         <div className="cb-verdict">
           {(() => {
-            const totalEst = data.active.reduce(
-              (sum, r) => sum + estPts(r.affectedPrompts?.length ?? 0, totalPrompts),
-              0
+            const openRows = data.active.filter((r) => !r.locked);
+            const uniquePrompts = new Set(
+              openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.toLowerCase()))
             );
+            const totalEst = estPts(uniquePrompts.size, totalPrompts);
             return (
               <div className="cb-verdict-main">
                 <span
                   className="cb-verdict-rank"
                   title={
                     totalEst > 0
-                      ? `Transparent estimate: each opportunity's affected prompts ÷ your ${totalPrompts} tracked prompts × the 50% mention-rate weight, capped at 8 pts per card.`
+                      ? `Transparent estimate: ${uniquePrompts.size} unique prompts these recommendations touch ÷ your ${totalPrompts} tracked prompts × the 50% mention-rate weight (capped).`
                       : undefined
                   }
                 >
-                  {totalEst > 0 ? `+${totalEst.toFixed(1)} pts` : data.active.length}
+                  {totalEst > 0 ? `+${totalEst.toFixed(1)} pts` : openRows.length}
                 </span>
                 <span className="cb-verdict-copy">
                   {totalEst > 0 ? "available across " : "open recommendation"}
                   {totalEst > 0
-                    ? `${data.active.length} open recommendation${data.active.length === 1 ? "" : "s"}`
-                    : data.active.length === 1
+                    ? `${openRows.length} open recommendation${openRows.length === 1 ? "" : "s"}`
+                    : openRows.length === 1
                       ? ""
                       : "s"}
                   {quota ? ` · ${quota.opensUsed}/${quota.opensLimit} opened this week` : ""}
@@ -458,6 +474,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
             <div className="dash-card-title">This week&apos;s plan</div>
             <div className="dash-card-sub">Top 3 by impact ÷ effort — finish these before opening more</div>
             {[...data.active]
+              .filter((r) => !r.locked)
               .sort(
                 (a, b) =>
                   b.impact / (EFFORT_X[b.effort] ?? 50) - a.impact / (EFFORT_X[a.effort] ?? 50)
@@ -499,6 +516,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                         type="button"
                         className="dash-btn dash-btn-primary"
                         onClick={() => void openCard(row)}
+                        title="Opening a new card uses one of your weekly opens"
                       >
                         Open →
                       </button>
@@ -517,9 +535,11 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
               <span className="kse-quad-lbl tr">BIG BETS</span>
               <span className="kse-quad-lbl bl">FILL-INS</span>
               <span className="kse-quad-lbl br">SKIP FOR NOW</span>
-              {data.active.slice(0, 12).map((row) => {
+              {data.active.filter((r) => !r.locked).slice(0, 12).map((row, i) => {
                 const asset = assetFor(row.recType, row.title);
-                const x = EFFORT_X[row.effort] ?? 50;
+                // small deterministic jitter so identical impact+effort dots
+                // don't stack unclickably
+                const x = (EFFORT_X[row.effort] ?? 50) + ((i % 3) - 1) * 3;
                 const y = 100 - Math.min(96, Math.max(6, row.impact));
                 return (
                   <button
@@ -685,6 +705,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                 ["quickwins", "Quick Wins"],
                 ["Content", "Content"],
                 ["Technical", "Technical"],
+                ["Authority", "Authority"],
                 ["Monitoring", "Monitoring"],
                 ["fixed", "Fixed"],
                 ["dismissed", "Dismissed"],
@@ -875,7 +896,21 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                             </span>
                           </div>
                           {(() => {
-                            const firstBreak = brief.search(/(?<=[.!?])\s/);
+                            // First sentence boundary after 40 chars (skips
+                            // "e.g." style fragments); no lookbehind for
+                            // older-Safari parse safety.
+                            let firstBreak = -1;
+                            for (let i = 40; i < brief.length - 1; i++) {
+                              if (
+                                "!?.".includes(brief[i]) &&
+                                brief[i + 1] === " " &&
+                                brief.slice(i - 3, i + 1).toLowerCase() !== "e.g." &&
+                                brief.slice(i - 3, i + 1).toLowerCase() !== "i.e."
+                              ) {
+                                firstBreak = i + 1;
+                                break;
+                              }
+                            }
                             const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
                             const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
                             return (

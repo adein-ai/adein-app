@@ -103,6 +103,9 @@ function buildUserPrompt(opportunity: OpportunityRow, brandName: string): string
   const framing: Record<string, string> = {
     content_gap: `Write a brief telling the ${brandName} team what content to create to close this gap. Include target phrasing and 3-4 key sections the content must cover.`,
     onpage_rewrite: `Write a brief telling the ${brandName} team how to rewrite the affected page for AI visibility: structure, entity naming, and quotable elements.`,
+    citation_win: `Write an outreach brief for the ${brandName} team: how to get the brand added to the cited page (listing, roundup, or review). Name who to contact or which submission flow to use, what proof points to send, and the exact phrasing the listing should use so AI assistants pick it up.`,
+    prompt_winback: `Write a brief telling the ${brandName} team exactly what page to publish or strengthen to win this prompt back. Study what the currently-winning answer contains, name the deliverable (asset type + sections), and include the target phrasing verbatim.`,
+    offsite_action: `Write a participation brief for the ${brandName} team: which thread/platform to engage, what a genuinely useful (non-promotional) contribution looks like, and how to name the brand naturally so future AI answers can cite it.`,
     schema_fix: `Write a brief telling the ${brandName} team exactly what structured data to add. Include one ready-to-paste JSON-LD block using the brand's real context.`,
     freshness_decay: `Write a brief telling the ${brandName} team how to refresh this decaying content and re-signal freshness to AI crawlers.`,
     per_llm: `Write a brief telling the ${brandName} team how to improve visibility on the affected AI platform specifically, based on where that platform sources answers.`,

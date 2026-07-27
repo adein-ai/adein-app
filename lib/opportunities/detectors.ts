@@ -3,6 +3,7 @@ import {
   buildGapSignal,
   detectUntrackedBrands,
   eligibleInWindow,
+  matchesTrackedName,
   type TrackedCompetitor,
 } from "@/lib/competitor-analysis";
 import type { AuditIssue, CannibalPair } from "@/lib/geo-audit/types";
@@ -124,7 +125,7 @@ function detectCitationGaps(ctx: DetectorContext): OpportunityCandidate[] {
     return {
       recType,
       gapType: "citation" as const,
-      dedupKey: `citation:${row.domain}`,
+      dedupKey: `citation:${recType}:${row.domain}`,
       title:
         recType === "citation_win"
           ? `Get listed on ${row.domain}`
@@ -469,7 +470,10 @@ function shiftDays(now: Date, days: number): Date {
   return d;
 }
 
-function detectPromptWinbacks(ctx: DetectorContext): OpportunityCandidate[] {
+function detectPromptWinbacks(
+  ctx: DetectorContext,
+  alreadyCovered: Set<string>
+): OpportunityCandidate[] {
   const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
   const mentionRate = brandMentionRate(eligible);
 
@@ -484,16 +488,21 @@ function detectPromptWinbacks(ctx: DetectorContext): OpportunityCandidate[] {
   for (const s of latestByKey.values()) {
     if (s.brandMentioned) continue;
     const rivals = (s.competitorNames ?? []).filter((n) =>
-      ctx.trackedCompetitors.some((c) => c.name.toLowerCase() === n.toLowerCase())
+      ctx.trackedCompetitors.some((c) => matchesTrackedName(n, c.name))
     );
     if (rivals.length === 0) continue;
-    const entry = lostByPrompt.get(s.prompt) ?? { platforms: [], rivals: new Set<string>() };
-    entry.platforms.push(s.platform);
+    const promptKey = s.prompt.trim();
+    if (alreadyCovered.has(promptKey.toLowerCase())) continue;
+    const entry = lostByPrompt.get(promptKey) ?? { platforms: [], rivals: new Set<string>() };
+    if (!entry.platforms.includes(s.platform)) entry.platforms.push(s.platform);
     rivals.forEach((r) => entry.rivals.add(r));
-    lostByPrompt.set(s.prompt, entry);
+    lostByPrompt.set(promptKey, entry);
   }
 
-  return [...lostByPrompt.entries()].slice(0, 5).map(([prompt, info]) => {
+  return [...lostByPrompt.entries()]
+    .sort((a, b) => b[1].platforms.length - a[1].platforms.length)
+    .slice(0, 5)
+    .map(([prompt, info]) => {
     const rivalList = [...info.rivals];
     const breakdown = impactOf(1, Math.min(1, rivalList.length / 2), 1 - mentionRate);
     return {
@@ -530,7 +539,7 @@ export function runDetectors(ctx: DetectorContext): {
     notes.push("Site-audit detectors skipped — no stored audit found. Run an audit from Site Health.");
   }
 
-  const all = [
+  const base = [
     ...detectCitationGaps(ctx),
     ...detectCompetitorPromptGaps(ctx),
     ...detectUntracked(ctx),
@@ -538,8 +547,15 @@ export function runDetectors(ctx: DetectorContext): {
     ...detectTopicGaps(ctx),
     ...detectFreshnessDecay(ctx),
     ...detectGeoIssues(ctx),
-    ...detectPromptWinbacks(ctx),
-  ].sort((a, b) => b.impact - a.impact);
+  ];
+  // Winbacks skip prompts already covered by another card — no double
+  // recommendation (and no double points) for the same lost prompt.
+  const covered = new Set(
+    base.flatMap((c) => c.affectedPrompts.map((prompt) => prompt.trim().toLowerCase()))
+  );
+  const all = [...base, ...detectPromptWinbacks(ctx, covered)].sort(
+    (a, b) => b.impact - a.impact
+  );
 
   const dropped = Math.max(0, all.length - MAX_CANDIDATES);
   if (dropped > 0) {
