@@ -362,7 +362,9 @@ export function SiteHealthPanel() {
                           <span className="sh-page-title">
                             {page.title || page.url}
                           </span>
-                          <span className="sh-page-url">{page.url}</span>
+                          {page.title ? (
+                            <span className="sh-page-url">{page.url}</span>
+                          ) : null}
                         </span>
                         {page.isCited ? (
                           <span className="dash-source-tag" title="AI assistants already cite this page — issues here cost you directly">
