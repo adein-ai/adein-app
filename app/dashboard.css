@@ -5489,7 +5489,7 @@
 /* ── KSE (Recommendations) presentation layer ── */
 .kse-row {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: 1fr 374px;
   gap: 14px;
 }
 
@@ -5593,7 +5593,7 @@
 
 .kse-quad {
   position: relative;
-  height: 240px;
+  height: 264px;
   background: var(--ink-50);
   border-radius: 10px;
   margin-top: 8px;
