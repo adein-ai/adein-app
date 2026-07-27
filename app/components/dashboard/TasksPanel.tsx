@@ -251,6 +251,7 @@ export function TasksPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [expandedTask, setExpandedTask] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
   const [notesOpen, setNotesOpen] = useState<Set<string>>(new Set());
@@ -406,8 +407,116 @@ export function TasksPanel() {
         ) : null}
 
         {!loading && data
-          ? data.tasks.map((task) => (
-              <div key={task.id} className="dash-task-card">
+          ? data.tasks.map((task) => {
+              const isOpen = expandedTask === task.id;
+              const dotClass =
+                task.measurementStatus === "measured" ||
+                task.measurementStatus === "low_confidence"
+                  ? "is-measured"
+                  : task.taskStatus === "shipped"
+                    ? "is-shipped"
+                    : task.taskStatus === "archived"
+                      ? "is-archived"
+                      : "is-pending";
+              return (
+              <div key={task.id} className={`dash-task-card tk-row${isOpen ? " is-open" : ""}`}>
+                <div
+                  className="tk-row-head"
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
+                  aria-controls={`task-detail-${task.id}`}
+                  onClick={() => setExpandedTask(isOpen ? null : task.id)}
+                  onKeyDown={(e) => {
+                    // Only toggle when the head itself is focused — a nested
+                    // control (Start) must keep its own Enter/Space.
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setExpandedTask(isOpen ? null : task.id);
+                    }
+                  }}
+                >
+                  <span className={`tk-dot ${dotClass}`} aria-hidden />
+                  <span className="tk-row-main">
+                    <span className="dash-task-title">{task.title}</span>
+                    <span className="tk-row-context">
+                      {task.origin ? (
+                        <span className="dash-task-origin">
+                          <i className="ti ti-arrow-back-up" aria-hidden="true" />
+                          {task.origin.label}
+                        </span>
+                      ) : (
+                        <span className="dash-task-rec">
+                          {task.recType.replace(/_/g, " ")}
+                        </span>
+                      )}
+                      {task.result ? (
+                        <span
+                          className={
+                            task.result.display === "no_change"
+                              ? "tk-ctx-arch"
+                              : task.result.aggregatePp >= 0
+                                ? "tk-ctx-pos"
+                                : "tk-ctx-neg"
+                          }
+                        >
+                          {task.result.display === "no_change"
+                            ? "◼ no measurable change"
+                            : `${task.result.aggregatePp >= 0 ? "▲ +" : "▼ "}${Math.abs(task.result.aggregatePp)} pp ${
+                                task.measurementStatus === "measured"
+                                  ? "measured"
+                                  : "early signal"
+                              }`}
+                          {task.taskStatus === "archived" ? " · archived" : ""}
+                        </span>
+                      ) : task.taskStatus === "shipped" ? (
+                        <span className="tk-ctx-ship">
+                          {task.shippedAt ? `Shipped ${fmtDate(task.shippedAt)} · ` : ""}measuring
+                        </span>
+                      ) : task.taskStatus === "archived" ? (
+                        <span className="tk-ctx-arch">Archived</span>
+                      ) : (
+                        (() => {
+                          const msLeft = task.deadlineAt
+                            ? new Date(task.deadlineAt).getTime() - Date.now()
+                            : null;
+                          const overdue = msLeft !== null && msLeft < 0;
+                          const soon =
+                            msLeft !== null && msLeft >= 0 && msLeft < 5 * 86_400_000;
+                          return (
+                            <span
+                              className={`dash-task-deadline${overdue ? " is-overdue" : soon ? " is-soon" : ""}`}
+                            >
+                              {overdue ? "Overdue — was " : "Deadline "}
+                              {fmtDate(task.deadlineAt)}
+                            </span>
+                          );
+                        })()
+                      )}
+                    </span>
+                  </span>
+                  {!isOpen && task.taskStatus === "pending" ? (
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn-primary tk-row-cta"
+                      disabled={busy !== null}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void act(task.id, "start");
+                      }}
+                    >
+                      Start
+                    </button>
+                  ) : null}
+                  <i
+                    className={`ti ${isOpen ? "ti-chevron-up" : "ti-chevron-down"} tk-chevron`}
+                    aria-hidden="true"
+                  />
+                </div>
+
+                {isOpen ? (
+                <div className="tk-row-detail" id={`task-detail-${task.id}`}>
                 <div className="dash-task-top">
                   <span className={`dash-task-status ${task.taskStatus}`}>
                     {STATUS_LABEL[task.taskStatus] ?? task.taskStatus}
@@ -435,14 +544,7 @@ export function TasksPanel() {
                     );
                   })()}
                 </div>
-                <div className="dash-task-title">{task.title}</div>
                 <TaskStepper task={task} />
-                {task.origin ? (
-                  <span className="dash-task-origin">
-                    <i className="ti ti-arrow-back-up" aria-hidden="true" />
-                    {task.origin.label}
-                  </span>
-                ) : null}
                 <div className="dash-task-meta">
                   {MEASUREMENT_LABEL[task.measurementStatus] ?? task.measurementStatus}
                   {task.taskStatus === "shipped" && task.day28DueAt && !task.result ? (
@@ -558,8 +660,11 @@ export function TasksPanel() {
                     </button>
                   </div>
                 ) : null}
+                </div>
+                ) : null}
               </div>
-            ))
+              );
+            })
           : null}
       </div>
     </div>

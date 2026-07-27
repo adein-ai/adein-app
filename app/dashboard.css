@@ -5782,3 +5782,75 @@
   color: var(--neg);
   font-weight: 700;
 }
+
+/* ── Tasks Option 1: simple rows, journey on expand ── */
+.tk-row { padding: 0; overflow: hidden; }
+
+.tk-row-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.tk-row-head:hover { background: var(--ink-100); }
+
+.tk-row-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tk-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.tk-dot.is-pending { background: var(--warn); }
+.tk-dot.is-shipped {
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tk-dot.is-measured { background: var(--pos); }
+.tk-dot.is-archived { background: var(--ink-300); }
+
+.tk-row-main { flex: 1; min-width: 0; }
+
+.tk-row .dash-task-title { margin: 0; }
+
+.tk-row-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  color: var(--ink-500);
+  margin-top: 3px;
+}
+
+.tk-ctx-pos { color: var(--pos); font-weight: 700; }
+.tk-ctx-neg { color: var(--neg); font-weight: 700; }
+.tk-ctx-ship { color: var(--accent); font-weight: 600; }
+.tk-ctx-arch { color: var(--ink-400); }
+
+.tk-row-cta { flex: none; }
+
+.tk-chevron { color: var(--ink-400); font-size: 15px; flex: none; }
+
+.tk-row.is-open { border-color: var(--accent-soft-2); }
+
+.tk-row-detail {
+  border-top: 1px solid var(--ink-100);
+  padding: 14px 16px;
+  background: var(--ink-50);
+}
+
+
+/* expanded rows: context line hides (detail carries the facts) */
+.tk-row.is-open .tk-row-context { display: none; }
+
+.tk-row-context { font-size: 11px; }
