@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import type { AuditResult, CannibalPair } from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
-import { loadSessionAudit } from "./audit-shared";
+import { loadSessionAudit, storedToResult } from "./audit-shared";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 
 const PRIORITY_CLASS: Record<string, string> = {
@@ -23,8 +23,23 @@ export function IssuesPanel() {
     const cached = loadSessionAudit();
     if (cached) {
       setAudit(cached);
+      setLoaded(true);
+      return;
     }
-    setLoaded(true);
+    // No in-session audit → restore the stored one (issues persisted).
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/workspace/audit");
+        const json = await res.json();
+        if (res.ok && json.audit) {
+          setAudit(storedToResult(json.audit, json.pages ?? []));
+        }
+      } catch {
+        // empty state
+      } finally {
+        setLoaded(true);
+      }
+    })();
   }, []);
 
   async function dismissPair(pair: CannibalPair) {
@@ -70,7 +85,16 @@ export function IssuesPanel() {
       {loaded && !audit ? (
         <div className="dash-card">
           <p className="dash-page-sub">
-            No audit in this session — run one from the Site Health page first.
+            No audit yet — run one from the Site Health page first.
+          </p>
+        </div>
+      ) : null}
+
+      {loaded && audit?.issuesOmitted ? (
+        <div className="dash-card">
+          <p className="dash-page-sub">
+            This audit predates issue storage — re-run it from Site Health to
+            rebuild the fix list.
           </p>
         </div>
       ) : null}

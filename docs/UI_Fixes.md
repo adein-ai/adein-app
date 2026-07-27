@@ -203,3 +203,14 @@ now says **"Neutral"** rather than 0.
   mismatch; null score painted red) — all fixed. Round 2: 4/4 PASS, no new defects.
   tsc + tests + build green. Mock (E2E domain unverified, live audit blocked): docs/mocks-site-health.png
 - Costly (parked): scheduled audit alerts (V1.5 triggers), JS-rendered crawling, competitor site audits.
+
+## 2026-07-28 — Site Health round 2 (user review fixes)
+- BUG FIX: "Needs attention" + "Open issues" were empty on restored audits. Root cause:
+  issues were never persisted; page detail was persisted but never restored. Fixed:
+  migration 20260728010000 adds geo_audits.issues (null = not recorded, never fake zero);
+  runner persists issues; shared storedToResult (audit-shared.ts) restores issues + pages
+  from DB; Needs attention derives top-3 weak dimensions (<70) from stored scores so it
+  is never empty; Issues tab now restores across sessions too (with honest note for
+  pre-migration audits). Verified live: cold reload shows full 127-issue audit.
+- Robots table: 16px gap between matched rule and the Task button.
+- Verified live on real Minimalist audit (74.2, issues persisted: 127).

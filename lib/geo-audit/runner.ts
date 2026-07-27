@@ -458,6 +458,7 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
         llms_txt_generated_at: now.toISOString(),
         cannibalization,
         positives,
+        issues,
       })
       .select("id")
       .single();

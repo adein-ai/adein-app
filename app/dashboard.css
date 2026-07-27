@@ -6075,3 +6075,6 @@
 @media (max-width: 900px) {
   .sh-page-row { flex-wrap: wrap; }
 }
+
+/* Robots table: breathing room between the matched rule and the task button */
+.dash-table td .qt-wrap { margin-left: 16px; }

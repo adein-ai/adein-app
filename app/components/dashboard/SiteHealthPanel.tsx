@@ -5,7 +5,7 @@ import type React from "react";
 import { apiFetch } from "@/lib/auth-client";
 import type { AuditResult } from "@/lib/geo-audit/types";
 import { useEffect, useState } from "react";
-import { loadSessionAudit, saveSessionAudit } from "./audit-shared";
+import { loadSessionAudit, saveSessionAudit, storedToResult } from "./audit-shared";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 
 const DIMENSION_LABELS: Record<string, string> = {
@@ -41,8 +41,8 @@ export function SiteHealthPanel() {
         const res = await apiFetch("/api/workspace/audit");
         const json = await res.json();
         if (res.ok && json.audit) {
-          // Stored row → adapt the essentials for display.
-          setAudit(storedToResult(json.audit));
+          // Stored rows → full-fidelity restore (issues + pages persisted).
+          setAudit(storedToResult(json.audit, json.pages ?? []));
         }
       } catch {
         // show empty state
@@ -488,50 +488,4 @@ export function SiteHealthPanel() {
       ) : null}
     </div>
   );
-}
-
-function storedToResult(row: Record<string, unknown>): AuditResult {
-  const positives = Array.isArray(row.positives) ? row.positives : [];
-  const dimensionScores = (row.dimension_scores ?? {}) as AuditResult["dimensionScores"];
-  const issuesEmpty: AuditResult["issues"] = [];
-  // flag consumed by the verdict strip — see issuesOmitted usage above
-  return {
-    issuesOmitted: true,
-    healthScore: row.health_score === null ? null : Number(row.health_score),
-    auditConfidence: Number(row.audit_confidence ?? 0),
-    auditDate: String(row.created_at ?? new Date().toISOString()),
-    dimensionScores,
-    scoreDrivers: [],
-    executiveSummary: {
-      healthScore: row.health_score === null ? null : Number(row.health_score),
-      strengths: positives.slice(0, 3).map((p) => String((p as { finding?: string }).finding ?? "")),
-      needsAttention: [],
-      criticalCount: 0,
-      highCount: 0,
-      topWins: [],
-      topRisks: [],
-    },
-    positives: positives as AuditResult["positives"],
-    issues: issuesEmpty,
-    pages: [],
-    robotsMatrix: (row.robots_matrix ?? []) as AuditResult["robotsMatrix"],
-    llmsTxt: {
-      detected: Boolean(row.llms_txt_detected),
-      detectedAt: row.llms_txt_detected_at ? String(row.llms_txt_detected_at) : null,
-      generated: String(row.llms_txt ?? ""),
-      generatedAt: String(row.llms_txt_generated_at ?? ""),
-    },
-    cannibalization: (row.cannibalization ?? []) as AuditResult["cannibalization"],
-    crawlStats: {
-      pagesAttempted: Number(row.pages_attempted ?? 0),
-      pagesScanned: Number(row.pages_scanned ?? 0),
-      pagesFailed: Number(row.pages_failed ?? 0),
-      timeouts: Number(row.timeouts ?? 0),
-      averageResponseMs: row.avg_response_ms === null ? null : Number(row.avg_response_ms),
-    },
-    entityCheckedCount: Number(row.entity_checked_count ?? 0),
-    robotsEvaluated: Array.isArray(row.robots_matrix) ? row.robots_matrix.length : 0,
-    persisted: true,
-    warning: null,
-  };
 }
