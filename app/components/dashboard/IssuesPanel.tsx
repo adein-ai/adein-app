@@ -54,7 +54,7 @@ function judgePair(pair: CannibalPair, pages: PageAuditResult[]): PairVerdict {
     kind: "consolidate",
     keep,
     retire,
-    why: `The stronger page scores ${ks}/100${keep.isCited ? " and is already cited by AI" : ""}; the weaker one (${rs}/100${retire.isCited ? "" : ", never cited"}) splits AI's attention. Redirecting it concentrates authority on one clear winner.`,
+    why: `The stronger page scores ${ks}/100${keep.isCited ? " and is already cited by AI" : ""}; the weaker one (${rs}/100${retire.isCited ? "" : ", not cited yet"}) splits AI's attention. Redirecting it concentrates authority on one clear winner.`,
   };
 }
 
@@ -344,8 +344,15 @@ export function IssuesPanel() {
                         >
                           score {pageScore(p) ?? "—"}
                         </span>
-                        <span className={`sh-fact${p.isCited ? " is-good" : ""}`}>
-                          {p.isCited ? "cited by AI" : "never cited"}
+                        <span
+                          className={`sh-fact${p.isCited ? " is-good" : ""}`}
+                          title={
+                            p.isCited
+                              ? "This page has appeared as a source in AI answers to your tracked prompts"
+                              : "Not cited in any AI answer to your tracked prompts so far"
+                          }
+                        >
+                          {p.isCited ? "cited by AI" : "not cited yet"}
                         </span>
                       </div>
                     ) : null}
