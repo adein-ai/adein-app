@@ -82,8 +82,8 @@ export function PromptsStep({
                 <label
                   key={prompt.text}
                   className={`${styles.promptRow} ${
-                    !prompt.selected && atQuota ? styles.promptDisabled : ""
-                  }`}
+                    prompt.selected ? styles.promptSelected : ""
+                  } ${!prompt.selected && atQuota ? styles.promptDisabled : ""}`}
                 >
                   <input
                     type="checkbox"
@@ -104,6 +104,7 @@ export function PromptsStep({
             <span>One question per line</span>
             <textarea
               rows={3}
+              aria-label="Your own questions, one per line"
               value={manualDraft}
               placeholder="e.g. What is the best vitamin C serum for oily skin?"
               onChange={(e) => setManualDraft(e.target.value)}

@@ -32,6 +32,7 @@
   --scrim: rgba(0, 0, 0, 0.34);
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
   --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */
+  --warn-on-soft: #7d5410; /* warn text ON --warn-bg (AA-safe) */
   --accent-bright: #2cc0af; /* design-board ring gradient start */
   --accent-deep: #0c6459; /* design-board ring gradient end */
   --dv-vis: #14e3d3; /* visibility */
@@ -53,6 +54,7 @@
    marketing/auth pages are untouched. Separation by tone, not borders. */
 .dashboard-page[data-theme="dark"] {
   --accent-on-soft: #5fe3d3; /* accent text ON --accent-soft (AA-safe) */
+  --warn-on-soft: #e8bf6a; /* warn text ON --warn-bg (AA-safe) */
   --accent-bright: #3bd6c4;
   --accent-deep: #17877a;
   --accent: #138a7e;

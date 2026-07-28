@@ -97,11 +97,13 @@ export function CompetitorsStep({
       {showManual ? (
         <div className={styles.competitorRow}>
           <input
+            aria-label="Competitor brand name"
             placeholder="Brand name"
             value={nameDraft}
             onChange={(e) => setNameDraft(e.target.value)}
           />
           <input
+            aria-label="Competitor website"
             placeholder="website.com"
             value={domainDraft}
             onChange={(e) => setDomainDraft(e.target.value)}

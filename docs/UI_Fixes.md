@@ -301,3 +301,43 @@ proven live (switching website → 403 domain_not_verified on audit).
 - Per-seat billing, usage-based pricing: Stripe metering work.
 - Real integrations (Search Console, Shopify, Slack, Webhooks): each is an OAuth app
   + sync worker; listed as roadmap only.
+
+## 2026-07-28 — Onboarding redesign (premium feel, progressive reveal)
+Problem: onboarding had its OWN stylesheet with hardcoded light colours — it looked
+like a different product from the dashboard, and everything appeared at once.
+
+- **Same design system as the app**: new app/onboarding/layout.tsx wraps the flow in
+  ThemeProvider + dashboard.css, so onboarding is dark-by-default on the same tokens.
+  styles.module.css fully rewritten to tokens (zero hardcoded colours except the
+  deliberate #04211e ink used on accent fills).
+- **Brand mark with orbit ring** above the card; the ring turns slowly at rest and
+  speeds up while analysing/fetching/saving — motion that reports state.
+- **Progressive disclosure** (the ask): step 1 shows one question; answering reveals
+  the next (name → website → goal pills → Analyze). Reveals are STICKY — editing an
+  earlier answer can never retract a later field.
+- Softer motion everywhere: card rise-in, per-step slide, filling progress bar,
+  pop-in chips/ticks, button lift+press. All neutralised under prefers-reduced-motion
+  (including delays).
+- Warmer per-step copy; analysis milestones now tick one at a time with a live
+  spinner and a "still working" note past the last one instead of looking frozen.
+
+### Verification (3 rounds)
+Logic agent: 10 findings. UI agent: 21 findings. Round-2: 9/9 PASS + 8 new defects.
+All confirmed items fixed, including:
+- **HIGH** single-character brand names ("K", "V") were a silent dead end — the
+  website field never appeared, with no error. Gate was length>1; now >0 + sticky.
+- **HIGH** primary button ink failed AA over the dark end of its gradient; warn copy
+  (the "we couldn't read your site" banner) was the least readable text on screen —
+  new --warn-on-soft token in both themes, gradient narrowed (now ≥5.9:1 everywhere).
+- **MEDIUM** CSS bleed introduced by importing dashboard.css: `.dashboard-page
+  button,input,select { font: inherit }` (0,1,1) silently flattened every button to
+  16px/400. Added a scoped (0,2,0) specificity guard block.
+- **MEDIUM** re-analysing a different brand kept the previous brand's competitors and
+  prompts (workspace created with mismatched data) — identity generation token now
+  discards in-flight responses and resets derived state.
+- **MEDIUM** a transient /api/workspace/me failure wiped saved wizard progress.
+- A11y: radiogroup name + arrow-key roving tabstop, aria-labels on the 4
+  placeholder-only inputs, single pre-mounted live region, 24px chip targets,
+  :has() fallback class, focus-visible on all controls, autoFocus no longer steals
+  focus on Back.
+tsc + 10/10 tests + next build green. Verified live in dark and light, all 3 steps.

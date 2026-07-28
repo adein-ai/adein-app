@@ -187,3 +187,4 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-28 | Prompts Portfolio + Swap Advisor | $0 (LLM tokens only, existing data reused; no new services) |
 | 2026-07-28 | Site Health full treatment | $0 (reuses existing audit runner; no new services) |
 | 2026-07-28 | Workspace hub (Brand/Team/Billing/Integrations) + security hardening | $0 (no new services; 1 migration) |
+| 2026-07-28 | Onboarding redesign (8b system, progressive reveal, a11y) | $0 (no new services) |

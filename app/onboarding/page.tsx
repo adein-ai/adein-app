@@ -20,6 +20,24 @@ import {
 } from "./state";
 import styles from "./styles.module.css";
 
+/* The mark's ring turns gently at rest and speeds up while we're working —
+   motion that reports state instead of just decorating. */
+function BrandMark({ thinking = false }: { thinking?: boolean }) {
+  return (
+    <div className={styles.brandBar}>
+      <div className={`${styles.markWrap} ${thinking ? styles.thinking : ""}`}>
+        <span className={styles.markOrbit} aria-hidden />
+        <span className={styles.mark} aria-hidden>
+          C
+        </span>
+      </div>
+      <span className={styles.wordmark}>
+        Cler<em>aEO</em>
+      </span>
+    </div>
+  );
+}
+
 export default function OnboardingPage() {
   const router = useRouter();
   const [state, setState] = useState<WizardState>(INITIAL_WIZARD_STATE);
@@ -38,6 +56,9 @@ export default function OnboardingPage() {
     aliases: number;
   } | null>(null);
   const promptsRequested = useRef(false);
+  // Bumped whenever the brand identity changes; in-flight suggestion
+  // responses carrying an older generation are discarded on arrival.
+  const identityGen = useRef(0);
 
   // Gate: already-onboarded users go straight to the dashboard.
   useEffect(() => {
@@ -50,7 +71,12 @@ export default function OnboardingPage() {
           redirectToAuth();
           return;
         }
-        if (!res.ok) return;
+        if (!res.ok) {
+          // Don't lose saved progress because one request failed.
+          const fallback = loadWizardState();
+          if (fallback && mounted) setState(fallback);
+          return;
+        }
         const data = await res.json();
         if (data.onboardingCompleted && data.workspaceSlug) {
           router.replace(`/app?workspace=${encodeURIComponent(data.workspaceSlug)}`);
@@ -58,6 +84,9 @@ export default function OnboardingPage() {
         }
         const restored = loadWizardState();
         if (restored) setState(restored);
+      } catch {
+        const fallback = loadWizardState();
+        if (fallback && mounted) setState(fallback);
       } finally {
         if (mounted) setChecking(false);
       }
@@ -73,13 +102,40 @@ export default function OnboardingPage() {
   }, [state, checking]);
 
   const update = useCallback((patch: Partial<WizardState>) => {
-    setState((prev) => ({ ...prev, ...patch }));
+    setState((prev) => {
+      const next = { ...prev, ...patch };
+      // Changing who we're analysing invalidates everything derived from the
+      // old brand — otherwise brand B is created with brand A's competitors
+      // and prompts.
+      const identityChanged =
+        (patch.brandName !== undefined && patch.brandName !== prev.brandName) ||
+        (patch.websiteUrl !== undefined && patch.websiteUrl !== prev.websiteUrl);
+      if (!identityChanged) return next;
+      return {
+        ...next,
+        competitors: [],
+        competitorsLoaded: false,
+        dismissedCompetitors: [],
+        topics: null,
+      };
+    });
   }, []);
+
+  const changeIdentity = useCallback(
+    (patch: Partial<WizardState>) => {
+      // Side effects belong outside the state updater.
+      identityGen.current += 1;
+      promptsRequested.current = false;
+      update(patch);
+    },
+    [update]
+  );
 
   const fetchCompetitors = useCallback(
     async (profile: WizardProfile, brandName: string, websiteUrl: string) => {
       setCompetitorsLoading(true);
       setCompetitorsError(null);
+      const gen = identityGen.current;
       try {
         const res = await apiFetch("/api/onboarding/suggest-competitors", {
           method: "POST",
@@ -107,6 +163,9 @@ export default function OnboardingPage() {
             source: "ai" as const,
           })
         );
+        // The brand changed while this was in flight — these belong to a
+        // brand the user has already moved on from.
+        if (gen !== identityGen.current) return;
         setState((prev) => ({
           ...prev,
           competitors:
@@ -114,6 +173,7 @@ export default function OnboardingPage() {
           competitorsLoaded: true,
         }));
       } catch (err) {
+        if (gen !== identityGen.current) return;
         setCompetitorsError(
           err instanceof Error ? err.message : "Could not suggest competitors"
         );
@@ -127,6 +187,7 @@ export default function OnboardingPage() {
   async function analyze() {
     setAnalyzing(true);
     setAnalyzeError(null);
+    const gen = identityGen.current;
     try {
       const res = await apiFetch("/api/onboarding/suggest-brand-profile", {
         method: "POST",
@@ -151,10 +212,12 @@ export default function OnboardingPage() {
               ? 40
               : 75,
       };
+      if (gen !== identityGen.current) return;
       update({ profile });
       // Prefetch competitors in the background so Step 2 renders instantly.
       void fetchCompetitors(profile, state.brandName, state.websiteUrl);
     } catch (err) {
+      if (gen !== identityGen.current) return;
       setAnalyzeError(
         err instanceof Error ? err.message : "Could not analyze your brand"
       );
@@ -168,6 +231,7 @@ export default function OnboardingPage() {
     if (!profile) return;
     setPromptsLoading(true);
     setPromptsError(null);
+    const gen = identityGen.current;
     try {
       const res = await apiFetch("/api/onboarding/suggest-prompts", {
         method: "POST",
@@ -193,8 +257,10 @@ export default function OnboardingPage() {
           }),
         })
       );
+      if (gen !== identityGen.current) return;
       setState((prev) => ({ ...prev, topics }));
     } catch (err) {
+      if (gen !== identityGen.current) return;
       setPromptsError(
         err instanceof Error ? err.message : "Could not suggest prompts"
       );
@@ -335,8 +401,12 @@ export default function OnboardingPage() {
   if (checking) {
     return (
       <main className={styles.page}>
+        <BrandMark thinking />
         <section className={styles.card}>
-          <p>Loading…</p>
+          <div className={styles.loadingWrap}>
+            <span className={styles.spinner} aria-hidden />
+            <p>Getting things ready…</p>
+          </div>
         </section>
       </main>
     );
@@ -345,6 +415,7 @@ export default function OnboardingPage() {
   if (successSummary) {
     return (
       <main className={styles.page}>
+        <BrandMark />
         <section className={styles.card}>
           <div className={styles.successBox}>
             <div className={styles.successCheck} aria-hidden>
@@ -380,12 +451,31 @@ export default function OnboardingPage() {
   const canContinueStep2 = state.competitors.length > 0 || state.competitorsLoaded;
   const canFinish = selectedCount > 0 && !saving && !promptsLoading;
 
+  const STEP_COPY: Record<number, { title: string; sub: string }> = {
+    1: {
+      title: "Let's start with your brand",
+      sub: "Two minutes, and your first AI visibility scan runs tonight.",
+    },
+    2: {
+      title: "Who are you up against?",
+      sub: "We found these from your site — keep the ones that matter.",
+    },
+    3: {
+      title: "What should we ask the AI?",
+      sub: "These are the questions your customers actually type.",
+    },
+  };
+  const copy = STEP_COPY[state.step] ?? STEP_COPY[1];
+
   return (
     <main className={styles.page}>
+      <BrandMark thinking={analyzing || competitorsLoading || promptsLoading || saving} />
       <section className={styles.card}>
         <header className={styles.header}>
-          <h1>Set up your brand tracking</h1>
-          <p>Step {state.step} of 3 — about 2 minutes</p>
+          <h1>{copy.title}</h1>
+          <p role="status" aria-live="polite">
+            Step {state.step} of 3 · {copy.sub}
+          </p>
         </header>
 
         <div className={styles.progress} aria-hidden>
@@ -399,6 +489,7 @@ export default function OnboardingPage() {
           ))}
         </div>
 
+        <div key={state.step} className={styles.stepIn}>
         {state.step === 1 ? (
           <BrandStep
             brandName={state.brandName}
@@ -409,10 +500,10 @@ export default function OnboardingPage() {
             analyzing={analyzing}
             analyzeError={analyzeError}
             onChangeBrandName={(brandName) =>
-              update({ brandName, profile: null })
+              changeIdentity({ brandName, profile: null })
             }
             onChangeWebsiteUrl={(websiteUrl) =>
-              update({ websiteUrl, profile: null })
+              changeIdentity({ websiteUrl, profile: null })
             }
             onAnalyze={() => void analyze()}
             onUpdateProfile={(profile) => update({ profile })}
@@ -465,6 +556,8 @@ export default function OnboardingPage() {
           />
         ) : null}
 
+        </div>
+
         {saveError ? <p className={styles.error}>{saveError}</p> : null}
 
         <footer className={styles.footer}>
@@ -479,16 +572,24 @@ export default function OnboardingPage() {
             Back
           </button>
           {state.step < 3 ? (
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={() =>
-                update({ step: (state.step + 1) as WizardState["step"] })
-              }
-              disabled={state.step === 1 ? !canContinueStep1 : !canContinueStep2}
-            >
-              Continue
-            </button>
+            state.step === 1 && !state.profile ? (
+              <span className={styles.note}>
+                Analyze your site to continue
+              </span>
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={() =>
+                  update({ step: (state.step + 1) as WizardState["step"] })
+                }
+                disabled={
+                  state.step === 1 ? !canContinueStep1 : !canContinueStep2
+                }
+              >
+                Continue
+              </button>
+            )
           ) : (
             <button
               type="button"
