@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 export function IntegrationsPanel() {
   const [state, setState] = useState<string>("loading");
   const [activeEngines, setActiveEngines] = useState<string[]>([]);
+  const [enginesLoaded, setEnginesLoaded] = useState(false);
   const [serviceEmail, setServiceEmail] = useState<string | null>(null);
   const [propertyId, setPropertyId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -14,11 +15,17 @@ export function IntegrationsPanel() {
   const load = useCallback(async () => {
     try {
       const res = await apiFetch("/api/workspace/ga4");
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) {
+        // An outage is not a configuration fact — never claim the server is
+        // missing a service account when we simply couldn't ask.
+        setState("unavailable");
+        return;
+      }
       setState(String(json.state ?? "not_configured"));
       setServiceEmail(json.serviceEmail ?? null);
     } catch {
-      setState("not_configured");
+      setState("unavailable");
     }
   }, []);
 
@@ -34,6 +41,8 @@ export function IntegrationsPanel() {
         }
       } catch {
         // tiles fall back to coming-soon state
+      } finally {
+        setEnginesLoaded(true);
       }
     })();
   }, [load]);
@@ -59,12 +68,43 @@ export function IntegrationsPanel() {
 
   const connected = state === "connected";
 
+  const engineCount = activeEngines.length;
+
   return (
     <div className="dash-prompts-page">
       <header className="dash-page-header">
         <h1 className="dash-page-title">Integrations</h1>
         <p className="dash-page-sub">Connect data sources to enrich your dashboard.</p>
       </header>
+
+      {state !== "loading" && enginesLoaded ? (
+        (() => {
+          const total = engineCount + (connected ? 1 : 0);
+          return (
+            <div className="cb-verdict">
+              <div className="cb-verdict-main">
+                <span
+                  className="cb-verdict-rank"
+                  style={{ color: connected ? "var(--pos)" : "var(--warn)" }}
+                >
+                  {total}
+                </span>
+                <span className="cb-verdict-copy">
+                  {`data source${total === 1 ? "" : "s"} connected`}
+                  {engineCount > 0
+                    ? ` — ${engineCount} AI engine${engineCount === 1 ? "" : "s"} scanning`
+                    : ""}
+                  {connected
+                    ? " and GA4 attributing real traffic."
+                    : state === "unavailable"
+                      ? " · GA4 status couldn't be checked just now."
+                      : " · connect GA4 to see the traffic AI actually sends you."}
+                </span>
+              </div>
+            </div>
+          );
+        })()
+      ) : null}
 
       <div className="dash-card">
         <div className="dash-card-header">
@@ -79,6 +119,7 @@ export function IntegrationsPanel() {
             { key: "claude", chip: "CLD", label: "Claude" },
             { key: "perplexity", chip: "PPX", label: "Perplexity" },
             { key: "gemini", chip: "GEM", label: "Gemini" },
+            { key: "copilot", chip: "COP", label: "Copilot" },
           ].map((engine) => {
             const on = activeEngines.includes(engine.label);
             return (
@@ -101,11 +142,24 @@ export function IntegrationsPanel() {
               ("AI drove X visits").
             </div>
           </div>
-          <span className={`dash-mention-badge ${connected ? "hit" : "miss"}`}>
-            {connected ? "Connected" : "Not connected"}
+          <span
+            className={`dash-mention-badge ${connected ? "hit" : "miss"}`}
+          >
+            {connected
+              ? "Connected"
+              : state === "unavailable"
+                ? "Status unknown"
+                : "Not connected"}
           </span>
         </div>
-        {state === "not_configured" ? (
+        {state === "loading" ? (
+          <p className="dash-trend-note">Checking GA4 connection…</p>
+        ) : state === "unavailable" ? (
+          <p className="dash-trend-note">
+            Couldn&apos;t check the GA4 connection just now — refresh to try
+            again.
+          </p>
+        ) : state === "not_configured" ? (
           <p className="dash-trend-note">
             GA4 needs a service account on the server (env GA4_SERVICE_ACCOUNT_JSON)
             before it can be connected.
@@ -122,13 +176,20 @@ export function IntegrationsPanel() {
               <input
                 className="dash-opp-search"
                 placeholder="GA4 property ID (e.g. 123456789)"
+                aria-label="GA4 property ID"
                 value={propertyId}
                 onChange={(e) => setPropertyId(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && propertyId.trim() && !saving) {
+                    e.preventDefault();
+                    void connect();
+                  }
+                }}
               />
               <button type="button" className="dash-btn dash-btn-primary" disabled={saving || !propertyId.trim()} onClick={connect}>
                 {saving ? "Connecting…" : "Connect"}
               </button>
-              {msg ? <span className="dash-cand-quota">{msg}</span> : null}
+              {msg ? <span className="dash-cand-quota" role="status">{msg}</span> : null}
             </div>
           </>
         )}
@@ -144,6 +205,48 @@ export function IntegrationsPanel() {
             </div>
           </div>
           <span className="dash-mention-badge miss">Server env</span>
+        </div>
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-card-header">
+          <div>
+            <div className="dash-card-title">On the roadmap</div>
+            <div className="dash-card-sub">
+              Not built yet — listed so you know what is and isn&apos;t
+              available today
+            </div>
+          </div>
+        </div>
+        <div className="int-tiles">
+          {[
+            {
+              key: "gsc",
+              label: "Google Search Console",
+              why: "Compare AI answers with classic search demand",
+            },
+            {
+              key: "shopify",
+              label: "Shopify",
+              why: "Pull product pages straight into audits and briefs",
+            },
+            {
+              key: "slack",
+              label: "Slack",
+              why: "Send visibility alerts where your team already works",
+            },
+            {
+              key: "webhook",
+              label: "Webhooks / API",
+              why: "Push your visibility data into your own stack",
+            },
+          ].map((item) => (
+            <div key={item.key} className="int-tile is-roadmap">
+              <b>{item.label}</b>
+              <span className="int-tile-why">{item.why}</span>
+              <span className="int-tile-state">Roadmap</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

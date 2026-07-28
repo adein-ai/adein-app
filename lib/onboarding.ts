@@ -1,3 +1,4 @@
+import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { promptQuotaForPlan, DEFAULT_PLAN } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -267,9 +268,30 @@ export async function persistOnboarding(
     throw new Error("Failed to assign workspace membership");
   }
 
+  // SECURITY: this route can be re-submitted for an existing workspace, so it
+  // is a write path for website_url like any other. Re-pointing the profile at
+  // a different host must drop the ownership proof, or a verified workspace
+  // could be aimed at a third party's site and audited immediately below.
+  const { data: priorBrand } = await supabase
+    .from("brand_profiles")
+    .select("website_url")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  const priorHost = domainOf(String(priorBrand?.website_url ?? ""));
+  const nextHost = domainOf(websiteUrl);
+  const verificationReset =
+    priorHost && nextHost && priorHost !== nextHost
+      ? {
+          domain_verified_at: null,
+          domain_verification_method: null,
+          domain_verified_host: null,
+        }
+      : {};
+
   const { error: brandError } = await supabase.from("brand_profiles").upsert(
     {
       workspace_id: workspaceId,
+      ...verificationReset,
       brand_name: brandName,
       website_url: websiteUrl,
       primary_industry: primaryIndustry,

@@ -154,7 +154,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
 }
 
 export interface EntitlementError {
-  error: "subscription_required";
+  error: "subscription_required" | "quota_exhausted";
   message: string;
   accessState: AccessState;
   graceEndsAt: string | null;
@@ -162,16 +162,68 @@ export interface EntitlementError {
 }
 
 /** Central server-side gate. Returns null when allowed. */
+/** Monthly-capped capabilities: the count is taken from the table that records
+    the action, so the meter in Billing and this gate can never disagree. */
+const MONTHLY_CAPS: Partial<
+  Record<
+    Capability,
+    { table: string; column: string; limit: (c: CapabilitySnapshot) => number; label: string }
+  >
+> = {
+  run_audit: {
+    table: "geo_audits",
+    column: "created_at",
+    limit: (c) => c.auditRunsLimit,
+    label: "site audits",
+  },
+  generate_brief: {
+    table: "opportunities",
+    column: "brief_generated_at",
+    limit: (c) => c.briefGenerationsLimit,
+    label: "brief generations",
+  },
+};
+
 export async function requireEntitlement(
   workspaceId: string,
-  _capability: Capability
+  capability: Capability
 ): Promise<EntitlementError | null> {
   const access = await getWorkspaceAccess(workspaceId);
   if (!access.enforcementAvailable) return null; // fail-open pre-migration
-  if (access.active) return null;
+  if (!access.active) {
+    return {
+      error: "subscription_required",
+      message: "An active subscription is required for this action.",
+      accessState: access.accessState,
+      graceEndsAt: access.graceEndsAt,
+      upgradeUrl: "/app?section=billing",
+    };
+  }
+
+  const cap = MONTHLY_CAPS[capability];
+  if (!cap) return null;
+
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return null;
+  const limit = cap.limit(capabilitiesForPlan(access.plan));
+  if (!Number.isFinite(limit) || limit <= 0) return null;
+
+  const now = new Date();
+  const monthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)
+  );
+  const { count, error } = await supabase
+    .from(cap.table)
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .gte(cap.column, monthStart.toISOString());
+  // An unreadable counter must not lock a paying customer out of their plan.
+  if (error) return null;
+  if ((count ?? 0) < limit) return null;
+
   return {
-    error: "subscription_required",
-    message: "An active subscription is required for this action.",
+    error: "quota_exhausted",
+    message: `You've used all ${limit} ${cap.label} on your plan this month. The counter resets on the 1st.`,
     accessState: access.accessState,
     graceEndsAt: access.graceEndsAt,
     upgradeUrl: "/app?section=billing",

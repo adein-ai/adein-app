@@ -25,11 +25,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Opportunity id required" }, { status: 400 });
     }
 
-    const entitlementError = await requireEntitlement(workspace.workspaceId, "generate_brief");
-    if (entitlementError) {
-      return NextResponse.json(entitlementError, { status: 402 });
-    }
-
     const opportunity = await getOpportunity(workspace.workspaceId, id);
     if (!opportunity) {
       return NextResponse.json(
@@ -39,8 +34,15 @@ export async function POST(request: Request) {
     }
 
     if (!regenerate && opportunity.brief) {
-      // Lazy: never regenerate implicitly.
+      // Lazy: never regenerate implicitly. Serving a cached brief writes
+      // nothing and costs nothing, so it is checked BEFORE the quota gate.
       return NextResponse.json({ ok: true, brief: opportunity.brief, cached: true });
+    }
+
+    // Only real generation work is gated (subscription + monthly cap).
+    const entitlementError = await requireEntitlement(workspace.workspaceId, "generate_brief");
+    if (entitlementError) {
+      return NextResponse.json(entitlementError, { status: 402 });
     }
     if (regenerate) {
       // Locked: 1 regeneration per brief per week (Monday UTC).

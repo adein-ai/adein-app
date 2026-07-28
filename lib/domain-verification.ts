@@ -22,8 +22,10 @@ export interface DomainVerificationState {
   websiteUrl: string;
   domain: string;
   token: string;
+  /** True only when the stored proof matches the current host. */
   verified: boolean;
   verifiedAt: string | null;
+  verifiedHost: string | null;
   method: string | null;
   dnsRecord: string;
   metaTag: string;
@@ -56,7 +58,7 @@ export async function getVerificationState(
   const { data, error } = await supabase
     .from("brand_profiles")
     .select(
-      "website_url, domain_verification_token, domain_verified_at, domain_verification_method"
+      "website_url, domain_verification_token, domain_verified_at, domain_verification_method, domain_verified_host"
     )
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -76,8 +78,16 @@ export async function getVerificationState(
     websiteUrl,
     domain: domainOf(websiteUrl),
     token,
-    verified: Boolean(data.domain_verified_at),
+    // Report verified only when the proof belongs to the host on file, so the
+    // UI can never show "verified" while the audit gate refuses.
+    verified:
+      Boolean(data.domain_verified_at) &&
+      String(data.domain_verified_host ?? "").toLowerCase() ===
+        domainOf(websiteUrl),
     verifiedAt: data.domain_verified_at ? String(data.domain_verified_at) : null,
+    verifiedHost: data.domain_verified_host
+      ? String(data.domain_verified_host).toLowerCase()
+      : null,
     method: data.domain_verification_method
       ? String(data.domain_verification_method)
       : null,
@@ -86,19 +96,27 @@ export async function getVerificationState(
   };
 }
 
-/** True when this workspace may have its own site fetched. */
+/** True when this workspace may have its own site fetched.
+    The proof is per HOST, not a boolean: any path that rewrites website_url
+    without clearing the flag (onboarding re-submit, a race) still fails here
+    because the stored host no longer matches the site we would crawl. */
 export async function isDomainVerified(workspaceId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return false;
   const { data, error } = await supabase
     .from("brand_profiles")
-    .select("domain_verified_at")
+    .select("domain_verified_at, domain_verified_host, website_url")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  // Pre-migration (column missing) we fail OPEN so existing installs keep
-  // working; once the migration lands this is a real gate.
-  if (error) return true;
-  return Boolean(data?.domain_verified_at);
+  // Fail CLOSED: an unreadable gate must never authorize crawling someone
+  // else's site. A failed audit is recoverable; an unauthorized fetch is not.
+  if (error || !data) return false;
+  if (!data.domain_verified_at) return false;
+
+  const verifiedHost = String(data.domain_verified_host ?? "").toLowerCase();
+  const currentHost = domainOf(String(data.website_url ?? ""));
+  if (!verifiedHost || !currentHost) return false;
+  return verifiedHost === currentHost;
 }
 
 async function checkDnsTxt(domain: string, token: string): Promise<boolean> {
@@ -139,7 +157,10 @@ export async function verifyDomain(
 ): Promise<{ verified: boolean; method?: string; error?: string }> {
   const state = await getVerificationState(workspaceId);
   if (!state) return { verified: false, error: "Brand profile not found" };
-  if (state.verified) {
+  // Short-circuit ONLY when the stored proof still matches the current host.
+  // A row verified before host-binding (or repointed since) must re-check,
+  // otherwise it claims success while the audit gate keeps refusing.
+  if (state.verified && state.verifiedHost && state.verifiedHost === state.domain) {
     return { verified: true, method: state.method ?? undefined };
   }
   if (!state.domain) {
@@ -160,13 +181,29 @@ export async function verifyDomain(
   }
 
   const supabase = getSupabaseAdmin();
-  await supabase
+  // TOCTOU guard: the checks above ran against state.websiteUrl. If the profile
+  // was repointed at another site while they were in flight, this update must
+  // not land — the proof belongs to the domain we actually checked.
+  const { data: written, error: writeError } = await supabase
     ?.from("brand_profiles")
     .update({
       domain_verified_at: new Date().toISOString(),
       domain_verification_method: method,
+      domain_verified_host: state.domain,
     })
-    .eq("workspace_id", workspaceId);
+    .eq("workspace_id", workspaceId)
+    .eq("website_url", state.websiteUrl)
+    .select("workspace_id") ?? { data: null, error: null };
+
+  if (writeError) {
+    return { verified: false, error: "Could not save the verification result." };
+  }
+  if (!written || written.length === 0) {
+    return {
+      verified: false,
+      error: "The website changed while we were checking — try verifying again.",
+    };
+  }
 
   return { verified: true, method };
 }

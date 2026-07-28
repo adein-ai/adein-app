@@ -23,6 +23,54 @@ interface BillingPayload {
     auditRunsLimit: number;
     briefGenerationsLimit: number;
   };
+  usage?: {
+    prompts: number | null;
+    weeklyOpens: number | null;
+    audits: number | null;
+    briefs: number | null;
+  };
+}
+
+/* Usage meters read from the same tables that enforce the quota, so the bar
+   can't disagree with what the app allows. Unknown counts render "—". */
+function UsageMeter({
+  label,
+  used,
+  limit,
+  period,
+}: {
+  label: string;
+  used: number | null | undefined;
+  limit: number;
+  period: string;
+}) {
+  const known = typeof used === "number" && Number.isFinite(used);
+  const pct = known && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  const full = known && used >= limit;
+  return (
+    <div className="bl-meter">
+      <div className="bl-meter-head">
+        <span className="bl-meter-label">{label}</span>
+        <span className={`bl-meter-num${full ? " is-full" : ""}`}>
+          {known ? used : "—"}
+          <span>/{limit}</span>
+        </span>
+      </div>
+      <div className="bl-meter-track">
+        <i
+          style={{
+            width: `${pct}%`,
+            background: full
+              ? "linear-gradient(90deg, var(--warn), var(--neg))"
+              : "linear-gradient(90deg, var(--accent-deep), var(--accent))",
+          }}
+        />
+      </div>
+      <span className="bl-meter-period">
+        {known ? period : "count unavailable"}
+      </span>
+    </div>
+  );
 }
 
 export const PLAN_CARDS = [
@@ -75,6 +123,7 @@ export function BillingPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [confirmTimedOut, setConfirmTimedOut] = useState(false);
 
   const load = useCallback(async (sync = false) => {
     try {
@@ -82,6 +131,7 @@ export function BillingPanel() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Billing unavailable");
       setData(json as BillingPayload);
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Billing unavailable");
     } finally {
@@ -99,7 +149,12 @@ export function BillingPanel() {
       const timer = window.setInterval(async () => {
         attempts += 1;
         await load(attempts === 3); // one sync attempt mid-poll
-        attempts >= 6 && window.clearInterval(timer);
+        if (attempts >= 6) {
+          window.clearInterval(timer);
+          // Never spin forever: say what to do instead.
+          setConfirming(false);
+          setConfirmTimedOut(true);
+        }
       }, 3000);
       return () => window.clearInterval(timer);
     }
@@ -110,7 +165,8 @@ export function BillingPanel() {
 
   useEffect(() => {
     if (confirming && data?.access.active) setConfirming(false);
-  }, [confirming, data]);
+    if (confirmTimedOut && data?.access.active) setConfirmTimedOut(false);
+  }, [confirming, confirmTimedOut, data]);
 
   async function startCheckout(plan: string) {
     setBusy(plan);
@@ -155,9 +211,16 @@ export function BillingPanel() {
       {error ? <p className="dash-prompts-error">{error}</p> : null}
       {loading ? <p className="dash-page-sub">Loading billing…</p> : null}
       {confirming ? (
-        <p className="dash-insight">
-          Confirming your subscription… If this takes more than a minute, use
-          Sync billing below or contact support.
+        <p className="dash-insight" role="status">
+          Confirming your subscription…
+        </p>
+      ) : null}
+      {confirmTimedOut ? (
+        <p className="dash-prompts-error" role="status">
+          Your payment went through but we haven&apos;t received confirmation
+          yet. Refresh in a minute — if the plan still doesn&apos;t appear,
+          contact support with your payment receipt and we&apos;ll activate it
+          manually. You have not been charged twice.
         </p>
       ) : null}
       {data && !data.access.enforcementAvailable ? (
@@ -169,8 +232,44 @@ export function BillingPanel() {
 
       {data && access ? (
         <>
+          {(() => {
+            // Verdict: the one thing the founder needs to know about billing.
+            const planName = access.active
+              ? access.plan === "pro"
+                ? "Pro"
+                : "Standard"
+              : "No plan";
+            const line =
+              !access.active
+                ? "No active subscription — scans, audits, opportunities and briefs are locked."
+                : access.accessState === "active_with_warning"
+                  ? `Payment failed — access ends ${access.graceEndsAt ? new Date(access.graceEndsAt).toLocaleDateString() : "soon"} unless it succeeds.`
+                  : access.cancelAtPeriodEnd && access.currentPeriodEnd
+                    ? `Cancels ${new Date(access.currentPeriodEnd).toLocaleDateString()} — access continues until then.`
+                    : access.source === "manual" && access.trialEndsAt
+                      ? `Pilot trial — ends ${new Date(access.trialEndsAt).toLocaleDateString()}.`
+                      : `Everything is active${access.currentPeriodEnd ? ` · renews ${new Date(access.currentPeriodEnd).toLocaleDateString()}` : ""}.`;
+            const good = access.active && access.accessState === "active";
+            return (
+              <div className="cb-verdict">
+                <div className="cb-verdict-main">
+                  <span
+                    className="cb-verdict-rank"
+                    style={{
+                      fontSize: 26,
+                      color: good ? "var(--pos)" : "var(--warn)",
+                    }}
+                  >
+                    {planName}
+                  </span>
+                  <span className="cb-verdict-copy">{line}</span>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="dash-card">
-            <div className="dash-card-header">
+            <div className="dash-card-header has-action">
               <div>
                 <div className="dash-card-title">
                   Current plan:{" "}
@@ -216,23 +315,31 @@ export function BillingPanel() {
               </div>
             </div>
             {access.active ? (
-              <div className="dash-summary-stats">
-                <div>
-                  <strong>{data.capabilities.trackedPromptsLimit}</strong>
-                  <span>tracked prompts</span>
-                </div>
-                <div>
-                  <strong>{data.capabilities.weeklyScorecardOpens}/wk</strong>
-                  <span>scorecard opens</span>
-                </div>
-                <div>
-                  <strong>{data.capabilities.auditRunsLimit}/mo</strong>
-                  <span>site audits</span>
-                </div>
-                <div>
-                  <strong>{data.capabilities.briefGenerationsLimit}/mo</strong>
-                  <span>briefs</span>
-                </div>
+              <div className="bl-meters">
+                <UsageMeter
+                  label="Tracked prompts"
+                  used={data.usage?.prompts}
+                  limit={data.capabilities.trackedPromptsLimit}
+                  period="slots in use"
+                />
+                <UsageMeter
+                  label="Scorecard opens"
+                  used={data.usage?.weeklyOpens}
+                  limit={data.capabilities.weeklyScorecardOpens}
+                  period="this week · resets Monday"
+                />
+                <UsageMeter
+                  label="Site audits"
+                  used={data.usage?.audits}
+                  limit={data.capabilities.auditRunsLimit}
+                  period="this month"
+                />
+                <UsageMeter
+                  label="Briefs generated"
+                  used={data.usage?.briefs}
+                  limit={data.capabilities.briefGenerationsLimit}
+                  period="this month"
+                />
               </div>
             ) : null}
           </div>

@@ -31,6 +31,7 @@
   --card-shadow: none;
   --scrim: rgba(0, 0, 0, 0.34);
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
+  --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */
   --accent-bright: #2cc0af; /* design-board ring gradient start */
   --accent-deep: #0c6459; /* design-board ring gradient end */
   --dv-vis: #14e3d3; /* visibility */
@@ -51,6 +52,7 @@
 /* Quiet Depth — dark theme (app default). Scoped to the dashboard root so
    marketing/auth pages are untouched. Separation by tone, not borders. */
 .dashboard-page[data-theme="dark"] {
+  --accent-on-soft: #5fe3d3; /* accent text ON --accent-soft (AA-safe) */
   --accent-bright: #3bd6c4;
   --accent-deep: #17877a;
   --accent: #138a7e;
@@ -6140,4 +6142,203 @@
 @media (max-width: 900px) {
   .sh-duel { grid-template-columns: 1fr; }
   .sh-duel-arrow { transform: rotate(90deg); }
+}
+
+/* ===== Workspace hub: Brand (br-*), Team (tm-*), Billing (bl-*) ===== */
+.br-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.br-span { grid-column: 1 / -1; }
+.br-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.br-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 5px 8px 5px 12px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.br-chip button {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  /* 24x24 minimum target (WCAG 2.5.8) */
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+.br-chip button:hover { background: color-mix(in srgb, var(--neg) 15%, transparent); color: var(--neg); }
+.br-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.br-chip button:disabled { opacity: 0.45; cursor: not-allowed; }
+.br-divider { height: 1px; background: var(--ink-200); margin: 18px 0 14px; }
+.br-record {
+  background: var(--ink-100);
+  border: 1px solid var(--ink-200);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-top: 10px;
+}
+.br-record-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ink-500);
+  margin-bottom: 6px;
+}
+.br-record code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--ink-900);
+  word-break: break-all;
+}
+.br-kit-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-on-soft);
+  margin-left: 10px;
+}
+.br-kit-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.br-kit-pill {
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 4px 11px;
+  border: 1px solid var(--ink-200);
+  color: var(--ink-500);
+}
+.br-kit-pill.is-filled {
+  color: var(--pos);
+  border-color: color-mix(in srgb, var(--pos) 25%, transparent);
+  background: color-mix(in srgb, var(--pos) 7%, transparent);
+}
+
+.tm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink-200);
+  border-radius: 12px;
+}
+.tm-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  flex-shrink: 0;
+}
+.tm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tm-name {
+  font-weight: 650;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-role { flex-shrink: 0; }
+.tm-you {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--accent-on-soft);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+}
+.tm-meta { font-size: 11.5px; color: var(--ink-500); }
+.tm-role {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: var(--ink-500);
+  border: 1px solid var(--ink-200);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.bl-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-top: 6px;
+}
+.bl-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bl-meter-label { font-size: 12.5px; color: var(--ink-500); }
+.bl-meter-num { font-size: 17px; font-weight: 800; color: var(--ink-900); }
+.bl-meter-num span { font-size: 12.5px; font-weight: 600; color: var(--ink-500); }
+.bl-meter-num.is-full { color: var(--neg); }
+.bl-meter-track {
+  height: 8px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--track);
+  margin: 6px 0 4px;
+}
+.bl-meter-track i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+}
+.bl-meter-track i[style*="width: 0%"] { box-shadow: none; }
+.bl-meter-period { font-size: 11.5px; color: var(--ink-500); }
+
+.int-tile.is-roadmap { border-style: dashed; }
+.int-tile.is-roadmap b { color: var(--ink-700); }
+.int-tile-why {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+.int-tile.is-roadmap .int-tile-state { color: var(--ink-500); }
+
+/* Verdict denominators: scale with the rank, so mobile keeps the ratio */
+.br-verdict-denom { font-size: 0.5em; color: var(--ink-500); margin-left: 1px; }
+
+/* 12: identity inputs fill their grid column instead of a fixed 220px */
+.br-grid .dash-opp-search { width: 100%; }
+
+/* 11: card-header actions sit right, not full-bleed under the copy.
+   Scoped: the base .dash-card-header is a column because many cards put the
+   title and sub as DIRECT children — switching that globally would put them
+   side by side. Only headers that opt in get the row layout. */
+.dash-card-header.has-action {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.dash-card-header.has-action > :first-child { min-width: 0; flex: 1; }
+
+@media (max-width: 760px) {
+  .br-record code { font-size: 11px; }
+  .tm-row { flex-wrap: wrap; }
 }

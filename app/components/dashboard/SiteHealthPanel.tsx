@@ -59,7 +59,8 @@ export function SiteHealthPanel() {
     try {
       const res = await apiFetch("/api/workspace/audit/run", { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Audit failed");
+      // Entitlement errors carry a written message — prefer it over the code.
+      if (!res.ok) throw new Error(json.message ?? json.error ?? "Audit failed");
       setAudit(json.audit as AuditResult);
       saveSessionAudit(json.audit as AuditResult);
     } catch (err) {

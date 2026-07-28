@@ -116,7 +116,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         body: JSON.stringify({ kit }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Failed to save");
+      if (!res.ok) throw new Error(json.message ?? json.error ?? "Failed to save");
       setKitValidation(json.validation ?? null);
       setKitSaved(true);
       window.setTimeout(() => setKitSaved(false), 2500);
@@ -137,7 +137,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           body: JSON.stringify({ id: row.id, regenerate }),
         });
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "Generation failed");
+        if (!res.ok) throw new Error(json.message ?? json.error ?? "Generation failed");
         setBriefs((prev) => ({ ...prev, [row.id]: json.brief }));
         setBriefMeta((prev) => ({
           ...prev,
@@ -190,7 +190,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         method: "POST",
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Refresh failed");
+      if (!res.ok) throw new Error(json.message ?? json.error ?? "Refresh failed");
       setNotes(Array.isArray(json.notes) ? json.notes : []);
       if (!json.storageAvailable && Array.isArray(json.candidates)) {
         // Pre-migration fallback: render detection results in-memory.
@@ -305,7 +305,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         body: JSON.stringify({ id: row.id, action }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Action failed");
+      if (!res.ok) throw new Error(json.message ?? json.error ?? "Action failed");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed");

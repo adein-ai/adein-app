@@ -241,3 +241,63 @@ now says **"Neutral"** rather than 0.
   and site-write automation logged for later (V2 / Cler Agent).
 - Winner logic deterministic: higher audit score; near-ties broken by cited
   status; close + both cited → differentiate; unscored pages → honest re-run note.
+
+## 2026-07-28 — Workspace hub (Brand · Team · Billing · Integrations)
+**Brand** — was a bare Brand Kit form. Now: 3-point readiness verdict; editable
+Identity (name/website/industry/description); **Also known as** alias editor and
+Other domains editor (aliases drive mention detection — a missing alias silently
+undercounts your score, and they were previously frozen at onboarding with NO UI);
+**Domain ownership card** (DNS TXT + meta tag + Verify) — the API existed but had no
+UI anywhere, while our own audit error told users to "verify in Workspace → Brand";
+Brand Kit collapses to filled/unfilled pills with "+ Edit all 8 fields".
+**Team** — replaced the "coming soon" stub with the real member list (seat verdict,
+role, join date, you-badge) and an honest statement of what invites need (email
+delivery) instead of a promise.
+**Billing** — plan verdict strip; usage METERS replace static limits: prompts,
+weekly scorecard opens, audits/month, briefs/month, each counted from the table
+that enforces the quota (unknown counts render "—", never 0).
+**Integrations** — verdict, Copilot tile added (5 engines, matching the "all 5 LLMs"
+promise), GA4 outage state distinguished from "not configured", roadmap row
+(Search Console / Shopify / Slack / Webhooks) marked honestly as not built.
+
+### Backend / security (found by adversarial agents, all fixed)
+- **HIGH: domain-verification bypass.** Verification was a boolean flag, so any path
+  that rewrote website_url without clearing it kept the proof — including
+  re-submitting /api/onboarding/complete, which then fires an audit immediately.
+  Fix: verification is now bound to a HOST (`domain_verified_host`, migration
+  20260730120000). isDomainVerified compares stored host vs current host and FAILS
+  CLOSED on error. Onboarding also resets on host change (defence in depth).
+- **HIGH: TOCTOU race** — verifyDomain wrote the flag unconditionally after slow
+  network checks; a concurrent PATCH could rebind it to an unproven domain. Fix:
+  update guarded by `.eq("website_url", checkedUrl)` + row-count check.
+- **Dishonest meters** — audit/brief limits were displayed but never enforced
+  (requireEntitlement ignored its capability arg). Now enforced monthly from the
+  same tables the meters count, fail-open if the count can't be read, and cached
+  brief reads are served BEFORE the gate so re-opening a brief never 402s.
+- Brand PATCH: host-compare (no pointless re-verify on http→https), 404 on
+  zero-row update, 500/404 on read failure, non-string list items rejected,
+  non-array payload rejected instead of wiping the list, surrogate-safe truncation.
+- **Migration ordering bug caught in round 2**: the host migration originally sorted
+  BEFORE the migration creating domain_verified_at — would have broken every fresh
+  DB and left legacy rows permanently stuck. Renumbered to 20260730120000.
+- Client: per-source load failures no longer render a fabricated verdict; concurrent
+  chip writes can't drop entries; chip saves no longer discard unsaved identity edits;
+  entitlement messages shown instead of raw codes; billing "Confirming…" now ends
+  with real advice; sticky billing error cleared on success.
+- A11y/contrast: new `--accent-on-soft` token (accent-on-accent-soft failed AA in both
+  themes), 24px chip targets + focus-visible, aria-labels on the three
+  placeholder-only inputs, role="status" on save/verify messages, email truncation,
+  roadmap rationale visible instead of hover-only. `.dash-card-header.has-action` is
+  scoped so the base column layout (title/sub as direct children) is untouched.
+
+Verification: logic+security agent (17 findings) and UI agent (38 findings) → all
+confirmed items fixed → round-2 agent: 8/8 PASS + 5 new defects found and fixed.
+tsc + 10/10 tests + next build green. Live-verified both themes; security fix
+proven live (switching website → 403 domain_not_verified on audit).
+
+### Costly → parked (NOT built)
+- Team invites/roles/multi-brand: needs transactional email (Resend) + invite tokens
+  + role enforcement — V1.5/Studio-Agency plans.
+- Per-seat billing, usage-based pricing: Stripe metering work.
+- Real integrations (Search Console, Shopify, Slack, Webhooks): each is an OAuth app
+  + sync worker; listed as roadmap only.
