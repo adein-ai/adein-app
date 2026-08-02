@@ -106,32 +106,180 @@ export async function isSafePublicUrl(rawUrl: string): Promise<boolean> {
   }
 }
 
+/** Consumers classify timeouts by error name — keep it stable. */
+function makeTimeoutError(): Error {
+  const err = new Error("timeout");
+  err.name = "TimeoutError";
+  return err;
+}
+
+function timeoutStyleError(message: string): Error {
+  const err = new Error(message);
+  err.name = "FetchAbortedError";
+  return err;
+}
+
+/** Bodies larger than this are cut off — an attacker-controlled public site
+    must not be able to exhaust instance memory with a multi-GB response. */
+const MAX_RESPONSE_BYTES = 3 * 1024 * 1024;
+
 /**
- * fetch() with SSRF protection: every redirect hop is re-validated, so a
- * public URL cannot bounce the request into the internal network.
+ * One HTTP(S) request over node's stack with the connection PINNED to a
+ * pre-validated IP. fetch() re-resolves DNS on its own, which reopens the
+ * classic rebinding race (validate public → attacker flips the record →
+ * fetch connects private). Supplying a custom `lookup` makes the socket use
+ * exactly the address we checked; TLS still verifies against the hostname.
+ */
+function pinnedRequest(
+  url: URL,
+  pinnedAddress: string,
+  pinnedFamily: number,
+  init: { method?: string; headers?: Record<string, string>; timeoutMs: number }
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    void (async () => {
+      const { request } =
+        url.protocol === "https:"
+          ? await import("node:https")
+          : await import("node:http");
+
+      const req = request(
+        url,
+        {
+          method: init.method ?? "GET",
+          headers: init.headers,
+          lookup: (
+            _hostname: string,
+            options: { all?: boolean },
+            callback: (
+              err: NodeJS.ErrnoException | null,
+              address: string | Array<{ address: string; family: number }>,
+              family?: number
+            ) => void
+          ) => {
+            if (options.all) {
+              callback(null, [{ address: pinnedAddress, family: pinnedFamily }]);
+            } else {
+              callback(null, pinnedAddress, pinnedFamily);
+            }
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          let received = 0;
+          let capped = false;
+          let ended = false;
+          res.on("data", (chunk: Buffer) => {
+            received += chunk.length;
+            if (received > MAX_RESPONSE_BYTES) {
+              // Enough already — keep what we have, stop the transfer.
+              capped = true;
+              res.destroy();
+              return;
+            }
+            chunks.push(chunk);
+          });
+          const finish = () => {
+            const headers = new Headers();
+            for (const [key, value] of Object.entries(res.headers)) {
+              if (value === undefined) continue;
+              headers.set(key, Array.isArray(value) ? value.join(", ") : value);
+            }
+            const status = res.statusCode ?? 0;
+            const bodyAllowed = status !== 204 && status !== 205 && status !== 304;
+            resolve(
+              new Response(bodyAllowed ? Buffer.concat(chunks) : null, {
+                status,
+                headers,
+              })
+            );
+          };
+          res.on("end", () => {
+            ended = true;
+            finish();
+          });
+          // "close" without "end" is either our own deliberate cap (fine) or
+          // the peer dying mid-body — a truncated page must not pass as a
+          // complete 200, so only the capped case resolves.
+          res.on("close", () => {
+            if (ended) return;
+            if (capped) {
+              finish();
+            } else {
+              reject(timeoutStyleError("Connection closed before the response completed"));
+            }
+          });
+        }
+      );
+
+      // Idle timeout (no bytes for timeoutMs)…
+      req.setTimeout(init.timeoutMs, () => {
+        req.destroy(makeTimeoutError());
+      });
+      // …AND a total-duration cap: a hostile server drip-feeding one byte per
+      // interval must not hold the invocation open indefinitely.
+      const hardTimer = setTimeout(() => {
+        req.destroy(makeTimeoutError());
+      }, init.timeoutMs * 3);
+      req.on("close", () => clearTimeout(hardTimer));
+      req.on("error", reject);
+      req.end();
+    })().catch(reject);
+  });
+}
+
+/**
+ * fetch() with SSRF protection: every redirect hop is re-validated AND the
+ * connection is pinned to the validated IP, so a public URL can neither
+ * bounce nor rebind the request into the internal network. Response bodies
+ * are capped at MAX_RESPONSE_BYTES.
  */
 export async function safeFetch(
   rawUrl: string,
   init: RequestInit & { timeoutMs?: number } = {}
 ): Promise<Response> {
-  const { timeoutMs = 8_000, ...rest } = init;
+  const { timeoutMs = 8_000, method, headers } = init;
+  const headerRecord: Record<string, string> = {};
+  if (headers) {
+    for (const [key, value] of Object.entries(headers as Record<string, string>)) {
+      headerRecord[key] = String(value);
+    }
+  }
   let current = rawUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    await assertSafePublicUrl(current);
+    const policyError = urlPolicyError(current);
+    if (policyError) throw new Error(policyError);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let response: Response;
-    try {
-      response = await fetch(current, {
-        ...rest,
-        redirect: "manual",
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
+    const url = new URL(current);
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+
+    let address = host;
+    let family = host.includes(":") ? 6 : 4;
+    if (!/^[\d.]+$/.test(host) && !host.includes(":")) {
+      let resolved: Array<{ address: string; family: number }>;
+      try {
+        resolved = await lookup(host, { all: true });
+      } catch {
+        throw new Error("That domain could not be resolved");
+      }
+      if (
+        resolved.length === 0 ||
+        resolved.some((r) => isPrivateAddress(r.address))
+      ) {
+        throw new Error("That domain resolves to a private network address");
+      }
+      address = resolved[0].address;
+      family = resolved[0].family;
+    } else if (isPrivateAddress(host)) {
+      throw new Error("Private network addresses cannot be reached");
     }
+
+    const response = await pinnedRequest(url, address, family, {
+      method: typeof method === "string" ? method : undefined,
+      headers: headerRecord,
+      timeoutMs,
+    });
 
     const isRedirect = response.status >= 300 && response.status < 400;
     const location = response.headers.get("location");

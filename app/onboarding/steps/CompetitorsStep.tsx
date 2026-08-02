@@ -11,6 +11,9 @@ interface CompetitorsStepProps {
   onRetry: () => void;
   onDismiss: (name: string) => void;
   onAddManual: (name: string, domain: string) => void;
+  /** One-click accept of the AI suggestions — jumps to the next step. */
+  onSkip: () => void;
+  skipDisabled: boolean;
 }
 
 export function CompetitorsStep({
@@ -20,6 +23,8 @@ export function CompetitorsStep({
   onRetry,
   onDismiss,
   onAddManual,
+  onSkip,
+  skipDisabled,
 }: CompetitorsStepProps) {
   const [showManual, setShowManual] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -42,6 +47,18 @@ export function CompetitorsStep({
         We&apos;ll benchmark you against these brands in AI answers. Remove any
         that don&apos;t fit — no typing needed.
       </p>
+
+      {!loading && !loadError && competitors.length > 0 ? (
+        <div className={styles.fastLane}>
+          <p>
+            <b>In a hurry?</b> Our suggestions are usually right — you can edit
+            everything later in Workspace → Brand.
+          </p>
+          <button type="button" onClick={onSkip} disabled={skipDisabled}>
+            Looks good — skip ahead →
+          </button>
+        </div>
+      ) : null}
 
       {loading ? (
         <div className={styles.stack}>

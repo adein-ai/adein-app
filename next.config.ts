@@ -14,11 +14,16 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Next.js requires inline scripts for hydration; unsafe-eval only in dev
-      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-      "style-src 'self' 'unsafe-inline'",
+      // assets.calendly.com powers the demo-booking embed on the marketing site.
+      // Everything else stays self-hosted: three.js is bundled from npm and the
+      // fonts come from next/font, because a CDN <link> here is blocked and has
+      // silently broken assets before.
+      `script-src 'self' 'unsafe-inline' https://assets.calendly.com${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline' https://assets.calendly.com",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co",
+      "connect-src 'self' https://*.supabase.co https://calendly.com",
+      "frame-src https://calendly.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

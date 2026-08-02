@@ -299,6 +299,18 @@ export default function DashboardPageInner() {
   const [workspaceGoal, setWorkspaceGoal] = useState<string | null>(null);
   const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
   const [kickoffStage, setKickoffStage] = useState(0);
+  // Goal bar: shown until dismissed — the goal chosen at onboarding should
+  // greet them, not vanish into a database column.
+  const [goalBarDismissed, setGoalBarDismissed] = useState(true);
+  useEffect(() => {
+    try {
+      setGoalBarDismissed(
+        window.localStorage.getItem("cleraeo:goalbar-dismissed") === "1"
+      );
+    } catch {
+      setGoalBarDismissed(false);
+    }
+  }, []);
   const kickoffWaiting = kickoffRequested && !data && !kickoffTimedOut;
 
   const KICKOFF_STAGES = [
@@ -697,6 +709,40 @@ export default function DashboardPageInner() {
                 workspaceKey={workspaceSlug}
               />
               <main className="dash-main">
+                {workspaceGoal &&
+                !goalBarDismissed &&
+                GOAL_KICKOFF_COPY[workspaceGoal] ? (
+                  <div className="dash-goalbar">
+                    <span className="dash-goalbar-icon" aria-hidden>
+                      🎯
+                    </span>
+                    <div className="dash-goalbar-main">
+                      <b>
+                        Set up for your goal:{" "}
+                        <em>{workspaceGoal}</em>
+                      </b>
+                      <span>{GOAL_KICKOFF_COPY[workspaceGoal]}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="dash-goalbar-dismiss"
+                      aria-label="Dismiss goal bar"
+                      onClick={() => {
+                        setGoalBarDismissed(true);
+                        try {
+                          window.localStorage.setItem(
+                            "cleraeo:goalbar-dismissed",
+                            "1"
+                          );
+                        } catch {
+                          // best effort
+                        }
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : null}
                 {showPaywall ? (
                   <PaywallGate
                     accessState={workspaceAccess!.accessState}

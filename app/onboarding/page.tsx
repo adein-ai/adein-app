@@ -38,6 +38,17 @@ function BrandMark({ thinking = false }: { thinking?: boolean }) {
   );
 }
 
+/* The goal picked in step 1 decides where the dashboard opens — the answer
+   to "what do you want AI to help you achieve?" should be the first thing
+   they see, not a setting we file away. */
+const GOAL_ROUTES: Record<string, string> = {
+  "Brand Awareness": "&section=overview",
+  "More Sales": "&section=actions&tab=recommendations",
+  "Reputation Monitoring": "&section=insights&tab=mentions",
+  "Competitor Tracking": "&section=insights&tab=competitors",
+  "SEO/Content Strategy": "&section=insights&tab=sources",
+};
+
 export default function OnboardingPage() {
   const router = useRouter();
   const [state, setState] = useState<WizardState>(INITIAL_WIZARD_STATE);
@@ -326,6 +337,7 @@ export default function OnboardingPage() {
   }
 
   async function finish() {
+    if (saving) return; // double-click = duplicate workspace + duplicate scan
     if (!state.profile || !state.topics) return;
     setSaving(true);
     setSaveError(null);
@@ -386,7 +398,9 @@ export default function OnboardingPage() {
       });
       window.setTimeout(() => {
         router.push(
-          `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1`
+          `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1${
+            (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
+          }`
         );
         router.refresh();
       }, 3200);
@@ -531,6 +545,8 @@ export default function OnboardingPage() {
                 dismissedCompetitors: [...prev.dismissedCompetitors, name],
               }))
             }
+            onSkip={() => update({ step: 3 })}
+            skipDisabled={saving}
             onAddManual={(name, domain) =>
               setState((prev) => ({
                 ...prev,
@@ -548,6 +564,8 @@ export default function OnboardingPage() {
         {state.step === 3 ? (
           <PromptsStep
             topics={state.topics}
+            onSkip={() => void finish()}
+            skipDisabled={!canFinish}
             loading={promptsLoading}
             loadError={promptsError}
             onRetry={() => void fetchPrompts()}

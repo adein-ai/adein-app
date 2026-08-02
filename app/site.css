@@ -21,10 +21,31 @@
   --stage-raised: #eef1f1;
   --stage-field: #f4f6f6;
   --stage-ink: #0f1115;
-  --stage-muted: #6a7076;
+  /* #5b6167 = 4.9:1 on #E9ECEC (the design's #6a7076 was 4.2:1, under AA) */
+  --stage-muted: #5b6167;
   --stage-muted-strong: #4a5056;
   --stage-rule: rgba(15, 17, 21, 0.18);
   --stage-rule-soft: rgba(15, 17, 21, 0.14);
+
+  /* dashboard-surface neutrals (light values) — consumed by DashboardShowcase
+     and EngineSlopeChart so the blended product surfaces flip with the theme */
+  --ds-ink: #0f1115;
+  --ds-body: #4a5056;
+  --ds-muted: #5b6167;
+  /* darkened from the design's #8b9197 (2.7:1) to clear AA for small labels */
+  --ds-muted-soft: #6d747b;
+  --ds-line: rgba(15, 17, 21, 0.13);
+  --ds-line-strong: rgba(15, 17, 21, 0.22);
+  --ds-track: rgba(15, 17, 21, 0.09);
+  --ds-soft-fill: rgba(15, 17, 21, 0.045);
+  --ds-teal: #138a7e;
+  --ds-violet: #7c4dbe;
+  /* darkened from #b8790a (3.1:1) — used as 10-12px label text on the stage */
+  --ds-amber: #8a5f07;
+  --ds-cyan: #1c86a8;
+  --ds-blue: #3161c4;
+  --ds-pos: #137a3b;
+  --ds-neg: #b0341d;
 
   position: relative;
   overflow: clip;
@@ -41,6 +62,57 @@
 html:has(.site-root) {
   background: var(--bg, #06080a);
   scroll-behavior: smooth;
+}
+
+/* ------------------------------------------------------------- dark theme
+   Toggled by `site-dark` on <html> (set pre-paint by an inline script, then
+   by the nav ThemeToggle). Dark is the site default. The dark sections are
+   dark in both themes; what flips is the content stage and the dashboard
+   surfaces, using the dark palette from the app's design system (8a body.dark):
+   canvas #121110 · card #1B1A18 · ink #F2F0ED · body #C9C5BF · muted #8F8B85. */
+html.site-dark .site-root {
+  --stage: #121110;
+  --stage-raised: #1b1a18;
+  --stage-field: #242220;
+  --stage-ink: #f2f0ed;
+  --stage-muted: #8f8b85;
+  --stage-muted-strong: #c9c5bf;
+  --stage-rule: rgba(242, 240, 237, 0.16);
+  --stage-rule-soft: rgba(242, 240, 237, 0.11);
+
+  --ds-ink: #f2f0ed;
+  --ds-body: #c9c5bf;
+  --ds-muted: #8f8b85;
+  /* 8a's #5E5A55 is ~2.5:1 on #121110 — fine for hairlines, not for the axis
+     labels this token paints here; lifted to stay legible */
+  --ds-muted-soft: #837e77;
+  --ds-line: rgba(242, 240, 237, 0.13);
+  --ds-line-strong: rgba(242, 240, 237, 0.24);
+  --ds-track: rgba(242, 240, 237, 0.1);
+  --ds-soft-fill: rgba(242, 240, 237, 0.055);
+  /* accents brighten on dark, per the app's dark ramp */
+  --ds-teal: #23a596;
+  --ds-violet: #a855f7;
+  --ds-amber: #f59e0b;
+  --ds-cyan: #14d8ff;
+  --ds-blue: #3b82f6;
+  --ds-pos: #4caf6e;
+  --ds-neg: #e0654a;
+}
+
+/* dark-stage fixups where a literal was tuned for the light surface */
+html.site-dark .site-root .site-form-submit {
+  background: var(--stage-ink);
+  color: #121110;
+}
+
+html.site-dark .site-root .site-faq-q:focus-visible {
+  outline-color: var(--ds-teal);
+}
+
+html.site-dark .site-root .site-form-note a,
+html.site-dark .site-root .site-booking-fallback a {
+  color: var(--ds-teal);
 }
 
 .site-root *,
@@ -303,13 +375,48 @@ html:has(.site-root) {
   font-size: 13.5px;
 }
 
-.site-nav-cta {
+.site-nav-end {
   justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-nav-cta {
   padding: 9px 15px;
   border: 1px solid rgba(250, 250, 251, 0.28);
   border-radius: 999px;
   font-size: 13px;
   white-space: nowrap;
+}
+
+.site-theme-toggle {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(250, 250, 251, 0.22);
+  border-radius: 50%;
+  color: rgba(250, 250, 251, 0.75);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.site-theme-toggle:hover {
+  color: var(--mint);
+  border-color: rgba(169, 222, 214, 0.5);
+}
+
+/* visible keyboard focus for every interactive element on the site */
+.site-root a:focus-visible,
+.site-root button:focus-visible,
+.site-root input:focus-visible,
+.site-root textarea:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .site-nav-toggle {
@@ -447,7 +554,10 @@ html:has(.site-root) {
   flex-wrap: wrap;
 }
 
-.site-btn-solid {
+/* Scoped under .site-root so these beat `.site-root a { color: inherit }`,
+   which is specificity (0,1,1) and would otherwise make the solid button
+   white-on-white. */
+.site-root .site-btn-solid {
   display: inline-flex;
   align-items: center;
   padding: 12px 19px;
@@ -458,12 +568,12 @@ html:has(.site-root) {
   font-size: 13px;
 }
 
-.site-btn-solid:hover {
+.site-root .site-btn-solid:hover {
   color: var(--ink);
   background: var(--pale);
 }
 
-.site-btn-ghost {
+.site-root .site-btn-ghost {
   display: inline-flex;
   align-items: center;
   padding: 12px 19px;
@@ -471,6 +581,11 @@ html:has(.site-root) {
   color: var(--white);
   border-radius: 3px;
   font-size: 13px;
+}
+
+.site-root .site-btn-ghost:hover {
+  color: var(--mint);
+  border-color: rgba(169, 222, 214, 0.5);
 }
 
 /* ------------------------------------------------------------ light content */
@@ -626,25 +741,38 @@ html:has(.site-root) {
 
 .site-boards {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 26px;
 }
 
 .site-board {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 22px;
-  border: 1px solid var(--stage-rule-soft);
-  border-radius: 16px;
-  background: var(--stage-raised);
+  padding: 26px 0 0;
+  border-top: 1px solid var(--stage-rule-strong, rgba(15, 17, 21, 0.28));
 }
 
 .site-board h3 {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-size: 24px;
   font-weight: 400;
   letter-spacing: -0.02em;
+}
+
+/* Full-bleed product surfaces: no card, no frame, no device chrome — the
+   dashboard is printed straight onto the content stage. */
+
+.site-surface {
+  /* No negative bleed: it pushed the surface past the content box and made
+     overflow-x:auto render a permanent scrollbar under the dashboard. */
+  margin: 0;
+  padding: 64px 0 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.site-surface--tight {
+  padding-top: 8px;
 }
 
 .site-board p {
@@ -830,8 +958,17 @@ html:has(.site-root) {
 }
 
 .site-faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-faq-body[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.site-faq-body-inner {
   overflow: hidden;
-  transition: max-height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .site-faq-body p {
@@ -840,6 +977,14 @@ html:has(.site-root) {
   color: var(--stage-muted);
   font-size: 13px;
   line-height: 1.65;
+}
+
+/* Without JS the accordion never opens, so show every answer instead —
+   the copy needs to be readable by crawlers and answer engines. */
+@media (scripting: none) {
+  .site-faq-body {
+    grid-template-rows: 1fr;
+  }
 }
 
 /* scan finale */
@@ -1034,6 +1179,58 @@ html:has(.site-root) {
   height: 640px;
 }
 
+.site-booking-fallback {
+  padding: 40px 28px;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.site-booking-fallback p {
+  margin: 0;
+  max-width: 320px;
+  color: var(--stage-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.site-booking-fallback a {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+/* shared page footer (every page except home, which has its own strip) */
+
+.site-page-footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(250, 250, 251, 0.1);
+  margin: 40px auto 0;
+  padding: 44px 6vw;
+  max-width: 1200px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.site-page-footer-links {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: rgba(250, 250, 251, 0.6);
+}
+
+.site-page-footer p {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(250, 250, 251, 0.4);
+}
+
 /* footer */
 
 .site-footer {
@@ -1121,6 +1318,7 @@ html:has(.site-root) {
 
   .site-boards {
     grid-template-columns: 1fr;
+    gap: 4px;
   }
 
   .site-hero-foot {

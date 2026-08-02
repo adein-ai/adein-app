@@ -48,6 +48,10 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable} ${sofiaSans.variable} ${manrope.variable}`}
+      // The marketing site's pre-paint theme script toggles a class on <html>
+      // before hydration (see app/(marketing)/preview/layout.tsx) — same
+      // pattern as next-themes, and this is its standard companion.
+      suppressHydrationWarning
     >
       <body>{children}</body>
     </html>

@@ -31,7 +31,7 @@ export async function fetchRaw(url: string): Promise<
     const body = await res.text();
     return { body, status: res.status, headers, elapsedMs: Date.now() - started };
   } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") return { error: "timeout" };
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) return { error: "timeout" };
     return { error: "fetch_error" };
   }
 }

@@ -6344,3 +6344,60 @@
   .br-record code { font-size: 11px; }
   .tm-row { flex-wrap: wrap; }
 }
+
+/* Goal bar — greets the user with the goal they chose at onboarding */
+.dash-goalbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--ink-200));
+  border-radius: 14px;
+  padding: 12px 17px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 5%, transparent),
+    var(--ink-50)
+  );
+  margin-bottom: 16px;
+}
+.dash-goalbar-icon {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.dash-goalbar-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dash-goalbar-main b {
+  font-size: 13.5px;
+  color: var(--ink-900);
+}
+.dash-goalbar-main b em {
+  font-style: normal;
+  color: var(--accent-on-soft);
+}
+.dash-goalbar-main span {
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+.dash-goalbar-dismiss {
+  border: 1px solid var(--ink-200);
+  background: transparent;
+  color: var(--ink-500);
+  border-radius: 9px;
+  min-width: 28px;
+  height: 28px;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dash-goalbar-dismiss:hover { color: var(--ink-900); border-color: var(--ink-400); }
+.dash-goalbar-dismiss:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

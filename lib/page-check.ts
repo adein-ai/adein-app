@@ -54,7 +54,7 @@ export async function fetchPageText(url: string): Promise<
       .trim();
     return { text: text.slice(0, 60_000) };
   } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
       return { error: "timeout" };
     }
     return { error: "fetch_error" };

@@ -15,10 +15,15 @@ interface PromptsStepProps {
   onRetry: () => void;
   onToggle: (topicIndex: number, promptIndex: number) => void;
   onAddManual: (lines: string[]) => void;
+  /** One-click accept of the selected prompts — starts the first scan. */
+  onSkip: () => void;
+  skipDisabled: boolean;
 }
 
 export function PromptsStep({
   topics,
+  onSkip,
+  skipDisabled,
   loading,
   loadError,
   onRetry,
@@ -52,6 +57,17 @@ export function PromptsStep({
           {selected}/{ONBOARDING_PROMPT_QUOTA} selected
         </span>
       </div>
+      {!loading && !loadError && topics && selected > 0 ? (
+        <div className={styles.fastLane}>
+          <p>
+            <b>These look right?</b> Start your first scan with them — you can
+            swap any prompt later from the Prompt Portfolio.
+          </p>
+          <button type="button" onClick={onSkip} disabled={skipDisabled}>
+            Looks good — start my scan →
+          </button>
+        </div>
+      ) : null}
       <p className={styles.note}>
         These are the questions shoppers ask AI assistants. We&apos;ll check
         every day whether your brand shows up in the answers.

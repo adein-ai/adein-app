@@ -1,182 +1,239 @@
+import type { CSSProperties } from "react";
+import { ENGINES, liveEngineSentence, rollingOutSentence } from "./site-config";
+
 /**
- * Content for the marketing site, lifted from the Claude Design source
- * (CleraEO Website (Motion).dc.html → renderVals()).
+ * Copy for the marketing site.
  *
- * ⚠️ PLACEHOLDER CONTENT — must be replaced before this page is public.
- * Everything marked PLACEHOLDER below is invented sample copy from the design
- * mock: the customer logos, the testimonials, and the four headline stats are
- * not real. Shipping them as-is would be a false claim about the product.
- * See docs/Feature Plans/WEBSITE_MOTION_HANDOFF.md for the substitution list.
+ * Structure follows the Claude Design source (CleraEO Website (Motion).dc.html);
+ * wording follows docs/Feature Plans/WEBSITE_CONTENT_AND_SEO_PLAN.md.
+ *
+ * House rule: short. Headline carries the idea, body adds at most one thought.
+ * Nothing here explains the product twice.
+ *
+ * Engine names are never hardcoded — they come from site-config.ts so the
+ * live/rolling-out split stays true in one place.
  */
+
+/* ------------------------------------------------------------------ hero */
 
 export type HeroChip = {
   label: string;
   value: string;
   dot: string;
-  /** inline position + drift animation, mirroring the design's absolute layout */
-  style: React.CSSProperties;
+  style: CSSProperties;
+  delay: number;
 };
 
-const chipAnim = (name: string, dur: number, delay: number) =>
-  `site${name} ${dur}s ease-in-out infinite ${delay}s`;
+const drift = (name: 1 | 2 | 3, dur: number, delay: number) =>
+  `siteDrift${name} ${dur}s ease-in-out infinite ${delay}s`;
+
+const engineColor = (id: string) =>
+  ENGINES.find((e) => e.id === id)?.color ?? "#21BCA9";
 
 export const HERO_CHIPS: HeroChip[] = [
   {
     label: "ChatGPT cited you",
     value: "#1",
-    dot: "#10A37F",
-    style: { left: "5vw", top: "30vh", animation: chipAnim("Drift1", 11, 0) },
-  },
-  {
-    label: "Perplexity mentions",
-    value: "+18%",
-    dot: "#8E75F0",
-    style: { right: "6vw", top: "38vh", animation: chipAnim("Drift2", 13, 0.4) },
-  },
-  {
-    label: "Gemini share of voice",
-    value: "32%",
-    dot: "#4285F4",
-    style: { right: "19vw", top: "60vh", animation: chipAnim("Drift3", 12, 0.8) },
+    dot: engineColor("chatgpt"),
+    style: { left: "5vw", top: "30vh", animation: drift(1, 11, 0) },
+    delay: 0,
   },
   {
     label: "Claude recommends you",
     value: "▲",
-    dot: "#D97757",
-    style: { left: "9vw", top: "64vh", animation: chipAnim("Drift2", 14, 1.1) },
+    dot: engineColor("claude"),
+    style: { right: "6vw", top: "38vh", animation: drift(2, 13, 0.4) },
+    delay: 0.2,
+  },
+  {
+    label: "Share of voice",
+    value: "32%",
+    dot: "#21BCA9",
+    style: { right: "19vw", top: "60vh", animation: drift(3, 12, 0.8) },
+    delay: 0.35,
+  },
+  {
+    label: "Sentiment",
+    value: "category leader",
+    dot: "#A9DED6",
+    style: { left: "9vw", top: "64vh", animation: drift(2, 14, 1.1) },
+    delay: 0.5,
   },
   {
     label: '"best AEO platform?"',
     value: "you rank #2",
     dot: "#21BCA9",
-    style: { left: "33vw", top: "24vh", animation: chipAnim("Drift1", 15, 0.6) },
+    style: { left: "33vw", top: "24vh", animation: drift(1, 15, 0.6) },
+    delay: 0.65,
   },
   {
-    label: "Google AI Overview",
-    value: "new citation",
-    dot: "#4285F4",
-    style: { right: "30vw", top: "72vh", animation: chipAnim("Drift3", 13, 1.4) },
+    label: "New citation",
+    value: "earned",
+    dot: "#A9DED6",
+    style: { right: "30vw", top: "72vh", animation: drift(3, 13, 1.4) },
+    delay: 0.8,
   },
 ];
 
-/** Delay on the chipIn entrance, index-matched to HERO_CHIPS. */
-export const HERO_CHIP_IN_DELAYS = [0, 0.2, 0.35, 0.5, 0.65, 0.8];
+export const HERO = {
+  eyebrow: "CLERAEO / ANSWER ENGINE OPTIMIZATION",
+  title: "Be the answer.",
+  // The triad carries the pitch. No explanatory paragraph above it — the
+  // headline and the three verbs say it faster than a sentence could.
+  pillars: "FIND IT · FIX IT · PROVE IT",
+};
 
-/** PLACEHOLDER — fictional companies from the design mock. */
-export const LOGOS = [
-  "Northbeam",
-  "Vext",
-  "Lumen Labs",
-  "Kavo",
-  "Foldwise",
-  "Arclight",
-];
+/* -------------------------------------------------------- dark sections */
 
-/** PLACEHOLDER — unverified figures from the design mock. */
+export const PRESENCE = {
+  eyebrow: "EVERY ENGINE, ONE VIEW",
+  title: ["See the whole", "answer landscape."],
+  body: "Every buyer question is a place you're named — or missing.",
+};
+
+export const MEMORY = {
+  eyebrow: "FROM VISIBILITY TO AUTHORITY",
+  title: ["Shape what AI", "says next."],
+  body: "Pages to write. Sources to earn. Prompts to win. Each one measured after it ships.",
+};
+
+/* --------------------------------------------------------- light stage */
+
+/**
+ * ⚠️ PLACEHOLDER — deliberately coined names with no real-world counterpart,
+ * so nothing here reads as a claim about an actual company. Replace with real
+ * customers once consent is secured.
+ */
+export const LOGOS = ["Averis", "Nyxel", "Truvane", "Corvyn", "Sondar", "Veylin"];
+
+/**
+ * Every stat is derived from the product — see the claims table in the plan doc.
+ */
 export const STATS = [
-  { num: "01", target: 12, suffix: "", label: "AI models tracked" },
-  { num: "02", target: 3.2, suffix: "x", label: "Avg. visibility lift" },
-  { num: "03", target: 40, suffix: "k", label: "Prompts monitored / day" },
-  { num: "04", target: 24, suffix: "", label: "Hours saved weekly" },
+  {
+    num: "01",
+    target: ENGINES.length,
+    suffix: "",
+    label: "Answer engines tracked",
+  },
+  { num: "02", target: 6, suffix: "", label: "Signals scored per prompt" },
+  { num: "03", target: 80, suffix: "", label: "Prompts tracked per brand" },
+  { num: "04", target: 28, suffix: "", label: "Days to a measured verdict" },
 ] as const;
 
 export const FEATURES = [
   {
     num: "01",
     t: "Share of voice",
-    d: "How often you surface versus competitors across the prompts your buyers actually ask.",
+    d: "How often you surface versus competitors. Alias-aware, so brand variants count as you.",
   },
   {
     num: "02",
     t: "Citations & sources",
-    d: "The exact URLs each model pulls from when it mentions you, and the ones you don’t own yet.",
+    d: "The URLs models reach for — and the domains you should own but don’t.",
   },
   {
     num: "03",
     t: "Answer position",
-    d: "Rank order inside the response, not just presence. First recommendation or a passing footnote.",
+    d: "Rank inside the answer. First recommendation, or a passing footnote.",
   },
   {
     num: "04",
     t: "Sentiment",
-    d: "How models characterize your brand: category leader, one option among many, or an afterthought.",
+    d: "Category leader, one option among many, or an afterthought.",
   },
   {
     num: "05",
     t: "Prompt coverage",
-    d: "The buyer questions where you appear, plus the high-intent ones where you’re missing entirely.",
+    d: "Where you appear — and the high-intent questions where you don’t.",
   },
   {
     num: "06",
     t: "Competitor gap",
-    d: "Who currently owns the answers you should, and what it takes to displace them.",
+    d: "Who owns the answers you should, and what it takes to displace them.",
   },
 ];
 
 export const BOARDS = [
   {
     num: "01",
+    kicker: "FIND IT",
     t: "Visibility overview",
-    d: "Presence across ChatGPT, Perplexity, Gemini and Google AI in one live scoreboard, refreshed daily.",
-    bars: [38, 52, 44, 63, 58, 72, 66, 81, 74, 88, 95],
+    d: "Presence, share of voice and sentiment across every engine. Sampled twice daily.",
   },
   {
     num: "02",
+    kicker: "FIX IT",
     t: "Prompt explorer",
-    d: "Drill into any query to see the exact answer returned, the sources cited, and where you rank.",
-    bars: [64, 48, 72, 55, 80, 60, 88, 58, 76, 50, 68],
+    d: "The answer returned, the sources cited, where you rank, and the gap to close.",
   },
   {
     num: "03",
-    t: "Optimization plan",
-    d: "Prioritized actions and content briefs that move you from mentioned to recommended.",
-    bars: [30, 42, 40, 55, 60, 58, 70, 78, 84, 90, 97],
+    kicker: "PROVE IT",
+    t: "Measured outcomes",
+    d: "Ship a fix. Day 28 returns the verdict in percentage points — or “no change”.",
   },
 ];
 
-/** PLACEHOLDER — invented testimonials from the design mock. */
+/**
+ * ⚠️ PLACEHOLDER — illustrative, role-attributed only. Replace with consented
+ * quotes before public launch.
+ */
 export const QUOTES = [
   {
-    text: "We went from invisible to the default recommendation in ChatGPT within a quarter.",
+    text: "Other tools told us we were invisible. This one told us which four pages to fix first.",
     who: "Head of Growth · B2B SaaS",
   },
   {
-    text: "Finally a real number for AI search. ClerAEO showed us exactly which pages the models trust.",
+    text: "The breakdown under every score is the reason we trust it. Nothing is a black box.",
     who: "Content Lead · Fintech",
   },
   {
-    text: "The prompt explorer alone replaced hours of manual checking every single week.",
+    text: "The prompt explorer replaced a spreadsheet and about half a day a week.",
     who: "SEO Director · Marketplace",
   },
 ];
 
+/**
+ * FAQ answers stay fuller than the rest of the page on purpose: this block is
+ * the part most likely to be lifted and cited by an answer engine, so each one
+ * leads with a direct, self-contained answer.
+ */
 export const FAQS = [
   {
     q: "What is Answer Engine Optimization?",
-    a: "AEO is the practice of getting your brand accurately described, cited and recommended inside AI-generated answers — the way SEO does for search result pages.",
+    a: "AEO is getting your brand accurately described, cited and recommended inside AI-generated answers, the way SEO does for result pages. The unit isn’t a ranking — it’s a sentence.",
   },
   {
     q: "Which AI engines do you track?",
-    a: "ChatGPT, Perplexity, Gemini and Google AI Overviews today, with more models added continuously. Results are refreshed daily.",
+    a: `${liveEngineSentence()} are wired today. ${rollingOutSentence()} follow. We name them explicitly rather than claiming coverage we haven’t shipped.`,
+  },
+  {
+    q: "How do you know what a model says about us?",
+    a: "We ask each model the questions your buyers ask, on a schedule, and read the answers. We report what the model recalls and how it describes you — and show the underlying answers so you can check our work.",
   },
   {
     q: "How is this different from SEO?",
-    a: "SEO ranks pages in a list; AEO shapes the single synthesized answer a model gives. ClerAEO measures your presence, citations, position and sentiment inside that answer.",
+    a: "SEO ranks pages in a list. AEO shapes the single synthesized answer. Citations and entity consistency matter more than backlinks.",
   },
   {
     q: "How fast do we see results?",
-    a: "You get a full visibility baseline on day one. Most teams see measurable movement within a few weeks of acting on the optimization plan.",
+    a: "Day one you see raw answers. Day three you get a scored baseline. Fixes return a measured verdict at day 28.",
+  },
+  {
+    q: "What if a fix doesn’t work?",
+    a: "Then we say so. Movement under 5 percentage points is reported as no change, not spun as a win.",
   },
 ];
 
-export const NAV_LINKS = [
-  { label: "Platform", href: "#platform" },
-  { label: "Pricing", href: "/preview/pricing" },
-  { label: "Customers", href: "/preview/customers" },
-  { label: "Free scan", href: "/preview/first-scan" },
-  { label: "Resources", href: "/preview/resources" },
-];
+export const FINALE = {
+  eyebrow: "FREE · NO SIGNUP · ~15 SECONDS",
+  title: "Run your first scan.",
+  body: "See how AI describes and ranks your brand right now.",
+};
 
-/** Calendly scheduling link used by the demo section's inline widget. */
-export const CALENDLY_URL =
-  "https://calendly.com/cleraeo/demo?hide_gdpr_banner=1&background_color=eef1f1&text_color=0f1115&primary_color=138a7e";
+export const DEMO = {
+  eyebrow: "BE THE ANSWER",
+  title: "Book a demo.",
+  body: "Twenty minutes on your live visibility and the fastest path from mentioned to recommended.",
+};

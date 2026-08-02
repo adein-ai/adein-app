@@ -341,3 +341,28 @@ All confirmed items fixed, including:
   :has() fallback class, focus-visible on all controls, autoFocus no longer steals
   focus on Back.
 tsc + 10/10 tests + next build green. Verified live in dark and light, all 3 steps.
+
+## 2026-08-02 — Onboarding upgrades: goal routing, skip-ahead, public AI-readiness check
+- **Goal routing (#5)**: the goal picked in step 1 now decides where the dashboard
+  opens (Brand Awareness→Overview, More Sales→Recommendations, Reputation→Mentions,
+  Competitor Tracking→Competitors, SEO/Content→Sources) + dismissible "Set up for
+  your goal" bar on the dashboard (localStorage-persisted dismissal).
+- **Skip-ahead (#6)**: dashed fast-lane strips on steps 2 and 3 — one click accepts
+  the AI suggestions ("Looks good — skip ahead →" / "…start my scan →").
+- **Public AI-readiness check (#8)**: /ai-readiness — the lead magnet for the
+  website. No auth, nothing stored, static checks only (zero LLM cost): home + up
+  to 4 internal pages, llms.txt, robots AI-bot matrix, schema, structure, freshness.
+  Rate-limited 5/hour/IP + 300/hour global. Upsell card → /auth?next=/onboarding.
+  Live-tested: beminimalist.co scored 46 (16 AI crawlers blocked — true and a
+  strong conversion hook), SSRF probe rejected, redirects followed safely.
+- **SECURITY (found by adversarial round, fixed at the root)**: safeFetch rewritten
+  onto node http(s) with the connection PINNED to the pre-validated IP — closes the
+  DNS-rebinding TOCTOU that fetch()'s independent re-resolution left open, for every
+  consumer (crawl, page-check, domain verification, discovery). Response bodies
+  capped at 3MB (memory-DoS), idle + total-duration timeouts (drip-feed), truncated
+  bodies no longer pass as complete 200s, timeout classification preserved.
+- Also fixed: finish() double-submit guard (duplicate workspace + scan), goal route
+  used a non-existent tab id. x-real-ip trust documented as platform-set (Vercel).
+- Rounds: adversarial (5 confirmed) → fixed → round-2 (3 PASS + 3 new low) → fixed.
+  tsc + tests + build green. Live-verified: API (normal/SSRF/redirect), page render,
+  goal bar on dashboard.
