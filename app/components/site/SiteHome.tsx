@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { DashboardShowcase } from "./DashboardShowcase";
 import { DemoSection } from "./DemoSection";
-import { EngineSlopeChart } from "./EngineSlopeChart";
 import { FaqAccordion } from "./FaqAccordion";
-import { NewBadge, SiteNav, Wordmark } from "./SiteChrome";
+import { AnnounceBar, NewBadge, SiteNav } from "./SiteChrome";
+import { Reveal } from "./Reveal";
+import { SiteFooterFull } from "./SiteFooterFull";
+import { TriadRail } from "./TriadRail";
 import { StageMount } from "./StageMount";
 import { StatsStrip } from "./StatsStrip";
 import { href } from "./site-config";
@@ -32,8 +34,10 @@ export function SiteHome() {
   return (
     <main className="site-root">
       <StageMount />
+      <AnnounceBar />
       <NewBadge />
       <SiteNav active="Platform" />
+      <TriadRail />
 
       {/* ------------------------------------------------------------ hero */}
       <section id="top" className="site-section">
@@ -114,7 +118,7 @@ export function SiteHome() {
         <StatsStrip />
 
         {/* features */}
-        <section className="site-features">
+        <Reveal as="section" className="site-features">
           <p className="site-eyebrow site-mono">WHAT CLERAEO AI MEASURES</p>
           <h2 className="site-heading">
             The metrics that decide
@@ -130,10 +134,10 @@ export function SiteHome() {
               </div>
             ))}
           </div>
-        </section>
+        </Reveal>
 
         {/* product boards */}
-        <section className="site-boards-section" id="product">
+        <Reveal as="section" className="site-boards-section" id="product">
           <p className="site-eyebrow site-mono">INSIDE THE PLATFORM</p>
           <h2 className="site-heading">
             One workspace for
@@ -151,28 +155,24 @@ export function SiteHome() {
               </div>
             ))}
           </div>
-        </section>
+        </Reveal>
 
-        {/* Real product surfaces, printed onto the page rather than framed in a
-            device mockup — the dashboard's own canvas is within a few points of
-            this section's background, so it reads as one surface. */}
-        <section className="site-surface">
+        {/* Real product surface, printed onto the page rather than framed in a
+            device mockup — the dashboard's own canvas matches this section's
+            background, so it reads as one surface. */}
+        <Reveal as="section" className="site-surface">
           <DashboardShowcase />
-        </section>
-
-        <section className="site-surface site-surface--tight">
-          <EngineSlopeChart />
-        </section>
+        </Reveal>
 
         {/* testimonials */}
-        <section className="site-quotes">
+        <Reveal as="section" className="site-quotes">
           {QUOTES.map((q) => (
             <blockquote className="site-quote" key={q.who}>
               <p>&ldquo;{q.text}&rdquo;</p>
               <footer>{q.who}</footer>
             </blockquote>
           ))}
-        </section>
+        </Reveal>
 
         {/* faq */}
         <section className="site-faq" aria-labelledby="faq-title">
@@ -200,22 +200,17 @@ export function SiteHome() {
           </div>
           <div className="site-finale-slot">
             <p className="site-mono">
-              THE LIVE SCAN RUNS ON ITS OWN PAGE WHILE THE ENDPOINT IS WIRED
+              DOMAIN + CATEGORY IN · SCORECARD TO YOUR INBOX WITHIN 24 HOURS
             </p>
             <Link href={href("/first-scan")} className="site-btn-solid">
-              Open the scanner ↗
+              Run your first scan ↗
             </Link>
           </div>
         </section>
 
         <DemoSection />
 
-        <footer className="site-footer">
-          <span>
-            <Wordmark accent="var(--teal)" />
-          </span>
-          <span>Answer-engine intelligence · 2026</span>
-        </footer>
+        <SiteFooterFull />
       </div>
     </main>
   );

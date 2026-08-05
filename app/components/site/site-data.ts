@@ -227,7 +227,7 @@ export const FAQS = [
 ];
 
 export const FINALE = {
-  eyebrow: "FREE · NO SIGNUP · ~15 SECONDS",
+  eyebrow: "FREE · NO SIGNUP · RESULTS IN 24H",
   title: "Run your first scan.",
   body: "See how AI describes and ranks your brand right now.",
 };

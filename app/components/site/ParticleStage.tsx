@@ -141,6 +141,8 @@ export function ParticleStage() {
       uPointer: { value: new THREE.Vector2(0, 0) },
       uPointerForce: { value: 0 },
       uSize: { value: renderer.getPixelRatio() * (isLow ? 6.0 : 8.0) },
+      // 0 = dark theme (additive glow), 1 = light theme (ink-on-paper)
+      uLight: { value: document.documentElement.classList.contains("site-dark") ? 0 : 1 },
       uBurst: { value: 0 },
       uFogNear: { value: 3.0 },
       uFogFar: { value: 9.5 },
@@ -259,6 +261,7 @@ export function ParticleStage() {
       precision highp float;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform float uLight;
       varying float vDepth;
       varying float vY;
       varying float vSeed;
@@ -287,6 +290,10 @@ export function ParticleStage() {
         col += vec3(0.66, 0.87, 0.84) * vBurst * 0.9;
         col += vec3(0.92, 1.0, 0.97) * vCore * 0.85;
         col += vec3(0.95, 1.0, 0.98) * vWaveGlow * 0.7;
+
+        // Light theme: additive glow becomes invisible on paper, so pull the
+        // ramp down to deep teal/ink and let normal blending carry it.
+        col = mix(col, col * vec3(0.34, 0.5, 0.47), uLight);
 
         float fog = 1.0 - clamp((vDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
         fog = pow(fog, 1.4);
@@ -317,6 +324,7 @@ export function ParticleStage() {
     const dotUniforms = {
       uFade: { value: 1 },
       uPx: { value: renderer.getPixelRatio() },
+      uLight: { value: document.documentElement.classList.contains("site-dark") ? 0 : 1 },
     };
     const dotMat = new THREE.ShaderMaterial({
       uniforms: dotUniforms,
@@ -329,11 +337,13 @@ export function ParticleStage() {
         }`,
       fragmentShader: `
         uniform float uFade;
+        uniform float uLight;
         void main(){
           float d = length(gl_PointCoord - 0.5);
           if (d > 0.5) discard;
           float a = pow(smoothstep(0.5, 0.0, d), 2.2);
           vec3 col = mix(vec3(0.66,0.87,0.84), vec3(1.0), smoothstep(0.35, 0.0, d));
+          col = mix(col, vec3(0.05, 0.36, 0.32), uLight);
           gl_FragColor = vec4(col, a * uFade);
         }`,
       transparent: true,
@@ -385,6 +395,24 @@ export function ParticleStage() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
     };
+
+    // Follow the site theme live: light mode swaps additive glow for
+    // normal-blended ink so the field stays visible on the paper background.
+    const applyTheme = () => {
+      const light = !document.documentElement.classList.contains("site-dark");
+      uniforms.uLight.value = light ? 1 : 0;
+      dotUniforms.uLight.value = light ? 1 : 0;
+      mat.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      dotMat.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      mat.needsUpdate = true;
+      dotMat.needsUpdate = true;
+    };
+    applyTheme();
+    const themeObserver = new MutationObserver(applyTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
@@ -463,6 +491,7 @@ export function ParticleStage() {
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      themeObserver.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("resize", onResize);

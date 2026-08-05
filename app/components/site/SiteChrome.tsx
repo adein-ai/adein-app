@@ -105,7 +105,8 @@ export function SiteNav({ active }: { active?: string }) {
           <Link
             key={l.label}
             href={l.href}
-            style={active === l.label ? { color: "var(--white)" } : undefined}
+            className={active === l.label ? "is-active" : undefined}
+            aria-current={active === l.label ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
             {l.label}
@@ -114,10 +115,10 @@ export function SiteNav({ active }: { active?: string }) {
       </nav>
 
       <div className="site-nav-end">
-        <ThemeToggle />
         <Link href={href("/#contact")} className="site-nav-cta">
           Book a demo ↗
         </Link>
+        <ThemeToggle />
       </div>
 
       <button
@@ -139,6 +140,51 @@ export function NewBadge() {
     <div className="site-badge site-mono">
       <span className="site-badge-dot" />
       NEW
+    </div>
+  );
+}
+
+/**
+ * Launch strip above the nav. Dismissible, and the dismissal sticks for the
+ * session so it never nags a returning reader mid-visit.
+ */
+export function AnnounceBar() {
+  const [shown, setShown] = useState(true);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("cleraeo-announce") === "closed") setShown(false);
+    } catch {
+      // storage unavailable — just show it
+    }
+  }, []);
+
+  if (!shown) return null;
+
+  return (
+    <div className="site-announce">
+      <Link href={href("/first-scan")} className="site-announce-link">
+        <span className="site-announce-dot" />
+        <strong>ClerAEO AI is live</strong>
+        <span className="site-announce-sep">·</span>
+        Run your first free AI visibility scan
+        <span className="site-post-arrow">→</span>
+      </Link>
+      <button
+        type="button"
+        className="site-announce-close"
+        aria-label="Dismiss announcement"
+        onClick={() => {
+          setShown(false);
+          try {
+            sessionStorage.setItem("cleraeo-announce", "closed");
+          } catch {
+            // ignore
+          }
+        }}
+      >
+        ✕
+      </button>
     </div>
   );
 }

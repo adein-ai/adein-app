@@ -27,7 +27,7 @@ const RATE_LIMIT = 10;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const MAX_FIELD = 2000;
 
-const ALLOWED_SOURCES = new Set(["demo_request", "citation_brief"]);
+const ALLOWED_SOURCES = new Set(["demo_request", "citation_brief", "first_scan"]);
 
 /** Trim, cap length, and reject anything that isn't a string. */
 function text(value: unknown): string | null {
@@ -91,8 +91,35 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      // Unique violation — they already submitted. Treat as success.
+      // Unique violation — the email already exists (e.g. from the waitlist).
+      // Don't silently drop the new details: merge them onto the existing row
+      // so a scan or demo request from a waitlist subscriber still reaches us.
       if (error.code === "23505") {
+        const { error: updateError } = await supabase
+          .from("waitlist_emails")
+          .update({
+            source,
+            metadata: {
+              name: text(body.name),
+              company: text(body.company),
+              website: text(body.website),
+              goal: text(body.goal),
+              ip,
+              user_agent: request.headers.get("user-agent"),
+            },
+          })
+          .eq("email", email);
+
+        if (updateError) {
+          console.error(
+            JSON.stringify({
+              event: "demo_request_update_error",
+              message: updateError.message,
+              code: updateError.code,
+              source,
+            }),
+          );
+        }
         return NextResponse.json({ ok: true, alreadySubmitted: true });
       }
 

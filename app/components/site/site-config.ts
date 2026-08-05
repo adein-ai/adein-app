@@ -88,10 +88,10 @@ export const CONTACT = {
   support: "support@cleraeoai.com",
 } as const;
 
-/** Route prefix. Set to "" when the site is promoted from /preview to /. */
-export const SITE_BASE = "/preview";
+/** Route prefix. "" = live at the domain root (went live 2026-08-02). */
+export const SITE_BASE = "";
 
-export const href = (path: string) => `${SITE_BASE}${path}`;
+export const href = (path: string) => `${SITE_BASE}${path}` || "/";
 
 export const NAV_LINKS = [
   { label: "Platform", href: href("/#platform") },
@@ -102,8 +102,8 @@ export const NAV_LINKS = [
 ];
 
 export const FOOTER_LINKS = [
-  { label: "Compare", href: href("/compare") },
   { label: "Pricing", href: href("/pricing") },
+  { label: "Compare", href: href("/compare") },
   { label: "Free scan", href: href("/first-scan") },
   { label: "Resources", href: href("/resources") },
   { label: "Privacy", href: href("/privacy") },
