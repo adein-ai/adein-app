@@ -1,0 +1,67 @@
+# Current Status
+
+*As of 2026-08-05. Update this note whenever the answer to "where are we?" changes.*
+
+## One line
+
+Pre-launch. The product is feature-complete and verified; what remains is final polish, a
+5-brand dry run, and the external setup (Stripe, GA4) that can't be done from code.
+
+## Where the code is
+
+| | |
+|---|---|
+| Repo | `Rusty29-Pipelined/cleraeo-final` (private) |
+| Working copy | `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO` |
+| Active branch | `feature/design-8b` — head `4f3fa9f`, in sync with origin |
+| Other branch | `feature/v1-chunks` — the earlier chunk work, merge target once approved |
+| Remotes | `origin` (push here only) and `shubham` (**never push**) |
+| Database | Supabase `ycgzmcqzgkpupfjjqfbz`, us-west-2, healthy. All **27 migrations applied**. |
+
+**Uncommitted in the working tree:** the marketing-site work (glossary / compare / pricing
+pages) plus dashboard and onboarding edits. A previous session noted this tree will fail
+`next build` until the glossary module lands — verify before any release. See [[Marketing Site]].
+
+## What is built and verified
+
+All 14 subsystems in [[HOME]] are built, fixture-verified and adversarially reviewed to the
+[[Verification Standard]]. Feature-level verification tables live in each feature note.
+
+Recent completed passes: Prompts Portfolio + Swap Advisor · Site Health (3 rounds) ·
+Cannibalization verdicts · [[Workspace Hub]] + security hardening · [[Onboarding]] redesign ·
+goal routing + skip-ahead + public `/ai-readiness` · final fixes batch (live first-scan feed,
+day-one banners, ultrawide cap, score-breakdown strip). Detail in [[Change History]].
+
+## What is NOT done
+
+| Item | Blocked on | Owner |
+|---|---|---|
+| **5-brand dry run** | Founder time; needs paid test scans | Tejanshu |
+| **Live Stripe E2E** | ~15 min Stripe dashboard setup (products, prices, webhook) | Tejanshu |
+| **Live GA4 E2E** | Google Cloud service account + `GA4_SERVICE_ACCOUNT_JSON` | Tejanshu |
+| **Reddit source in discovery** | Free Reddit OAuth app (~2 min), else degrades gracefully | Tejanshu |
+| **Google Ads volume anchor** | MCC account + developer token (days–weeks approval) | unassigned — see [[Open Questions]] |
+| **Marketing site pages** | In-progress uncommitted work; build currently broken | in flight |
+| **End-to-end proof of live scan feed** | Deferred to the first dry-run scan | with the dry run |
+| Spacing / density pass | Open UI item | — |
+
+## Known-stale beliefs to ignore
+
+- `product-docs/PROJECT_MEMORY.md` says clusters 2–6 are "NOT STARTED" and engineering
+  "NOT STARTED". **Both are false** — everything is built. That file is a historical
+  planning artifact.
+- "3 migrations pending" (and every "apply-at-the-end pile" note in the feature READMEs) is
+  **resolved** — all 27 are applied, verified live against Supabase on 2026-08-05.
+- Feature READMEs reference Supabase project `szpramiskmycrjhawvzw`, which no longer exists.
+
+Full list in [[Contradictions]].
+
+## Next actions
+
+1. Finish and commit the marketing-site work so `next build` is green.
+2. Stripe + GA4 setup (both are dashboard clicks, not code).
+3. 5-brand dry run — the first real end-to-end proof.
+4. Then: narrow launch per [[Launch Plan]].
+
+---
+*Verified against git, Supabase and the working tree on 2026-08-05.*

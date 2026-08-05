@@ -31,6 +31,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ label: string; href: string
     title: "Resources",
     links: [
       { label: "All articles", href: href("/resources") },
+      { label: "AEO glossary", href: href("/glossary") },
       { label: "Best AEO tools 2026", href: href("/resources/best-aeo-tools-2026") },
       { label: "AEO vs GEO vs SEO", href: href("/resources/aeo-vs-geo-vs-seo-one-job-each") },
       {

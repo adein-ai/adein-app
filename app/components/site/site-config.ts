@@ -104,6 +104,7 @@ export const NAV_LINKS = [
 export const FOOTER_LINKS = [
   { label: "Pricing", href: href("/pricing") },
   { label: "Compare", href: href("/compare") },
+  { label: "Glossary", href: href("/glossary") },
   { label: "Free scan", href: href("/first-scan") },
   { label: "Resources", href: href("/resources") },
   { label: "Privacy", href: href("/privacy") },
