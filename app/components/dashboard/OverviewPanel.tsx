@@ -248,7 +248,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       <div className="ov8-kpis">
         {/* Visibility */}
         <div className="ov8-kpi ov8-kpi-vis">
-          <div className="ov8-eyebrow">
+          <div className="ov8-eyebrow" title="0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility.">
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
             Visibility score
           </div>
@@ -335,7 +335,10 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 
         {/* Rank */}
         <div className="ov8-kpi ov8-kpi-rank">
-          <div className="ov8-eyebrow">
+          <div
+            className="ov8-eyebrow"
+            title="Your position among tracked brands, ordered by visibility score in this window."
+          >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-rank)" }} />
             Rank
           </div>
@@ -369,7 +372,10 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 
         {/* Citations */}
         <div className="ov8-kpi ov8-kpi-cit">
-          <div className="ov8-eyebrow">
+          <div
+            className="ov8-eyebrow"
+            title="How many times AI answers cited a source link about your category in this window — your own site and others."
+          >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-cit)" }} />
             Citations
           </div>
@@ -397,7 +403,10 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 
         {/* Share of voice */}
         <div className="ov8-kpi ov8-kpi-sov">
-          <div className="ov8-eyebrow">
+          <div
+            className="ov8-eyebrow"
+            title="Your mentions ÷ (your mentions + all tracked competitors' mentions) across the same answers."
+          >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-sov)" }} />
             Share of voice
           </div>
@@ -687,7 +696,7 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
           <span className="ov8-brand-name">{row.name}</span>
           {row.isYou ? <span className="ov8-you-badge">YOU</span> : null}
           {row.insufficientData ? (
-            <span className="ov8-early-badge">
+            <span title={`New brands need ${row.requiredDays ?? 3} days of scan data before their score is comparable — until then the number is still settling.`} className="ov8-early-badge">
               Day {row.dataDays ?? 0}/{row.requiredDays ?? 3}
             </span>
           ) : null}

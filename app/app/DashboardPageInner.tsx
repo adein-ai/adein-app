@@ -312,6 +312,37 @@ export default function DashboardPageInner() {
     }
   }, []);
   const kickoffWaiting = kickoffRequested && !data && !kickoffTimedOut;
+  interface LiveEvent {
+    id: string;
+    platform: string;
+    prompt: string;
+    mentioned: boolean;
+    position: number | null;
+    summary: string;
+  }
+  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
+  useEffect(() => {
+    if (!kickoffWaiting) return;
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const res = await apiFetch("/api/workspace/scan-live");
+        if (!res.ok || stopped) return;
+        const json = await res.json();
+        if (Array.isArray(json.events) && json.events.length > 0) {
+          setLiveEvents(json.events as LiveEvent[]);
+        }
+      } catch {
+        // feed is best-effort; the stage list below still shows progress
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 3_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [kickoffWaiting]);
 
   const KICKOFF_STAGES = [
     "Querying ChatGPT…",
@@ -369,6 +400,7 @@ export default function DashboardPageInner() {
     let scoreDisplay = data.scoreDisplay;
     let delta = data.delta;
     let deltaDisplay = data.deltaDisplay;
+    let scoreBreakdown = data.scoreBreakdown;
 
     if (topic !== "all") {
       const selected = data.topics.find((row) => row.id === topic);
@@ -378,6 +410,7 @@ export default function DashboardPageInner() {
 
     const platformKey = platformFilterKey(platform);
     if (platformKey) {
+      scoreBreakdown = null;
       if (isPlatformConnected(platform, data.activePlatforms)) {
         const platformScore = data.platformScores[platformKey];
         if (platformScore?.hasData !== false && platformScore?.score != null) {
@@ -419,6 +452,7 @@ export default function DashboardPageInner() {
       scoreDisplay,
       delta,
       deltaDisplay,
+      scoreBreakdown,
       topics,
       promptAnalysis,
       matrix: { ...data.matrix, values: matrixValues },
@@ -545,14 +579,46 @@ export default function DashboardPageInner() {
         {workspaceGoal && GOAL_KICKOFF_COPY[workspaceGoal] ? (
           <p className="dash-page-sub">{GOAL_KICKOFF_COPY[workspaceGoal]}</p>
         ) : null}
-        <div className="dash-kickoff-stages">
-          {KICKOFF_STAGES.map((stage, index) => (
-            <p key={stage} className="dash-page-sub" style={{ opacity: index <= kickoffStage ? 1 : 0.35, fontWeight: index === kickoffStage ? 600 : 400, margin: "4px 0" }}>
-              {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"} {stage}
-            </p>
-          ))}
-        </div>
-        <p className="dash-page-sub">Usually ready in 2–3 minutes — this page refreshes automatically.</p>
+        {liveEvents.length === 0 ? (
+          <div className="dash-kickoff-stages">
+            {KICKOFF_STAGES.map((stage, index) => (
+              <p key={stage} className="dash-page-sub" style={{ opacity: index <= kickoffStage ? 1 : 0.35, fontWeight: index === kickoffStage ? 600 : 400, margin: "4px 0" }}>
+                {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"} {stage}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <div className="dash-livefeed">
+            <div className="dash-livefeed-meter">
+              <span>
+                <b>{liveEvents.length}</b> answer{liveEvents.length === 1 ? "" : "s"} in ·
+                mentioned in <b>{liveEvents.filter((e) => e.mentioned).length}</b>
+              </span>
+            </div>
+            {[...liveEvents]
+              .slice(-8)
+              .reverse()
+              .map((event) => (
+                <div
+                  key={event.id}
+                  className={`dash-livefeed-row ${event.mentioned ? "is-hit" : "is-miss"}`}
+                >
+                  <span className={`pp-echip pp-echip-${event.platform}`}>
+                    {event.platform === "chatgpt" ? "GPT" : event.platform === "claude" ? "CLD" : event.platform.slice(0, 3).toUpperCase()}
+                  </span>
+                  <span className="dash-livefeed-main">
+                    <span className="dash-livefeed-q">&ldquo;{event.prompt}&rdquo;</span>
+                    <span className="dash-livefeed-v">
+                      {event.mentioned
+                        ? `✓ Mentioned${event.position ? ` — recommended #${event.position}` : ""}`
+                        : "✗ Not mentioned in this answer"}
+                    </span>
+                  </span>
+                </div>
+              ))}
+          </div>
+        )}
+        <p className="dash-page-sub">Usually ready in 2–3 minutes — every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
       </div>
     ) : (
       <div className="dash-stub">
@@ -570,6 +636,12 @@ export default function DashboardPageInner() {
     );
 
   function renderContent() {
+    // First-scan wait wins over every section: the user chose a landing page
+    // by goal, and the live feed must be there to greet them, not hidden on
+    // one specific tab.
+    if (kickoffWaiting) {
+      return visibilityBlock;
+    }
     if (loading) {
       return (
         <div className="dash-stub">
@@ -709,8 +781,68 @@ export default function DashboardPageInner() {
                 workspaceKey={workspaceSlug}
               />
               <main className="dash-main">
+                {data && data.scanCount > 0 && data.scanCount < 3 ? (
+                  <div className="dash-goalbar">
+                    <span className="dash-goalbar-icon" aria-hidden>
+                      📍
+                    </span>
+                    <div className="dash-goalbar-main">
+                      <b>
+                        This is your baseline — scan {data.scanCount} of 3
+                      </b>
+                      <span>
+                        One scan is a snapshot. Trends, week-over-week arrows
+                        and prompt grades unlock at scan 3 — we don&apos;t draw
+                        conclusions from evidence we don&apos;t have.
+                      </span>
+                    </div>
+                    <span className="dash-goalbar-chip">
+                      {3 - data.scanCount} more scan
+                      {3 - data.scanCount === 1 ? "" : "s"} to unlock trends
+                    </span>
+                  </div>
+                ) : null}
+                {data &&
+                data.lastScanAt &&
+                Date.now() - new Date(data.lastScanAt).getTime() >
+                  7 * 86_400_000 ? (
+                  <div className="dash-goalbar is-stale">
+                    <span className="dash-goalbar-icon" aria-hidden>
+                      ↻
+                    </span>
+                    <div className="dash-goalbar-main">
+                      <b>
+                        Your data is{" "}
+                        {Math.floor(
+                          (Date.now() - new Date(data.lastScanAt).getTime()) /
+                            86_400_000
+                        )}{" "}
+                        days old — scans don&apos;t run automatically
+                      </b>
+                      <span>
+                        Press Run now to refresh. We recommend one scan a week
+                        so your trend line stays honest.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn-primary"
+                      onClick={handleRunNow}
+                      disabled={scanning}
+                    >
+                      {scanning ? "Scanning…" : "Run now"}
+                    </button>
+                  </div>
+                ) : null}
                 {workspaceGoal &&
                 !goalBarDismissed &&
+                !(data && data.scanCount > 0 && data.scanCount < 3) &&
+                !(
+                  data &&
+                  data.lastScanAt &&
+                  Date.now() - new Date(data.lastScanAt).getTime() >
+                    7 * 86_400_000
+                ) &&
                 GOAL_KICKOFF_COPY[workspaceGoal] ? (
                   <div className="dash-goalbar">
                     <span className="dash-goalbar-icon" aria-hidden>

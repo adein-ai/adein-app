@@ -3,7 +3,7 @@ import { PLAN_PROMPT_QUOTA } from "./plan";
 import { runMultiPlatformScan } from "./llm/run-platform-scan";
 import { buildDiscoveryPrompts, type DiscoveryPrompt } from "./prompts";
 import { getActivePlatformLabels, getEnabledScanPlatforms } from "./platforms";
-import type { ScanRequestBody, ScanResult } from "./types";
+import type { PromptResult, ScanRequestBody, ScanResult } from "./types";
 import {
   aggregateCompetitors,
   buildWhyThisScore,
@@ -46,6 +46,7 @@ export async function executeScanWithPrompts(input: {
   category: string;
   prompts: DiscoveryPrompt[];
   brandAliases?: string[];
+  onResult?: (platform: string, result: PromptResult) => void;
 }): Promise<ScanResult> {
   const brandInput = input.brandInput.trim();
   const category = input.category.trim();
@@ -65,6 +66,7 @@ export async function executeScanWithPrompts(input: {
     brandName,
     category,
     prompts: cappedPrompts,
+    onResult: input.onResult,
   });
 
   const aliases = buildAliasList(brandName, input.brandAliases ?? []);

@@ -366,3 +366,41 @@ tsc + 10/10 tests + next build green. Verified live in dark and light, all 3 ste
 - Rounds: adversarial (5 confirmed) → fixed → round-2 (3 PASS + 3 new low) → fixed.
   tsc + tests + build green. Live-verified: API (normal/SSRF/redirect), page render,
   goal bar on dashboard.
+
+## 2026-08-03 — Final fixes batch (onboarding #1–4 · ultrawide · reason-everything)
+**#1 Live first-scan feed** — the wait IS the demo now. New transient
+scan_live_events table (migration 20260803120000); onResult callback threaded
+through openai/anthropic → run-platform-scan → scan → run-workspace-scan, emitting
+one row per answer (fire-and-forget, can never fail the scan); auth-scoped
+/api/workspace/scan-live; kickoff wait polls every 3s and renders the feed —
+green mentioned cards with rank, red missed cards — replacing the six fake stage
+messages once real answers land. Events cleared on persist AND on crash (finally).
+**#2 Honest success screen** — "What to expect — honestly": baseline today, trends
+unlock at scan 3, scans are manual (weekly recommended). Explicit "Watch my scan
+live →" instead of a 3.2s auto-redirect.
+**#3 Day-one banners** — baseline banner (scan N of 3 + unlock chip) and amber
+stale-data banner (>7 days + Run now button) on the dashboard; goal bar yields so
+banners never stack three-high.
+**#4 Optional verify step** — post-completion "Step 4 of 4 · Optional" with real
+DNS TXT + meta-tag records and an always-available Skip.
+**Ultrawide** — .dash-main children capped at 1560px and centered (34" fix).
+**Reason-everything** — breakdown strip on Visibility ("Why this score: 100
+Mentioned ×0.5 · 94 Position ×0.3 · 100 Engine coverage ×0.2 = 98.2") fed by the
+REAL headline components + weight constants (not the stale per-scan breakdown);
+strip hidden under platform filters (it explains only the composite); per-part
+tooltips with the exact arithmetic; KPI formula tooltips on Overview (Visibility/
+Rank/Citations/SoV); Day N/3 tooltip added where missing (two already had them).
+**Verification** — adversarial round: 7 confirmed findings, ALL fixed — including
+HIGH: goal routing sent every user AWAY from the only tab that rendered the live
+feed (renderContent now short-circuits to the kickoff wait on every section);
+reload-on-success losing kickoff (gate redirect now carries kickoff=1); feed
+flicker at completion (empty polls don't clear a populated feed); crashed scans
+stranding ghost events; strip-vs-filter contradiction; 1dp component rounding.
+Round-2 agent died mid-run (API error); its checklist was completed manually —
+renderContent hoisting/order verified safe, TabStrip placement verified, poll
+cleanup verified. tsc green on our files; tests 10/10. NOTE: full end-to-end feed
+proof deferred to the 5-brand test's first scan (user declined a paid test scan).
+NOTE: a separate marketing-site work-in-progress (glossary/compare/pricing pages)
+exists uncommitted in this tree with a TS error (missing
+app/components/site/glossary module) — excluded from this commit, will fail
+`next build` until that session finishes.

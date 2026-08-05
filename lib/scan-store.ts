@@ -1,4 +1,9 @@
 import { normalizeCompetitorName } from "@/lib/brand";
+import {
+  WEIGHT_LLM_COVERAGE,
+  WEIGHT_MENTION,
+  WEIGHT_POSITION,
+} from "@/lib/visibility/constants";
 import { matchesTrackedName } from "@/lib/competitor-analysis";
 import {
   buildCitationUrl,
@@ -1109,5 +1114,19 @@ export async function loadDashboardPayload(
     platformScores,
     lastScanAt: String(latestScan.completed_at ?? latestScan.created_at ?? ""),
     scanCount: scanCount ?? 1,
+    scoreBreakdown:
+      headline.score !== null
+        ? {
+            mentionRate: Math.round(headline.components.mentionRate * 10) / 10,
+            positionQuality:
+              Math.round(headline.components.positionQuality * 10) / 10,
+            llmCoverage: Math.round(headline.components.llmCoverage * 10) / 10,
+            weights: {
+              mention: WEIGHT_MENTION,
+              position: WEIGHT_POSITION,
+              coverage: WEIGHT_LLM_COVERAGE,
+            },
+          }
+        : null,
   };
 }

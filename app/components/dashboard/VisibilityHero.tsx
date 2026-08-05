@@ -264,6 +264,47 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         </span>
       </div>
 
+      {viewData.scoreBreakdown ? (
+        <div className="vhero-breakdown" aria-label="How the score is calculated">
+          <span className="vhero-breakdown-label">Why this score</span>
+          {[
+            {
+              key: "mention",
+              label: "Mentioned",
+              value: viewData.scoreBreakdown.mentionRate,
+              weight: viewData.scoreBreakdown.weights.mention,
+              why: "How often AI answers to your tracked prompts mention you at all.",
+            },
+            {
+              key: "position",
+              label: "Position",
+              value: viewData.scoreBreakdown.positionQuality,
+              weight: viewData.scoreBreakdown.weights.position,
+              why: "How high you rank when mentioned — #1 is worth far more than #5.",
+            },
+            {
+              key: "coverage",
+              label: "Engine coverage",
+              value: viewData.scoreBreakdown.llmCoverage,
+              weight: viewData.scoreBreakdown.weights.coverage,
+              why: "How many of your connected AI engines mention you at least once.",
+            },
+          ].map((part) => (
+            <span
+              key={part.key}
+              className="vhero-breakdown-part"
+              title={`${part.why} Counts for ${Math.round(part.weight * 100)}% of the score: ${part.value} × ${part.weight} = ${Math.round(part.value * part.weight * 10) / 10} points.`}
+            >
+              <b>{part.value}</b> {part.label}
+              <em>×{part.weight}</em>
+            </span>
+          ))}
+          <span className="vhero-breakdown-eq" aria-hidden>
+            = {viewData.scoreDisplay ?? viewData.score}
+          </span>
+        </div>
+      ) : null}
+
       {loop.length >= 2 ? (
         <div className="vhero-loop">
           <div className="vhero-loop-title">

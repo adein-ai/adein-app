@@ -189,3 +189,4 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-28 | Workspace hub (Brand/Team/Billing/Integrations) + security hardening | $0 (no new services; 1 migration) |
 | 2026-07-28 | Onboarding redesign (8b system, progressive reveal, a11y) | $0 (no new services) |
 | 2026-08-02 | Goal routing + skip-ahead + public /ai-readiness (static, rate-limited) | $0 running (bandwidth only; no LLM in public checks) |
+| 2026-08-03 | Final fixes batch (live feed, honest onboarding, banners, ultrawide, breakdown strip) | $0 running (feed rows are transient; no new LLM calls) |

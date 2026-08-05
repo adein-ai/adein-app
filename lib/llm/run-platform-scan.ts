@@ -2,7 +2,7 @@ import { getAnthropicApiKey, getOpenAIApiKey } from "@/lib/config";
 import type { DiscoveryPrompt } from "@/lib/prompts";
 import { runAnthropicVisibilityScan } from "@/lib/anthropic";
 import { runVisibilityScan } from "@/lib/openai";
-import type { PlatformScanResult } from "@/lib/types";
+import type { PlatformScanResult, PromptResult } from "@/lib/types";
 import type { ScanPlatformId } from "@/lib/llm/types";
 import {
   aggregateCompetitors,
@@ -17,7 +17,8 @@ async function runPlatformPrompts(
   platform: ScanPlatformId,
   brandName: string,
   category: string,
-  prompts: DiscoveryPrompt[]
+  prompts: DiscoveryPrompt[],
+  onResult?: (platform: ScanPlatformId, result: PromptResult) => void
 ): Promise<PlatformScanResult> {
   if (!isScanPlatformConfigured(platform)) {
     throw new LlmRequestError(
@@ -35,13 +36,15 @@ async function runPlatformPrompts(
           getOpenAIApiKey(),
           brandName,
           category,
-          prompts
+          prompts,
+          (result) => onResult?.(platform, result)
         )
       : await runAnthropicVisibilityScan(
           getAnthropicApiKey(),
           brandName,
           category,
-          prompts
+          prompts,
+          (result) => onResult?.(platform, result)
         );
 
   const sampledAt = new Date().toISOString();
@@ -79,6 +82,7 @@ export async function runMultiPlatformScan(input: {
   brandName: string;
   category: string;
   prompts: DiscoveryPrompt[];
+  onResult?: (platform: ScanPlatformId, result: PromptResult) => void;
 }): Promise<PlatformScanResult[]> {
   const results: PlatformScanResult[] = [];
 
@@ -89,7 +93,8 @@ export async function runMultiPlatformScan(input: {
         platform,
         input.brandName,
         input.category,
-        input.prompts
+        input.prompts,
+        input.onResult
       )
     );
   }

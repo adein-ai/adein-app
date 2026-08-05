@@ -232,4 +232,12 @@ export interface DashboardPayload {
   platformScores: Record<string, DashboardPlatformScore>;
   lastScanAt: string | null;
   scanCount: number;
+  /** The displayed score's actual components (0-100 each) and weights —
+      the breakdown strip must explain the number shown, not an older one. */
+  scoreBreakdown: {
+    mentionRate: number;
+    positionQuality: number;
+    llmCoverage: number;
+    weights: { mention: number; position: number; coverage: number };
+  } | null;
 }

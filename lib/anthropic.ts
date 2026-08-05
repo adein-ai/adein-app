@@ -176,11 +176,19 @@ export async function runAnthropicVisibilityScan(
   apiKey: string,
   brandName: string,
   category: string,
-  prompts: DiscoveryPrompt[]
+  prompts: DiscoveryPrompt[],
+  onResult?: (result: PromptResult) => void
 ): Promise<PromptResult[]> {
-  return runWithConcurrency(prompts, ANTHROPIC_CONCURRENCY, (item) =>
-    analyzePrompt(apiKey, brandName, category, item)
-  );
+  return runWithConcurrency(prompts, ANTHROPIC_CONCURRENCY, async (item) => {
+    const result = await analyzePrompt(apiKey, brandName, category, item);
+    // Progress reporting must never break the scan.
+    try {
+      onResult?.(result);
+    } catch {
+      // ignore
+    }
+    return result;
+  });
 }
 
 // Backward-compatible alias for existing imports

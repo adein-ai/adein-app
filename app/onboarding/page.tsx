@@ -65,7 +65,17 @@ export default function OnboardingPage() {
     competitors: number;
     prompts: number;
     aliases: number;
+    workspaceSlug: string;
   } | null>(null);
+  const [postPhase, setPostPhase] = useState<"summary" | "verify">("summary");
+  const [verification, setVerification] = useState<{
+    domain: string;
+    dnsRecord: string;
+    metaTag: string;
+    verified: boolean;
+  } | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const promptsRequested = useRef(false);
   // Bumped whenever the brand identity changes; in-flight suggestion
   // responses carrying an older generation are discarded on arrival.
@@ -90,7 +100,12 @@ export default function OnboardingPage() {
         }
         const data = await res.json();
         if (data.onboardingCompleted && data.workspaceSlug) {
-          router.replace(`/app?workspace=${encodeURIComponent(data.workspaceSlug)}`);
+          // kickoff=1 keeps the first-scan wait (and its live feed) if the
+          // user reloaded during setup; for established users the dashboard
+          // data arrives immediately and the flag is a no-op.
+          router.replace(
+            `/app?workspace=${encodeURIComponent(data.workspaceSlug)}&kickoff=1`
+          );
           return;
         }
         const restored = loadWizardState();
@@ -395,15 +410,26 @@ export default function OnboardingPage() {
         competitors: state.competitors.length,
         prompts: prompts.length,
         aliases: state.profile.aliases.length,
+        workspaceSlug,
       });
-      window.setTimeout(() => {
-        router.push(
-          `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1${
-            (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
-          }`
-        );
-        router.refresh();
-      }, 3200);
+      // Fetch verification instructions in the background — the workspace
+      // exists now, so the optional step 4 can show real records.
+      void (async () => {
+        try {
+          const vres = await apiFetch("/api/workspace/domain-verification");
+          const vjson = await vres.json();
+          if (vres.ok) {
+            setVerification({
+              domain: String(vjson.domain ?? ""),
+              dnsRecord: String(vjson.dnsRecord ?? ""),
+              metaTag: String(vjson.metaTag ?? ""),
+              verified: Boolean(vjson.verified),
+            });
+          }
+        } catch {
+          // optional step degrades to the skip path
+        }
+      })();
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : "Failed to complete onboarding"
@@ -426,34 +452,172 @@ export default function OnboardingPage() {
     );
   }
 
+  const goToDashboard = () => {
+    if (!successSummary) return;
+    router.push(
+      `/app?workspace=${encodeURIComponent(successSummary.workspaceSlug)}&kickoff=1${
+        (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
+      }`
+    );
+    router.refresh();
+  };
+
+  async function verifyNow() {
+    setVerifying(true);
+    setVerifyMsg(null);
+    try {
+      const res = await apiFetch("/api/workspace/domain-verification", {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.verified) {
+        throw new Error(
+          json.error ?? "Couldn't find the record yet — DNS can take a few minutes."
+        );
+      }
+      setVerifyMsg("Verified — your site audit is unlocked!");
+      window.setTimeout(goToDashboard, 1600);
+    } catch (err) {
+      setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  if (successSummary && postPhase === "verify") {
+    return (
+      <main className={styles.page}>
+        <BrandMark thinking={verifying} />
+        <section className={styles.card}>
+          <header className={styles.header}>
+            <h1>
+              One more minute unlocks your site audit{" "}
+              <span className={styles.optionalTag}>Optional</span>
+            </h1>
+            <p>
+              Step 4 of 4 · Prove {verification?.domain || "your domain"} is
+              yours and we&apos;ll audit your pages — AI readiness score,
+              blocked crawlers, broken cited pages.
+            </p>
+          </header>
+          <div className={styles.verifyWhy}>
+            <span aria-hidden>🔒</span>
+            <p>
+              <b>Why we ask:</b> we only crawl a site whose owner proved
+              it&apos;s theirs. Add either record, press Verify — or skip and do
+              it any time from Workspace → Brand.
+            </p>
+          </div>
+          {verification ? (
+            <>
+              <div className={styles.verifyRecord}>
+                <span>Option 1 · DNS TXT record on {verification.domain}</span>
+                <code>{verification.dnsRecord}</code>
+              </div>
+              <div className={styles.verifyRecord}>
+                <span>Option 2 · meta tag in your homepage &lt;head&gt;</span>
+                <code>{verification.metaTag}</code>
+              </div>
+            </>
+          ) : (
+            <p className={styles.note}>Loading your verification records…</p>
+          )}
+          {verifyMsg ? (
+            <p className={styles.note} role="status">
+              {verifyMsg}
+            </p>
+          ) : null}
+          <div className={styles.footer}>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={goToDashboard}
+              disabled={verifying}
+            >
+              Skip for now — I&apos;ll do it later
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => void verifyNow()}
+              disabled={verifying || !verification}
+            >
+              {verifying ? "Checking…" : "Verify domain"}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (successSummary) {
     return (
       <main className={styles.page}>
-        <BrandMark />
+        <BrandMark thinking />
         <section className={styles.card}>
           <div className={styles.successBox}>
             <div className={styles.successCheck} aria-hidden>
               ✓
             </div>
-            <h1>You&apos;re all set</h1>
+            <h1>You&apos;re all set — your baseline is being measured</h1>
             <div className={styles.successStats}>
               <div>
                 <strong>{successSummary.competitors}</strong>
-                <span>competitors found</span>
+                <span>competitors tracked</span>
               </div>
               <div>
                 <strong>{successSummary.prompts}</strong>
-                <span>prompts generated</span>
+                <span>questions we&apos;ll ask AI</span>
               </div>
               <div>
                 <strong>{successSummary.aliases}</strong>
                 <span>brand aliases identified</span>
               </div>
             </div>
-            <p className={styles.successNote}>
-              Your first AI visibility scan has started — taking you to your
-              dashboard…
-            </p>
+            <div className={styles.expectBox}>
+              <h3>What to expect — honestly</h3>
+              <div className={styles.expectRow}>
+                <span className={`${styles.expectDot} ${styles.expectTeal}`}>1</span>
+                <p>
+                  <b>Today you get your baseline.</b> One scan is a snapshot,
+                  not a trend — it shows where you stand right now.
+                </p>
+              </div>
+              <div className={styles.expectRow}>
+                <span className={`${styles.expectDot} ${styles.expectTeal}`}>3</span>
+                <p>
+                  <b>Trends and prompt grades unlock after your 3rd scan.</b> We
+                  never draw conclusions from evidence we don&apos;t have.
+                </p>
+              </div>
+              <div className={styles.expectRow}>
+                <span className={`${styles.expectDot} ${styles.expectWarn}`}>↻</span>
+                <p>
+                  <b>Scans run when you press &quot;Run now&quot; — not automatically.</b>{" "}
+                  We recommend one a week; the dashboard will remind you.
+                </p>
+              </div>
+            </div>
+            <div className={styles.footer}>
+              {!verification?.verified ? (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => setPostPhase("verify")}
+                >
+                  Unlock site audit first (1 min)
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={goToDashboard}
+              >
+                Watch my scan live →
+              </button>
+            </div>
           </div>
         </section>
       </main>
