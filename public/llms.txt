@@ -1,10 +1,11 @@
 # ClerAEO AI
 
-> ClerAEO AI is an Answer Engine Optimization (AEO) platform. It tracks how AI answer engines — ChatGPT and Claude today; Perplexity, Gemini and Copilot rolling out — describe, rank and cite a brand, generates the specific fixes (pages to write, sources to earn, prompts to win), and measures whether each fix moved visibility, reporting a verdict at day 28 in percentage points. Movement under 5 percentage points is reported as "no change".
+> ClerAEO AI is an Answer Engine Optimization (AEO) platform. It tracks how AI answer engines — ChatGPT and Claude today; Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out — describe, rank and cite a brand, generates the specific fixes (pages to write, sources to earn, prompts to win), and measures whether each fix moved visibility, reporting a verdict at day 28 in percentage points. Movement under 5 percentage points is reported as "no change".
 
 Key facts:
 - Product: AI visibility tracking + prescriptive fixes + measured outcomes
-- Engines queried today: ChatGPT, Claude (Perplexity, Gemini, Copilot rolling out)
+- Engines queried today: ChatGPT, Claude
+- Engines rolling out: Perplexity, Gemini, Google AI Overviews, Google AI Mode, Copilot
 - Signals scored per prompt: presence, position, share of voice, sentiment, citations, competitor set
 - Sampling: twice daily; scored baseline from day 3
 - Pricing: quoted per brand footprint (on request); free scan available

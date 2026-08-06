@@ -1,7 +1,7 @@
 /**
  * Single source of truth for the marketing site's brand facts and engine claims.
  *
- * Why engines live here: the site names five answer engines, but only the ones
+ * Why engines live here: the site names seven answer surfaces, but only the ones
  * marked `live` are actually queried by the scan pipeline today
  * (see lib/platforms.ts — chatgpt and claude return true, the rest return false
  * pending API wiring). Copy across the site reads `status` from this file rather
@@ -37,20 +37,26 @@ export type Engine = {
 };
 
 /**
- * Engine roster — the five platforms planned through V2, matching
- * TRACKED_PLATFORMS in lib/visibility/constants.ts:38-44 exactly.
+ * Engine roster — seven surfaces.
  *
- * `status` is the honesty switch described above: as of 2026-07-29 only chatgpt
- * and claude are dispatched by the scan loop (lib/platforms.ts:21-36).
+ * `status` is the honesty switch described above: as of 2026-08-05 only chatgpt
+ * and claude are dispatched by the scan loop (lib/platforms.ts:21-36). Anything
+ * marked "rolling-out" renders with a SOON badge and is described on the site
+ * as not yet queried — never as coverage we already have.
  *
- * Note: "Google AI Overviews" is NOT a platform here — it appeared in the
- * design mock but exists nowhere in the codebase. The fifth engine is Copilot.
+ * ⚠️ The first five match TRACKED_PLATFORMS in lib/visibility/constants.ts:38-44.
+ * The two Google surfaces (AI Overviews, AI Mode) are ROADMAP ONLY and exist
+ * nowhere in the backend yet — they were added 2026-08-05 as a deliberate
+ * product decision after benchmarking Menttion, which lists nine. Wiring them
+ * means new integrations, not just flipping `status`.
  */
 export const ENGINES: Engine[] = [
   { id: "chatgpt", name: "ChatGPT", color: "#10A37F", status: "live" },
   { id: "claude", name: "Claude", color: "#D97757", status: "live" },
   { id: "perplexity", name: "Perplexity", color: "#20B8CD", status: "rolling-out" },
   { id: "gemini", name: "Gemini", color: "#8E75F0", status: "rolling-out" },
+  { id: "google-ai-overviews", name: "Google AI Overviews", color: "#4285F4", status: "rolling-out" },
+  { id: "google-ai-mode", name: "Google AI Mode", color: "#34A853", status: "rolling-out" },
   { id: "copilot", name: "Copilot", color: "#0078D4", status: "rolling-out" },
 ];
 
@@ -62,7 +68,7 @@ export function liveEngineSentence(): string {
   return joinNames(LIVE_ENGINES.map((e) => e.name));
 }
 
-/** "Perplexity, Gemini and Google AI Overviews" — for the roadmap half of a sentence. */
+/** "Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot". */
 export function rollingOutSentence(): string {
   return joinNames(ROLLING_OUT_ENGINES.map((e) => e.name));
 }

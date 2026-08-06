@@ -40,7 +40,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     rows: [
       {
         capability: "Engines queried today",
-        us: "ChatGPT and Claude, live. Perplexity, Gemini and Copilot are rolling out and are not returning data yet.",
+        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot are rolling out and are not returning data yet.",
         them: "Three engines on Growth at $399/mo; ChatGPT only on the $99/mo Starter tier (published pricing, verified July 2026).",
         edge: "them",
       },
@@ -112,7 +112,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Does ClerAEO AI track as many engines as Profound?",
-        a: "No. We query ChatGPT and Claude today, with Perplexity, Gemini and Copilot rolling out. Profound’s Growth tier covers three engines. If breadth of engine coverage is the deciding factor, several tools in this category, including Profound, beat us right now.",
+        a: "No. We query ChatGPT and Claude today, with Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out. Profound’s Growth tier covers three engines. If breadth of engine coverage is the deciding factor, several tools in this category, including Profound, beat us right now.",
       },
       {
         q: "What does ClerAEO AI do that Profound does not?",
@@ -144,7 +144,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         capability: "Engines queried today",
-        us: "ChatGPT and Claude, live. Perplexity, Gemini and Copilot rolling out. This is fewer engines than most established trackers.",
+        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out. This is fewer engines than most established trackers.",
         them: "Peec does not publish a live engine list we can verify, so ask on the call. Assume an established tracker covers more than our two until you have confirmed otherwise.",
         edge: "them",
       },
@@ -214,7 +214,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Does ClerAEO AI track more engines than Peec AI?",
-        a: "We track ChatGPT and Claude live, with Perplexity, Gemini and Copilot rolling out. That is fewer engines than most established trackers in this category, and you should ask Peec directly for its current live list rather than take an assumption from either of us.",
+        a: "We track ChatGPT and Claude live, with Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out. That is fewer engines than most established trackers in this category, and you should ask Peec directly for its current live list rather than take an assumption from either of us.",
       },
       {
         q: "Can I use both?",
@@ -236,7 +236,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     rows: [
       {
         capability: "Engines queried today",
-        us: "ChatGPT and Claude, live. Perplexity, Gemini and Copilot rolling out.",
+        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out.",
         them: "Four engines from the $29/mo Lite tier upward (published pricing, verified July 2026).",
         edge: "them",
       },
@@ -302,7 +302,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Does ClerAEO AI cover more engines than Otterly.AI?",
-        a: "No. Otterly covers four engines from its entry tier. We query ChatGPT and Claude live, with Perplexity, Gemini and Copilot rolling out. If engine coverage is your first filter, Otterly wins this one outright.",
+        a: "No. Otterly covers four engines from its entry tier. We query ChatGPT and Claude live, with Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out. If engine coverage is your first filter, Otterly wins this one outright.",
       },
       {
         q: "When should I move on from a monitoring tool like Otterly.AI?",
@@ -340,7 +340,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         capability: "Engines queried today",
-        us: "ChatGPT and Claude, live. Perplexity, Gemini and Copilot rolling out — fewer engines than most established platforms.",
+        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out — fewer engines than most established platforms.",
         them: "Scrunch does not publish a live engine list we can verify. Ask directly, and do not assume we cover more.",
         edge: "them",
       },
