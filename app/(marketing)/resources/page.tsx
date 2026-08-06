@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BLOG_POSTS } from "@/app/components/site/blog-posts";
+import { COMPARE_PAGES } from "@/app/components/site/compare-data";
+import { GLOSSARY } from "@/app/components/site/glossary";
 import { TAG_ACCENTS } from "@/app/components/site/post-accents";
 import { ResourcesExplorer } from "@/app/components/site/ResourcesExplorer";
 import { SiteFooter, SiteNav } from "@/app/components/site/SiteChrome";
@@ -73,9 +75,56 @@ export default function ResourcesPage() {
 
       <section
         className="site-page-section"
-        style={{ maxWidth: 1200, paddingTop: 44, paddingBottom: 40 }}
+        style={{ maxWidth: 1200, paddingTop: 44 }}
       >
         <ResourcesExplorer posts={rest} />
+      </section>
+
+      {/* Comparisons live inside Resources rather than in the top nav — they
+          are reading material, and keeping the nav to four items matters more
+          than a dedicated tab. The /compare URLs are unchanged. */}
+      <section
+        className="site-page-section"
+        style={{ maxWidth: 1200, paddingTop: 64, paddingBottom: 40 }}
+      >
+        <p className="site-page-eyebrow site-mono">HEAD TO HEAD</p>
+        <h2 className="site-compare-h2" style={{ marginBottom: 8 }}>
+          ClerAEO AI vs the field
+        </h2>
+        <p className="site-page-lead" style={{ margin: "0 0 26px", maxWidth: 620 }}>
+          Honest comparisons against the platforms buyers actually shortlist —
+          including the rows where the other tool wins.
+        </p>
+        <div className="site-compare-links">
+          {COMPARE_PAGES.map((page) => (
+            <Link
+              key={page.slug}
+              href={href(`/compare/${page.slug}`)}
+              className="site-compare-link"
+            >
+              <span className="site-compare-link-name">vs {page.competitor}</span>
+              <span className="site-post-arrow" aria-hidden>
+                →
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="site-glossary-promo">
+          <div>
+            <p className="site-page-eyebrow site-mono">GLOSSARY</p>
+            <h2 className="site-compare-h2" style={{ margin: "10px 0 0" }}>
+              {GLOSSARY.length} answer-engine terms, defined
+            </h2>
+            <p className="site-page-lead" style={{ margin: "10px 0 0", maxWidth: 520 }}>
+              Share of voice, grounding, retrieval, llms.txt — what each one means and
+              where people get it wrong.
+            </p>
+          </div>
+          <Link href={href("/glossary")} className="site-pill-btn">
+            Open the glossary ↗
+          </Link>
+        </div>
       </section>
 
       <SiteFooter />

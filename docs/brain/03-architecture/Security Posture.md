@@ -1,0 +1,71 @@
+# Security Posture
+
+Everything here was found by adversarial review and fixed. Kept as a record so the same
+classes of bug get checked for again — see [[Maintenance Runbook]].
+
+## The `safeFetch` boundary
+
+Every outbound fetch to a user-supplied URL goes through `safeFetch`. It was **rewritten onto
+node `http(s)` with the connection pinned to the pre-validated IP** — closing the DNS-rebinding
+TOCTOU that `fetch()`'s independent re-resolution left open. This protects *every* consumer at
+once: crawl ([[GEO Audit]]), page-check ([[Sources and Citations]]), domain verification,
+competitor scrape ([[Prompt Intelligence]]).
+
+Also enforced there:
+
+- Private-IP and localhost blocking, redirect caps
+- **Response bodies capped at 3MB** (memory DoS)
+- Idle **and** total-duration timeouts (drip-feed attacks)
+- Truncated bodies no longer pass as complete 200s; timeout classification preserved
+
+Verified live: SSRF probe rejected, redirects followed safely.
+
+## Domain verification (two HIGH findings)
+
+1. **Bypass.** Verification was a boolean flag, so any path that rewrote `website_url` kept the
+   proof — including re-submitting `/api/onboarding/complete`, which then fires an audit
+   immediately. **Fix:** verification is bound to a host (`domain_verified_host`);
+   `isDomainVerified` compares stored host against current host and **fails closed on error**.
+   Onboarding also resets verification on host change (defence in depth).
+2. **TOCTOU race.** `verifyDomain` wrote the flag unconditionally after slow network checks; a
+   concurrent PATCH could rebind it to an unproven domain. **Fix:** the update is guarded by
+   `.eq("website_url", checkedUrl)` plus a row-count check.
+
+Proven live: switching the website URL produces `403 domain_not_verified` on audit.
+
+## Authorization
+
+- **Weekly scorecard opens are enforced server-side** with payload redaction, plus an API guard
+  against unlocking a redacted card directly. An earlier version enforced only in the client.
+- Owner/admin gate on billing routes (`lib/billing/authz.ts`).
+- Timing-safe, multi-`v1` Stripe webhook signature verification; idempotency on event id.
+- **RLS enabled on all 33 tables** — see [[Database Schema]].
+- `harden_function_search_path` migration applied.
+
+## Known outstanding item
+
+`lib/auth-server.ts` had a fallback path that **trusted JWT claims without signature
+verification**. It was flagged "fix before production" in the onboarding chunk (2026-07-16).
+**Confirm this is resolved before launch** — it is not recorded as fixed anywhere in the change
+log. Tracked in [[Risks]].
+
+## Secrets discipline
+
+- `.env.local` is never committed; `.env.example` documents the names only.
+- This vault records **variable names only, never values** — see [[Environment and Secrets]].
+- ⚠️ **Historical exposure:** API keys and passwords were pasted into Claude Code chat sessions
+  during development and remain in the local transcript files. See [[Risks]] for the rotation list.
+
+## Rate limiting
+
+Public `/ai-readiness`: 5/hour/IP and 300/hour globally. Competitor scrape: 1 per domain per
+day. `x-real-ip` is trusted as platform-set (Vercel).
+
+## The standing practice
+
+Every section gets an adversarial **logic/security** agent alongside the UI agent, and
+findings must be fixed and re-verified in a second round before the section is done.
+That practice is why this page is long — see [[Verification Standard]].
+
+---
+*Sources: `docs/UI_Fixes.md` (security sections), feature READMEs. Curated 2026-08-05.*

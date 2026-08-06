@@ -1,0 +1,109 @@
+# Risks
+
+Active risks and technical debt. Review weekly per [[Maintenance Runbook]].
+
+---
+
+## 🔴 Credentials pasted into chat transcripts
+
+During development, secrets were pasted directly into Claude Code sessions and now sit in
+plain text in `~/.claude/projects/*/`. Found in the transcript sweep:
+
+- An **Anthropic API key** (`sk-ant-api03-…`, June 2026 session)
+- A **Supabase anon key** (JWT, May 2026 session)
+- **Gmail app passwords** (two, for the Reddit and job-crawler agents)
+- A test-account password, in `docs/BUILD_BRIEF_2026-07-27.md` — **this one is committed to git**
+- An API token for a third-party service
+
+**Recommended action:** rotate the Anthropic key and both Gmail app passwords; rotate the test
+account password and scrub it from the build brief. Transcript files are local-only, but they
+are unencrypted and are copied by any full-disk backup.
+
+**Prevention:** never paste a secret into a chat — put it in `.env.local` and tell the assistant
+the variable name. → [[Environment and Secrets]]
+
+---
+
+## 🔴 Nothing outside the repo is backed up
+
+The original PRDs, engineering specs, competitive intelligence, brand assets and all 32 session
+transcripts live only in `~/Cleraeo AI/`, `~/Claude Code/ClerAEO/` and `~/.claude/`. **No git,
+no cloud sync observed.** A disk failure loses the entire planning history.
+
+**Recommended action:** at minimum, a versioned copy of `~/Cleraeo AI/` and
+`~/Claude Code/ClerAEO/docs/`. → [[Source Register]]
+
+---
+
+## 🟠 Unverified auth fallback path
+
+`lib/auth-server.ts` was flagged on 2026-07-16 as trusting **JWT claims without signature
+verification** on a fallback path, with "fix before production". No record of a fix appears in
+`UI_Fixes.md` or any README.
+
+**Recommended action:** verify directly in the code before launch. If unfixed, it is a launch
+blocker. → [[Security Posture]]
+
+---
+
+## 🟠 The build is currently broken
+
+Uncommitted marketing-site work leaves `next build` failing (missing
+`app/components/site/glossary`). Until that lands, there is **no deployable state** — and the
+[[Verification Standard]] requires a green build. → [[Current Status]]
+
+---
+
+## 🟠 Zero real-world validation
+
+Every feature is fixture-verified and adversarially reviewed, but the product has **one test
+workspace, 6 scans and 240 prompt results**. Not proven: the live scan feed end-to-end, Stripe
+checkout, GA4, day-28/60 attribution measurement (which needs 60 days of elapsed time), or
+behaviour across 5 different brands.
+
+The 5-brand dry run is the single highest-value remaining activity. → [[Current Status]]
+
+---
+
+## 🟡 Attribution can't be proven for 60 days after launch
+
+[[Tasks and Attribution]] is the differentiator, and its final measurement only exists 60 days
+after a customer ships something. The first real proof point is therefore ~2 months after the
+first design partner acts on a recommendation. Plan messaging accordingly — see [[Launch Plan]].
+
+---
+
+## 🟡 Competitor history cannot be backfilled
+
+Movement charts and predictive scoring both need daily snapshots that don't exist yet. Every day
+before the snapshot table ships is a day of data permanently lost.
+→ [[Deferred - V1.5 and V2]]
+
+---
+
+## 🟡 Single-person dependency
+
+One founder holds the product context; the codebase was largely AI-built across many sessions.
+This vault is the mitigation — it only works if it stays current. → [[START-HERE]]
+
+---
+
+## 🟡 Dead Go service
+
+`services/api` holds an outdated contract, is disabled by an unset env var, and still has live
+`npm run api` scripts. Either port it or delete it. → [[Contradictions]]
+
+---
+
+## 🟡 Technical debt worth tracking
+
+- `docs/UI_Fixes.md` is 406 lines of append-only log — useful, but it is becoming the place
+  knowledge goes to hide. This vault should absorb the durable parts.
+- `DECISION_LOG.md` stopped being updated after the section-rebuild era.
+- `scoring.test.ts` has pre-existing TypeScript errors, noted repeatedly as "pre-existing" and
+  never fixed.
+- Only one test file exists (`lib/visibility/scoring.test.ts`); everything else is verified by
+  ad-hoc fixture suites rather than a runnable suite.
+
+---
+*Compiled 2026-08-05.*

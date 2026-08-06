@@ -93,10 +93,10 @@ export const SITE_BASE = "";
 
 export const href = (path: string) => `${SITE_BASE}${path}` || "/";
 
+/** Four items, deliberately. Comparisons and the glossary live inside Resources. */
 export const NAV_LINKS = [
   { label: "Platform", href: href("/#platform") },
   { label: "Pricing", href: href("/pricing") },
-  { label: "Compare", href: href("/compare") },
   { label: "Free scan", href: href("/first-scan") },
   { label: "Resources", href: href("/resources") },
 ];
