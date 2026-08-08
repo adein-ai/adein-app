@@ -5,7 +5,9 @@ import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { NextResponse } from "next/server";
 
-export const maxDuration = 300;
+// Vercel Hobby caps serverless functions at 60s and fails the build above it.
+// Raise this back to 300 on Pro.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {

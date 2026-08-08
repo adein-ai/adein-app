@@ -4,7 +4,9 @@ import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { NextResponse } from "next/server";
 
-export const maxDuration = 120;
+// Vercel Hobby caps serverless functions at 60s and fails the build above it.
+// Raise this back to 300 (run-now) / 120 (refresh) on Pro.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {

@@ -7,7 +7,9 @@ import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
 import type { ScanRequestBody } from "@/lib/types";
 import { NextResponse } from "next/server";
 
-export const maxDuration = 300;
+// Vercel Hobby caps serverless functions at 60s and fails the build above it.
+// Raise this back to 300 on Pro.
+export const maxDuration = 60;
 
 // Public endpoint that fans out paid LLM calls — keep inputs small and throttled.
 const MAX_FIELD_LENGTH = 200;

@@ -16,10 +16,17 @@ Everything below is the part that needs a human with account access.
 > live is a large, hard-to-unwind change. Deploy the branch, confirm it's healthy
 > on the real domain, then merge at your leisure.
 
-`vercel.json` is committed and sets `maxDuration: 300` on the six long-running
-API routes. **Those require Vercel Pro** — Hobby caps functions at 60s. The
-marketing site is entirely static and unaffected either way; it's the dashboard
-scan/insight routes that need Pro.
+**Application Preset: choose `Next.js`, not `Services`.** Vercel auto-detects the
+Go API under `services/api` and offers a two-service deploy. You do not want
+that — the Go service is deployed on Render (`render.yaml`) and is not part of
+V1. Selecting Next.js with Root Directory `./` deploys the frontend only.
+
+**Plan note (Hobby).** Vercel Hobby caps serverless functions at 60s and *fails
+the build* above it rather than clamping. Four routes previously declared 300s
+or 120s (`scan`, `scans/run-now`, `workspace/audit/run`,
+`workspace/opportunities/refresh`); all are now pinned to 60 so Hobby deploys
+cleanly. The marketing site is fully static and unaffected. On Pro, raise them
+back — long scans and audits will otherwise be cut off at 60s.
 
 ---
 
