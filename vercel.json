@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "functions": {
+    "app/api/scans/run-now/route.ts": { "maxDuration": 300 },
+    "app/api/workspace/insights/route.ts": { "maxDuration": 300 },
+    "app/api/workspace/opportunities/route.ts": { "maxDuration": 300 },
+    "app/api/workspace/opportunities/refresh/route.ts": { "maxDuration": 300 },
+    "app/api/workspace/opportunities/brief/route.ts": { "maxDuration": 300 },
+    "app/api/workspace/domain-verification/route.ts": { "maxDuration": 300 }
+  }
+}

@@ -5,7 +5,7 @@ it is not negotiable per-task.
 
 ## The rule
 
-> **Every section gets an adversarial logic agent AND an adversarial UI agent** — both themes,
+> **Every section gets an adversarial logic agent AND an adver sarial UI agent** — both themes,
 > edge cases, empty states → **fix all confirmed findings** → **round-2 re-verify** → only then
 > is it done.
 >
