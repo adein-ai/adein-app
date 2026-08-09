@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${BRAND.url}/`, lastModified: now, priority: 1, changeFrequency: "weekly" },
     { url: `${BRAND.url}/pricing`, lastModified: now, priority: 0.9 },
+    { url: `${BRAND.url}/ai-readiness`, lastModified: now, priority: 0.9 },
     { url: `${BRAND.url}/first-scan`, lastModified: now, priority: 0.9 },
     { url: `${BRAND.url}/compare`, lastModified: now, priority: 0.9 },
     { url: `${BRAND.url}/resources`, lastModified: now, priority: 0.8, changeFrequency: "weekly" },

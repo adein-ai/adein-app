@@ -1,4 +1,4 @@
-import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
+import { rateLimitShared, rateLimitResponseInit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -27,7 +27,12 @@ const RATE_LIMIT = 10;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const MAX_FIELD = 2000;
 
-const ALLOWED_SOURCES = new Set(["demo_request", "citation_brief", "first_scan"]);
+const ALLOWED_SOURCES = new Set([
+  "demo_request",
+  "citation_brief",
+  "first_scan",
+  "ai_readiness",
+]);
 
 /** Trim, cap length, and reject anything that isn't a string. */
 function text(value: unknown): string | null {
@@ -40,7 +45,7 @@ function text(value: unknown): string | null {
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
-    if (!rateLimit(`demo:ip:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)) {
+    if (!(await rateLimitShared(`demo:ip:${ip}`, RATE_LIMIT, RATE_WINDOW_MS))) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },
         rateLimitResponseInit(),
@@ -77,36 +82,62 @@ export async function POST(request: Request) {
       );
     }
 
+    // One submission's worth of detail. Kept as a value so the duplicate-email
+    // path below can append it to the history instead of overwriting.
+    const entry = {
+      name: text(body.name),
+      company: text(body.company),
+      website: text(body.website),
+      goal: text(body.goal),
+      source,
+      at: new Date().toISOString(),
+      ip,
+      user_agent: request.headers.get("user-agent"),
+    };
+
+    // Shape: latest submission spread at the top level (so existing readers of
+    // metadata.website keep working) plus a `requests` array holding every one.
     const { error } = await supabase.from("waitlist_emails").insert({
       email,
       source,
-      metadata: {
-        name: text(body.name),
-        company: text(body.company),
-        website: text(body.website),
-        goal: text(body.goal),
-        ip,
-        user_agent: request.headers.get("user-agent"),
-      },
+      metadata: { ...entry, requests: [entry] },
     });
 
     if (error) {
       // Unique violation — the email already exists (e.g. from the waitlist).
-      // Don't silently drop the new details: merge them onto the existing row
-      // so a scan or demo request from a waitlist subscriber still reaches us.
+      // Append rather than replace: someone who checked one domain and came
+      // back for another is showing intent, and the earlier request is the part
+      // most worth keeping. Overwriting it silently lost both the first domain
+      // and the signal that they asked twice.
       if (error.code === "23505") {
+        const { data: existingRows } = await supabase
+          .from("waitlist_emails")
+          .select("metadata")
+          .eq("email", email)
+          .limit(1);
+
+        const prior = (existingRows?.[0]?.metadata ?? {}) as Record<string, unknown>;
+        const history = Array.isArray(prior.requests) ? [...prior.requests] : [];
+
+        // Rows written before this change have no `requests` array. Fold the
+        // flat fields in as the first entry so that history isn't lost either.
+        if (history.length === 0 && (prior.website || prior.goal || prior.name)) {
+          history.push({
+            name: prior.name ?? null,
+            company: prior.company ?? null,
+            website: prior.website ?? null,
+            goal: prior.goal ?? null,
+            source: prior.source ?? null,
+            at: prior.at ?? null,
+          });
+        }
+        history.push(entry);
+
         const { error: updateError } = await supabase
           .from("waitlist_emails")
           .update({
             source,
-            metadata: {
-              name: text(body.name),
-              company: text(body.company),
-              website: text(body.website),
-              goal: text(body.goal),
-              ip,
-              user_agent: request.headers.get("user-agent"),
-            },
+            metadata: { ...entry, requests: history },
           })
           .eq("email", email);
 

@@ -815,7 +815,6 @@ html:not(.site-dark) .site-triad-step[data-state="active"] .site-triad-dot {
   border-radius: 999px;
   background: rgba(8, 10, 12, 0.66);
   backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   font-size: 13px;
 }
 
@@ -969,7 +968,6 @@ html:not(.site-dark) .site-nav-links .is-active {
   border-radius: 13px;
   background: rgba(12, 15, 18, 0.6);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   font-size: 12.5px;
   color: rgba(250, 250, 251, 0.9);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);

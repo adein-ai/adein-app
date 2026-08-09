@@ -3,7 +3,7 @@ import { scoreFreshness, scoreSchema, scoreStructure } from "@/lib/geo-audit/dim
 import { detectLlmsTxt } from "@/lib/geo-audit/llms-txt";
 import { checkAiBots } from "@/lib/geo-audit/robots";
 import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
-import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
+import { rateLimitShared, rateLimitResponseInit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { NextResponse } from "next/server";
 
@@ -40,13 +40,13 @@ function extractInternalLinks(html: string, origin: string): string[] {
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request) || "unknown";
-    if (!rateLimit(`public-audit:${ip}`, PER_IP_LIMIT, 60 * 60 * 1000)) {
+    if (!(await rateLimitShared(`public-audit:${ip}`, PER_IP_LIMIT, 60 * 60 * 1000))) {
       return NextResponse.json(
         { error: "Limit reached — try again in an hour, or create a free account for the full audit." },
         { status: 429, ...rateLimitResponseInit() }
       );
     }
-    if (!rateLimit("public-audit:global", GLOBAL_LIMIT, 60 * 60 * 1000)) {
+    if (!(await rateLimitShared("public-audit:global", GLOBAL_LIMIT, 60 * 60 * 1000))) {
       return NextResponse.json(
         { error: "We're at capacity right now — try again shortly." },
         { status: 429, ...rateLimitResponseInit() }

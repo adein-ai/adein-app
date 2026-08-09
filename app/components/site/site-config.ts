@@ -99,11 +99,19 @@ export const SITE_BASE = "";
 
 export const href = (path: string) => `${SITE_BASE}${path}` || "/";
 
-/** Four items, deliberately. Comparisons and the glossary live inside Resources. */
+/**
+ * Four items, deliberately. Comparisons and the glossary live inside Resources.
+ *
+ * The nav slot goes to /ai-readiness ("Free check") rather than /first-scan
+ * because the readiness check is instant, costs nothing to run and needs no
+ * human in the loop — it is the top of the funnel. The deep scan it upsells to
+ * still reaches visitors through the announce bar, the footer and the CTA on
+ * the readiness result itself.
+ */
 export const NAV_LINKS = [
   { label: "Platform", href: href("/#platform") },
   { label: "Pricing", href: href("/pricing") },
-  { label: "Free scan", href: href("/first-scan") },
+  { label: "Free check", href: href("/ai-readiness") },
   { label: "Resources", href: href("/resources") },
 ];
 
@@ -111,6 +119,7 @@ export const FOOTER_LINKS = [
   { label: "Pricing", href: href("/pricing") },
   { label: "Compare", href: href("/compare") },
   { label: "Glossary", href: href("/glossary") },
+  { label: "Free check", href: href("/ai-readiness") },
   { label: "Free scan", href: href("/first-scan") },
   { label: "Resources", href: href("/resources") },
   { label: "Privacy", href: href("/privacy") },

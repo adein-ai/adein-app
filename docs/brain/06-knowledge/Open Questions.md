@@ -9,9 +9,10 @@ don't leave it here as a ghost.
 |---|---|---|
 | 1 | **4 engines or 5?** Copilot is dropped by FR-2 but present in the UI and in marketing copy. | → [[Contradictions]] #1 |
 | 2 | **Prompt quota: 15/30 or 20/40?** Code says 20/40; pricing docs say 15/30. Public pricing copy depends on this. | → [[Pricing and Plans]] |
-| 3 | **Is the `auth-server.ts` JWT fallback fixed?** Flagged "fix before production", no record of a fix. | → [[Risks]] |
-| 4 | **First five pilot customers** — who? Open since the planning era. | → [[Launch Plan]] |
-| 5 | **Founder discount for the first five** — grandfather Pro at $29? | Never decided |
+| 3 | **First five pilot customers** — who? Open since the planning era. | → [[Launch Plan]] |
+| 4 | **Founder discount for the first five** — grandfather Pro at $29? | Never decided |
+
+*(Resolved 2026-08-05: the `auth-server.ts` JWT fallback is fixed — verified in code. → [[Security Posture]])*
 
 ## Product
 

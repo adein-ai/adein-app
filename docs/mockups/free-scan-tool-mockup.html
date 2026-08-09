@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free scan tool — current vs proposed</title>
+<style>
+:root{
+  --bg:#121110; --ink-50:#1b1a18; --ink-100:#242220; --ink-200:#2a2825;
+  --ink-300:#3a3733; --ink-400:#5e5a55; --ink-500:#8f8b85; --ink-700:#c9c5bf;
+  --ink-900:#f2f0ed; --accent:#138a7e; --accent-bright:#3bd6c4;
+  --accent-on-soft:#5fe3d3; --pos:#4caf6e; --neg:#e0654a; --warn:#d9a441;
+  --font-ui:"Sofia Sans","Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0b0b;color:var(--ink-700);font-family:var(--font-ui);}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+.doc-h1{color:var(--ink-900);font-size:26px;font-weight:700;letter-spacing:-.6px;margin:0 0 6px}
+.doc-sub{color:var(--ink-500);font-size:14px;margin:0 0 8px;max-width:720px;line-height:1.6}
+.doc-note{color:var(--ink-400);font-size:12.5px;margin:0 0 36px;max-width:720px;line-height:1.6}
+.band{margin:0 0 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.band h2{color:var(--ink-900);font-size:17px;font-weight:700;margin:0}
+.tag{font-size:11px;font-weight:700;letter-spacing:.6px;padding:4px 9px;border-radius:999px;text-transform:uppercase}
+.tag-live{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos);border:1px solid color-mix(in srgb,var(--pos) 40%,transparent)}
+.tag-new{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.band p{color:var(--ink-500);font-size:13px;margin:0;flex:1 1 240px;min-width:200px}
+.section{margin-bottom:52px}
+.stage{background:radial-gradient(900px 500px at 50% -20%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 70%),var(--bg);
+  border:1px solid var(--ink-200);border-radius:16px;padding:34px 24px;margin-bottom:14px;display:flex;
+  flex-direction:column;align-items:center;overflow:hidden}
+.caption{color:var(--ink-400);font-size:12px;margin:0 0 26px;text-align:center;letter-spacing:.3px}
+
+/* ---- exact styles lifted from app/ai-readiness/styles.module.css ---- */
+.brandBar{display:flex;align-items:center;gap:11px;margin-bottom:22px}
+.markWrap{display:grid;place-items:center;width:42px;height:42px;position:relative}
+.markOrbit{position:absolute;inset:0;border:1.5px solid transparent;border-top-color:var(--accent);
+  border-right-color:color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px}
+.mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:800;
+  color:#04211e;background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)))}
+.wordmark{color:var(--ink-900);font-size:16px;font-weight:700}
+.wordmark em{color:var(--accent-on-soft);font-style:normal}
+.title{color:var(--ink-900);font-size:31px;font-weight:700;letter-spacing:-1px;text-align:center;max-width:640px;margin:0 0 8px;line-height:1.15}
+.title em{color:var(--accent-on-soft);font-style:normal}
+.subtitle{color:var(--ink-500);font-size:15px;text-align:center;margin:0 0 24px}
+.inputRow{display:flex;gap:10px;width:100%;max-width:560px;margin-bottom:8px}
+.inputRow input{flex:1;min-width:0;border:1px solid var(--ink-300);background:var(--ink-50);color:var(--ink-900);
+  border-radius:12px;padding:14px 16px;font-size:15px;font-family:inherit}
+.inputRow .ph{color:var(--ink-400)}
+.inputRow button{border:none;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;font-family:inherit;
+  color:#04211e;white-space:nowrap;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)));
+  box-shadow:0 0 20px color-mix(in srgb,var(--accent) 30%,transparent)}
+.hint{color:var(--ink-400);font-size:12px;margin:0 0 8px}
+.result{background:var(--ink-50);border:1px solid var(--ink-200);border-radius:18px;width:100%;max-width:680px;padding:26px 30px;margin-top:18px}
+.resultTop{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+.ring{position:relative;width:92px;height:92px;flex-shrink:0}
+.ringNum{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800}
+.verdict h2{color:var(--ink-900);font-size:17px;font-weight:700;margin:0 0 4px;line-height:1.3}
+.verdict p{color:var(--ink-500);font-size:13px;margin:0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+.check{display:flex;align-items:center;gap:9px;border:1px solid var(--ink-200);background:var(--ink-100);
+  color:var(--ink-700);border-radius:11px;padding:10px 13px;font-size:13px}
+.ok{color:var(--pos);font-weight:800}
+.bad{color:var(--neg);font-weight:800}
+.upsell{display:flex;align-items:center;gap:14px;border:1px dashed color-mix(in srgb,var(--accent) 40%,transparent);
+  background:color-mix(in srgb,var(--accent) 4%,transparent);color:var(--ink-500);border-radius:13px;padding:16px 18px;font-size:13px}
+.upsell b{color:var(--ink-900)}
+.lock{font-size:20px}
+.cta{margin-left:auto;flex-shrink:0;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;
+  text-decoration:none;color:#04211e;white-space:nowrap;
+  background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)))}
+.foot{color:var(--ink-400);font-size:12px;text-align:center;max-width:560px;margin:22px 0 0}
+
+/* ---- proposed additions ---- */
+.gate{border:1px solid color-mix(in srgb,var(--accent-bright) 34%,transparent);
+  background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:13px;padding:18px;margin-bottom:18px}
+.gate-h{color:var(--ink-900);font-size:14.5px;font-weight:700;margin:0 0 3px}
+.gate-p{color:var(--ink-500);font-size:12.5px;margin:0 0 13px}
+.gate-row{display:flex;gap:8px;flex-wrap:wrap}
+.gate-row input{flex:1 1 130px;min-width:0;border:1px solid var(--ink-300);background:var(--ink-50);
+  color:var(--ink-400);border-radius:10px;padding:11px 13px;font-size:13.5px;font-family:inherit}
+.gate-row button{border:none;border-radius:10px;padding:11px 18px;font-size:13.5px;font-weight:700;font-family:inherit;
+  color:#04211e;white-space:nowrap;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)))}
+.blurred{position:relative;margin-bottom:18px}
+.blurred .checks{filter:blur(5px);opacity:.5;margin-bottom:0;pointer-events:none;user-select:none}
+.blur-tag{position:absolute;inset:0;display:grid;place-items:center}
+.blur-tag span{background:var(--ink-100);border:1px solid var(--ink-300);color:var(--ink-700);
+  border-radius:999px;padding:7px 15px;font-size:12px;font-weight:600}
+.rerun{display:flex;align-items:center;gap:9px;justify-content:center;color:var(--ink-400);
+  font-size:12px;margin-top:16px;flex-wrap:wrap}
+.pill{border:1px solid var(--ink-300);background:var(--ink-100);border-radius:999px;padding:5px 11px;font-size:11.5px;color:var(--ink-500)}
+.legend{border-left:2px solid var(--ink-300);padding:2px 0 2px 16px;margin:0 0 34px}
+.legend li{color:var(--ink-500);font-size:13.5px;line-height:1.75;margin-bottom:3px}
+.legend li b{color:var(--ink-900);font-weight:600}
+@media(max-width:720px){
+  .title{font-size:24px}.inputRow{flex-direction:column}.checks{grid-template-columns:1fr}
+  .upsell{flex-wrap:wrap}.cta{margin-left:0}.resultTop{flex-direction:column;text-align:center}
+  .stage{padding:24px 14px}.result{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1 class="doc-h1">Free scan tool — what exists today, and what I'd add</h1>
+  <p class="doc-sub">
+    The result below is <b style="color:var(--ink-900)">real output</b>, not invented numbers — captured by running
+    the live <code>/ai-readiness</code> tool against notion.com on the dev server. Notion scored 33.
+  </p>
+  <p class="doc-note">
+    Mockup only — lives in <code>docs/mockups/</code>, never in the app. Per standing rule 5.
+  </p>
+
+  <!-- ================= TODAY ================= -->
+  <section class="section">
+    <div class="band">
+      <h2>1 · What is built today</h2>
+      <span class="tag tag-live">working now</span>
+      <p>726 lines, deployed-ready, zero LLM cost. Reachable only by typing the URL — nothing links to it.</p>
+    </div>
+
+    <div class="stage">
+      <div class="brandBar">
+        <div class="markWrap"><span class="markOrbit"></span><span class="mark">C</span></div>
+        <span class="wordmark">Cler<em>aEO</em></span>
+      </div>
+      <h1 class="title">Is AI recommending <em>your brand</em> — or your competitor?</h1>
+      <p class="subtitle">Free AI-readiness check of any website. No signup, no credit card — results in about 30 seconds.</p>
+      <div class="inputRow">
+        <input value="https://www.notion.com">
+        <button>Check my site →</button>
+      </div>
+      <p class="hint">We fetch your public pages only — nothing is stored.</p>
+
+      <section class="result">
+        <div class="resultTop">
+          <div class="ring">
+            <svg viewBox="0 0 92 92" width="92" height="92">
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--ink-200)" stroke-width="8"></circle>
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--neg)" stroke-width="8" stroke-linecap="round"
+                stroke-dasharray="82.94 251.33" transform="rotate(-90 46 46)"></circle>
+            </svg>
+            <span class="ringNum" style="color:var(--neg)">33</span>
+          </div>
+          <div class="verdict">
+            <h2>AI has real trouble reading your site — the fixes below are the fastest wins.</h2>
+            <p>notion.com · 5 pages checked · the full 30-page audit comes with a free account</p>
+          </div>
+        </div>
+        <div class="checks">
+          <div class="check"><span class="ok">✓</span>llms.txt found</div>
+          <div class="check"><span class="bad">✗</span>16 AI crawlers blocked in robots.txt</div>
+          <div class="check"><span class="bad">✗</span>Structured data (JSON-LD) is missing or thin</div>
+          <div class="check"><span class="bad">✗</span>Content freshness is declining</div>
+        </div>
+        <div class="upsell">
+          <span class="lock">🔒</span>
+          <div><b>What does ChatGPT actually say about you?</b><br>
+            <span>See every AI answer, your rank against competitors, and the fixes — 2 minutes to set up.</span></div>
+          <a class="cta" href="#">See my AI answers →</a>
+        </div>
+      </section>
+      <p class="foot">Static checks on up to 5 public pages. Signed-in audits cover 30 pages, AI-crawler detail and prioritized fixes.</p>
+    </div>
+    <p class="caption">Captured live from localhost:3000/ai-readiness — this is the actual rendered output</p>
+  </section>
+
+  <!-- ================= PROPOSED ================= -->
+  <section class="section">
+    <div class="band">
+      <h2>2 · What I'd add</h2>
+      <span class="tag tag-new">~1 day</span>
+      <p>Score lands instantly. The fix list is what asks for the email — after they've seen a bad number, not before.</p>
+    </div>
+
+    <div class="stage">
+      <div class="brandBar">
+        <div class="markWrap"><span class="markOrbit"></span><span class="mark">C</span></div>
+        <span class="wordmark">Cler<em>aEO</em></span>
+      </div>
+      <h1 class="title">Is AI recommending <em>your brand</em> — or your competitor?</h1>
+      <p class="subtitle">Free AI-readiness check of any website. Results in about 30 seconds.</p>
+      <div class="inputRow">
+        <input value="https://www.notion.com">
+        <button>Check my site →</button>
+      </div>
+      <p class="hint">We fetch your public pages only.</p>
+
+      <section class="result">
+        <div class="resultTop">
+          <div class="ring">
+            <svg viewBox="0 0 92 92" width="92" height="92">
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--ink-200)" stroke-width="8"></circle>
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--neg)" stroke-width="8" stroke-linecap="round"
+                stroke-dasharray="82.94 251.33" transform="rotate(-90 46 46)"></circle>
+            </svg>
+            <span class="ringNum" style="color:var(--neg)">33</span>
+          </div>
+          <div class="verdict">
+            <h2>AI has real trouble reading your site — 3 of 4 checks failed.</h2>
+            <p>notion.com · 5 pages checked · AI Readiness score</p>
+          </div>
+        </div>
+
+        <div class="blurred">
+          <div class="checks">
+            <div class="check"><span class="ok">✓</span>llms.txt found</div>
+            <div class="check"><span class="bad">✗</span>16 AI crawlers blocked in robots.txt</div>
+            <div class="check"><span class="bad">✗</span>Structured data (JSON-LD) is missing or thin</div>
+            <div class="check"><span class="bad">✗</span>Content freshness is declining</div>
+          </div>
+          <div class="blur-tag"><span>🔒 4 findings · unlock below</span></div>
+        </div>
+
+        <div class="gate">
+          <p class="gate-h">See exactly what's broken — and how to fix it</p>
+          <p class="gate-p">Your 4 findings with the fix for each, sent to you as well so you can forward it to whoever owns the site.</p>
+          <div class="gate-row">
+            <input class="ph" value="Your name" readonly>
+            <input class="ph" value="you@company.com" readonly>
+            <button>Unlock my fixes →</button>
+          </div>
+        </div>
+
+        <div class="upsell">
+          <span class="lock">🔒</span>
+          <div><b>This says AI <i>can</i> read you. It doesn't say what AI <i>says</i> about you.</b><br>
+            <span>Get a real scan across ChatGPT and Claude — your rank, your share of voice, your competitors.</span></div>
+          <a class="cta" href="#">Get my free scan →</a>
+        </div>
+      </section>
+
+      <div class="rerun">
+        <span class="pill">Re-check after you fix → watch 33 climb</span>
+        <span class="pill">20 checks / hour</span>
+        <span class="pill">1 free deep scan per domain</span>
+      </div>
+    </div>
+    <p class="caption">Three changes: blurred findings + email gate · honest "readiness ≠ visibility" upsell · re-check encouraged</p>
+  </section>
+
+  <!-- ================= WHAT CHANGED ================= -->
+  <div class="band"><h2>What actually changed, and why</h2></div>
+  <ul class="legend">
+    <li><b>The score shows before the form.</b> They see 33 first. Asking for an email before any value is what kills these tools.</li>
+    <li><b>The findings are the paywall, not the score.</b> A bad number creates the itch; the fix list scratches it. That's the trade.</li>
+    <li><b>The upsell now tells the truth.</b> Readiness is not visibility — saying so out loud is what makes the deep scan worth asking for.</li>
+    <li><b>Re-checking is invited, not limited.</b> Fixing robots.txt and watching the number climb is the moment they believe you.</li>
+    <li><b>Limits sit where cost sits.</b> Generous on the free check ($0 each), one-per-domain on the deep scan (~$0.30–0.50 each).</li>
+  </ul>
+
+</div>
+</body>
+</html>

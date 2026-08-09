@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Scan report — mockup</title>
+<style>
+:root{
+  --bg:#121110; --ink-50:#1b1a18; --ink-100:#242220; --ink-200:#2a2825;
+  --ink-300:#3a3733; --ink-400:#5e5a55; --ink-500:#8f8b85; --ink-700:#c9c5bf;
+  --ink-900:#f2f0ed; --accent:#138a7e; --accent-bright:#3bd6c4;
+  --accent-on-soft:#5fe3d3; --pos:#4caf6e; --neg:#e0654a; --warn:#d9a441;
+  --chatgpt:#10A37F; --claude:#D97757;
+  --font-ui:"Sofia Sans","Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0b0b;color:var(--ink-700);font-family:var(--font-ui);}
+.wrap{max-width:840px;margin:0 auto;padding:38px 20px 70px}
+.doc-h1{color:var(--ink-900);font-size:24px;font-weight:700;letter-spacing:-.6px;margin:0 0 6px}
+.doc-sub{color:var(--ink-500);font-size:14px;margin:0 0 6px;line-height:1.6}
+.warnbar{border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);
+  background:color-mix(in srgb,var(--warn) 9%,transparent);color:var(--warn);
+  border-radius:10px;padding:11px 14px;font-size:12.5px;line-height:1.55;margin:14px 0 30px}
+.warnbar b{color:var(--warn)}
+
+/* ---------- the report ---------- */
+.report{background:var(--bg);border:1px solid var(--ink-200);border-radius:18px;overflow:hidden}
+.rep-head{padding:24px 30px 20px;border-bottom:1px solid var(--ink-200);
+  background:radial-gradient(600px 200px at 20% -40%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%)}
+.brandBar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.mark{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;font-size:13px;font-weight:800;
+  color:#04211e;background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)))}
+.wordmark{color:var(--ink-900);font-size:15px;font-weight:700}
+.wordmark em{color:var(--accent-on-soft);font-style:normal}
+.rep-title{color:var(--ink-900);font-size:22px;font-weight:700;letter-spacing:-.5px;margin:0 0 5px}
+.rep-meta{color:var(--ink-500);font-size:12.5px;margin:0;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.badge{border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.badge-low{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn);
+  border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+
+.sect{padding:24px 30px;border-bottom:1px solid var(--ink-200)}
+.sect:last-child{border-bottom:none}
+.sect-h{color:var(--ink-400);font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;
+  margin:0 0 15px;font-family:var(--mono)}
+
+/* hero */
+.hero{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.ring{position:relative;width:104px;height:104px;flex-shrink:0}
+.ringNum{position:absolute;inset:0;display:grid;place-items:center;font-size:31px;font-weight:800}
+.hero-txt{flex:1 1 300px;min-width:250px}
+.hero-txt h2{color:var(--ink-900);font-size:18px;font-weight:700;margin:0 0 6px;line-height:1.35}
+.hero-txt p{color:var(--ink-500);font-size:13px;margin:0}
+.strip{margin-top:16px;border:1px solid var(--ink-200);background:var(--ink-100);border-radius:11px;
+  padding:11px 14px;font-size:12px;color:var(--ink-500);font-family:var(--mono);line-height:1.7}
+.strip b{color:var(--ink-900);font-weight:700}
+.strip .lbl{color:var(--accent-on-soft)}
+
+/* engines */
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.chip{border:1px solid var(--ink-200);background:var(--ink-50);border-radius:13px;padding:15px 17px}
+.chip-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.dot{width:9px;height:9px;border-radius:999px;flex-shrink:0}
+.chip-name{color:var(--ink-900);font-size:13.5px;font-weight:700}
+.chip-score{margin-left:auto;font-size:21px;font-weight:800}
+.chip-sub{color:var(--ink-500);font-size:11.5px;margin:0;line-height:1.6}
+
+/* absent callout */
+.absent{border:1px solid color-mix(in srgb,var(--neg) 38%,transparent);
+  background:color-mix(in srgb,var(--neg) 7%,transparent);border-radius:13px;padding:18px 20px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.absent-num{font-size:38px;font-weight:800;color:var(--neg);line-height:1;flex-shrink:0}
+.absent-txt b{color:var(--ink-900);font-size:14px;display:block;margin-bottom:3px}
+.absent-txt span{color:var(--ink-500);font-size:12.5px;line-height:1.6}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{color:var(--ink-400);font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+  text-align:left;padding:0 10px 9px 0;font-family:var(--mono);border-bottom:1px solid var(--ink-200)}
+th.n,td.n{text-align:center;width:78px}
+td{padding:10px 10px 10px 0;border-bottom:1px solid var(--ink-200);color:var(--ink-700);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.rank{display:inline-grid;place-items:center;min-width:26px;height:22px;border-radius:6px;font-size:11.5px;
+  font-weight:800;padding:0 6px}
+.r-good{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
+.r-mid{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.r-none{background:var(--ink-100);color:var(--ink-400);font-weight:600}
+.winner{color:var(--ink-500);font-size:12px}
+
+/* competitors */
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.bar-name{width:96px;flex-shrink:0;font-size:12.5px;color:var(--ink-700)}
+.bar-name.you{color:var(--accent-on-soft);font-weight:700}
+.bar-track{flex:1;height:20px;background:var(--ink-100);border-radius:6px;overflow:hidden;border:1px solid var(--ink-200)}
+.bar-fill{height:100%;border-radius:5px;background:color-mix(in srgb,var(--ink-400) 70%,transparent)}
+.bar-fill.you{background:linear-gradient(90deg,var(--accent),var(--accent-bright))}
+.bar-val{width:38px;flex-shrink:0;text-align:right;font-size:12px;color:var(--ink-500);font-family:var(--mono)}
+
+/* honesty block */
+.honest{border:1px dashed var(--ink-300);background:var(--ink-50);border-radius:13px;padding:17px 19px}
+.honest ul{margin:0;padding-left:17px}
+.honest li{color:var(--ink-500);font-size:12.5px;line-height:1.85;margin-bottom:2px}
+.honest li b{color:var(--ink-900);font-weight:600}
+.dash{color:var(--ink-400);font-family:var(--mono);font-weight:700}
+
+/* cta */
+.cta-band{background:color-mix(in srgb,var(--accent) 8%,transparent);padding:24px 30px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cta-band div{flex:1 1 280px}
+.cta-band b{color:var(--ink-900);font-size:15px;display:block;margin-bottom:4px}
+.cta-band span{color:var(--ink-500);font-size:12.5px;line-height:1.6}
+.cta-btn{border-radius:11px;padding:12px 22px;font-size:13.5px;font-weight:700;text-decoration:none;
+  color:#04211e;white-space:nowrap;
+  background:linear-gradient(135deg,var(--accent-bright),color-mix(in srgb,var(--accent-bright) 62%,var(--accent)))}
+.caption{color:var(--ink-400);font-size:12px;margin:14px 0 0;text-align:center}
+@media(max-width:680px){
+  .chips{grid-template-columns:1fr}.sect,.rep-head,.cta-band{padding-left:18px;padding-right:18px}
+  .bar-name{width:78px}.hero{gap:16px}
+  table{font-size:11.5px}th.n,td.n{width:56px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1 class="doc-h1">Deep Scan report — what lands in their inbox</h1>
+  <p class="doc-sub">
+    The artifact you send by hand after someone requests a scan at <code>/first-scan</code>.
+    This is the second of the two tools — not the AI Readiness check.
+  </p>
+  <div class="warnbar">
+    <b>Illustrative example — fictional brand, example numbers.</b> Unlike the readiness mockup, this one
+    can't use live output because the scan pipeline needs a real workspace. Every number below is arithmetically
+    consistent with the locked formula in <code>lib/visibility/scoring.ts</code>, and every honesty rule from
+    the Visibility Score note is applied — including the ones that force a dash instead of a number.
+  </div>
+
+  <div class="report">
+
+    <!-- header -->
+    <div class="rep-head">
+      <div class="brandBar">
+        <span class="mark">C</span>
+        <span class="wordmark">Cler<em>aEO</em> AI</span>
+      </div>
+      <h2 class="rep-title">AI Visibility Scan — Northwind CRM</h2>
+      <p class="rep-meta">
+        northwindcrm.com · 15 prompts × 2 engines · 30 answers read · 9 Aug 2026
+        <span class="badge badge-low">Low confidence · 1 day</span>
+      </p>
+    </div>
+
+    <!-- hero -->
+    <div class="sect">
+      <p class="sect-h">Visibility score</p>
+      <div class="hero">
+        <div class="ring">
+          <svg viewBox="0 0 104 104" width="104" height="104">
+            <circle cx="52" cy="52" r="45" fill="none" stroke="var(--ink-200)" stroke-width="9"></circle>
+            <circle cx="52" cy="52" r="45" fill="none" stroke="var(--warn)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="126.1 282.7" transform="rotate(-90 52 52)"></circle>
+          </svg>
+          <span class="ringNum" style="color:var(--warn)">45</span>
+        </div>
+        <div class="hero-txt">
+          <h2>You appear in 9 of 30 AI answers — usually below HubSpot and Salesforce.</h2>
+          <p>Both engines know you exist. Neither leads with you.</p>
+        </div>
+      </div>
+      <div class="strip">
+        <b>Why this score:</b>
+        30 <span class="lbl">Mentioned</span> ×0.5 &nbsp;·&nbsp;
+        32 <span class="lbl">Position</span> ×0.3 &nbsp;·&nbsp;
+        100 <span class="lbl">Engine coverage</span> ×0.2 &nbsp;=&nbsp; <b>44.6</b>
+      </div>
+    </div>
+
+    <!-- engines -->
+    <div class="sect">
+      <p class="sect-h">By engine</p>
+      <div class="chips">
+        <div class="chip">
+          <div class="chip-top">
+            <span class="dot" style="background:var(--chatgpt)"></span>
+            <span class="chip-name">ChatGPT</span>
+            <span class="chip-score" style="color:var(--warn)">51</span>
+          </div>
+          <p class="chip-sub">Mentioned in 6 of 15 · best rank #2 · average rank #3.4</p>
+        </div>
+        <div class="chip">
+          <div class="chip-top">
+            <span class="dot" style="background:var(--claude)"></span>
+            <span class="chip-name">Claude</span>
+            <span class="chip-score" style="color:var(--neg)">38</span>
+          </div>
+          <p class="chip-sub">Mentioned in 3 of 15 · best rank #3 · average rank #4.0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- absent -->
+    <div class="sect">
+      <p class="sect-h">Where you're invisible</p>
+      <div class="absent">
+        <span class="absent-num">21</span>
+        <span class="absent-txt">
+          <b>answers where your brand never came up at all</b>
+          <span>Your buyers asked. Both engines answered. You weren't in the room for 70% of it —
+          these are the gaps worth closing first.</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- prompts -->
+    <div class="sect">
+      <p class="sect-h">Prompt-level results (6 of 15 shown)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Buyer question</th>
+            <th class="n">ChatGPT</th>
+            <th class="n">Claude</th>
+            <th>Who won it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>best CRM for small business</td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="winner">HubSpot, Zoho</td>
+          </tr>
+          <tr>
+            <td>affordable CRM software 2026</td>
+            <td class="n"><span class="rank r-good">#2</span></td>
+            <td class="n"><span class="rank r-mid">#4</span></td>
+            <td class="winner">Pipedrive</td>
+          </tr>
+          <tr>
+            <td>CRM with best email automation</td>
+            <td class="n"><span class="rank r-mid">#5</span></td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="winner">HubSpot</td>
+          </tr>
+          <tr>
+            <td>Salesforce alternatives for startups</td>
+            <td class="n"><span class="rank r-good">#3</span></td>
+            <td class="n"><span class="rank r-good">#3</span></td>
+            <td class="winner">Pipedrive, Freshsales</td>
+          </tr>
+          <tr>
+            <td>easiest CRM to set up</td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="winner">Zoho, Pipedrive</td>
+          </tr>
+          <tr>
+            <td>CRM for B2B sales teams</td>
+            <td class="n"><span class="rank r-mid">#6</span></td>
+            <td class="n"><span class="rank r-none">—</span></td>
+            <td class="winner">Salesforce</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- competitors -->
+    <div class="sect">
+      <p class="sect-h">Who owns the answers you want</p>
+      <div class="bar-row"><span class="bar-name">HubSpot</span>
+        <span class="bar-track"><span class="bar-fill" style="width:80%"></span></span><span class="bar-val">80%</span></div>
+      <div class="bar-row"><span class="bar-name">Salesforce</span>
+        <span class="bar-track"><span class="bar-fill" style="width:63%"></span></span><span class="bar-val">63%</span></div>
+      <div class="bar-row"><span class="bar-name">Zoho</span>
+        <span class="bar-track"><span class="bar-fill" style="width:47%"></span></span><span class="bar-val">47%</span></div>
+      <div class="bar-row"><span class="bar-name">Pipedrive</span>
+        <span class="bar-track"><span class="bar-fill" style="width:37%"></span></span><span class="bar-val">37%</span></div>
+      <div class="bar-row"><span class="bar-name you">Northwind</span>
+        <span class="bar-track"><span class="bar-fill you" style="width:30%"></span></span><span class="bar-val">30%</span></div>
+      <div class="bar-row"><span class="bar-name">Freshsales</span>
+        <span class="bar-track"><span class="bar-fill" style="width:23%"></span></span><span class="bar-val">23%</span></div>
+    </div>
+
+    <!-- honesty -->
+    <div class="sect">
+      <p class="sect-h">What this scan can't tell you</p>
+      <div class="honest">
+        <ul>
+          <li><b>Week-on-week change: <span class="dash">—</span></b> &nbsp;One scan has nothing to compare against.
+            We show a dash, never a made-up zero.</li>
+          <li><b>No trend line.</b> A sparkline needs a real time series. This is one photograph, not a movie.</li>
+          <li><b>Confidence is Low</b> by our own rule — under 3 days of data. It rises to High at 7 days.</li>
+          <li><b>Sentiment reads Neutral</b> across all 9 mentions, which is normal for list-style AI answers —
+            it is not a score of zero.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- cta -->
+    <div class="cta-band">
+      <div>
+        <b>This is day one. The value is in day thirty.</b>
+        <span>Track these 15 prompts daily, get told the moment a competitor overtakes you,
+        and see which fixes actually moved the number.</span>
+      </div>
+      <a class="cta-btn" href="#">Start tracking →</a>
+    </div>
+
+  </div>
+  <p class="caption">Sent as a PDF or a link. Nothing here is generated without a real scan behind it.</p>
+
+</div>
+</body>
+</html>

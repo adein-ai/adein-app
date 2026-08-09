@@ -42,12 +42,14 @@ Proven live: switching the website URL produces `403 domain_not_verified` on aud
 - **RLS enabled on all 33 tables** — see [[Database Schema]].
 - `harden_function_search_path` migration applied.
 
-## Known outstanding item
+## Authentication (verified 2026-08-05)
 
-`lib/auth-server.ts` had a fallback path that **trusted JWT claims without signature
-verification**. It was flagged "fix before production" in the onboarding chunk (2026-07-16).
-**Confirm this is resolved before launch** — it is not recorded as fixed anywhere in the change
-log. Tracked in [[Risks]].
+`lib/auth-server.ts` once had a fallback that trusted JWT claims without signature
+verification — flagged "fix before production" on 2026-07-16. **It is fixed.**
+`verifyAccessToken` validates through supabase-js `getClaims()`, then additionally requires
+`role === "authenticated"` and a matching issuer, and rejects otherwise. There is **no
+local-decode shortcut** left in the file, and the source comments say so deliberately.
+Cookies are httpOnly.
 
 ## Secrets discipline
 

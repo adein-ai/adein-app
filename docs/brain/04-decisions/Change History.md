@@ -5,10 +5,91 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-08-09 — Free AI Readiness check becomes the funnel entry point
+Branch `feature/readiness-gate`. `/ai-readiness` existed since 2026-08-02 but **nothing linked
+to it** — a grep found zero references anywhere in `app/`. This session made it the site's
+top-of-funnel tool.
+
+- **Email gate.** Score and verdict render the instant the scan returns; the four findings blur
+  behind name + email. Unlock posts to `/api/demo-request` under a new `ai_readiness` source,
+  carrying the score in `goal` so a lead row reads "scored 33/100" without a second lookup.
+  The gate is deliberately soft (findings are already in the payload) — noted in the component.
+- **Moved into `(marketing)`.** Route group parentheses keep the URL at `/ai-readiness` while
+  the page inherits the site layout's pre-paint theme script and `site.css`. The 374-line
+  stylesheet was re-tokenised from dashboard tokens to site tokens; the page had been
+  hardcoded `data-theme="dark"` and now flips with the site toggle.
+- **Nav.** "Free scan" in `NAV_LINKS` now points at `/ai-readiness` as "Free check"; the deep
+  scan keeps the announce bar, the footer and the readiness card's own upsell. Rationale
+  recorded in `site-config.ts`.
+- **Bug fixed — duplicate email destroyed the earlier request.** `/api/demo-request` replaced
+  `metadata` wholesale on unique violation, so a second request from the same address silently
+  erased the first domain *and* the signal that they asked twice. Now appends to a `requests[]`
+  history with the latest spread on top for backwards compatibility. Verified live: two scans
+  from one address kept both notion.com (33) and stripe.com (73).
+- **Bug fixed — invisible CTA.** `.site-root a { color: inherit }` is (0,1,1) and beat the bare
+  CSS-module class, painting the upsell link `--stage-muted` on teal at **1.42:1**. Scoped
+  under `:global(.site-root)` (plus `:hover`, which `.site-root a:hover` also out-specified)
+  and lightened the gradient's dark stop: now 5.79:1 at its worst point.
+- **Honesty.** "Nothing is stored" and "No signup" were false the moment a gate collects an
+  address. Copy rewritten and `/privacy` extended to disclose the email capture and what the
+  check does with the URL. → [[Marketing Site]]
+
+Verified: `tsc` clean · 10/10 tests · `next build` green (103 pages, `/ai-readiness` static) ·
+live scans against real sites · SSRF probes rejected (private ranges **and** the AWS metadata
+IP) · rate-limit 429 confirmed at both API and UI · both themes · mobile/desktop/ultrawide, no
+overflow · contrast audit.
+
+**Superseded same day (see next entry):** the rate-limit migration was applied with founder
+approval, and the "nav backdrop bug" got a real root cause. Adversarial logic/UI agents were
+**not** run this session; verification was done directly.
+
+## 2026-08-09 (later) — Hardening pass: durable rate limits, nav blur root cause
+
+Founder authorized full ownership ("fix everything"). Same branch `feature/readiness-gate`.
+
+- **Nav backdrop-filter, real root cause.** Earlier diagnosis (overflow: clip) was wrong. The
+  served CSS contained **only `-webkit-backdrop-filter`** — Next 16's lightningcss, with no
+  browserslist in the repo, compiled the standard+webkit pair down to webkit-only, and this
+  Chromium (148) does **not** support the webkit alias (`CSS.supports` returns false). Safari
+  got blur; Chrome got none. Fix: deleted the two handwritten `-webkit-` lines from `site.css`
+  and added a `browserslist` to `package.json` (chrome/edge ≥100, firefox ≥103, safari ≥15.4).
+  Output now emits both forms; nav computes `blur(18px)` site-wide. Lesson recorded: **don't
+  hand-write vendor prefixes; let lightningcss target browserslist.**
+- **Shared rate limiter applied and live.** Migration `20260809120000_shared_rate_limits`
+  applied to Supabase (founder-approved). `rateLimitShared()` in `lib/rate-limit.ts` calls
+  `consume_rate_limit()` via the admin client, falling back to the in-memory limiter if the
+  RPC fails. Wired into `/api/public/ai-readiness` (both keys) and `/api/demo-request`.
+  Function includes opportunistic pruning (~2% of calls sweep windows >24h old).
+- **Security advisor caught a flaw in the first grant:** `anon` could execute the function via
+  `/rest/v1/rpc/consume_rate_limit` and burn arbitrary counters — including the global one,
+  locking the tool for everyone. Revoked; **service_role only** now. Migration file updated to
+  match live.
+- Test rows cleaned (`claude-test+readiness@…`, `a@b.co`, `claude-e2e-test@…`; `rate_limits`
+  emptied after tests).
+
+Stress-tested: limit trips at exactly 6th request · **429 survives a server restart** (the
+failure mode that motivated the migration, demonstrated fixed) · 10 concurrent requests →
+exactly 5×200 + 5×429, no race · malformed/oversized(413)/XSS/`javascript:` payloads all
+rejected · punycode domains work · 52-URL internal crawl, zero broken links · console clean ·
+`tsc` + 10/10 tests + build green.
+
+Pre-existing advisor notices left alone (documented, not this session's scope): 20 tables with
+RLS-enabled-no-policy (service-role-only pattern, includes `rate_limits` by design) and Auth
+leaked-password protection disabled (dashboard toggle, founder's call).
+
 ## 2026-08-05 — Knowledge vault created
 This vault (`docs/brain/`) built from the repo, `product-docs/`, the external ClerAEO folders
-and 32 Claude Code session transcripts. Verified all 27 migrations applied and both git remotes
-reachable. Found and logged 9 [[Contradictions]].
+and 32 Claude Code session transcripts — 42 notes, 61 images, 436 internal links, all resolving.
+Verified all 27 migrations applied and both git remotes reachable. Found and logged 9
+[[Contradictions]].
+
+Also added: root `CLAUDE.md` (agent instructions + retrieval routing, auto-loads when a session
+starts in the repo) and a user-level `/cleraeo-vault` skill that loads the vault by absolute
+path when a session starts elsewhere.
+
+**Security item cleared:** `lib/auth-server.ts` — the JWT fallback flagged "fix before
+production" on 2026-07-16 was verified fixed in code (`getClaims()` + issuer and role checks,
+no local-decode path). Removed from [[Risks]] and [[Open Questions]]. → [[Security Posture]]
 
 ## 2026-08-03 — Final fixes batch (commit `4f3fa9f`)
 Live first-scan feed (transient `scan_live_events`, real answers replacing six fake stage

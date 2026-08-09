@@ -190,3 +190,30 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-28 | Onboarding redesign (8b system, progressive reveal, a11y) | $0 (no new services) |
 | 2026-08-02 | Goal routing + skip-ahead + public /ai-readiness (static, rate-limited) | $0 running (bandwidth only; no LLM in public checks) |
 | 2026-08-03 | Final fixes batch (live feed, honest onboarding, banners, ultrawide, breakdown strip) | $0 running (feed rows are transient; no new LLM calls) |
+| 2026-08-09 | /ai-readiness lead gate + move into (marketing) + both themes | $0 running (still zero LLM; bandwidth only) |
+
+---
+
+## Feature 15: Free AI Readiness check — lead gate (2026-08-09)
+
+The public `/ai-readiness` check was built 2026-08-02 but never linked from anywhere. This
+session made it the site's top-of-funnel entry point and put an email gate on the findings.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-08-09 | Email gate: score + verdict shown immediately, findings blurred behind name + email, unlock posts to `/api/demo-request` with new `ai_readiness` source carrying the score | 2 h | $0 | $0 |
+| 2026-08-09 | Moved route into `(marketing)` group (URL unchanged), site chrome, re-tokenised 374-line stylesheet from dashboard tokens to site tokens so both themes work | 3 h | $0 | $0 |
+| 2026-08-09 | Fixed duplicate-email metadata overwrite in `/api/demo-request` — repeat requests now append to a `requests[]` history instead of destroying the earlier one | 1.5 h | $0 | $0 |
+| 2026-08-09 | Nav/footer/sitemap wiring, privacy disclosure for the new email capture, honesty fixes to "nothing is stored" copy | 1 h | $0 | $0 |
+| 2026-08-09 | Verification: live scans, SSRF + rate-limit + validation probes, both themes, mobile/desktop/ultrawide, contrast audit (2 real bugs found and fixed) | 2 h | $0 | $0 |
+
+**Feature subtotal: ~9.5 h build · $0 one-time · $0 running**
+
+**Why $0 running:** the check makes plain HTTP fetches of up to 5 public pages and queries no
+AI model. Cost is bandwidth plus serverless compute — pennies per thousand checks. This is the
+deliberate split from the deep scan (`/first-scan`), which costs ~$0.30–0.50 per run and stays
+manual and one-per-domain. See [[Cost Economics]].
+
+| 2026-08-09 | Hardening: shared rate-limit migration applied + wired into both public endpoints, advisor-flagged grant fixed (service_role only), nav backdrop-filter root-caused (lightningcss webkit-only output; browserslist added), full stress pass (concurrency, restart-persistence, hostile payloads, 52-URL crawl) | 2.5 h | $0 | $0 (one tiny Postgres table, self-pruning; one RPC per public form/scan request — negligible) |
+
+**Feature subtotal (updated): ~12 h build · $0 one-time · $0 running**

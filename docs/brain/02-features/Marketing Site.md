@@ -10,11 +10,22 @@ module). This must be finished and committed before any release. See [[Current S
 
 - **Homepage** with dark/light toggle (toggle sits at the extreme right of the brand section),
   particle stage, preloader, site chrome — under `app/(marketing)/`.
-- **`/ai-readiness`** — the public lead magnet. No auth, nothing stored, **static checks only,
-  zero LLM cost**: homepage + up to 4 internal pages, llms.txt, robots AI-bot matrix, schema,
-  structure, freshness. Rate-limited 5/hour/IP and 300/hour globally. Upsell card →
-  `/auth?next=/onboarding`.
-  Live-tested: a real brand scored 46 with 16 AI crawlers blocked — a strong conversion hook.
+- **`/ai-readiness`** — the public lead magnet and, since 2026-08-09, the **nav entry point**
+  ("Free check"). **Static checks only, zero LLM cost**: homepage + up to 4 internal pages,
+  llms.txt, robots AI-bot matrix, schema, structure, freshness.
+  Lives at `app/(marketing)/ai-readiness/` — inside the route group, so it inherits the site
+  layout and theme toggle while the URL stays `/ai-readiness`.
+  **Email gate:** score and verdict show immediately; the findings blur behind name + email,
+  which posts to `/api/demo-request` as source `ai_readiness` with the score in `goal`. The
+  upsell now points at `/first-scan` (the deep scan), not straight to signup, and says the
+  honest thing — readiness is not visibility.
+  Live-tested repeatedly: notion.com scores **33** with 16 AI crawlers blocked despite having
+  an `llms.txt`; stripe.com scores **73**. The Notion result is a strong conversion hook.
+  Rate limit is **durable** since 2026-08-09: `rateLimitShared()` backs the counters with the
+  `consume_rate_limit()` Postgres function (migration `20260809120000_shared_rate_limits`,
+  applied), so 5/hour/IP and 300/hour global hold across instances, deploys and cold starts —
+  verified by restarting the server mid-window and still getting 429. Falls back to the
+  in-memory limiter if the RPC fails. The function is executable by **service_role only**.
 - Demo-request route, sitemap, robots, `llms.txt`.
 
 ## Content and SEO strategy
@@ -38,9 +49,27 @@ Plans live in `docs/Feature Plans/WEBSITE_CONTENT_AND_SEO_PLAN.md` and
 
 ## Still open (founder's own list)
 
-- Deploy the scan tool on the website
+- ~~Deploy the scan tool on the website~~ — **done 2026-08-09**: `/ai-readiness` is wired into
+  the nav, footer and sitemap with an email gate. The deep scan at `/first-scan` stays
+  deliberately manual (see below).
 - Calendly link
 - Blog content targeting AEO-tool queries
+- **Nothing notifies anyone when a `/first-scan` request lands.** The page promises a scorecard
+  "within 24 hours" and rows land in `waitlist_emails` unannounced — the promise breaks silently
+  unless someone checks the table daily. Either wire an alert or soften the copy.
+- ~~Apply the shared rate-limit migration~~ — **applied 2026-08-09**, wired into both public
+  endpoints, stress-tested.
+
+## Deep scan stays manual — deliberate
+
+`/first-scan` collects domain, category and email; the scan is then run and the report written
+by hand. That is the choice, not a gap: sampling costs ~$0.30–0.50 per run, the first ten
+reports double as the [[Launch Plan]] dry run, and there is no transactional email in the repo
+at all (no Resend, no nodemailer — every mention in the codebase is a comment saying it doesn't
+exist). Competitive research on 2026-08-09 found this is normal: of nine free AI-visibility
+checkers independently tested, only three query live models — Ahrefs (474M prompts) and Semrush
+(26M) serve pre-computed databases, which is how they afford "free". We can't out-database
+them, so the free tier is the genuinely-live readiness check and the honesty of the deep scan.
 
 ## Related
 

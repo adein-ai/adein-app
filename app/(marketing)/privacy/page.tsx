@@ -30,7 +30,14 @@ export default function PrivacyPage() {
         <ul>
           <li>
             Contact details you submit — email address, name, company, website —
-            when you request a demo, a free scan, or join a mailing list.
+            when you request a demo, a free scan, unlock the findings of the free
+            AI readiness check, or join a mailing list.
+          </li>
+          <li>
+            The website address you enter into the free AI readiness check. The
+            check itself fetches only pages that are already public at that
+            address and queries no AI models; the address is stored alongside your
+            request so we can send you the findings.
           </li>
           <li>
             Account and workspace data when you use the product: your brand name,

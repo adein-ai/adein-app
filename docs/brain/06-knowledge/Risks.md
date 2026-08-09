@@ -35,14 +35,13 @@ no cloud sync observed.** A disk failure loses the entire planning history.
 
 ---
 
-## 🟠 Unverified auth fallback path
+## ✅ RESOLVED — auth fallback path
 
-`lib/auth-server.ts` was flagged on 2026-07-16 as trusting **JWT claims without signature
-verification** on a fallback path, with "fix before production". No record of a fix appears in
-`UI_Fixes.md` or any README.
-
-**Recommended action:** verify directly in the code before launch. If unfixed, it is a launch
-blocker. → [[Security Posture]]
+`lib/auth-server.ts` was flagged on 2026-07-16 as trusting JWT claims without signature
+verification. **Verified fixed on 2026-08-05:** `verifyAccessToken` goes through supabase-js
+`getClaims()`, additionally checks `role === "authenticated"` and the expected issuer, and
+there is **no local-decode fallback** anywhere in the file. Not a launch blocker.
+→ [[Security Posture]]
 
 ---
 
