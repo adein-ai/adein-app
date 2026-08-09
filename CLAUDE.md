@@ -4,6 +4,16 @@ ClerAEO is an Answer Engine Optimization product: it tracks how visible a brand 
 assistant answers, recommends fixes, and measures what moved after the brand ships them.
 Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 
+## The marketing site does NOT deploy from this repo
+
+`cleraeoai.com` is served from a separate private repo, **`Rusty29-Pipelined/cleraeo-website`**
+(local checkout: `../cleraeo-website`). The `app/(marketing)/` tree still present here is the
+pre-split copy and is no longer wired to anything — editing it changes nothing on the live site.
+
+This has already cost real time once: the free AI readiness check was built here, worked
+locally, and returned 404 on the live domain for as long as it existed, because production was
+never looking at this directory. Marketing-site changes go in the other repo.
+
 ## Read the knowledge vault, not the whole repo
 
 Curated knowledge lives in **`docs/brain/`**. Start with **`docs/brain/START-HERE.md`** — it
