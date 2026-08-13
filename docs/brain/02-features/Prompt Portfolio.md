@@ -54,5 +54,24 @@ see [[Deferred - V1.5 and V2]].
 
 ![[mocks-prompts-portfolio.png]]
 
+## Invisible-prompt callout (2026-08-10)
+
+In `YourPromptsPanel`, when an expanded prompt's engines all ran and **none** mentioned the
+brand, the detail opens with a verdict callout: *"You're invisible for this prompt. Every
+tracked engine answered it without mentioning you in the latest scan."* + **"See what to fix →"**
+routing to Actions → Recommendations (`onOpenRecommendations` ← `openHubTab`). Claims only what
+the row proves. Styling: `--neg`/`--neg-bg` tokens (`.pf-invisible-callout`). Inspired by
+ClayHog's honest thin-data copy — theirs has no click target; ours is the same honesty plus the
+action (teardown 2026-08-09, steal B1).
+
+Related, same session: `NarratedLoading.tsx` (phase-narrated loaders on Run-now scan + brief
+generation — generic phases only, never claims a step we can't verify; holds on last step, no
+loop) and topic-filter options now carry real visibility ("Skincare · 41%", bare name when no
+scanned prompts — null ≠ zero) via `buildTopicFilterOptions`.
+
+![[mocks-clayhog-invisible-callout.png]]
+![[mocks-clayhog-narrated-loader.png]]
+![[mocks-clayhog-topic-filter.png]]
+
 ---
-*Sources: `docs/UI_Fixes.md` (2026-07-28). Curated 2026-08-05.*
+*Sources: `docs/UI_Fixes.md` (2026-07-28). Curated 2026-08-05; callout + narration 2026-08-10.*

@@ -4,6 +4,26 @@ Active risks and technical debt. Review weekly per [[Maintenance Runbook]].
 
 ---
 
+## 🔴 A full body of finished work is uncommitted
+
+Found 2026-08-14. **102 code files (826 insertions, 610 deletions) are modified but uncommitted**
+in the working tree on `feature/clayhog-exploits`, plus 9 untracked files. This is the entire
+2026-08-10 ClayHog exploits + UI-steals + em-dash + OrbitMark effort that [[Change History]]
+records as shipped and verified (tsc clean, 13/13 tests, `next build` green).
+
+Verified is not the same as saved. Right now that work exists only as working-tree state: no
+commit, no branch history, no diff, no remote. A `git checkout`, `git stash`, a failed merge or
+a disk problem loses all of it, and the vault would still claim it shipped.
+
+The same applies to 6 modified vault notes and 4 screenshots under `docs/brain/`, though those
+are being committed as part of the 08-14 backfill.
+
+**Recommended action:** commit the 102 files before starting anything new, then push to
+`origin`. Until then, treat the branch as volatile and avoid any operation that touches the
+working tree. → [[Maintenance Runbook]]
+
+---
+
 ## 🔴 Credentials pasted into chat transcripts
 
 During development, secrets were pasted directly into Claude Code sessions and now sit in

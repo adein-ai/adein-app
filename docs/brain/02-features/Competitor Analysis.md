@@ -66,5 +66,20 @@ moat), gap simulator. See [[Deferred - V1.5 and V2]].
 ![[mocks-competitors-dummy.png]]
 ![[mocks-competitor-discovery.png]]
 
+## Brand-sanity net (2026-08-10)
+
+**`lib/brand-sanity.ts`** (+ tests): `isLikelyGenericTerm` — curated ingredient/category lexicon
+plus conservative patterns ("Vitamin C", "SPF 50", "… Extract") — and `nameDomainCoherent`
+(name-token vs domain check with acronym fallback). Applied in two places:
+
+1. `suggestCompetitors` (onboarding) — generic names dropped; incoherent name↔domain pairs
+   dropped below confidence 75. System prompt also hardened ("NEVER list ingredients…").
+2. `deriveDetectedBrands` — a generic term can never become a detected-brand chip, so it can
+   never pollute SoV-adjacent surfaces.
+
+Why: ClayHog ships this exact bug (Niacinamide→theordinary.com as a "competitor", uncleaned
+into their charts — teardown 2026-08-09). Deliberately conservative: false-generic hides a real
+brand, which is worse than letting an odd name through.
+
 ---
-*Sources: `competitor-analysis/README.md`, `C_Share_of_Voice_PRD_Update.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05.*
+*Sources: `competitor-analysis/README.md`, `C_Share_of_Voice_PRD_Update.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05; sanity net added 2026-08-10.*

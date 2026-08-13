@@ -11,6 +11,10 @@ don't leave it here as a ghost.
 | 2 | **Prompt quota: 15/30 or 20/40?** Code says 20/40; pricing docs say 15/30. Public pricing copy depends on this. | → [[Pricing and Plans]] |
 | 3 | **First five pilot customers** — who? Open since the planning era. | → [[Launch Plan]] |
 | 4 | **Founder discount for the first five** — grandfather Pro at $29? | Never decided |
+| 5 | **Hard paywall, or a time-boxed trial?** [[Pricing and Plans]] locks "no self-serve trial". ClayHog, Otterly and Peec all run free trials; ClayHog's is 7 days with no card. Raised 2026-08-09 by the ClayHog study — the single biggest top-of-funnel gap we have. | → [[Competitive Landscape]] |
+*(Resolved 2026-08-09: **#15 — ClayHog's €29 plan DOES include Claude** — confirmed by founder
+screenshots of the in-app pricing modal; all 5 models at every slider point. The "Claude at $29
+vs €299" claim is retired permanently. → [[Competitive Landscape]])*
 
 *(Resolved 2026-08-05: the `auth-server.ts` JWT fallback is fixed — verified in code. → [[Security Posture]])*
 
@@ -30,6 +34,7 @@ don't leave it here as a ghost.
 | 10 | **Port or delete `services/api`?** | → [[Contradictions]] #7 |
 | 11 | **Merge `feature/v1-chunks` into `main`?** Both branches exist on origin; `main` is far behind. What is the release branch strategy? | → [[Current Status]] |
 | 12 | **Commit author email** — commits use `shuklatejanshu@gmail.com`; the founder raised `iamtejanshu@gmail.com`. Cosmetic, but decide once. | — |
+| 16 | **A standalone ClerAEO agent, outside Claude Code.** Raised 2026-08-13: run the dailies *and* the pre-launch dry runs from a long-lived agent on a local model plus the Claude API, rather than from interactive sessions. Unresolved — scope (all dailies vs dry runs only), where it runs, and what it costs. | → [[Maintenance Runbook]], [[Launch Plan]] |
 
 ## Knowledge hygiene
 

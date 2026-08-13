@@ -5,7 +5,108 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
-## 2026-08-09 — Free AI Readiness check becomes the funnel entry point
+## 2026-08-14 — Vault backfill, and a stop-the-line finding
+No product code. This file had gone four days without an entry, so 08-10 → 08-14 was
+reconstructed from git and session transcripts. Two things surfaced:
+
+- 🔴 **102 code files (826+/610−) are sitting uncommitted on `feature/clayhog-exploits`** —
+  the entire body of work the 2026-08-10 entry below describes as *shipped*. It is verified
+  (tsc, 13/13 tests, build) but unversioned, on no branch history, in no diff. A stray
+  `checkout` or `stash` loses it. **Commit before anything else.** → [[Risks]]
+- The marketing site shipped **eleven commits on 08-10 → 08-12** that this vault had no record
+  of, in the separate `cleraeo-website` repo. Recorded below. → [[Marketing Site]]
+- New open question #16: a standalone ClerAEO agent running outside Claude Code, on a local
+  model plus the Claude API, to own the dailies and the dry runs. → [[Open Questions]]
+
+Working practice adopted the same day: the founder updates this vault **on request** ("update
+the vault"), mid-session or at the end, and the update is not finished until it is committed.
+No automation, by choice. Sessions are cleared rather than resumed — a resumed 900k-token
+session costs roughly 13× a fresh one on its first message alone.
+
+---
+
+## 2026-08-12 — Marketing site: narrative rework, engine rail, one type scale
+`cleraeo-website` (separate repo, `main`, pushed). The founder review on 08-11 drove the hero
+iterations; they landed here.
+
+- **Hero** — NEW badge and eyebrow dropped, headline lowered, explanation presented as an
+  engine "answer block" with four chips left of centre. The sentence now names all three jobs:
+  track, fix, measure. A rail pinned to the hero foot lists all seven engines from the shared
+  `ENGINES` config, so it cannot drift from the pricing page. Scrolls under 1100px, hidden
+  under 720px.
+- **"Why now" band** between hero and product story: Gartner stat, what ClerAEO does, who it is
+  for, and a link into the GEO explainer.
+- **Presence section** leads with "This is what your buyer sees." and shows a real sample
+  ChatGPT answer naming competitors ahead of you, with rank, share of voice, sentiment and
+  sources. "Track, fix and report" replaced by "Three steps. Then proof." — what happens after
+  signup, which a first-time visitor needs before the screen names mean anything.
+- **Particle stage** — the middle shape is a weighted cube instead of a galaxy, and the signal
+  dot bounces off its six walls firing the same impact ripple as the orb. Morph is anchored to
+  section offsets rather than raw scroll, so inserting a band no longer shifts every shape.
+- **Type** — five competing display clamps (119/105/104/140/104px) collapsed into two tokens,
+  10% smaller, shared line-height. Mobile's four extra clamps collapsed to one per tier.
+- **Light mode** — invisible text fixed via a per-element pixel audit (MOST POPULAR badge, the
+  inline-styled pricing heading, small uppercase mono now a deeper teal).
+- **Free audit limit raised 5 → 10 per IP per hour.** The scan is pure static analysis of the
+  target's own files, so there is no LLM cost and function usage is the only real ceiling; five
+  turned away an agency checking a handful of client domains in one sitting. The 300/hour
+  global abuse cap is unchanged.
+
+---
+
+## 2026-08-10 — Marketing site: explanatory homepage, evidence pills, learn hub
+`cleraeo-website`, seven commits. Explanatory homepage rebuild, evidence pills, a 50-chip hero
+pool that reshuffles on every page load, the learn hub, and the compare-SEO page. Founder
+review pass: seven copy and layout changes, testimonial names swapped to non-Indian
+placeholders, testimonials now name their companies, badge moved back inside the card, and the
+invisible pricing CTAs fixed with real plan-card hierarchy. The email-a-copy promise was
+dropped — the gate collects, it does not send. The health check now runs every 12 hours.
+
+---
+
+## 2026-08-10 — ClayHog exploits + UI steals shipped
+Branch `feature/clayhog-exploits`. Built the three structural exploits and two approved UI
+steals from the 2026-08-09 ClayHog teardown. `tsc` clean, 13/13 tests, `next build` green.
+
+- **Market-aware onboarding** — "Where are your customers?" (required) in Step 1; stored in
+  `brand_profiles.metadata.market` (**no migration**); injected into competitor + prompt
+  suggestions. → [[Onboarding]]
+- **Brand-sanity net** — `lib/brand-sanity.ts` + tests; generic terms/ingredients can no longer
+  enter competitor suggestions or detected-brand chips. → [[Competitor Analysis]]
+- **Invisible-prompt callout** — honest verdict + "See what to fix →" into Recommendations.
+  → [[Prompt Portfolio]]
+- **Narrated loaders** — `NarratedLoading.tsx` on Run-now scan + brief generation.
+- **Informative topic filter** — real visibility % per topic in the Topbar dropdown (null ≠ zero).
+- Founder decisions recorded: formula-tooltips steal **declined**; branded-404 pending explain.
+- **Same day, copy + loader pass (founder request):** all em dashes removed from user-facing
+  copy (634→0 in live surfaces; comma/period/colon instead; data-placeholder "—" for missing
+  values deliberately KEPT, null ≠ zero) and a no-em-dash rule added to all 5 LLM system
+  prompts that produce user-visible text (brief boilerplate rule 13b, 3 onboarding suggestion
+  prompts, geo-audit entity check). Loading circles replaced with the **website's orbital
+  logo**, ported as `app/components/OrbitMark.tsx` (same SVG as cleraeo-website's
+  `SiteChrome.OrbitMark`, tokens-only colors, `durationSeconds` prop: 9s calm / 1.6s working) —
+  used in both onboarding spinners and the BrandMark analyze loader; spin keyframes in
+  dashboard.css. tsc + 13/13 tests + build re-verified green.
+
+---
+
+## 2026-08-09 — ClayHog competitive study: full master teardown
+No code. Studied ClayHog (clayhog.com, ex-GeoNudge, ~7 mo live, bootstrapped) across four
+sources: public site, two in-app browser-agent teardowns on a legitimate trial (brand: Pilgrim),
+and 19 founder screenshots. Output: **`product-docs/docs/Competitive Intelligence/ClayHog/
+ClayHog_MASTER_Competitor_Teardown_2026-08-09.md`** (Peec format) + UI/UX teardown file with
+measured design tokens.
+
+- **Attribution absence CONFIRMED twice** — their loop ends at Storyblok publish; our moat holds.
+- **"Claude at $29 vs €299" wedge RETIRED** — in-app pricing is one credit slider with all 5
+  models at every point (€29/10k→€299/100k, Agency €599). Public page is stale. [[Open Questions]]
+  #15 resolved; [[Competitive Landscape]] carries the final retraction.
+- Confirmed exploits: no brand-level market field (US-default sampling), ~40% competitor-detection
+  precision for India (ingredients listed as brands), credit-pause pricing, metric-first UI.
+- Their genuine edge: the free 9-section GEO audit with passage-level scoring — the steal list's
+  Tier A targets /free-scan parity-plus; Tiers B/C cover product patterns (actionable thin-data
+  callout, gap→create bridge, outline generator, market/locale onboarding).
+- New open question #5 (trial vs hard paywall) remains the biggest strategic item raised.
 Branch `feature/readiness-gate`. `/ai-readiness` existed since 2026-08-02 but **nothing linked
 to it** — a grep found zero references anywhere in `app/`. This session made it the site's
 top-of-funnel tool.

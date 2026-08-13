@@ -78,5 +78,20 @@ that turns at rest and speeds up while analysing. See [[Design System]].
 ![[mocks-onb-verify.png]]
 ![[mocks-onb-free-audit.png]]
 
+## Market question (2026-08-10)
+
+Step 1 now asks **"Where are your customers?"** (required, after goal) — 9 options in
+`MARKET_OPTIONS` (`app/onboarding/state.ts`). Flow: BrandStep select → wizard state →
+`/api/onboarding/complete` → **`brand_profiles.metadata.market`** (jsonb — deliberately no
+migration) → injected into both `suggestCompetitors` and `suggestPrompts` so competitor and
+prompt suggestions are anchored to the brand's real market, local brands first.
+
+Why: the ClayHog teardown (2026-08-09) confirmed their brand object stores no market at all and
+defaults every query to the US — for an Indian D2C brand it missed Mamaearth and suggested
+globals. One onboarding question is the cheapest structural exploit of that gap. Market-aware
+*engine sampling* (not just suggestions) is the follow-up — not yet built.
+
+![[mocks-clayhog-market-question.png]]
+
 ---
-*Sources: `onboarding/README.md`, `docs/UI_Fixes.md` (2026-07-28, 08-02, 08-03). Curated 2026-08-05.*
+*Sources: `onboarding/README.md`, `docs/UI_Fixes.md` (2026-07-28, 08-02, 08-03). Curated 2026-08-05; market question added 2026-08-10.*
