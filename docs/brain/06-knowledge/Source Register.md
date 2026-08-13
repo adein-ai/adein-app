@@ -22,7 +22,7 @@ curates from them.
 | `product-docs/docs/ClerAEO_V1_EngineeringSpec.pdf` | Master spec | Historical |
 | `product-docs/docs/Feature Plans/screenshots/` (12) | Per-chunk verification screenshots | Evidence |
 | `product-docs/assets/` (28) | Architecture + pipeline diagrams | Evidence |
-| `product-docs/docs/Competitive Intelligence/` | Competitor analysis docs | → [[Competitive Landscape]] |
+| `product-docs/docs/Competitive Intelligence/` | Competitor teardowns. **Complete as of 2026-08-14**: ClayHog (master + UI/UX + both re-run prompts), Searchable (teardown, frame log, 47 app screenshots), HubSpot AEO, Peec AI, plus the `study/` set. The audit prompts are tracked deliberately — they are what makes a re-audit repeatable | → [[Competitive Landscape]] |
 | `*/README.md` (10 feature folders) | Per-chunk build packages, mechanics, failure logs | Authoritative for mechanics |
 | `supabase/migrations/` (27) | Full schema history | Live |
 | `Feature_Tracker.xlsx`, `product-docs/Feature_Tracker.xlsx` | 76-feature engineering tracker | Historical |
@@ -32,7 +32,7 @@ curates from them.
 | Location | Contents |
 |---|---|
 | `~/Cleraeo AI/` | Original PRDs, engineering spec PDFs, workflow docs, pitch decks, brand assets, logos, standalone dashboard HTML, `Competitive Intelligence/`, `ClerAEO LP React/` |
-| `~/Claude Code/ClerAEO/` | Feature tracker, `docs/`, `content/`, `assets/`, `scripts/` (PDF/DOCX/diagram generators) |
+| `~/Claude Code/ClerAEO/` | Feature tracker, `docs/`, `content/`, `assets/`, `scripts/` (PDF/DOCX/diagram generators). *Its `docs/Competitive Intelligence/` was the only copy of the Searchable and HubSpot teardowns until 2026-08-14; those are now versioned in the repo. What remains here is `.docx` conversions of tracked markdown — duplicates, not unique loss* |
 | `~/Desktop/cleraeo-immersive/` | Separate Next.js experiment |
 | `~/.claude/projects/*/` | **32 Claude Code session transcripts** (~228MB) — the real decision history → [[Session History]] |
 | `~/.claude/projects/-Users-tejsuniverse-Applications-Chrome-Apps-localized/memory/` | Claude's persistent memory: design-system state, verification rule, chunk progress, costing rule, feature-plans rule |

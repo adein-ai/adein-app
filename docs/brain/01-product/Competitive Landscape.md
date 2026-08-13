@@ -1,9 +1,19 @@
 # Competitive Landscape
 
 Each competitor was studied in depth — most through hands-on account access, screenshot
-sweeps and multi-agent analysis. The source documents live in
-`~/Cleraeo AI/Competitive Intelligence/` and `product-docs/docs/Competitive Intelligence/`
-(see [[Source Register]]).
+sweeps and multi-agent analysis. The source documents are versioned in
+`product-docs/docs/Competitive Intelligence/` (see [[Source Register]]).
+
+> **What this note is for.** It is not a copy of the teardowns. A finding belongs here only if
+> it is a **dated baseline to re-measure**, a **method** that makes the audit repeatable, or a
+> **verdict** that changes what we build. Findings already shipped against are listed as
+> *consumed* with a pointer to the feature note — the code is the truth, and re-reading the
+> rationale here would only invite re-deriving a decision already made. Their transient defects
+> are not recorded at all: real on the day, worthless as a baseline.
+>
+> Full detail stays in the teardown files, which are dated and never overwritten — the value is
+> in the series. The audit **prompts** are versioned alongside them so any pass can be re-run.
+> The ClayHog section below is the worked example of this shape.
 
 ## The field
 
@@ -68,41 +78,69 @@ exhausted; reports and alerts are still "coming soon" for them.
 > 3-tier page is stale — that *mismatch* is quotable; the price claim is not. The real wedge:
 > **€29 ≈ 33 prompts of tracking that pauses at zero credits, vs our flat price that never stops.**
 
-### The master teardown (2026-08-09)
+### Source files (versioned 2026-08-14)
 
-**`product-docs/docs/Competitive Intelligence/ClayHog/ClayHog_MASTER_Competitor_Teardown_2026-08-09.md`**
-— full Peec-format teardown consolidating the site study, both in-app agent passes and 19 founder
-screenshots. Contains the full steal list (Tiers A/B/C with effort + cost tags), ignore list,
-pricing implications and the free-GEO-audit anatomy. Read that file before acting on anything in
-this section; the UI/UX teardown file alongside it holds the measured design tokens.
+Under `product-docs/docs/Competitive Intelligence/ClayHog/`:
 
-**Confirmed from inside the product:**
+| File | What it holds |
+|---|---|
+| `ClayHog_MASTER_Competitor_Teardown_2026-08-09.md` | Full Peec-format teardown: steal list (Tiers A/B/C with effort + cost), ignore list, pricing implications, free-GEO-audit anatomy |
+| `ClayHog_UIUX_Teardown_2026-08-09.md` | Measured design tokens, layout numbers |
+| `PROMPT_ClayHog_Teardown.md` · `PROMPT_ClayHog_UIUX_Pass.md` | **The prompts that produced the above** — this is what makes the audit repeatable |
 
-- **No attribution.** DOM scan for before/after/impact/attribution/uplift → 0 hits. The loop ends
-  at *publish*. Only passive period-vs-previous drift exists. Our moat holds.
-- **Metric-first, not verdict-first.** Their dashboard opens with the word "Dashboard" and a wall
-  of ring gauges — no sentence saying what is true. **Principle #1 stays ours.**
-- **Light theme is their shipped default**; dark is described as hidden. Ours is dark-first.
-- **`max-width: none`** — no reading-width cap. At 2472px their cards balloon to 704px each.
-  Our ultrawide cap is a genuine advantage, now measured.
-- **Charts use hardcoded hex, bypassing their own `--chart-1..5` tokens** — exactly what our
-  standing rule #9 forbids. We are stricter than they are.
-- **Region defaults to US**; the brand object has **no market/locale field** at all. For an Indian
-  D2C brand every prompt ran as `region:"us"`.
-- **Competitor detection ~40% precise** for India: missed Mamaearth, Plum, WOW, Foxtale, and listed
-  *ingredients* as rival brands (Niacinamide→theordinary.com, Vitamin C→cerave.com).
-- Visible rot: Domain Rank `—` on all 52 rows, Trend `—` on every brand, an empty Citation Trends
-  chart, brand misspelt "Piligrim" on most screens, and a Brandbook placeholder still showing
-  **"Riyad Bank / بنك الرياض"** left over from the GeoNudge era.
+Read the master teardown before acting on anything in this section. The detail is deliberately
+**not** duplicated here; this note carries only what a future re-audit needs.
 
-**Their genuine wins, worth stealing:** the thin-data callout (*"For this question you are
-invisible. Build the content that puts you in the room."* — though its CTA is prose, not a button,
-which is the improvement we make); the Content Opportunities → "Create →" gap-to-action bridge;
-per-option visibility rings inside the prompt picker; and gating that paywalls article generation
-while leaving the outline fully editable.
+### Consumed — shipped 2026-08-10, do not re-derive
 
-The one place they are genuinely ahead of us on strategy, not features: a **7-day no-CC trial**
-against our hard paywall. See [[Open Questions]].
+Four findings were acted on and now live in code. The *why* sits with each feature; the code is
+the truth.
+
+| Their gap | What we shipped | Note |
+|---|---|---|
+| No market/locale field; every query defaults `region:"us"` | Market question in onboarding Step 1 → `brand_profiles.metadata.market` | [[Onboarding]] |
+| Competitor detection ~40% precise for India; ingredients listed as brands | `lib/brand-sanity.ts` + tests | [[Competitor Analysis]] |
+| Honest thin-data copy, but the CTA is prose with no click target | Invisible-prompt callout **with** a route to Recommendations | [[Prompt Portfolio]] |
+| Unnarrated waits | `NarratedLoading.tsx` | [[Prompt Portfolio]] |
+
+Declined: formula tooltips. Still pending: branded 404. Tier B/C items not yet built — gap→create
+bridge, outline generator — remain in the master teardown, not here.
+
+### Live baseline — the numbers to re-measure
+
+Everything below is a **dated measurement**, kept so a later pass can tell drift from noise.
+Measured 2026-08-09 unless stated.
+
+| What | Value at 2026-08-09 | Why it matters |
+|---|---|---|
+| Attribution | **Absent.** DOM scan for before/after/impact/attribution/uplift → **0 hits**. Loop ends at *publish*; only passive period-vs-previous drift | Our core moat. The single most important thing to re-check |
+| Pricing | One credit slider: €29/10k → €129/45k → €299/100k, **all 5 models at every point**; Agency €599/250k; Enterprise. Public 3-tier page **stale** | The claim most likely to go out of date |
+| Effective entry value | €29 ≈ **33 prompts**, and tracking **pauses** at zero credits | The real wedge vs our flat price |
+| Maturity | ~7 months live, **31 changelog entries** | Ship-rate baseline |
+| Reports + alerts | "Coming soon" | Re-check; likely to have shipped |
+| Opening screen | Metric-first: "Dashboard" + ring gauges, no verdict sentence | Our Principle #1 differentiator |
+| Default theme | Light shipped, dark described as hidden | We are dark-first |
+| Reading width | `max-width: none` — cards balloon to **704px each at 2472px** | Our ultrawide cap, now measured |
+| Chart colors | Hardcoded hex, bypassing their own `--chart-1..5` | We are stricter (standing rule #9) |
+| Trial | **7-day, no card** vs our hard paywall | The one place they lead on strategy → [[Open Questions]] #5 |
+
+*Deliberately dropped from this note: their transient defects as of 08-09 (placeholder rows, a
+misspelt brand name, a leftover GeoNudge Brandbook string). Real at the time, worthless as a
+baseline — they either get fixed or they do not, and either way it changes nothing we do.*
+
+### How to re-audit
+
+1. Re-run `PROMPT_ClayHog_Teardown.md` against a live trial; `PROMPT_ClayHog_UIUX_Pass.md` for
+   the design pass. Both are written to be re-executable.
+2. Diff the result against the **Live baseline** table above, not against the master teardown —
+   the table is the comparison surface.
+3. Only two outcomes justify editing this note: a **baseline value moved**, or **attribution
+   appeared**. Attribution appearing is a strategy event, not a docs update — escalate it.
+4. Write the new teardown as a new dated file beside the old one. Never overwrite: the value is
+   in the series.
+
+**Trigger a re-audit when** they announce reports/alerts shipping, pricing changes, or roughly
+**every 3 months** — whichever comes first. Last audit: **2026-08-09**.
 
 ## On Menttion specifically
 

@@ -5,6 +5,25 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-08-14 — Competitive intelligence curated for re-audit, not for re-reading
+No product code. Second pass the same day, on the founder's call that the vault holds ClerAEO
+material only and that consumed competitive detail is not worth keeping.
+
+- **Versioned what the vault points at.** The ClayHog folder — master teardown, UI/UX teardown
+  and **both audit prompts** — was untracked, so the vault told readers to open a file that a
+  fresh clone would not have. Same for the Searchable and HubSpot AEO teardowns, which existed
+  as a single copy in the unversioned `~/Claude Code/ClerAEO/docs/`. All now in the repo, with
+  Searchable's 47 app screenshots, because the teardown and frame log reference them by name.
+- **Rewrote the ClayHog section around re-audit.** Four findings marked *consumed* (shipped
+  2026-08-10, pointer to the feature note, do not re-derive). The rest became a dated **live
+  baseline table** — the surface a later pass diffs against — plus a re-audit procedure and a
+  trigger: reports/alerts shipping, a pricing change, or every ~3 months.
+- **Dropped deliberately:** their transient defects as of 08-09. Real then, useless as a
+  baseline, and no decision hangs on them.
+- The audit prompts are the reason a re-audit is cheap. Tracking them was the point.
+
+---
+
 ## 2026-08-14 — Vault backfill, and a stop-the-line finding
 No product code. This file had gone four days without an entry, so 08-10 → 08-14 was
 reconstructed from git and session transcripts. Two things surfaced:
