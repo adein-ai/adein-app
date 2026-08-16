@@ -10,7 +10,7 @@ import { ENGINES, liveEngineSentence, rollingOutSentence } from "./site-config";
  * House rule: short. Headline carries the idea, body adds at most one thought.
  * Nothing here explains the product twice.
  *
- * Engine names are never hardcoded — they come from site-config.ts so the
+ * Engine names are never hardcoded, they come from site-config.ts so the
  * live/rolling-out split stays true in one place.
  */
 
@@ -78,7 +78,7 @@ export const HERO_CHIPS: HeroChip[] = [
 export const HERO = {
   eyebrow: "CLERAEO / ANSWER ENGINE OPTIMIZATION",
   title: "Be the answer.",
-  // The triad carries the pitch. No explanatory paragraph above it — the
+  // The triad carries the pitch. No explanatory paragraph above it, the
   // headline and the three verbs say it faster than a sentence could.
   pillars: "FIND IT · FIX IT · PROVE IT",
 };
@@ -88,7 +88,7 @@ export const HERO = {
 export const PRESENCE = {
   eyebrow: "EVERY ENGINE, ONE VIEW",
   title: ["See the whole", "answer landscape."],
-  body: "Every buyer question is a place you're named — or missing.",
+  body: "Every buyer question is a place you're named, or missing.",
 };
 
 export const MEMORY = {
@@ -100,14 +100,14 @@ export const MEMORY = {
 /* --------------------------------------------------------- light stage */
 
 /**
- * ⚠️ PLACEHOLDER — deliberately coined names with no real-world counterpart,
+ * ⚠️ PLACEHOLDER, deliberately coined names with no real-world counterpart,
  * so nothing here reads as a claim about an actual company. Replace with real
  * customers once consent is secured.
  */
 export const LOGOS = ["Averis", "Nyxel", "Truvane", "Corvyn", "Sondar", "Veylin"];
 
 /**
- * Every stat is derived from the product — see the claims table in the plan doc.
+ * Every stat is derived from the product, see the claims table in the plan doc.
  */
 export const STATS = [
   {
@@ -130,7 +130,7 @@ export const FEATURES = [
   {
     num: "02",
     t: "Citations & sources",
-    d: "The URLs models reach for — and the domains you should own but don’t.",
+    d: "The URLs models reach for, and the domains you should own but don’t.",
   },
   {
     num: "03",
@@ -145,7 +145,7 @@ export const FEATURES = [
   {
     num: "05",
     t: "Prompt coverage",
-    d: "Where you appear — and the high-intent questions where you don’t.",
+    d: "Where you appear, and the high-intent questions where you don’t.",
   },
   {
     num: "06",
@@ -171,12 +171,12 @@ export const BOARDS = [
     num: "03",
     kicker: "PROVE IT",
     t: "Measured outcomes",
-    d: "Ship a fix. Day 28 returns the verdict in percentage points — or “no change”.",
+    d: "Ship a fix. Day 28 returns the verdict in percentage points, or “no change”.",
   },
 ];
 
 /**
- * ⚠️ PLACEHOLDER — illustrative, role-attributed only. Replace with consented
+ * ⚠️ PLACEHOLDER, illustrative, role-attributed only. Replace with consented
  * quotes before public launch.
  */
 export const QUOTES = [
@@ -202,7 +202,7 @@ export const QUOTES = [
 export const FAQS = [
   {
     q: "What is Answer Engine Optimization?",
-    a: "AEO is getting your brand accurately described, cited and recommended inside AI-generated answers, the way SEO does for result pages. The unit isn’t a ranking — it’s a sentence.",
+    a: "AEO is getting your brand accurately described, cited and recommended inside AI-generated answers, the way SEO does for result pages. The unit isn’t a ranking, it’s a sentence.",
   },
   {
     q: "Which AI engines do you track?",
@@ -210,7 +210,7 @@ export const FAQS = [
   },
   {
     q: "How do you know what a model says about us?",
-    a: "We ask each model the questions your buyers ask, on a schedule, and read the answers. We report what the model recalls and how it describes you — and show the underlying answers so you can check our work.",
+    a: "We ask each model the questions your buyers ask, on a schedule, and read the answers. We report what the model recalls and how it describes you, and show the underlying answers so you can check our work.",
   },
   {
     q: "How is this different from SEO?",

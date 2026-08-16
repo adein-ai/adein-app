@@ -6,6 +6,7 @@ import type {
   BrandKitValidation,
 } from "@/lib/briefs/boilerplate";
 import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
+import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -397,7 +398,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       <header className="dash-page-header">
         <h1 className="dash-page-title">Opportunities</h1>
         <p className="dash-page-sub">
-          Your deterministic AI optimization advisor — what matters, why it
+          Your deterministic AI optimization advisor, what matters, why it
           matters, and the next action.
         </p>
       </header>
@@ -405,7 +406,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       {error ? <p className="dash-prompts-error">{error}</p> : null}
       {storageMissing ? (
         <p className="dash-prompts-error">
-          Results are not being saved — apply the latest database migration to
+          Results are not being saved, apply the latest database migration to
           enable statuses and weekly quotas.
         </p>
       ) : null}
@@ -478,7 +479,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         <div className="kse-row">
           <div className="dash-card kse-plan">
             <div className="dash-card-title">This week&apos;s plan</div>
-            <div className="dash-card-sub">Top 3 by impact ÷ effort — finish these before opening more</div>
+            <div className="dash-card-sub">Top 3 by impact ÷ effort, finish these before opening more</div>
             {[...data.active]
               .filter((r) => !r.locked)
               .sort(
@@ -685,7 +686,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       {summary.quickWins.length > 0 ? (
         <div className="dash-card">
           <div className="dash-card-title">Quick wins</div>
-          <div className="dash-card-sub">High impact, low effort — start here.</div>
+          <div className="dash-card-sub">High impact, low effort, start here.</div>
           <div className="dash-quickwins">
             {summary.quickWins.slice(0, 5).map((row) => (
               <button
@@ -751,7 +752,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         {!loading && rows.length === 0 ? (
           <p className="dash-page-sub">
             {summary.open.length === 0
-              ? "No opportunities yet — run a scan, then press Refresh opportunities."
+              ? "No opportunities yet, run a scan, then press Refresh opportunities."
               : "Nothing matches this filter."}
           </p>
         ) : null}
@@ -838,7 +839,18 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                       if (briefLoading === row.id) {
                         return (
                           <p className="dash-page-sub">
-                            Writing your brief in {kitValidation?.usable ? "your brand voice" : "a generic voice"}…
+                            <NarratedLine
+                              steps={[
+                                "Reading the recommendation…",
+                                "Studying the evidence…",
+                                kitValidation?.usable
+                                  ? "Applying your brand voice…"
+                                  : "Drafting in a generic voice…",
+                                "Writing your brief…",
+                                "Polishing…",
+                              ]}
+                              intervalMs={2800}
+                            />
                           </p>
                         );
                       }
@@ -1000,7 +1012,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                             type="button"
                             className="dash-btn"
                             onClick={onOpenTasks}
-                            title="Shipped work becomes a task — we measure the visibility trend at day 28 (early signal) and day 60 (final)."
+                            title="Shipped work becomes a task, we measure the visibility trend at day 28 (early signal) and day 60 (final)."
                           >
                             View task & trend →
                           </button>
@@ -1016,7 +1028,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
 
         {data && data.lockedCount > 0 ? (
           <p className="dash-page-sub">
-            {data.lockedCount} more detected — upgrade to unlock, or wait for
+            {data.lockedCount} more detected, upgrade to unlock, or wait for
             Monday&apos;s reset.
           </p>
         ) : null}
@@ -1026,7 +1038,7 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
         <div className="dash-card">
           <div className="dash-card-header">
             <div>
-              <div className="dash-card-title">Proof — what following the engine did</div>
+              <div className="dash-card-title">Proof, what following the engine did</div>
               <div className="dash-card-sub">
                 Measured against frozen baselines at day 28 / day 60
                 {onOpenTasks ? " · full detail in Tasks" : ""}

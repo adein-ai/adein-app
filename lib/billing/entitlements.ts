@@ -124,7 +124,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     .select("*")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  if (error) return failOpen; // table missing pre-migration — deployment-safe
+  if (error) return failOpen; // table missing pre-migration, deployment-safe
 
   if (!data) {
     return {
@@ -268,7 +268,7 @@ async function writeEntitlement(
   const merged: Record<string, unknown> = { ...row };
   const status = String(row.stripe_status ?? "");
   if (status === "past_due") {
-    // Grace set ONCE on first failure — never derived from updated_at.
+    // Grace set ONCE on first failure, never derived from updated_at.
     if (!existing?.grace_started_at) {
       const started = new Date();
       const ends = new Date(started);
@@ -310,7 +310,7 @@ async function writeEntitlement(
     .eq("id", workspaceId);
 }
 
-/** Direct reconciliation — the recovery path for any webhook failure. */
+/** Direct reconciliation, the recovery path for any webhook failure. */
 export async function syncStripeSubscription(workspaceId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return false;
@@ -367,7 +367,7 @@ async function workspaceIdForEvent(object: Record<string, unknown>): Promise<str
 /**
  * Idempotent, order-aware event processing. Every path that changes access
  * re-fetches the subscription from Stripe (checkout completion is a sync
- * signal only — it never grants access by itself).
+ * signal only, it never grants access by itself).
  */
 export async function applyStripeEvent(event: StripeEvent): Promise<{
   handled: boolean;
@@ -409,7 +409,7 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{
       ? new Date(String(existing.last_stripe_event_created_at)).getTime()
       : 0;
     if (event.created * 1000 < lastApplied) {
-      // Stale — reconcile from Stripe instead of applying blindly.
+      // Stale, reconcile from Stripe instead of applying blindly.
       await syncStripeSubscription(workspaceId);
       return { handled: true, status: "skipped_stale" };
     }

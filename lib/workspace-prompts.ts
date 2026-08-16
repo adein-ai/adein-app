@@ -171,7 +171,7 @@ export async function addWorkspacePrompt(
 /* Swap Advisor: retire a dead-weight prompt and start tracking a Discover
    candidate in one call. Supabase-js has no client transactions, so the
    sequence is delete → add, with a compensating re-insert of the retired
-   prompt if the add fails — the slot count can never end up off by one. */
+   prompt if the add fails, the slot count can never end up off by one. */
 export async function swapWorkspacePrompt(
   workspaceId: string,
   userId: string,
@@ -244,13 +244,13 @@ export async function swapWorkspacePrompt(
     if (restoreError) {
       console.error("swapWorkspacePrompt: failed to restore retired prompt", restoreError);
       throw new Error(
-        `Swap failed and the retired prompt could not be restored — re-add it manually: "${String(retire.prompt_text)}"`
+        `Swap failed and the retired prompt could not be restored, re-add it manually: "${String(retire.prompt_text)}"`
       );
     }
     throw err instanceof Error ? err : new Error("Failed to track the new prompt");
   }
 
-  // Best-effort bookkeeping — the swap itself already succeeded.
+  // Best-effort bookkeeping, the swap itself already succeeded.
   await supabase
     .from("prompt_candidates")
     .update({ status: "approved" })

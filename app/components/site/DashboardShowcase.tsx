@@ -1,13 +1,13 @@
 /**
- * DashboardShowcase — ported from Claude Design project 9c4f30cf, block 8a
+ * DashboardShowcase, ported from Claude Design project 9c4f30cf, block 8a
  * ("Executive Overview v2").
  *
  * Marketing-site adaptation: the app sidebar, top bar and notification drawer
  * are dropped; what remains is the KPI row, "Presence by engine", the
  * "Where we stand" competitor table and the activity strip.
  *
- * The block is deliberately chrome-less — no outer border, radius, shadow or
- * fake browser frame — so it reads as printed straight onto the site's light
+ * The block is deliberately chrome-less, no outer border, radius, shadow or
+ * fake browser frame, so it reads as printed straight onto the site's light
  * content stage (#E9ECEC). Only inner hairline rules survive.
  *
  * Server component: no hooks, no event handlers, no client bundle.

@@ -36,7 +36,7 @@ export async function clearScanLiveEvents(workspaceId: string): Promise<void> {
   try {
     await supabase.from("scan_live_events").delete().eq("workspace_id", workspaceId);
   } catch {
-    // transient rows — the next scan's clear will catch them
+    // transient rows, the next scan's clear will catch them
   }
 }
 

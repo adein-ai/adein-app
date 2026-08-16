@@ -1,7 +1,7 @@
 import { completeJson } from "@/lib/llm/complete";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
-// The 4 free discovery sources. Each runs independently — a failure means
+// The 4 free discovery sources. Each runs independently, a failure means
 // "source unavailable" (excluded from the score's available maximum), never
 // zero demand. cachedFetch: fresh cache wins; on live failure a stale copy is
 // served (marked); a valid cache row is never overwritten by an error.
@@ -57,7 +57,7 @@ export async function cachedFetch<T>(
       }
       return { ok: true, data: value, usedStaleCache: false };
     } catch (err) {
-      // Live failure: serve stale if within stale_until — never overwrite the
+      // Live failure: serve stale if within stale_until, never overwrite the
       // valid cached payload with an error.
       if (
         row &&
@@ -127,9 +127,22 @@ export async function recordSourceHealth(source: string, ok: boolean): Promise<v
 // Reddit requires OAuth for JSON access. Setup (~2 min, documented in the
 // package README): create a "script" app at reddit.com/prefs/apps, set
 // REDDIT_CLIENT_ID + REDDIT_CLIENT_SECRET. Without them the Reddit source is
-// simply "unavailable" — the composite renormalizes, the run never dies.
+// "not configured", which is neither available nor unavailable, the composite
+// renormalizes over the sources that do exist, and the run never dies.
 
 let redditToken: { token: string; expiresAt: number } | null = null;
+
+/**
+ * Credentials present? A missing integration is not a failed source: callers
+ * must keep an unconfigured Reddit out of the available list (it would add to
+ * the score's available maximum and deflate every candidate) and out of the
+ * unavailable list (it never went down).
+ */
+export function redditConfigured(): boolean {
+  return Boolean(
+    process.env.REDDIT_CLIENT_ID?.trim() && process.env.REDDIT_CLIENT_SECRET?.trim()
+  );
+}
 
 async function getRedditToken(): Promise<string | null> {
   const clientId = process.env.REDDIT_CLIENT_ID?.trim();
@@ -201,11 +214,18 @@ export async function fetchAutocomplete(
   seeds: string[],
   locale: string
 ): Promise<SourceResult<string[]>> {
+  // Nothing to ask is not an outage: recording health here would mark a
+  // healthy source failed and, after three empty runs, trip its breaker.
+  const usableSeeds = seeds.map((s) => s.trim()).filter(Boolean).slice(0, 8);
+  if (usableSeeds.length === 0) {
+    return { ok: false, data: [], usedStaleCache: false, error: "no seeds" };
+  }
+
   const all: string[] = [];
   let anyOk = false;
   let usedStale = false;
   let lastError: string | undefined;
-  for (const seed of seeds.slice(0, 8)) {
+  for (const seed of usableSeeds) {
     const key = `autocomplete:${locale}:${seed.toLowerCase().trim()}:${SOURCE_VERSION}`;
     const result = await cachedFetch<string[]>(key, "autocomplete", 30, async () => {
       const url = `https://suggestqueries.google.com/complete/search?client=firefox&hl=en&q=${encodeURIComponent(seed)}`;
@@ -231,17 +251,23 @@ export async function fetchTrends(
   locale: string
 ): Promise<SourceResult<Map<string, number>>> {
   const directions = new Map<string, number>();
+  // Same rule as autocomplete: no seeds means the source was never asked.
+  const usableSeeds = seeds.map((s) => s.trim()).filter(Boolean).slice(0, 4);
+  if (usableSeeds.length === 0) {
+    return { ok: false, data: directions, usedStaleCache: false, error: "no seeds" };
+  }
+
   let anyOk = false;
   let usedStale = false;
   let lastError: string | undefined;
-  for (const seed of seeds.slice(0, 4)) {
+  for (const seed of usableSeeds) {
     const key = `trends:${locale}:${seed.toLowerCase().trim()}:${SOURCE_VERSION}`;
     const result = await cachedFetch<Array<{ query: string; direction: number }>>(
       key,
       "trends",
       7,
       async () => {
-        // Unofficial endpoint — notoriously flaky; any failure skips the source.
+        // Unofficial endpoint, notoriously flaky; any failure skips the source.
         const url = `https://trends.google.com/trends/api/autocomplete/${encodeURIComponent(seed)}?hl=en-US`;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
@@ -304,6 +330,9 @@ export interface RedditThread {
 export async function fetchRedditThreads(
   query: string
 ): Promise<SourceResult<RedditThread[]>> {
+  if (!redditConfigured()) {
+    return { ok: false, data: [], usedStaleCache: false, error: "reddit not configured" };
+  }
   const key = `reddit:search:${query.toLowerCase().trim()}:${SOURCE_VERSION}`;
   const result = await cachedFetch<RedditThread[]>(key, "reddit", 7, async () => {
     const json = (await redditJson(
@@ -344,7 +373,7 @@ export async function fetchSubredditInfo(
   return { ok: result.ok, data: result.data ?? { subscribers: 0 }, usedStaleCache: result.usedStaleCache, error: result.error };
 }
 
-// ── Source 4: Haiku brainstorm (no cache — fresh per run) ──────────
+// ── Source 4: Haiku brainstorm (no cache, fresh per run) ──────────
 
 export async function fetchLlmBrainstorm(context: {
   brandName: string;

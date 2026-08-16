@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-// Prompt Intelligence — Discovery Signal Score (renormalized over available
+// Prompt Intelligence, Discovery Signal Score (renormalized over available
 // sources) + Tracking Priority. All rules live server-side; this component
 // only renders the derived fields the API returns.
 
@@ -89,9 +89,13 @@ export function PromptResearchPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // silent = background poll, it must not flash the loading state.
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setLoading(true);
+      // A background poll must not wipe an error the reader hasn't seen yet.
+      setError(null);
+    }
     try {
       const res = await apiFetch("/api/workspace/discovery");
       const json = (await res.json()) as DiscoveryPayload;
@@ -100,7 +104,7 @@ export function PromptResearchPanel() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load discovery");
     } finally {
-      setLoading(false);
+      if (!opts?.silent) setLoading(false);
     }
   }, []);
 
@@ -119,20 +123,23 @@ export function PromptResearchPanel() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Action failed");
-      if (action === "run") setNotice(`Discovery ${json.status} — ${json.surfaced} candidates surfaced.`);
+      if (action === "run") setNotice(`Discovery ${json.status}, ${json.surfaced} candidates surfaced.`);
       if (action === "scrape") {
         const outcome = json.outcome as { status: string; prompts: unknown[] };
         setNotice(
           outcome.status === "completed"
-            ? `Competitor scan found ${outcome.prompts.length} likely target prompts — they join the next discovery run.`
+            ? `Competitor scan found ${outcome.prompts.length} likely target prompts, they join the next discovery run.`
             : outcome.status === "no_useful_prompts"
-              ? "Competitor site scanned — no useful prompts found."
+              ? "Competitor site scanned, no useful prompts found."
               : "This site could not be scanned."
         );
       }
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed");
+      // The run can outlive its request (serverless timeout), so re-read the
+      // run row, the button state comes from there.
+      if (action === "run") await load({ silent: true });
     } finally {
       setBusy(null);
     }
@@ -164,26 +171,47 @@ export function PromptResearchPanel() {
 
   const summary = data?.summary;
   const run = data?.run;
-  const sourceCount = run ? run.sourcesAvailable.filter((s) => s !== "competitor_gap" && s !== "volume").length : 0;
+  // A run outlives the request that started it, so "is it running" comes from
+  // the run row, not from the local busy flag.
+  const runActive = run?.status === "queued" || run?.status === "running";
+  // Source availability is only recorded when a run finishes. Before that
+  // there is no count, and 0 would read as "all four sources failed".
+  const sourceCount =
+    run && (run.status === "completed" || run.status === "partial")
+      ? run.sourcesAvailable.filter((s) => s !== "competitor_gap" && s !== "volume").length
+      : null;
+
+  useEffect(() => {
+    if (!runActive) return;
+    const timer = setInterval(() => void load({ silent: true }), 5000);
+    return () => clearInterval(timer);
+  }, [runActive, load]);
 
   return (
     <div className="dash-prompts-page">
       <header className="dash-page-header">
         <h1 className="dash-page-title">Prompt Research</h1>
         <p className="dash-page-sub">
-          Prompts worth tracking — scored from live demand signals and the
+          Prompts worth tracking, scored from live demand signals and the
           prompts competitors already win. Approving adds them to tracking.
         </p>
       </header>
 
       {data?.degraded ? (
         <div className="dash-banner warn">
-          Discovery storage is not available yet — apply the latest Supabase
+          Discovery storage is not available yet, apply the latest Supabase
           migration to activate Prompt Research.
         </div>
       ) : null}
       {error ? <p className="dash-prompts-error">{error}</p> : null}
       {notice ? <div className="dash-banner">{notice}</div> : null}
+      {run?.status === "failed" ? (
+        <div className="dash-banner warn">
+          The last discovery run failed
+          {run.failureReason ? `, ${run.failureReason}` : ""}. Press Run
+          discovery to try again.
+        </div>
+      ) : null}
 
       <div className="dash-disc-toolbar">
         <div>
@@ -199,7 +227,14 @@ export function PromptResearchPanel() {
             </div>
           ) : null}
           <div className="dash-disc-sources">
-            Sources available: {sourceCount} of 4 · Search volume:{" "}
+            {sourceCount !== null
+              ? `Sources available: ${sourceCount} of 4`
+              : runActive
+                ? "Sources available: — (discovery is running)"
+                : run?.status === "failed"
+                  ? "Sources available: — (last run failed)"
+                  : "Sources available: — (no completed run yet)"}{" "}
+            · Search volume:{" "}
             {data?.volumeConnected ? "Connected" : "Not connected"}
             {run?.completedAt
               ? ` · Last run (${run.trigger}) ${new Date(run.completedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
@@ -216,10 +251,10 @@ export function PromptResearchPanel() {
         <button
           type="button"
           className="dash-btn dash-btn-primary"
-          disabled={busy !== null || loading}
+          disabled={busy !== null || loading || runActive}
           onClick={() => void act("run")}
         >
-          {busy === "run" ? "Running…" : "Run discovery"}
+          {busy === "run" || runActive ? "Running…" : "Run discovery"}
         </button>
       </div>
 
@@ -251,11 +286,17 @@ export function PromptResearchPanel() {
         {loading ? <p className="dash-page-sub">Loading candidates…</p> : null}
         {!loading && data && visible.length === 0 ? (
           <p className="dash-page-sub">
-            {run && run.sourcesUnavailable.length >= 3
-              ? `Discovery completed with limited data. Only ${sourceCount} of 4 active sources was available, so no candidates were surfaced. Try again later.`
-              : filter === "all"
-                ? "No candidates yet — press Run discovery, or wait for the weekly Monday run."
-                : "No candidates match this filter."}
+            {data.candidates.length > 0 && filter !== "all"
+              ? "No candidates match this filter."
+              : runActive
+                ? "Discovery is running, candidates appear here as soon as it finishes."
+                : run?.status === "failed"
+                  ? `The last discovery run failed${run.failureReason ? `, ${run.failureReason}` : ""}, press Run discovery to try again.`
+                  : sourceCount !== null && run && run.sourcesUnavailable.length >= 3
+                    ? `Discovery completed with limited data. Only ${sourceCount} of 4 active sources ${sourceCount === 1 ? "was" : "were"} available, so no candidates were surfaced. Try again later.`
+                    : filter === "all"
+                      ? "No candidates yet, press Run discovery, or wait for the weekly Monday run."
+                      : "No candidates match this filter."}
           </p>
         ) : null}
 
@@ -263,7 +304,7 @@ export function PromptResearchPanel() {
           visible.map((c) => (
             <div key={c.id} className="dash-cand-card">
               <div className="dash-cand-top">
-                <span className="dash-cand-priority" title="Tracking Priority — Discovery Signal × brand relevance × intent × competitive gap">
+                <span className="dash-cand-priority" title="Tracking Priority, Discovery Signal × brand relevance × intent × competitive gap">
                   {c.trackingPriority ?? "—"}/5
                 </span>
                 <span className="dash-cand-cat">{c.category}</span>
@@ -286,7 +327,7 @@ export function PromptResearchPanel() {
 
               {c.lowRelevanceWarning ? (
                 <p className="dash-cand-warn">
-                  Lower brand relevance{c.brandRelevanceReason ? ` — ${c.brandRelevanceReason}` : ""}
+                  Lower brand relevance{c.brandRelevanceReason ? `, ${c.brandRelevanceReason}` : ""}
                 </p>
               ) : null}
               {c.competitorContext?.contextLine ? (
@@ -296,7 +337,7 @@ export function PromptResearchPanel() {
                 <div className="dash-cand-reddit">
                   Engage in r/{c.redditSubreddit}
                   {c.redditTopThreads && c.redditTopThreads.length > 0 ? (
-                    <> — top thread: “{c.redditTopThreads[0].title}” ({c.redditTopThreads[0].comments} comments)</>
+                    <>, top thread: “{c.redditTopThreads[0].title}” ({c.redditTopThreads[0].comments} comments)</>
                   ) : null}
                 </div>
               ) : null}
@@ -317,7 +358,7 @@ export function PromptResearchPanel() {
               </button>
               {expanded.has(c.id) && c.scoreExplanation ? (
                 <p className="dash-cand-explain">
-                  Discovery Signal {c.discoverySignalScore}/5 — {c.scoreExplanation}
+                  Discovery Signal {c.discoverySignalScore}/5, {c.scoreExplanation}
                   {c.variants.length > 0 ? ` · merged variants: ${c.variants.join(" · ")}` : ""}
                 </p>
               ) : null}
@@ -328,7 +369,7 @@ export function PromptResearchPanel() {
                     type="button"
                     className="dash-btn dash-btn-primary"
                     disabled={!c.canApprove || busy !== null}
-                    title={c.canApprove ? c.quotaImpact ?? undefined : "Prompt quota full — archive a prompt or upgrade."}
+                    title={c.canApprove ? c.quotaImpact ?? undefined : "Prompt quota full, archive a prompt or upgrade."}
                     onClick={() => void act("approve", { candidateId: c.id }, c.id)}
                   >
                     {busy === c.id ? "Adding…" : "Approve and Track"}
@@ -370,8 +411,8 @@ export function PromptResearchPanel() {
         {data && summary && data.quotas ? (
           <p className="dash-page-sub" style={{ marginTop: 12 }}>
             Tracking {data.quotas.used}/{data.quotas.quota} prompts. ClerAEO
-            surfaces the highest-priority candidates up to your plan limit —
-            lower-ranked and duplicate candidates are filtered automatically.
+            surfaces the highest-priority candidates up to your plan limit.
+            Lower-ranked and duplicate candidates are filtered automatically.
           </p>
         ) : null}
       </div>

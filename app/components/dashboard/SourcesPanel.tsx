@@ -58,23 +58,29 @@ export function SourcesPanel() {
   const [windowDays, setWindowDays] = useState(7);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const load = useCallback(async (days: number) => {
+  const load = useCallback(async (days: number, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch(`/api/workspace/sources?windowDays=${days}`);
+      const res = await apiFetch(`/api/workspace/sources?windowDays=${days}`, { signal });
       const json = await res.json();
+      // A response that lands after the window changed or the page unmounted
+      // belongs to a request nobody is waiting for, drop it.
+      if (signal?.aborted) return;
       if (!res.ok) throw new Error(json.error ?? "Failed to load sources");
       setData(json as SourcesPayload);
     } catch (err) {
+      if (signal?.aborted) return;
       setError(err instanceof Error ? err.message : "Failed to load sources");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(windowDays);
+    const controller = new AbortController();
+    void load(windowDays, controller.signal);
+    return () => controller.abort();
   }, [windowDays, load]);
 
   const displayedGaps = data?.gap.filter((row) => row.displayed) ?? [];
@@ -101,7 +107,7 @@ export function SourcesPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Sources</h1>
         <p className="dash-page-sub">
-          Where AI assistants get their information about your category — and
+          Where AI assistants get their information about your category, and
           where competitors get cited instead of you.
         </p>
       </header>
@@ -112,7 +118,7 @@ export function SourcesPanel() {
       {!loading && data && data.sampleCount === 0 ? (
         <div className="dash-card">
           <p className="dash-page-sub">
-            No scan data yet — run a scan from the Visibility page first.
+            No scan data yet, run a scan from the Visibility page first.
           </p>
         </div>
       ) : null}
@@ -133,7 +139,7 @@ export function SourcesPanel() {
                 {ownPct < 15 && domainsToWin.length > 0 ? (
                   <span className="src-verdict-note">
                     <i className="ti ti-info-circle" aria-hidden="true" />
-                    Most of your AI story is told by other sites — win the ones below
+                    Most of your AI story is told by other sites, win the ones below
                   </span>
                 ) : ownPct < 15 ? (
                   <span className="src-verdict-note">
@@ -160,7 +166,7 @@ export function SourcesPanel() {
                     <div className="dash-card-title">Domains to win</div>
                     <div className="dash-card-sub">
                       Sources AI already trusts where your brand isn&apos;t on the
-                      page — checked among your top 20 cited sources.
+                      page, checked among your top 20 cited sources.
                     </div>
                   </div>
                 </div>
@@ -249,7 +255,7 @@ export function SourcesPanel() {
                       key={entry.type}
                       style={{
                         width: `${entry.pct}%`,
-                        background: MIX_COLORS[entry.type] ?? "#B8BBC2",
+                        background: MIX_COLORS[entry.type] ?? "var(--mix-other)",
                       }}
                       title={`${entry.label}: ${entry.pct}%`}
                     />
@@ -258,7 +264,7 @@ export function SourcesPanel() {
                 <div className="dash-mix-legend">
                   {data.mix.map((entry) => (
                     <span key={entry.type}>
-                      <i style={{ background: MIX_COLORS[entry.type] ?? "#B8BBC2" }} />
+                      <i style={{ background: MIX_COLORS[entry.type] ?? "var(--mix-other)" }} />
                       {entry.label} {entry.pct}%
                     </span>
                   ))}
@@ -299,7 +305,7 @@ export function SourcesPanel() {
               <div className="dash-card-sub">
                 {data.pageChecksAvailable
                   ? "Brand-on-page checks refresh weekly."
-                  : "Page checks unavailable — showing N/A until database migration is applied."}
+                  : "Page checks unavailable, showing N/A until database migration is applied."}
               </div>
             </div>
             <div className="dash-table-wrap">
@@ -390,13 +396,13 @@ export function SourcesPanel() {
             <div className="dash-card-header">
               <div className="dash-card-title">Citation gaps</div>
               <div className="dash-card-sub">
-                Where competitors get cited — and you don&apos;t. Ranked by
+                Where competitors get cited, and you don&apos;t. Ranked by
                 repeatable demand.
               </div>
             </div>
             {displayedGaps.length === 0 ? (
               <p className="dash-page-sub">
-                No citation gaps in this window — you appear on every source
+                No citation gaps in this window, you appear on every source
                 your competitors do.
               </p>
             ) : (

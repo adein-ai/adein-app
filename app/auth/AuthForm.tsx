@@ -1,11 +1,15 @@
 "use client";
 
+import { OrbitMark } from "@/app/components/OrbitMark";
 import { apiFetch } from "@/lib/auth-client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./styles.module.css";
 
 type Mode = "login" | "signup";
+
+/** Signup rejects anything shorter server-side (app/api/auth/signup). */
+const MIN_PASSWORD = 8;
 
 // Only allow same-origin relative paths as post-auth redirect targets
 // ("/path" but not "//host" or "/\host") to prevent open redirects.
@@ -15,6 +19,51 @@ function safeNextPath(raw: string | null | undefined): string | null {
   return /^\/(?![/\\])/.test(value) ? value : null;
 }
 
+/* The two routes answer with distinct statuses, so the copy can say what
+   actually happened instead of echoing "Authentication failed". 429 gets no
+   countdown on purpose: the limiter sends no Retry-After (lib/rate-limit.ts),
+   so any timer would be a number we invented. */
+function messageForStatus(
+  status: number,
+  mode: Mode,
+  serverError?: string
+): string {
+  if (status === 429) {
+    return "Too many attempts. Please try again shortly.";
+  }
+  if (status === 401) {
+    return "That email and password don't match an account.";
+  }
+  if (status === 409) {
+    return serverError ?? "An account with this email already exists.";
+  }
+  if (status >= 500) {
+    return "We couldn't reach the sign-in service. Please try again in a moment.";
+  }
+  return (
+    serverError ??
+    (mode === "login" ? "We couldn't log you in." : "We couldn't create your account.")
+  );
+}
+
+/* Proof points, not promises: each one is something the product does today.
+   Only ChatGPT and Claude are wired, so neither the copy nor the footnote
+   implies a wider engine sweep. */
+const VALUE_POINTS = [
+  {
+    title: "Answer-engine visibility",
+    body: "See how often assistants name your brand on the questions your buyers actually ask.",
+  },
+  {
+    title: "Position, not just presence",
+    body: "Where you land in the answer, who gets named beside you, and which sources they cite.",
+  },
+  {
+    title: "Your first scan is free",
+    body: "Set up your brand and run a full scan before you decide anything.",
+  },
+];
+
 export default function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -23,35 +72,57 @@ export default function AuthForm() {
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Held until the session probe answers, so an already-signed-in visitor
+  // never sees the form flash before the redirect lands.
+  const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const res = await apiFetch("/api/workspace/me");
-        if (!mounted || !res.ok) return;
-        const next = safeNextPath(searchParams.get("next")) ?? "/app";
-        router.replace(next);
+        if (!mounted) return;
+        if (res.ok) {
+          const next = safeNextPath(searchParams.get("next")) ?? "/app";
+          router.replace(next);
+          return; // stay on the gate, the redirect is already in flight
+        }
       } catch {
-        // no-op
+        // probe failed, fall through and let them sign in by hand
       }
+      if (mounted) setChecking(false);
     })();
     return () => {
       mounted = false;
     };
   }, [router, searchParams]);
 
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setErrorStatus(null);
+  }
+
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    setLoading(true);
     setError(null);
-    try {
-      if (!email.trim() || !password) {
-        throw new Error("Email and password are required");
-      }
+    setErrorStatus(null);
 
+    if (!email.trim() || !password) {
+      setError("Email and password are required");
+      return;
+    }
+    if (mode === "signup" && password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters`);
+      return;
+    }
+
+    setLoading(true);
+    try {
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/signup";
       const res = await apiFetch(endpoint, {
         method: "POST",
@@ -62,9 +133,15 @@ export default function AuthForm() {
         }),
       });
 
-      const payload = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(payload.error ?? "Authentication failed");
+        // A gateway error can answer with HTML, so the body is best-effort.
+        const payload = (await res
+          .json()
+          .catch(() => ({}))) as { error?: string };
+        setErrorStatus(res.status);
+        setError(messageForStatus(res.status, mode, payload.error));
+        setLoading(false);
+        return;
       }
 
       const nextParam = safeNextPath(searchParams.get("next"));
@@ -81,60 +158,192 @@ export default function AuthForm() {
       }
 
       window.location.assign(mode === "signup" ? "/onboarding" : "/app");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
-    } finally {
+    } catch {
+      // Every HTTP status is handled above, so only a dropped connection or
+      // an unparseable body lands here — don't surface "Failed to fetch".
+      setError("We couldn't reach the server. Check your connection and try again.");
       setLoading(false);
     }
   }
 
+  const isLogin = mode === "login";
+
+  if (checking) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.shell}>
+          <div className={styles.gate}>
+            <span className={styles.gateMark}>
+              <OrbitMark size={30} durationSeconds={1.6} />
+            </span>
+            <p>Checking your session…</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className={styles.page}>
-      <form className={styles.card} onSubmit={submit}>
-        <h1>{mode === "login" ? "Log in" : "Create account"}</h1>
-        <p>
-          {mode === "login"
-            ? "Access your CleraEO workspace"
-            : "Create your CleraEO workspace account"}
-        </p>
+      <div className={styles.shell}>
+        <aside className={styles.brandPanel}>
+          <div className={styles.brandBar}>
+            <OrbitMark size={34} durationSeconds={9} />
+            <span className={styles.wordmark}>
+              Cler<em>AEO</em>
+            </span>
+          </div>
 
-        <label className={styles.field}>
-          <span>Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-        </label>
-        <label className={styles.field}>
-          <span>Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-          />
-        </label>
+          <h2 className={styles.pitch}>
+            Know how AI answers describe your brand.
+          </h2>
+          <p className={styles.pitchSub}>
+            Buyers ask an assistant before they ask you. ClerAEO tracks what
+            comes back.
+          </p>
 
-        {error ? <p className={styles.error}>{error}</p> : null}
+          <ul className={styles.valueList}>
+            {VALUE_POINTS.map((point) => (
+              <li key={point.title}>
+                <div>
+                  <b>{point.title}</b>
+                  <span>{point.body}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-        <button type="submit" className={styles.primary} disabled={loading}>
-          {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
-        </button>
+          <p className={styles.engineNote}>
+            Engines wired today: <b>ChatGPT</b> and <b>Claude</b>.
+          </p>
+        </aside>
 
-        <button
-          type="button"
-          className={styles.link}
-          onClick={() => {
-            setMode((m) => (m === "login" ? "signup" : "login"));
-            setError(null);
-          }}
-          disabled={loading}
-        >
-          {mode === "login" ? "Need an account? Sign up" : "Already have an account? Log in"}
-        </button>
-      </form>
+        <section className={styles.formPanel}>
+          <div
+            className={styles.tabs}
+            role="group"
+            aria-label="Log in or create an account"
+          >
+            <button
+              type="button"
+              className={
+                isLogin ? `${styles.tab} ${styles.tabActive}` : styles.tab
+              }
+              aria-pressed={isLogin}
+              onClick={() => switchMode("login")}
+              disabled={loading}
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              className={
+                isLogin ? styles.tab : `${styles.tab} ${styles.tabActive}`
+              }
+              aria-pressed={!isLogin}
+              onClick={() => switchMode("signup")}
+              disabled={loading}
+            >
+              Create account
+            </button>
+          </div>
+
+          <header className={styles.header}>
+            <h1>{isLogin ? "Welcome back" : "Create your workspace"}</h1>
+            <p>
+              {isLogin
+                ? "Log in to pick up where your last scan left off."
+                : "Two minutes to set up, and your first scan is on us."}
+            </p>
+          </header>
+
+          <form className={styles.form} onSubmit={submit}>
+            <div className={styles.field}>
+              <label htmlFor="auth-email">Work email</label>
+              <input
+                id="auth-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                placeholder="you@company.com"
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="auth-password">Password</label>
+              {/* The wrapper is a div, not a label: it holds the reveal
+                  button, and a button inside a label steals its click. */}
+              <div className={styles.passwordWrap}>
+                <input
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={isLogin ? "current-password" : "new-password"}
+                  placeholder={isLogin ? "Your password" : "At least 8 characters"}
+                  required
+                  minLength={isLogin ? undefined : MIN_PASSWORD}
+                  aria-describedby={isLogin ? undefined : "auth-password-hint"}
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  className={styles.reveal}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  disabled={loading}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {isLogin ? null : (
+                <p className={styles.hint} id="auth-password-hint">
+                  Use at least {MIN_PASSWORD} characters.
+                </p>
+              )}
+            </div>
+
+            {error ? (
+              <p className={styles.error} role="alert">
+                <span>{error}</span>
+                {errorStatus === 409 ? (
+                  <button
+                    type="button"
+                    className={styles.errorAction}
+                    onClick={() => switchMode("login")}
+                  >
+                    Log in instead
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
+
+            <button type="submit" className={styles.primary} disabled={loading}>
+              {loading
+                ? "Please wait…"
+                : isLogin
+                  ? "Log in"
+                  : "Create account"}
+            </button>
+          </form>
+
+          <p className={styles.switchNote}>
+            {isLogin ? "New to ClerAEO?" : "Already have an account?"}
+            <button
+              type="button"
+              className={styles.switchBtn}
+              onClick={() => switchMode(isLogin ? "signup" : "login")}
+              disabled={loading}
+            >
+              {isLogin ? "Create an account" : "Log in"}
+            </button>
+          </p>
+        </section>
+      </div>
     </main>
   );
 }

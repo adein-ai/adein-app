@@ -12,8 +12,8 @@ import {
 } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { getActivePlatformLabels, getAllPlatformLabels } from "@/lib/platforms";
-import type { ScanPlatformId } from "@/lib/llm/types";
+import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
+import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { mergePlatformSamples, promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
 import {
@@ -36,10 +36,10 @@ import { activeScoreVersion, isVisibilityV2Enabled } from "@/lib/visibility/conf
 import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import type {
-  DashboardMatrixBrandRow,
   DashboardPayload,
   DashboardPlatformScore,
   DashboardPromptAnalysisRow,
+  DashboardQuadrantRow,
   DashboardRadar,
   DashboardRadarSeries,
   DashboardRankingRow,
@@ -48,16 +48,6 @@ import type {
   ScanResult,
   ScoreBreakdown,
 } from "@/lib/types";
-
-const DASHBOARD_PLATFORMS = getAllPlatformLabels();
-
-const PLATFORM_DB_KEYS = [
-  "chatgpt",
-  "perplexity",
-  "gemini",
-  "claude",
-  "copilot",
-] as const;
 
 const PLATFORM_CHIP: Record<string, string> = {
   chatgpt: "GPT",
@@ -99,6 +89,10 @@ function primaryPlatformPromptRows<T extends { platform?: string | null }>(
   return rows;
 }
 
+/** Thrown when a scan's children failed to persist AND the scans row was
+ *  already flipped to 'failed' — callers must not record a second failure. */
+export class PersistedScanFailureError extends Error {}
+
 export async function persistScanResult(input: {
   workspaceId: string;
   source: "run_now" | "scheduled" | "onboarding";
@@ -118,7 +112,9 @@ export async function persistScanResult(input: {
     .insert({
       workspace_id: input.workspaceId,
       source: input.source,
-      status: "completed",
+      // 'running' until every child table is written — inserting 'completed'
+      // first let a failed child insert leave a visible empty scan behind.
+      status: "running",
       model: input.model,
       brand_name: input.result.brandName,
       category: input.result.category,
@@ -145,6 +141,7 @@ export async function persistScanResult(input: {
 
   const scanId = scanRow.id as string;
 
+  try {
   const promptInsertRows = input.result.platformResults.flatMap((platformResult) =>
     platformResult.promptResults.map((item) => ({
       scan_id: scanId,
@@ -169,24 +166,25 @@ export async function persistScanResult(input: {
     throw new Error("Failed to persist scan prompt results");
   }
 
-  const scoreByPlatform = new Map(
-    input.result.platformResults.map((row) => [row.platform, row])
-  );
-
-  await supabase.from("scan_platform_scores").insert(
-    PLATFORM_DB_KEYS.map((platform) => {
-      const platformResult = scoreByPlatform.get(platform as ScanPlatformId);
-      return {
+  // One row per engine that actually ran. Writing a row for every known
+  // platform stored 0.00 for engines we never called, which the dashboard then
+  // read back as "scored zero on Perplexity" for a scan that never touched it.
+  const { error: platformScoreError } = await supabase
+    .from("scan_platform_scores")
+    .insert(
+      input.result.platformResults.map((platformResult) => ({
         scan_id: scanId,
         workspace_id: input.workspaceId,
-        platform,
-        visibility_score: platformResult?.score ?? 0,
-        mention_rate: platformResult?.mentionRate ?? 0,
-        avg_position: platformResult?.avgPosition ?? null,
-        prompt_count: platformResult?.promptCount ?? 0,
-      };
-    })
-  );
+        platform: platformResult.platform,
+        visibility_score: platformResult.score,
+        mention_rate: platformResult.mentionRate,
+        avg_position: platformResult.avgPosition,
+        prompt_count: platformResult.promptCount,
+      }))
+    );
+  if (platformScoreError) {
+    throw new Error("Failed to persist scan platform scores");
+  }
 
   const citationInsertRows = input.result.platformResults.flatMap((platformResult) => {
     const citationSources = collectCitationsFromPromptResults(
@@ -212,6 +210,26 @@ export async function persistScanResult(input: {
       throw new Error("Failed to persist scan citations");
     }
   }
+  } catch (err) {
+    // Children are incomplete — flip the parent to 'failed' so no dashboard
+    // read (they filter status='completed') ever picks up an empty scan, and
+    // so the freebie check does not count it.
+    const message = err instanceof Error ? err.message : "Failed to persist scan";
+    await supabase
+      .from("scans")
+      .update({ status: "failed", metadata: { last_error: message.slice(0, 500) } })
+      .eq("id", scanId);
+    throw new PersistedScanFailureError(message);
+  }
+
+  // Every child row is in — the scan is now safe to surface.
+  const { error: completeError } = await supabase
+    .from("scans")
+    .update({ status: "completed" })
+    .eq("id", scanId);
+  if (completeError) {
+    throw new Error("Failed to finalize scan");
+  }
 
   await supabase.from("daily_visibility_snapshots").upsert(
     {
@@ -226,7 +244,7 @@ export async function persistScanResult(input: {
     { onConflict: "workspace_id,snapshot_date,platform" }
   );
 
-  // B4: daily KPI history (rank / SoV / citations) — powers the KPI sparklines.
+  // B4: daily KPI history (rank / SoV / citations), powers the KPI sparklines.
   {
     const brandMentions = input.result.platformResults.reduce(
       (sum, platformResult) =>
@@ -318,11 +336,14 @@ function buildRankingRows(params: {
       ? Math.round((mentions / totalMentions) * 1000) / 10
       : null;
 
+  // Palette slot 0 is always the brand, competitors take 1..n in list order,
+  // so the UI can read a CSS custom property instead of the stored hex.
   const brandRow: DashboardRankingRow = {
     rank: 1,
     name: params.brandName,
     initials: initials(params.brandName) || "ME",
     color: "#138A7E",
+    colorIndex: 0,
     mentions: params.promptMentionCount,
     position: params.avgPosition ?? 0,
     change: 0,
@@ -332,32 +353,33 @@ function buildRankingRows(params: {
   };
 
   const competitorRows: DashboardRankingRow[] = params.competitors.map(
-    (item) => ({
+    (item, index) => ({
       rank: 0,
       name: item.name,
       initials: initials(item.name) || "CP",
       color: "#79BBB2",
+      colorIndex: index + 1,
       mentions: item.count,
       position: 0,
       change: 0,
       visibility:
         params.totalPrompts > 0
           ? Math.round((item.count / params.totalPrompts) * 100)
-          : 0,
+          : null,
       sov: sovOf(item.count),
     })
   );
 
-  const topCompetitors = [...competitorRows]
-    .sort((a, b) => b.visibility - a.visibility)
-    .slice(0, 4);
+  // Unscored rows sort last instead of tying with a genuine zero.
+  const byVisibility = (a: DashboardRankingRow, b: DashboardRankingRow) =>
+    (b.visibility ?? -1) - (a.visibility ?? -1);
 
-  return [...topCompetitors, brandRow]
-    .sort((a, b) => b.visibility - a.visibility)
-    .map((item, index) => ({
-      ...item,
-      rank: index + 1,
-    }));
+  const topCompetitors = [...competitorRows].sort(byVisibility).slice(0, 4);
+
+  return [...topCompetitors, brandRow].sort(byVisibility).map((item, index) => ({
+    ...item,
+    rank: index + 1,
+  }));
 }
 
 function buildTopicRows(
@@ -484,6 +506,46 @@ const COMPETITOR_RADAR_COLORS = [
   "#0891B2",
 ];
 
+/** Palette slot for a series: 0 is the brand, competitors take 1..n in the
+ *  same order they are listed, matching COMPETITOR_RADAR_COLORS. */
+const BRAND_COLOR_INDEX = 0;
+
+function competitorColorIndex(index: number): number {
+  return index + 1;
+}
+
+/** Answer-level competitor rows (B1), shared by the radar and the quadrant. */
+type CompetitorDetail = {
+  name?: string;
+  position?: number | null;
+  sentiment?: string;
+};
+
+function competitorDetailsFor(
+  promptRows: Array<{ competitorDetails?: CompetitorDetail[] }>,
+  name: string
+): CompetitorDetail[] {
+  return promptRows.flatMap((row) =>
+    (row.competitorDetails ?? []).filter(
+      (d) => typeof d.name === "string" && normalizeCompetitorName(d.name) === name
+    )
+  );
+}
+
+/** 0-100 rank quality from answer-level ranks: average of 100 ÷ rank.
+ *  null — never 0 — when no answer placed the competitor. */
+function positionStrengthFromDetails(
+  details: CompetitorDetail[]
+): number | null {
+  const positions = details
+    .map((d) => d.position)
+    .filter((p): p is number => typeof p === "number" && p > 0);
+  if (positions.length === 0) return null;
+  return Math.round(
+    positions.reduce((sum, p) => sum + 100 / p, 0) / positions.length
+  );
+}
+
 function pct(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((part / total) * 100);
@@ -533,7 +595,7 @@ function buildCompetitorRadar(params: {
     mentioned: boolean;
     sentiment?: string;
     competitors: string[];
-    competitorDetails?: Array<{ name?: string; position?: number | null; sentiment?: string }>;
+    competitorDetails?: CompetitorDetail[];
   }>;
 }): DashboardRadar {
   // Brand sentiment measured identically to competitors: per-answer tone
@@ -581,20 +643,8 @@ function buildCompetitorRadar(params: {
 
     // B1: per-competitor position + sentiment from answer-level details
     // (populated by scans after the parser upgrade; older scans stay N/A).
-    const details = params.promptRows.flatMap((row) =>
-      (row.competitorDetails ?? []).filter(
-        (d) => typeof d.name === "string" && normalizeCompetitorName(d.name) === name
-      )
-    );
-    const detailPositions = details
-      .map((d) => d.position)
-      .filter((p): p is number => typeof p === "number" && p > 0);
-    const positionScore =
-      detailPositions.length > 0
-        ? Math.round(
-            detailPositions.reduce((sum, p) => sum + 100 / p, 0) / detailPositions.length
-          )
-        : null;
+    const details = competitorDetailsFor(params.promptRows, name);
+    const positionScore = positionStrengthFromDetails(details);
     const sentimentValues: number[] = details.map((d) =>
       d.sentiment === "positive" ? 100 : d.sentiment === "negative" ? 0 : 50
     );
@@ -631,33 +681,60 @@ function buildCompetitorRadar(params: {
   };
 }
 
-function buildBrandMatrix(
-  ranking: DashboardRankingRow[],
-  platformScores: Record<string, DashboardPlatformScore>
-): {
-  brands: DashboardMatrixBrandRow[];
-  values: Array<Array<number | null>>;
-} {
-  const brands = ranking.map((row) => ({
-    name: row.name,
-    initials: row.initials,
-    color: row.color,
-    isYou: row.isYou,
-  }));
+/** D2 quadrant scatter: Visibility (x) x position strength (y). Every tracked
+ *  competitor plus the brand — uncapped, unlike the radar's top-3 slice. Both
+ *  axes stay null when unknown so a point is dropped rather than parked at the
+ *  origin. Sentiment is deliberately not an axis.
+ *
+ *  Competitor visibility is recomputed from the sample window with the same
+ *  composite formula the brand's headline uses — never from the scan's
+ *  truncated top_competitors counts, which mixed units on one axis and parked
+ *  tracked-but-untruncated competitors at a fabricated 0%. */
+function buildQuadrantRows(params: {
+  brandName: string;
+  score: number | null;
+  brandPositionStrength: number | null;
+  /** Distinct prompts in the scan — caption copy, not a denominator. */
+  promptCount: number;
+  competitors: { name: string }[];
+  samples: VisibilitySampleInput[];
+  promptRows: Array<{ competitorDetails?: CompetitorDetail[] }>;
+  windowDays: number;
+}): DashboardQuadrantRow[] {
+  const brandRow: DashboardQuadrantRow = {
+    name: params.brandName,
+    visibility: params.score === null ? null : Math.round(params.score),
+    positionStrength: params.brandPositionStrength,
+    promptCount: params.promptCount,
+    isBrand: true,
+    colorIndex: BRAND_COLOR_INDEX,
+  };
 
-  const values = ranking.map((row) =>
-    getMatrixPlatformLabels().map((label) => {
-      const platformKey = label.toLowerCase();
-      if (row.isYou) {
-        const entry = platformScores[platformKey];
-        if (!entry || entry.hasData === false || entry.score == null) return null;
-        return Math.round(entry.score);
-      }
-      return label === "ChatGPT" ? Math.round(row.visibility) : null;
-    })
+  const competitorRows: DashboardQuadrantRow[] = params.competitors.map(
+    (competitor, index) => {
+      const name = normalizeCompetitorName(competitor.name);
+      const aggregate = aggregateVisibilityForEntity(
+        params.samples,
+        name,
+        false,
+        { windowDays: params.windowDays, trackedPlatforms: getTrackedPlatforms() }
+      );
+      return {
+        name,
+        // Same composite scale as the brand's x value; null (dropped) when
+        // the window holds no scoreable sample for this competitor.
+        visibility: aggregate.score === null ? null : Math.round(aggregate.score),
+        positionStrength: positionStrengthFromDetails(
+          competitorDetailsFor(params.promptRows, name)
+        ),
+        promptCount: params.promptCount,
+        isBrand: false,
+        colorIndex: competitorColorIndex(index),
+      };
+    }
   );
 
-  return { brands, values };
+  return [brandRow, ...competitorRows];
 }
 
 function buildPlatformScores(
@@ -682,15 +759,20 @@ function buildPlatformScores(
     const platform = String(row.platform);
     const score = Number(row.visibility_score ?? 0);
     const previous = previousByPlatform.get(platform) ?? score;
+    // No prompts scored means the engine never ran for this scan — report it as
+    // absent, not as a zero score.
+    const promptCount = Number(row.prompt_count ?? 0);
+    const hasData = promptCount > 0;
     scores[platform] = {
-      score,
+      score: hasData ? score : null,
       mentionRate: Number(row.mention_rate ?? 0),
       avgPosition:
         row.avg_position === null || row.avg_position === undefined
           ? null
           : Number(row.avg_position),
-      promptCount: Number(row.prompt_count ?? 0),
-      delta: Number((score - previous).toFixed(1)),
+      promptCount,
+      delta: hasData ? Number((score - previous).toFixed(1)) : 0,
+      hasData,
     };
   }
   return scores;
@@ -857,7 +939,7 @@ export async function loadDashboardPayload(
     ? (latestScan.top_competitors as { name: string; count: number }[])
     : [];
 
-  // Share of Voice denominator counts TRACKED entities only — unknown brands
+  // Share of Voice denominator counts TRACKED entities only, unknown brands
   // detected in answers must never enter it (SoV PRD). Without this filter the
   // Industry Ranking card and the Competitors page report different SoV for
   // the same brand.
@@ -886,10 +968,14 @@ export async function loadDashboardPayload(
 
   let samples: VisibilitySampleInput[] = [];
   if (isVisibilityV2Enabled()) {
+    // No scoreVersion filter: a sample is a raw observation (mentioned,
+    // position, indeterminate) and stays valid across formula versions.
+    // Filtering here orphaned every pre-bump sample and silently narrowed
+    // the dashboard to the single-scan fallback while other pages kept the
+    // full window.
     samples = await loadVisibilitySamples({
       workspaceId,
       windowDays,
-      scoreVersion: SCORE_VERSION_V2,
     });
   }
 
@@ -1012,7 +1098,15 @@ export async function loadDashboardPayload(
     windowDays,
   });
 
-  const matrixPlatformLabels = getMatrixPlatformLabels();
+  // Label lookups throw when no engine key is configured — degrade to an empty
+  // roster instead of 500-ing the whole dashboard.
+  const matrixPlatformLabels = (() => {
+    try {
+      return getMatrixPlatformLabels();
+    } catch {
+      return [];
+    }
+  })();
 
   const matrixReady = isMatrixReady(samples);
 
@@ -1024,11 +1118,7 @@ export async function loadDashboardPayload(
       ? row.competitors.filter((item): item is string => typeof item === "string")
       : [],
     competitorDetails: Array.isArray((row as { competitor_details?: unknown }).competitor_details)
-      ? ((row as { competitor_details?: unknown }).competitor_details as Array<{
-          name?: string;
-          position?: number | null;
-          sentiment?: string;
-        }>)
+      ? ((row as { competitor_details?: unknown }).competitor_details as CompetitorDetail[])
       : [],
   }));
 
@@ -1041,6 +1131,43 @@ export async function loadDashboardPayload(
     competitors,
     breakdown,
     promptRows: promptRowsForRadar,
+  });
+
+  // Same position strength the radar plots (breakdown when the scan carries
+  // one, otherwise derived from average rank), but null instead of 0 when no
+  // answer ever placed the brand. Guard on positionQuality, not the derived
+  // points: pct(0, 30) is 0, which would plot a never-ranked brand on the
+  // bottom edge while a competitor in the same state is honestly omitted.
+  const brandPositionStrength = breakdown
+    ? (breakdown.positionQuality ?? 0) > 0
+      ? pct(breakdown.positionPoints, 30)
+      : null
+    : avgPosition === null
+      ? null
+      : positionStrengthFromAvg(avgPosition);
+
+  // All-engine competitor details for the quadrant's y axis — the radar's
+  // rows are ChatGPT-only, which erased ranks a competitor earned on Claude.
+  const quadrantPromptRows = scoredPromptRows.map((row) => ({
+    competitorDetails: Array.isArray(
+      (row as { competitor_details?: unknown }).competitor_details
+    )
+      ? ((row as { competitor_details?: unknown })
+          .competitor_details as CompetitorDetail[])
+      : [],
+  }));
+
+  const quadrant = buildQuadrantRows({
+    brandName,
+    score: scoreDisplay,
+    brandPositionStrength,
+    // Distinct prompts for the caption — scan_prompt_results is one row per
+    // engine × prompt, and the raw length doubled the number on screen.
+    promptCount: new Set(scoredPromptRows.map((row) => String(row.prompt))).size,
+    competitors,
+    samples,
+    promptRows: quadrantPromptRows,
+    windowDays,
   });
 
   const citationMap = new Map<
@@ -1110,7 +1237,14 @@ export async function loadDashboardPayload(
     citations: citationRows,
     promptAnalysis,
     radar,
-    activePlatforms: getActivePlatformLabels(),
+    quadrant,
+    activePlatforms: (() => {
+      try {
+        return getActivePlatformLabels();
+      } catch {
+        return [];
+      }
+    })(),
     platformScores,
     lastScanAt: String(latestScan.completed_at ?? latestScan.created_at ?? ""),
     scanCount: scanCount ?? 1,

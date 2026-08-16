@@ -114,7 +114,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
       <header className="dash-page-header">
         <h1 className="dash-page-title">Traffic</h1>
         <p className="dash-page-sub">
-          Proof that AI search sends real visitors — and where they land.
+          Proof that AI search sends real visitors, and where they land.
         </p>
       </header>
 
@@ -144,10 +144,10 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               <div className="tf-verdict-main">
                 <span className="tf-verdict-copy">
                   {ga4.state === "no_access"
-                    ? "GA4 connection lost — our service account no longer has Viewer access. Re-add it below."
+                    ? "GA4 connection lost, our service account no longer has Viewer access. Re-add it below."
                     : ga4.state === "bad_property"
-                      ? "GA4 property not found — double-check the property ID below."
-                      : "GA4 is connected but the last sync failed — we'll retry automatically."}
+                      ? "GA4 property not found, double-check the property ID below."
+                      : "GA4 is connected but the last sync failed, we'll retry automatically."}
                 </span>
               </div>
             </div>
@@ -206,7 +206,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
 
             {data.summary.biggestOpportunity ? (
               <div className="dash-insight">
-                Today&apos;s biggest opportunity — {data.summary.biggestOpportunity}{" "}
+                Today&apos;s biggest opportunity, {data.summary.biggestOpportunity}{" "}
                 {onOpenOpportunities ? (
                   <button type="button" className="dash-btn" onClick={onOpenOpportunities}>
                     Take Action →
@@ -223,7 +223,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                 <div className="dash-card-title">AI search traffic (GA4)</div>
                 <div className="dash-card-sub">
                   {ga4?.state === "connected" && traffic
-                    ? `GA4 Connected ✓ · Last synced ${ago(traffic.fetchedAt)}${ga4.stale ? " (stale — refresh failed)" : ""}`
+                    ? `GA4 Connected ✓ · Last synced ${ago(traffic.fetchedAt)}${ga4.stale ? " (stale, refresh failed)" : ""}`
                     : "Prove AI search is driving real visits."}
                 </div>
               </div>
@@ -273,7 +273,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   </div>
                 ) : (
                   <p className="dash-page-sub">
-                    No AI-source visits recorded yet — this fills in as AI
+                    No AI-source visits recorded yet, this fills in as AI
                     assistants send traffic.
                   </p>
                 )}
@@ -298,7 +298,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               </p>
             ) : !ga4 ? (
               <p className="dash-page-sub">
-                Couldn&apos;t load traffic data right now — refresh to retry.
+                Couldn&apos;t load traffic data right now, refresh to retry.
               </p>
             ) : ga4.state === "api_error" ? (
               <p className="dash-page-sub">
@@ -340,7 +340,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
             )}
           </div>
 
-          {/* the honest-attribution card — nobody productizes this truth */}
+          {/* the honest-attribution card, nobody productizes this truth */}
           <div className="dash-card tf-honesty">
             <div className="dash-card-header">
               <div>
@@ -438,7 +438,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <div className="dash-gap-head">
                     <strong>{row.competitor}</strong>
                     <span className="dash-page-sub">
-                      weakest on {row.weakestLlm} ({row.score}/100) — gap{" "}
+                      weakest on {row.weakestLlm} ({row.score}/100), gap{" "}
                       {row.gapPct}% below their best
                     </span>
                     <span className="dash-source-tag">
@@ -465,14 +465,14 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                 <div className="dash-card-sub" title="Per-prompt visibility over the last 7 days, computed via the standard visibility formula. Prompts under 14 days old are excluded.">
                   {data.promptRanking.unlocked
                     ? `Confidence: High (${data.promptRanking.confidence})`
-                    : "Which prompts you win — and where to focus."}
+                    : "Which prompts you win, and where to focus."}
                 </div>
               </div>
             </div>
             {!data.promptRanking.unlocked ? (
               <div className="tf-unlock">
                 <p className="dash-page-sub">
-                  Your prompts are tracked — this ranking needs{" "}
+                  Your prompts are tracked, this ranking needs{" "}
                   <strong>14 days of history per prompt</strong> before the
                   numbers are trustworthy.{" "}
                   {data.promptRanking.progress.current}/
@@ -495,7 +495,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <h3>Top performing</h3>
                   {data.promptRanking.top.map((entry, i) => (
                     <p key={entry.prompt} className="dash-rank-row">
-                      {i + 1}. {entry.prompt} — <strong>{entry.score}</strong>{" "}
+                      {i + 1}. {entry.prompt}, <strong>{entry.score}</strong>{" "}
                       <TrendBadge pct={entry.trend.changePercentage} />
                     </p>
                   ))}
@@ -504,7 +504,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <h3>Weakest (your biggest opportunity)</h3>
                   {data.promptRanking.bottom.map((entry) => (
                     <p key={entry.prompt} className="dash-rank-row">
-                      {entry.prompt} — <strong>{entry.score}</strong>{" "}
+                      {entry.prompt}, <strong>{entry.score}</strong>{" "}
                       <TrendBadge pct={entry.trend.changePercentage} />
                     </p>
                   ))}

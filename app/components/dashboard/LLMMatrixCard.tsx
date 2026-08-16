@@ -3,21 +3,21 @@
 import type { DashboardMatrixBrandRow } from "@/lib/types";
 
 interface LLMMatrixCardProps {
-  platforms: string[];
+  /** Only the engines the scan actually queried. The matrix has one column
+   *  per active engine, never a placeholder column for one we don't run. */
+  activePlatforms: string[];
   brands: DashboardMatrixBrandRow[];
   values: Array<Array<number | null>>;
   matrixReady?: boolean;
 }
 
-/* Engine icon tiles — same signs as the 8a presence bars. Keyed by label
-   (matrix platforms arrive as display labels) with a lowercase fallback. */
+/* Engine icon tiles, same signs as the 8a presence bars. Keyed by label
+   (matrix platforms arrive as display labels) with a lowercase fallback.
+   Only the engines we actually query are listed, a sign for an engine we
+   never run implies a column that will never exist. */
 const ENGINE_SIGNS: Record<string, { icon: string; color: string }> = {
   chatgpt: { icon: "ti-message-2", color: "#138A7E" },
   claude: { icon: "ti-sparkles", color: "#F59E0B" },
-  perplexity: { icon: "ti-search", color: "#A855F7" },
-  gemini: { icon: "ti-brand-google", color: "#3B82F6" },
-  "ai overview": { icon: "ti-brand-google", color: "#3B82F6" },
-  copilot: { icon: "ti-brand-windows", color: "#3B82F6" },
 };
 
 function engineSign(label: string): { icon: string; color: string } {
@@ -26,7 +26,7 @@ function engineSign(label: string): { icon: string; color: string } {
   );
 }
 
-/* 12a tone ramp — deeper fill & longer bar = stronger score (theme-aware vars). */
+/* 12a tone ramp, deeper fill & longer bar = stronger score (theme-aware vars). */
 function cellFill(value: number): string {
   if (value >= 81) return "var(--mx-5)";
   if (value >= 61) return "var(--mx-4)";
@@ -36,7 +36,7 @@ function cellFill(value: number): string {
 }
 
 export function LLMMatrixCard({
-  platforms,
+  activePlatforms,
   brands,
   values,
   matrixReady = true,
@@ -57,11 +57,11 @@ export function LLMMatrixCard({
           <div
             className="mx12-grid"
             style={{
-              gridTemplateColumns: `170px repeat(${platforms.length}, minmax(120px, 1fr))`,
+              gridTemplateColumns: `170px repeat(${activePlatforms.length}, minmax(120px, 1fr))`,
             }}
           >
             <div />
-            {platforms.map((p) => {
+            {activePlatforms.map((p) => {
               const sign = engineSign(p);
               return (
                 <div key={p} className="mx12-engine">
@@ -81,10 +81,10 @@ export function LLMMatrixCard({
                 </div>
                 {values[rowIdx]?.map((value, colIdx) => (
                   <div
-                    key={`${brand.name}-${platforms[colIdx]}`}
+                    key={`${brand.name}-${activePlatforms[colIdx]}`}
                     className="mx12-cell"
                     role="img"
-                    aria-label={`${brand.name} on ${platforms[colIdx]}: ${value ?? "no data"}`}
+                    aria-label={`${brand.name} on ${activePlatforms[colIdx]}: ${value ?? "no data"}`}
                   >
                     {value === null ? (
                       <span className="mx12-cell-empty">—</span>

@@ -1,11 +1,18 @@
 # Current Status
 
-*As of 2026-08-05. Update this note whenever the answer to "where are we?" changes.*
+*As of 2026-08-16. Update this note whenever the answer to "where are we?" changes.*
 
 ## One line
 
-Pre-launch. The product is feature-complete and verified; what remains is final polish, a
-5-brand dry run, and the external setup (Stripe, GA4) that can't be done from code.
+Pre-launch, mid-fix-batch. A live onboarding test (08-15) showed every self-serve signup
+dead-ended at a silent 402 + paywall; a 63-file fix batch on `fix/batch-2026-08-15` is
+**uncommitted and unfinished** — 2 of 10 confirmed HIGH findings fixed. Resume from
+`HANDOFF-fix-batch.md` at repo root. Detail in [[Change History]] (2026-08-15/16 entry).
+
+**Corrections to the 08-05 snapshot below:** `next build` is GREEN (the "broken until glossary
+lands" claim was stale); the active branch before the fix batch was `feature/clayhog-exploits`,
+not `feature/design-8b`; the working tree carries ~106 uncommitted marketing-site files that
+predate the fix batch.
 
 ## Where the code is
 

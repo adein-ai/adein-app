@@ -8,6 +8,23 @@ interface IndustryRankingCardProps {
   onViewAll?: () => void;
 }
 
+/* Series palette, read as theme tokens so a re-theme moves the avatars too.
+   Slot 0 is always you, competitors take 1..n in roster order, the same
+   slots the stored colorIndex points at. */
+const SERIES_COLORS = [
+  "var(--accent)",
+  "var(--dv-blue)",
+  "var(--dv-cit)",
+  "var(--dv-rank)",
+  "var(--dv-sov)",
+  "var(--dv-neg)",
+];
+
+function seriesColor(colorIndex: number): string {
+  const slot = Math.abs(Math.trunc(colorIndex)) % SERIES_COLORS.length;
+  return SERIES_COLORS[slot];
+}
+
 export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProps) {
   const [selectedRank, setSelectedRank] = useState<number | null>(null);
 
@@ -65,7 +82,7 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                     <div className="dash-brand-cell">
                       <span
                         className="dash-brand-avatar"
-                        style={{ background: row.color }}
+                        style={{ background: seriesColor(row.colorIndex) }}
                       >
                         {row.initials}
                       </span>
@@ -87,27 +104,33 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                     </span>
                   </td>
                   <td className="dash-td-visibility">
-                    <span className="ov8-score-cell">
-                      <svg viewBox="0 0 28 28" className="ov8-score-ring" aria-hidden="true">
-                        <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink-100)" strokeWidth="3.2" />
-                        <circle
-                          cx="14"
-                          cy="14"
-                          r="11"
-                          fill="none"
-                          stroke={row.visibility >= 70 ? "var(--accent)" : row.visibility >= 40 ? "var(--warn)" : "var(--neg)"}
-                          strokeWidth="3.2"
-                          strokeDasharray={`${((row.visibility / 100) * 69.1).toFixed(1)} 69.1`}
-                          strokeLinecap="round"
-                          transform="rotate(-90 14 14)"
-                        />
-                      </svg>
-                      {row.visibility.toFixed(1)}%
-                    </span>
+                    {row.visibility === null ? (
+                      // Unscored, not zero: an empty ring beside 0.0% reads as
+                      // a brand we measured and found invisible.
+                      <span className="ov8-score-cell">—</span>
+                    ) : (
+                      <span className="ov8-score-cell">
+                        <svg viewBox="0 0 28 28" className="ov8-score-ring" aria-hidden="true">
+                          <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ink-100)" strokeWidth="3.2" />
+                          <circle
+                            cx="14"
+                            cy="14"
+                            r="11"
+                            fill="none"
+                            stroke={row.visibility >= 70 ? "var(--accent)" : row.visibility >= 40 ? "var(--warn)" : "var(--neg)"}
+                            strokeWidth="3.2"
+                            strokeDasharray={`${((row.visibility / 100) * 69.1).toFixed(1)} 69.1`}
+                            strokeLinecap="round"
+                            transform="rotate(-90 14 14)"
+                          />
+                        </svg>
+                        {row.visibility.toFixed(1)}%
+                      </span>
+                    )}
                     {"insufficientData" in row && row.insufficientData ? (
                       <span
                         className="dash-early-tag"
-                        title={`Based on ${row.dataDays ?? 1} day${(row.dataDays ?? 1) === 1 ? "" : "s"} of data — figures settle after ${row.requiredDays ?? 3} days.`}
+                        title={`Based on ${row.dataDays ?? 1} day${(row.dataDays ?? 1) === 1 ? "" : "s"} of data, figures settle after ${row.requiredDays ?? 3} days.`}
                       >
                         Day {row.dataDays ?? 1}/{row.requiredDays ?? 3}
                       </span>

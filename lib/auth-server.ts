@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 
 /**
  * SECURITY: a JWT payload is attacker-controlled until its signature is
- * verified. Every path in this file verifies before returning a user — there
+ * verified. Every path in this file verifies before returning a user, there
  * is deliberately no "decode locally and trust it" shortcut, because
  * getRequestUser() drives workspace-membership and billing authorization
  * across ~27 routes, so a forged `sub` would mean full cross-tenant access.
@@ -43,7 +43,7 @@ function getVerifierClient(): SupabaseClient | null {
     });
     return cachedVerifier;
   }
-  // No anon key configured — the service-role client verifies the supplied
+  // No anon key configured, the service-role client verifies the supplied
   // token against the Auth server just as well.
   return getSupabaseAdmin();
 }
@@ -70,7 +70,7 @@ export async function verifyAccessToken(
       iss?: string;
     };
 
-    // Mandatory — never "check only if present". A missing claim is a failed
+    // Mandatory, never "check only if present". A missing claim is a failed
     // check, not a skipped one.
     if (!claims.sub) return null;
     if (claims.role !== "authenticated") return null;
@@ -103,10 +103,10 @@ export async function getRequestUser(
     }
   } catch {
     // Auth client could not be constructed (e.g. anon key absent). Fall
-    // through to explicit verification — never to an unverified path.
+    // through to explicit verification, never to an unverified path.
   }
 
-  // 2. Bearer token (scripts, API clients) — explicitly verified.
+  // 2. Bearer token (scripts, API clients), explicitly verified.
   const bearer = readBearerToken(request);
   if (bearer) {
     const user = await verifyAccessToken(bearer);

@@ -16,7 +16,7 @@ const ParticleStage = dynamic(
  *
  * The particle field is held back until the browser is idle so shader
  * compilation and the 90k-point geometry upload don't compete with the hero
- * text for the main thread — the H1 needs to be the LCP element, not the canvas.
+ * text for the main thread, the H1 needs to be the LCP element, not the canvas.
  * It is also skipped entirely on narrow viewports, where the cost is highest and
  * the effect is least visible.
  */
@@ -66,7 +66,7 @@ export function StageMount() {
     };
 
     sync();
-    // Re-evaluate on resize/rotate — a mount-time-only check would strand
+    // Re-evaluate on resize/rotate, a mount-time-only check would strand
     // anyone who loads narrow and then widens the window.
     narrow.addEventListener("change", sync);
 

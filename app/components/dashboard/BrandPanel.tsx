@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import { useCallback, useEffect, useState } from "react";
 
-/* Brand — the facts every scan, audit and brief is built on. Verdict first:
+/* Brand, the facts every scan, audit and brief is built on. Verdict first:
    what is still missing and what it costs. Aliases are load-bearing (a missing
    alias = an uncounted mention), so they live here, not frozen at onboarding. */
 
@@ -159,7 +159,7 @@ export function BrandPanel() {
   }
 
   async function saveProfile(patch: Partial<Profile>) {
-    if (savingProfile) return; // one write at a time — concurrent PATCHes drop entries
+    if (savingProfile) return; // one write at a time, concurrent PATCHes drop entries
     setSavingProfile(true);
     setProfileMsg(null);
     try {
@@ -171,7 +171,7 @@ export function BrandPanel() {
       if (!res.ok) throw new Error(json.error ?? "Could not save");
 
       // Re-read the stored truth (the server dedupes and caps lists) but merge
-      // ONLY the fields this patch touched — a chip save must not overwrite
+      // ONLY the fields this patch touched, a chip save must not overwrite
       // identity fields the user is still typing.
       const fresh = await apiFetch("/api/workspace/brand-profile");
       const freshJson = await fresh.json().catch(() => null);
@@ -188,7 +188,7 @@ export function BrandPanel() {
       }
 
       if (json.domainReset) {
-        setProfileMsg("Saved — the website changed, so domain verification was reset");
+        setProfileMsg("Saved, the website changed, so domain verification was reset");
         // Verification instructions belong to the new domain now.
         const verifyRes = await apiFetch("/api/workspace/domain-verification");
         const verifyJson = await verifyRes.json().catch(() => null);
@@ -223,10 +223,10 @@ export function BrandPanel() {
       if (!res.ok || !json.verified) {
         throw new Error(
           json.error ??
-            "Could not find the record yet — DNS changes can take a few minutes"
+            "Could not find the record yet, DNS changes can take a few minutes"
         );
       }
-      setVerifyMsg("Verified — site audits are unlocked");
+      setVerifyMsg("Verified, site audits are unlocked");
       await load();
     } catch (err) {
       setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
@@ -240,7 +240,7 @@ export function BrandPanel() {
   const verified = verification?.verified ?? profile?.domainVerified ?? false;
 
   // Verdict: count only what the founder can act on right now, and only when
-  // the underlying data actually loaded — never score a failed fetch.
+  // the underlying data actually loaded, never score a failed fetch.
   const gaps: string[] = [];
   if (!verified) gaps.push("verify your domain to unlock site audits");
   if (aliases.length === 0)
@@ -254,7 +254,7 @@ export function BrandPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Brand</h1>
         <p className="dash-page-sub">
-          Everything ClerAEO knows about you — scans, audits and briefs are all
+          Everything ClerAEO knows about you, scans, audits and briefs are all
           built on these facts.
         </p>
       </header>
@@ -273,8 +273,8 @@ export function BrandPanel() {
             </span>
             <span className="cb-verdict-copy">
               {gaps.length === 0
-                ? "Your brand profile is complete — scans, audits and briefs all have what they need."
-                : `Your brand profile is ${3 - gaps.length} of 3 ready — ${gaps.join(" · ")}.`}
+                ? "Your brand profile is complete, scans, audits and briefs all have what they need."
+                : `Your brand profile is ${3 - gaps.length} of 3 ready, ${gaps.join(" · ")}.`}
             </span>
           </div>
           {verified ? (
@@ -348,7 +348,7 @@ export function BrandPanel() {
               </label>
             </div>
             <p className="dash-trend-note">
-              Changing the website resets domain verification — ownership is
+              Changing the website resets domain verification, ownership is
               proven per domain.
             </p>
             <div className="dash-task-actions">
@@ -392,7 +392,7 @@ export function BrandPanel() {
                   brandAliases: aliases.filter((a) => a !== value),
                 })
               }
-              emptyLabel="No aliases yet — add any shortened, spaced or legal-entity version of your name."
+              emptyLabel="No aliases yet, add any shortened, spaced or legal-entity version of your name."
               disabled={savingProfile}
             />
             <div className="dash-task-actions">
@@ -434,7 +434,7 @@ export function BrandPanel() {
               Other domains ({variations.length})
             </div>
             <div className="dash-card-sub">
-              Old or regional domains that still point at you — citations to
+              Old or regional domains that still point at you, citations to
               these count as yours.
             </div>
             <ChipList
@@ -488,7 +488,7 @@ export function BrandPanel() {
                   <div className="dash-card-title">Domain ownership</div>
                   <div className="dash-card-sub">
                     {verified
-                      ? `Verified${verification.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}${verification.method ? ` by ${verification.method === "dns_txt" ? "DNS record" : "meta tag"}` : ""} — site audits are unlocked.`
+                      ? `Verified${verification.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}${verification.method ? ` by ${verification.method === "dns_txt" ? "DNS record" : "meta tag"}` : ""}, site audits are unlocked.`
                       : "We only fetch a site whose owner proved it's theirs. Add either record below, then press Verify."}
                   </div>
                 </div>
@@ -535,7 +535,7 @@ export function BrandPanel() {
                   ) : null}
                 </div>
                 <div className="dash-card-sub">
-                  Teaches ClerAEO to write briefs in your voice — the fuller it
+                  Teaches ClerAEO to write briefs in your voice, the fuller it
                   is, the less editing you do
                 </div>
               </div>

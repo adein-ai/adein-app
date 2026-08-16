@@ -41,6 +41,14 @@ const ORG_JSONLD = JSON.stringify({
       url: BRAND.url,
       description: BRAND.description,
       email: "hello@cleraeoai.com",
+      // The orbital mark, generated from the shared geometry at app/icon.tsx —
+      // 512px, which clears the ≥112px minimum answer engines look for.
+      logo: {
+        "@type": "ImageObject",
+        url: `${BRAND.url}/icon`,
+        width: 512,
+        height: 512,
+      },
     },
     {
       "@type": "WebSite",

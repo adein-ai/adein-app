@@ -14,7 +14,7 @@ function sweep(now: number) {
 
 /**
  * Fixed-window in-memory rate limiter. Per-instance only (resets on deploy,
- * not shared across serverless instances) — a best-effort throttle for
+ * not shared across serverless instances), a best-effort throttle for
  * brute-force and abuse, not a hard quota. Returns true if the request is
  * allowed.
  */
@@ -41,7 +41,7 @@ export function rateLimitResponseInit(): ResponseInit {
  * shared across serverless instances and survives deploys and cold starts.
  *
  * Falls back to the in-memory limiter when the database is unreachable or the
- * env is missing — a limiter outage must never take the endpoint down, and
+ * env is missing, a limiter outage must never take the endpoint down, and
  * best-effort throttling is still better than none.
  */
 export async function rateLimitShared(

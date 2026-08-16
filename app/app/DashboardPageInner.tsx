@@ -14,7 +14,7 @@ import { PromptResearchPanel } from "@/app/components/dashboard/PromptResearchPa
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
-import { CompetitorRadarCard } from "@/app/components/dashboard/CompetitorRadarCard";
+import { VisibilityQuadrant } from "@/app/components/dashboard/VisibilityQuadrant";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
 import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
@@ -44,6 +44,7 @@ import {
   type PlatformFilter,
   type TopicFilter,
 } from "@/lib/dashboard-ui";
+import { GOAL_OPTIONS, type OnboardingGoal } from "@/app/onboarding/state";
 import type { DashboardPayload } from "@/lib/types";
 import {
   greetingName,
@@ -74,6 +75,24 @@ const SITE_SUBTABS: readonly NavItem[] = [
   { id: "audit", label: "Audit", icon: "ti-stethoscope" },
   { id: "issues", label: "Issues", icon: "ti-alert-triangle" },
 ];
+
+/** The goal is stored as free text on the brand profile, so an older or
+ *  hand-edited value can be anything; only a known goal keys the copy maps. */
+function isOnboardingGoal(value: unknown): value is OnboardingGoal {
+  return (
+    typeof value === "string" && (GOAL_OPTIONS as readonly string[]).includes(value)
+  );
+}
+
+function platformLabel(filter: PlatformFilter): string {
+  return PLATFORM_OPTIONS.find((item) => item.value === filter)?.label ?? filter;
+}
+
+/** "ChatGPT", "ChatGPT and Claude", "ChatGPT, Claude and Perplexity". */
+function listSentence(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
 
 function resolveTab(section: string | null, tab: string | null): string {
   const hub = isDashboardNavId(section) ? section : "overview";
@@ -108,6 +127,7 @@ export default function DashboardPageInner() {
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
   const [brandName, setBrandName] = useState("");
   const [plan, setPlan] = useState("standard");
+  const [activePlatforms, setActivePlatforms] = useState<string[]>([]);
   const [sideCollapsed, setSideCollapsed] = useState(false);
 
   useEffect(() => {
@@ -237,8 +257,18 @@ export default function DashboardPageInner() {
           return;
         }
         setWorkspaceSlug(slug);
-        setWorkspaceGoal(typeof me.goal === "string" ? me.goal : null);
+        setWorkspaceGoal(isOnboardingGoal(me.goal) ? me.goal : null);
         setPlan(typeof me.plan === "string" ? me.plan : "standard");
+        // The engines the server can actually reach. /api/workspace/me
+        // swallows the "no keys configured" throw and answers [], so an
+        // empty roster is a real answer, not a loading state.
+        setActivePlatforms(
+          Array.isArray(me.activePlatforms)
+            ? me.activePlatforms.filter(
+                (label: unknown): label is string => typeof label === "string"
+              )
+            : []
+        );
         if (typeof me.brandName === "string" && me.brandName) setBrandName(me.brandName);
         if (me.access && typeof me.access === "object") {
           setWorkspaceAccess(me.access as WorkspaceAccessSummary);
@@ -294,12 +324,31 @@ export default function DashboardPageInner() {
     void loadDashboard(workspaceSlug);
   }, [workspaceSlug, dateRange, platform, topic]);
 
-  const kickoffRequested = searchParams.get("kickoff") === "1";
+  // /api/workspace/me answers first, the dashboard payload repeats the same
+  // roster once it lands: either is a fine source for "which engines are real".
+  const engineRoster = useMemo(
+    () => (activePlatforms.length > 0 ? activePlatforms : data?.activePlatforms ?? []),
+    [activePlatforms, data]
+  );
+
+  // An engine can stop being connected between visits (key pulled from the
+  // env). Left selected, every card would filter on a scan that never ran and
+  // the topbar would print the raw filter id, so fall back to the whole view.
+  useEffect(() => {
+    if (platform !== "all" && !isPlatformConnected(platform, engineRoster)) {
+      setPlatform("all");
+    }
+  }, [platform, engineRoster]);
+
+  // kickoff=1 is a one-shot hint from onboarding, not a mode. It used to ride
+  // along in every router.replace, so each tab change re-armed a fresh
+  // 6-minute poll: read it once, then strip it off the URL below.
+  const [kickoffHint] = useState(() => searchParams.get("kickoff") === "1");
   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
-  const [workspaceGoal, setWorkspaceGoal] = useState<string | null>(null);
+  const [workspaceGoal, setWorkspaceGoal] = useState<OnboardingGoal | null>(null);
   const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
   const [kickoffStage, setKickoffStage] = useState(0);
-  // Goal bar: shown until dismissed — the goal chosen at onboarding should
+  // Goal bar: shown until dismissed, the goal chosen at onboarding should
   // greet them, not vanish into a database column.
   const [goalBarDismissed, setGoalBarDismissed] = useState(true);
   useEffect(() => {
@@ -311,7 +360,14 @@ export default function DashboardPageInner() {
       setGoalBarDismissed(false);
     }
   }, []);
-  const kickoffWaiting = kickoffRequested && !data && !kickoffTimedOut;
+  useEffect(() => {
+    if (searchParams.get("kickoff") !== "1") return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("kickoff");
+    const query = params.toString();
+    router.replace(query ? `/app?${query}` : "/app", { scroll: false });
+  }, [router, searchParams]);
+
   interface LiveEvent {
     id: string;
     platform: string;
@@ -321,8 +377,22 @@ export default function DashboardPageInner() {
     summary: string;
   }
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
+
+  // The hint is PERMISSION TO POLL, not proof a scan is running — onboarding
+  // attaches kickoff=1 to every already-onboarded visitor, so trusting it
+  // alone narrated a six-minute scan over nothing. Poll while hinted…
+  const kickoffPolling =
+    Boolean(workspaceSlug) &&
+    !loading &&
+    !data &&
+    !kickoffTimedOut &&
+    (kickoffHint || scanning);
+  // …but narrate only on evidence: a run started from this tab, or live
+  // events actually arriving from /api/workspace/scan-live.
+  const kickoffWaiting = kickoffPolling && (scanning || liveEvents.length > 0);
+
   useEffect(() => {
-    if (!kickoffWaiting) return;
+    if (!kickoffPolling) return;
     let stopped = false;
     const poll = async () => {
       try {
@@ -342,16 +412,27 @@ export default function DashboardPageInner() {
       stopped = true;
       window.clearInterval(timer);
     };
-  }, [kickoffWaiting]);
+  }, [kickoffPolling]);
 
-  const KICKOFF_STAGES = [
-    "Querying ChatGPT…",
-    "Querying Perplexity…",
-    "Querying Gemini, Claude & Copilot…",
-    "Detecting brand mentions & sentiment…",
-    "Collecting citations & sources…",
-    "Computing your visibility score…",
-  ];
+  // The stages name the engines the scan will really contact. The old list
+  // hardcoded Perplexity, Gemini and Copilot, narrating requests that never
+  // left the building. An empty roster means no keys are configured, so only
+  // the analysis half is honest.
+  const KICKOFF_STAGES = useMemo(() => {
+    const analysis = [
+      "Detecting brand mentions & sentiment…",
+      "Collecting citations & sources…",
+      "Computing your visibility score…",
+    ];
+    if (engineRoster.length === 0) return analysis;
+    return [...engineRoster.map((label) => `Querying ${label}…`), ...analysis];
+  }, [engineRoster]);
+
+  // The roster resolves after the first paint, so a stage index parked past
+  // the end of a shorter list would highlight nothing.
+  useEffect(() => {
+    setKickoffStage((prev) => Math.min(prev, KICKOFF_STAGES.length - 1));
+  }, [KICKOFF_STAGES.length]);
 
   useEffect(() => {
     if (!kickoffWaiting) return;
@@ -359,18 +440,23 @@ export default function DashboardPageInner() {
       setKickoffStage((prev) => Math.min(prev + 1, KICKOFF_STAGES.length - 1));
     }, 20_000);
     return () => window.clearInterval(stageTimer);
-  }, [kickoffWaiting]);
+  }, [kickoffWaiting, KICKOFF_STAGES.length]);
 
-  const GOAL_KICKOFF_COPY: Record<string, string> = {
-    "Brand Awareness": "We'll show how often AI assistants mention your brand — your share of voice.",
+  const GOAL_KICKOFF_COPY: Record<OnboardingGoal, string> = {
+    "Brand Awareness": "We'll show how often AI assistants mention your brand, your share of voice.",
     "More Sales": "We'll surface the buying-intent questions where your brand should appear.",
     "Reputation Monitoring": "We'll track the sentiment AI assistants attach to your brand.",
     "Competitor Tracking": "We'll rank you against your competitors inside AI answers.",
-    "SEO/Content Strategy": "We'll find the sources AI cites — and the content gaps you can fill.",
+    "SEO/Content Strategy": "We'll find the sources AI cites, and the content gaps you can fill.",
+    "Buyer Questions": "We'll show which buyer questions AI answers without you in the answer.",
+    "Citation Building": "We'll list the sources AI already cites, so you know where a mention is worth earning.",
   };
 
   useEffect(() => {
-    if (!kickoffRequested || !workspaceSlug || data) return;
+    // Keyed on kickoffWaiting (evidence), not the poll permission: a hint-only
+    // visit with no scan must stay "No scans yet", never age into "taking
+    // longer than expected" for a scan that never existed.
+    if (!kickoffWaiting || !workspaceSlug) return;
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       if (Date.now() - startedAt > 6 * 60_000) {
@@ -381,7 +467,7 @@ export default function DashboardPageInner() {
       void loadDashboard(workspaceSlug, { quiet: true });
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [kickoffRequested, workspaceSlug, data]);
+  }, [kickoffWaiting, workspaceSlug]);
 
   const dateRangeLabel =
     DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
@@ -398,6 +484,8 @@ export default function DashboardPageInner() {
     let matrixValues = data.matrix.values;
     let score = data.score;
     let scoreDisplay = data.scoreDisplay;
+    let confidence = data.confidence;
+    let trend = data.trend;
     let delta = data.delta;
     let deltaDisplay = data.deltaDisplay;
     let scoreBreakdown = data.scoreBreakdown;
@@ -436,10 +524,18 @@ export default function DashboardPageInner() {
           }))
         );
       } else {
-        score = 0;
-        scoreDisplay = 0;
-        delta = 0;
+        // This engine has never been asked anything, so there is no number.
+        // Zeroing the score read as "you scored zero on Perplexity" when the
+        // truth is that no scan ever went there. A null display on a low
+        // confidence tier makes the score card print the reason instead.
+        scoreDisplay = null;
+        confidence = {
+          tier: "low",
+          margin: null,
+          message: `${platformLabel(platform)} is not connected, no scan has ever queried it.`,
+        };
         deltaDisplay = { value: null, label: "flat" };
+        trend = [];
         promptAnalysis = [];
         topics = [];
         matrixValues = matrixValues.map((row) => row.map(() => null));
@@ -450,6 +546,8 @@ export default function DashboardPageInner() {
       ...data,
       score,
       scoreDisplay,
+      confidence,
+      trend,
       delta,
       deltaDisplay,
       scoreBreakdown,
@@ -461,12 +559,12 @@ export default function DashboardPageInner() {
 
   const platformNote =
     platform !== "all" && data && !isPlatformConnected(platform, data.activePlatforms)
-      ? `${PLATFORM_OPTIONS.find((item) => item.value === platform)?.label ?? platform} is not connected yet — showing 0 until that engine is enabled.`
+      ? `${platformLabel(platform)} is not wired up yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
       : null;
 
   const visibilitySubtitle = data
     ? data.activePlatforms.length > 0
-      ? `AI visibility for ${data.brandName} across ${data.activePlatforms.join(", ")}. Unconnected platforms show 0 until enabled.`
+      ? `AI visibility for ${data.brandName}, measured on ${listSentence(data.activePlatforms)}. Engines we don't query are left out of the numbers, never counted as a zero.`
       : `AI visibility for ${data.brandName}. Configure OpenAI or Anthropic API keys to run scans.`
     : "";
 
@@ -481,15 +579,19 @@ export default function DashboardPageInner() {
         method: "POST",
         body: JSON.stringify({ workspaceSlug }),
       });
-      const json = await res.json();
+      // A gateway timeout answers with HTML, and parsing it first turned a
+      // real 504 into "Unexpected token <", which nobody can act on.
+      const json = (await res.json().catch(() => null)) as
+        | { error?: string; dashboard?: unknown }
+        | null;
       if (!res.ok) {
         if (res.status === 401) {
           redirectToAuth();
           return;
         }
-        throw new Error(json.error ?? "Failed to run scan");
+        throw new Error(json?.error ?? `Scan failed (HTTP ${res.status})`);
       }
-      if (json.dashboard) setData(json.dashboard as DashboardPayload);
+      if (json?.dashboard) setData(json.dashboard as DashboardPayload);
       else await loadDashboard(workspaceSlug);
     } catch (err) {
       setScanError(err instanceof Error ? err.message : "Failed to run scan");
@@ -512,6 +614,12 @@ export default function DashboardPageInner() {
   const launchState: LaunchScreenState =
     appScreen === "launch" ? "launch" : appScreen === "leaving" ? "leaving" : "hidden";
 
+  // Run now sits in the topbar on every page, but the only surface that ever
+  // printed its error was the Visibility block: a failed scan started from
+  // Workspace → Billing used to disappear without a word.
+  const visibilityBlockOnScreen =
+    kickoffWaiting || (activeNav === "insights" && activeTab === "visibility");
+
   const billingActive = activeNav === "workspace" && activeTab === "billing";
   const showPaywall =
     workspaceAccess &&
@@ -527,7 +635,7 @@ export default function DashboardPageInner() {
           <p className="dash-page-sub">{visibilitySubtitle}</p>
           {platformNote ? <p className="dash-scan-note">{platformNote}</p> : null}
           {scanError ? (
-            <p className="dash-page-sub" style={{ color: "#b0341d" }}>{scanError}</p>
+            <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p>
           ) : null}
           {viewData.lastScanAt ? (
             <p className="dash-scan-note">
@@ -558,12 +666,12 @@ export default function DashboardPageInner() {
           brandName={viewData.brandName}
         />
         <LLMMatrixCard
-          platforms={viewData.matrix.platforms}
+          activePlatforms={viewData.matrix.platforms}
           brands={viewData.matrix.brands}
           values={viewData.matrix.values}
           matrixReady={viewData.matrixReady}
         />
-        <CompetitorRadarCard radar={viewData.radar} />
+        <VisibilityQuadrant quadrant={viewData.quadrant} />
         <div className="dash-row-2">
           <TopicVisibilityCard topics={viewData.topics} />
           <CitationsCard
@@ -582,7 +690,7 @@ export default function DashboardPageInner() {
         {liveEvents.length === 0 ? (
           <div className="dash-kickoff-stages">
             {KICKOFF_STAGES.map((stage, index) => (
-              <p key={stage} className="dash-page-sub" style={{ opacity: index <= kickoffStage ? 1 : 0.35, fontWeight: index === kickoffStage ? 600 : 400, margin: "4px 0" }}>
+              <p key={stage} className="dash-page-sub" style={{ color: index === kickoffStage ? "var(--ink-900)" : "var(--ink-500)", fontWeight: index === kickoffStage ? 600 : 400, margin: "4px 0" }}>
                 {index < kickoffStage ? "✓" : index === kickoffStage ? "●" : "○"} {stage}
               </p>
             ))}
@@ -610,7 +718,7 @@ export default function DashboardPageInner() {
                     <span className="dash-livefeed-q">&ldquo;{event.prompt}&rdquo;</span>
                     <span className="dash-livefeed-v">
                       {event.mentioned
-                        ? `✓ Mentioned${event.position ? ` — recommended #${event.position}` : ""}`
+                        ? `✓ Mentioned${event.position ? `, recommended #${event.position}` : ""}`
                         : "✗ Not mentioned in this answer"}
                     </span>
                   </span>
@@ -618,17 +726,17 @@ export default function DashboardPageInner() {
               ))}
           </div>
         )}
-        <p className="dash-page-sub">Usually ready in 2–3 minutes — every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
+        <p className="dash-page-sub">Usually ready in 2–3 minutes, every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
       </div>
     ) : (
       <div className="dash-stub">
         <h1 className="dash-page-title">{kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}</h1>
         <p className="dash-page-sub">
           {kickoffTimedOut
-            ? "Your first scan hasn't finished yet — use Run now or check back shortly."
+            ? "Your first scan hasn't finished yet, use Run now or check back shortly."
             : "Run your first scan to populate visibility cards with live results."}
         </p>
-        {scanError ? <p className="dash-page-sub" style={{ color: "#b0341d" }}>{scanError}</p> : null}
+        {scanError ? <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p> : null}
         <button type="button" className="dash-btn dash-btn-primary" onClick={handleRunNow} disabled={scanning}>
           {scanning ? "Scanning…" : "Run now"}
         </button>
@@ -694,7 +802,13 @@ export default function DashboardPageInner() {
             : activeTab === "prompts" ? (
               <>
                 <TabStrip size="sub" tabs={PROMPT_SUBTABS} active={promptsSub} onChange={setPromptsSub} />
-                {promptsSub === "tracked" ? <YourPromptsPanel /> : <PromptResearchPanel />}
+                {promptsSub === "tracked" ? (
+                  <YourPromptsPanel
+                    onOpenRecommendations={() => openHubTab("actions", "recommendations")}
+                  />
+                ) : (
+                  <PromptResearchPanel />
+                )}
               </>
             ) : activeTab === "site-health" ? (
               <>
@@ -767,6 +881,7 @@ export default function DashboardPageInner() {
               <Topbar
                 dateRange={dateRange}
                 platform={platform}
+                activePlatforms={engineRoster}
                 topic={topic}
                 topicOptions={topicOptions}
                 scanning={scanning}
@@ -781,6 +896,27 @@ export default function DashboardPageInner() {
                 workspaceKey={workspaceSlug}
               />
               <main className="dash-main">
+                {scanError && !visibilityBlockOnScreen ? (
+                  <div className="dash-goalbar" role="alert">
+                    <span className="dash-goalbar-icon" aria-hidden>
+                      ⚠
+                    </span>
+                    <div className="dash-goalbar-main">
+                      <b style={{ color: "var(--neg)" }}>
+                        That scan didn&apos;t run
+                      </b>
+                      <span>{scanError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="dash-goalbar-dismiss"
+                      aria-label="Dismiss scan error"
+                      onClick={() => setScanError(null)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : null}
                 {data && data.scanCount > 0 && data.scanCount < 3 ? (
                   <div className="dash-goalbar">
                     <span className="dash-goalbar-icon" aria-hidden>
@@ -788,11 +924,11 @@ export default function DashboardPageInner() {
                     </span>
                     <div className="dash-goalbar-main">
                       <b>
-                        This is your baseline — scan {data.scanCount} of 3
+                        This is your baseline, scan {data.scanCount} of 3
                       </b>
                       <span>
                         One scan is a snapshot. Trends, week-over-week arrows
-                        and prompt grades unlock at scan 3 — we don&apos;t draw
+                        and prompt grades unlock at scan 3, we don&apos;t draw
                         conclusions from evidence we don&apos;t have.
                       </span>
                     </div>
@@ -817,7 +953,7 @@ export default function DashboardPageInner() {
                           (Date.now() - new Date(data.lastScanAt).getTime()) /
                             86_400_000
                         )}{" "}
-                        days old — scans don&apos;t run automatically
+                        days old, scans don&apos;t run automatically
                       </b>
                       <span>
                         Press Run now to refresh. We recommend one scan a week

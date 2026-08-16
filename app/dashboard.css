@@ -33,6 +33,12 @@
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
   --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */
   --warn-on-soft: #7d5410; /* warn text ON --warn-bg (AA-safe) */
+  /* Primary button surface + label. Raw --accent (#138a7e) clears 4.5:1 with
+     neither theme's --white, so buttons get their own AA-safe pair:
+     light 6.2:1 (7.6:1 hover), dark 6.7:1 (7.7:1 hover). */
+  --btn-primary-bg: #0d6a60;
+  --btn-primary-bg-hover: #0b5a50;
+  --btn-primary-ink: #fbfaf8;
   --accent-bright: #2cc0af; /* design-board ring gradient start */
   --accent-deep: #0c6459; /* design-board ring gradient end */
   --dv-vis: #14e3d3; /* visibility */
@@ -55,6 +61,9 @@
 .dashboard-page[data-theme="dark"] {
   --accent-on-soft: #5fe3d3; /* accent text ON --accent-soft (AA-safe) */
   --warn-on-soft: #e8bf6a; /* warn text ON --warn-bg (AA-safe) */
+  --btn-primary-bg: #2fb3a3;
+  --btn-primary-bg-hover: #3bc2b2;
+  --btn-primary-ink: #1b1a18;
   --accent-bright: #3bd6c4;
   --accent-deep: #17877a;
   --accent: #138a7e;
@@ -178,20 +187,8 @@
   opacity: 0.85;
 }
 
-.dash-logo-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--ink-900);
-  color: var(--white);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: -0.3px;
-  flex-shrink: 0;
-}
+/* The mark itself is styled in app/globals.css — it renders on routes that
+   never load this sheet (marketing site, launchpad brand bar). */
 
 .dash-logo-text {
   font-size: 15px;
@@ -345,14 +342,14 @@
 }
 
 .dash-btn-primary {
-  background: var(--accent);
-  color: var(--white);
-  border-color: var(--accent);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
 }
 
 .dash-btn-primary:hover:not(:disabled) {
-  background: #107a70;
-  border-color: var(--accent-hover);
+  background: var(--btn-primary-bg-hover);
+  border-color: var(--btn-primary-bg-hover);
 }
 
 .dash-avatar {
@@ -3693,21 +3690,17 @@
 .vhero-stage {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
-.vhero-stage-inner {
-  position: relative;
-  width: 700px;
-  max-width: 100%;
-  height: 330px;
-}
-
-.vhero-orbits {
-  position: absolute;
-  inset: 0;
+/* Rings, gauge and chips share ONE viewBox, so the scene scales as a unit.
+   The old split — SVG rings that scaled, CSS orbiters that didn't — pulled the
+   chips off the ring on anything narrower than 700px. */
+.vhero-scene {
+  display: block;
   width: 100%;
-  height: 100%;
+  max-width: 420px;
+  height: auto;
 }
 
 .vhero-orbit-line {
@@ -3718,63 +3711,48 @@
 
 .vhero-orbit-line.faint { opacity: 0.3; }
 
-.vhero-ring-wrap {
-  position: absolute;
-  left: 50%;
-  top: 160px;
-  transform: translate(-50%, -50%);
-}
-
-.vhero-ring {
-  width: 216px;
-  height: 216px;
-  overflow: visible;
+.vhero-gauge {
   animation: vhero-floaty 8s ease-in-out infinite;
 }
 
 .vhero-ring-num {
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 500;
-  letter-spacing: -1.2px;
+  letter-spacing: -0.8px;
   fill: var(--ink-900);
   font-variant-numeric: tabular-nums;
 }
 
 .vhero-ring-label {
-  font-size: 8px;
-  letter-spacing: 1.2px;
+  font-size: 7px;
+  letter-spacing: 0.8px;
   fill: var(--ink-400);
 }
 
+/* transform-box / transform-origin come from the component, which owns the
+   scene's centre — keeping one source of truth for the geometry. */
 .vhero-orbiter {
-  position: absolute;
-  left: 50%;
-  top: 160px;
-  width: 0;
-  height: 0;
   animation: vhero-orbit 60s linear infinite;
 }
 
-.vhero-orbit-arm {
-  display: block;
-  transform: translateX(150px);
+.vhero-chip {
+  /* counter-rotation about the pill's own centre keeps the label upright */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vhero-orbit-counter 60s linear infinite;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.18));
 }
 
-.vhero-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--white);
-  border: 1px solid var(--ink-300);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
+.vhero-chip-pill {
+  fill: var(--white);
+  stroke: var(--ink-300);
+  stroke-width: 1;
+}
+
+.vhero-chip-text {
+  font-size: 11px;
   font-weight: 500;
-  color: var(--ink-700);
-  white-space: nowrap;
-  /* counter-rotation keeps the label upright while the orbiter revolves */
-  animation: vhero-orbit-counter 60s linear infinite;
+  fill: var(--ink-700);
 }
 
 @keyframes vhero-orbit {
@@ -3783,17 +3761,24 @@
 }
 
 @keyframes vhero-orbit-counter {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(-360deg); }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
 }
 
 .vhero-chip-num {
-  color: var(--accent);
+  fill: var(--accent);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.vhero-chip-num.is-warn { color: var(--warn); }
+.vhero-chip-num.is-warn { fill: var(--warn); }
+
+.vhero-empty-note {
+  position: relative;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--ink-500);
+}
 
 .vhero-bars {
   display: flex;
@@ -3948,11 +3933,11 @@
 
 @keyframes vhero-floaty {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  50% { transform: translateY(-4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vhero-ring {
+  .vhero-gauge {
     animation: none;
   }
 
@@ -3963,8 +3948,178 @@
   }
 }
 
-@media (max-width: 900px) {
-  .vhero-stage-inner { height: 300px; }
+/* ── Visibility quadrant (D2: visibility × position strength, no sentiment) ── */
+.dash-quad-body {
+  margin-top: 2px;
+}
+
+.dash-quad-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dash-quad-frame {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1;
+}
+
+.dash-quad-grid {
+  stroke: var(--ink-200);
+  stroke-width: 1;
+}
+
+.dash-quad-mid {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+.dash-quad-corner {
+  fill: var(--ink-400);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.dash-quad-tick {
+  fill: var(--ink-400);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-quad-axis {
+  fill: var(--ink-500);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.dash-quad-mark {
+  transition: opacity 0.15s ease;
+}
+
+.dash-quad-mark.dimmed {
+  opacity: 0.32;
+}
+
+.dash-quad-halo {
+  opacity: 0.16;
+}
+
+.dash-quad-point {
+  stroke: var(--white);
+  stroke-width: 1.5;
+}
+
+.dash-quad-point.is-brand {
+  stroke-width: 2.5;
+}
+
+.dash-quad-label {
+  fill: var(--ink-700);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.dash-quad-label.is-brand {
+  fill: var(--ink-900);
+  font-weight: 600;
+}
+
+.dash-quad-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.dash-quad-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--ink-50);
+  border: 0.5px solid var(--ink-200);
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--ink-700);
+  cursor: pointer;
+}
+
+.dash-quad-chip.focused {
+  border-color: var(--accent-soft-2);
+  color: var(--ink-900);
+}
+
+.dash-quad-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dash-quad-note,
+.dash-quad-caption {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.dash-quad-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-400);
+}
+
+.dash-quad-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border: 0.5px solid var(--ink-200);
+  border-radius: 8px;
+}
+
+.dash-quad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.dash-quad-table th,
+.dash-quad-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--ink-100);
+  white-space: nowrap;
+}
+
+.dash-quad-table th {
+  background: var(--ink-50);
+  color: var(--ink-500);
+  font-weight: 500;
+}
+
+.dash-quad-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dash-quad-table-row.you {
+  background: var(--accent-soft);
+}
+
+.dash-quad-table-row.focused td {
+  background: var(--ink-100);
+}
+
+.dash-quad-table-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── Visibility matrix (design board 12a) ── */
@@ -5993,6 +6148,21 @@
 .pf-chev { color: var(--ink-500); font-size: 16px; text-align: right; }
 .pf-cap-detail { padding: 0 16px 14px 74px; }
 .pf-detail-reason { font-size: 12.5px; color: var(--ink-500); margin: 0 0 8px; overflow-wrap: anywhere; }
+/* Invisible-prompt verdict: honest bad news + the action ClayHog's version lacks. */
+.pf-invisible-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--neg-bg);
+  border: 1px solid var(--neg);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+}
+.pf-invisible-copy { font-size: 12.5px; color: var(--neg); margin: 0; }
+.pf-invisible-cta { flex-shrink: 0; }
 .pf-detail-engines { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
 .pf-detail-engines li { display: flex; align-items: center; gap: 8px; }
 .pf-detail-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

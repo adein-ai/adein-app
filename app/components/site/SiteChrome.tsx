@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { OrbitMark } from "@/app/components/OrbitMark";
 import {
   BRAND,
   FOOTER_LINKS,
@@ -10,20 +11,9 @@ import {
   href,
 } from "./site-config";
 
-/** The orbit mark: static ring + core, with the three satellites on a 9s spin. */
-export function OrbitMark({ size = 20, spin = true }: { size?: number; spin?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden>
-      <circle cx="50" cy="50" r="31" stroke="#FAFAFB" strokeWidth="4" opacity="0.35" />
-      <circle cx="50" cy="50" r="13" fill="#21BCA9" />
-      <g className={spin ? "site-nav-orbit" : undefined}>
-        <circle cx="50" cy="19" r="8" fill="#FAFAFB" />
-        <circle cx="77" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
-        <circle cx="23" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
-      </g>
-    </svg>
-  );
-}
+/** One mark for the whole product. Re-exported so the site's own imports
+ *  (SiteFooterFull, the page shells) keep their `./SiteChrome` path. */
+export { OrbitMark };
 
 export function Wordmark({ accent = "var(--signal)" }: { accent?: string }) {
   return (
@@ -43,7 +33,7 @@ const THEME_KEY = "cleraeo-site-theme";
  * layout applies the stored choice before hydration so there is no flash.
  */
 export function ThemeToggle() {
-  // Assume dark until mounted — the pre-paint script has already set the real
+  // Assume dark until mounted, the pre-paint script has already set the real
   // class, and reading it after mount keeps server and client HTML identical.
   const [dark, setDark] = useState(true);
 
@@ -58,7 +48,7 @@ export function ThemeToggle() {
     try {
       localStorage.setItem(THEME_KEY, next ? "dark" : "light");
     } catch {
-      // storage unavailable (private mode) — the toggle still works for the session
+      // storage unavailable (private mode), the toggle still works for the session
     }
   };
 
@@ -87,7 +77,7 @@ export function ThemeToggle() {
 }
 
 /**
- * Fixed pill navigation. Collapses to a toggle below 900px — the source design
+ * Fixed pill navigation. Collapses to a toggle below 900px, the source design
  * is desktop-only and simply overflowed at narrow widths.
  */
 export function SiteNav({ active }: { active?: string }) {
@@ -155,7 +145,7 @@ export function AnnounceBar() {
     try {
       if (sessionStorage.getItem("cleraeo-announce") === "closed") setShown(false);
     } catch {
-      // storage unavailable — just show it
+      // storage unavailable, just show it
     }
   }, []);
 

@@ -90,7 +90,7 @@ export function CompetitorsPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Competitors</h1>
         <p className="dash-page-sub">
-          How you rank against competitors inside AI answers — mentions,
+          How you rank against competitors inside AI answers, mentions,
           position, and Share of Voice.
         </p>
       </header>
@@ -143,7 +143,7 @@ export function CompetitorsPanel() {
 
         {!loading && data && data.sampleCount === 0 ? (
           <p className="dash-page-sub">
-            No scan data yet — run a scan from the Visibility page first.
+            No scan data yet, run a scan from the Visibility page first.
           </p>
         ) : null}
 
@@ -182,7 +182,7 @@ export function CompetitorsPanel() {
                         {row.coldStart ? (
                           <span
                             className="dash-early-tag"
-                            title={`Based on ${row.dataDays} day${row.dataDays === 1 ? "" : "s"} of data — figures settle after ${row.requiredDays} days.`}
+                            title={`Based on ${row.dataDays} day${row.dataDays === 1 ? "" : "s"} of data, figures settle after ${row.requiredDays} days.`}
                           >
                             Day {row.dataDays}/{row.requiredDays}
                           </span>

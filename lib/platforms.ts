@@ -61,10 +61,6 @@ export function getActivePlatformLabels(): string[] {
   );
 }
 
-export function getAllPlatformLabels(): string[] {
-  return SCAN_PLATFORM_ORDER.map((platform) => SCAN_PLATFORM_LABELS[platform]);
-}
-
 export function scanPlatformIdFromFilter(
   filter: string
 ): ScanPlatformId | null {

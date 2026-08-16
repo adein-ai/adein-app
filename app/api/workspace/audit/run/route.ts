@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         {
           error: "domain_not_verified",
           message:
-            "Verify that you own this domain before running a site audit. Add the DNS TXT record or meta tag shown in Site Health, then press Verify.",
+            "Verify that you own this domain before running a site audit. Open Workspace > Brand, add the DNS TXT record or meta tag shown under Domain ownership, then press Verify domain.",
         },
         { status: 403 }
       );

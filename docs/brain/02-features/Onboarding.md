@@ -12,7 +12,13 @@ positioning up front. An SME founder doesn't. So the AI fills it in and the user
    chips. Competitors prefetch in parallel.
 2. **Competitors** — AI-suggested cards, ✕ to remove, + Add manual. Prompts prefetch on mount.
 3. **Prompts** — topic-grouped, pre-checked to quota, "N/20 selected" → **Start tracking** →
-   save + first scan + dashboard.
+   save + first scan + dashboard. ⚠️ *Corrected 2026-08-16:* `onboarding/complete` never fired
+   the scan itself — the client fires `/api/scans/run-now` separately, and until the fix batch
+   that call 402'd for every new workspace (no entitlements row) with the error swallowed.
+   Since `fix/batch-2026-08-15`: the first scan is free (zero-scans workspace bypasses the
+   entitlement gate) and the failure is surfaced. The `runGeoAudit` fire-and-forget in
+   `onboarding/complete` was deleted — it had never once succeeded (fails closed on
+   `domain_not_verified`). Goals expanded 5 → 7 (+ "Buyer Questions", "Citation Building").
 4. **Optional verify** — "Step 4 of 4 · Optional": real DNS TXT + meta-tag records, always skippable.
 
 **Progressive disclosure:** step 1 shows one question; answering reveals the next

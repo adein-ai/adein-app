@@ -11,7 +11,7 @@ interface CompetitorsStepProps {
   onRetry: () => void;
   onDismiss: (name: string) => void;
   onAddManual: (name: string, domain: string) => void;
-  /** One-click accept of the AI suggestions — jumps to the next step. */
+  /** One-click accept of the AI suggestions, jumps to the next step. */
   onSkip: () => void;
   skipDisabled: boolean;
 }
@@ -45,17 +45,17 @@ export function CompetitorsStep({
       <h2>Your competitors</h2>
       <p className={styles.note}>
         We&apos;ll benchmark you against these brands in AI answers. Remove any
-        that don&apos;t fit — no typing needed.
+        that don&apos;t fit, no typing needed.
       </p>
 
       {!loading && !loadError && competitors.length > 0 ? (
         <div className={styles.fastLane}>
           <p>
-            <b>In a hurry?</b> Our suggestions are usually right — you can edit
+            <b>In a hurry?</b> Our suggestions are usually right, you can edit
             everything later in Workspace → Brand.
           </p>
           <button type="button" onClick={onSkip} disabled={skipDisabled}>
-            Looks good — skip ahead →
+            Looks good, skip ahead →
           </button>
         </div>
       ) : null}
@@ -105,7 +105,7 @@ export function CompetitorsStep({
           ))}
           {competitors.length === 0 ? (
             <p className={styles.note}>
-              No competitors yet — add at least one below.
+              No competitors yet, add at least one below.
             </p>
           ) : null}
         </div>

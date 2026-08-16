@@ -53,7 +53,7 @@ export function BrandSwitcher({ brandName, plan }: BrandSwitcherProps) {
             title={multiBrand ? "Add another brand" : "Available on Studio & Agency"}
           >
             <i className="ti ti-plus" aria-hidden="true" />
-            {multiBrand ? "Add brand" : "Add brand — Studio & Agency"}
+            {multiBrand ? "Add brand" : "Add brand, Studio & Agency"}
           </button>
         </div>
       ) : null}

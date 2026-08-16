@@ -12,7 +12,7 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 }
 
 // Concurrency drives scan wall-clock directly: a 20-prompt × 2-platform scan
-// is 40 sequential calls (~5s each), so concurrency 1 meant >3 minutes — past
+// is 40 sequential calls (~5s each), so concurrency 1 meant >3 minutes, past
 // Vercel's 60s Hobby ceiling and near the 300s Pro one. 5 keeps us inside
 // standard rate limits (429s are retried anyway) and lands scans around 45s.
 export const OPENAI_CONCURRENCY = parsePositiveInt(

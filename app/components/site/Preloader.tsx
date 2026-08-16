@@ -31,14 +31,14 @@ export function Preloader() {
       root.dataset.done = "true";
     };
 
-    // Play once per browsing session — a returning navigation within the same
+    // Play once per browsing session, a returning navigation within the same
     // tab shouldn't pay the 2.4s intro again.
     let seen = false;
     try {
       seen = sessionStorage.getItem("cleraeo-preloader") === "1";
       sessionStorage.setItem("cleraeo-preloader", "1");
     } catch {
-      // storage unavailable — fall through and just play it
+      // storage unavailable, fall through and just play it
     }
 
     if (reduced || seen) {

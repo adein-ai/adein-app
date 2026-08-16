@@ -23,7 +23,7 @@ import {
 } from "./site-data";
 
 /**
- * Home page — implementation of "CleraEO Website (Motion).dc.html".
+ * Home page, implementation of "CleraEO Website (Motion).dc.html".
  *
  * Server component: all copy is server-rendered so crawlers and AI answer
  * engines read the full page without executing WebGL or hydrating anything.
@@ -158,7 +158,7 @@ export function SiteHome() {
         </Reveal>
 
         {/* Real product surface, printed onto the page rather than framed in a
-            device mockup — the dashboard's own canvas matches this section's
+            device mockup, the dashboard's own canvas matches this section's
             background, so it reads as one surface. */}
         <Reveal as="section" className="site-surface">
           <DashboardShowcase />

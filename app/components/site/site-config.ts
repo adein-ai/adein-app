@@ -3,7 +3,7 @@
  *
  * Why engines live here: the site names seven answer surfaces, but only the ones
  * marked `live` are actually queried by the scan pipeline today
- * (see lib/platforms.ts — chatgpt and claude return true, the rest return false
+ * (see lib/platforms.ts, chatgpt and claude return true, the rest return false
  * pending API wiring). Copy across the site reads `status` from this file rather
  * than hardcoding engine lists, so when a backend integration lands you flip one
  * field here and every page updates: hero chips, FAQ answers, the compare matrix,
@@ -13,7 +13,7 @@
  */
 
 export const BRAND = {
-  /** Full product name — use in <title>, schema, legal text, first mention in body copy. */
+  /** Full product name, use in <title>, schema, legal text, first mention in body copy. */
   name: "ClerAEO AI",
   /** Short form for the nav wordmark and repeated in-body references. */
   short: "ClerAEO",
@@ -37,16 +37,16 @@ export type Engine = {
 };
 
 /**
- * Engine roster — seven surfaces.
+ * Engine roster, seven surfaces.
  *
  * `status` is the honesty switch described above: as of 2026-08-05 only chatgpt
  * and claude are dispatched by the scan loop (lib/platforms.ts:21-36). Anything
  * marked "rolling-out" renders with a SOON badge and is described on the site
- * as not yet queried — never as coverage we already have.
+ * as not yet queried, never as coverage we already have.
  *
  * ⚠️ The first five match TRACKED_PLATFORMS in lib/visibility/constants.ts:38-44.
  * The two Google surfaces (AI Overviews, AI Mode) are ROADMAP ONLY and exist
- * nowhere in the backend yet — they were added 2026-08-05 as a deliberate
+ * nowhere in the backend yet, they were added 2026-08-05 as a deliberate
  * product decision after benchmarking Menttion, which lists nine. Wiring them
  * means new integrations, not just flipping `status`.
  */
@@ -63,7 +63,7 @@ export const ENGINES: Engine[] = [
 export const LIVE_ENGINES = ENGINES.filter((e) => e.status === "live");
 export const ROLLING_OUT_ENGINES = ENGINES.filter((e) => e.status === "rolling-out");
 
-/** "ChatGPT and Claude" — for sentences about what we query today. */
+/** "ChatGPT and Claude", for sentences about what we query today. */
 export function liveEngineSentence(): string {
   return joinNames(LIVE_ENGINES.map((e) => e.name));
 }
@@ -80,7 +80,7 @@ function joinNames(names: string[]): string {
 }
 
 /**
- * Calendly scheduling embed. Replace `url` when the real link arrives — the demo
+ * Calendly scheduling embed. Replace `url` when the real link arrives, the demo
  * section renders a plain "Book a demo" mail/contact fallback while this is null,
  * so the page never ships a broken iframe.
  */
@@ -104,7 +104,7 @@ export const href = (path: string) => `${SITE_BASE}${path}` || "/";
  *
  * The nav slot goes to /ai-readiness ("Free check") rather than /first-scan
  * because the readiness check is instant, costs nothing to run and needs no
- * human in the loop — it is the top of the funnel. The deep scan it upsells to
+ * human in the loop, it is the top of the funnel. The deep scan it upsells to
  * still reaches visitors through the announce bar, the footer and the CTA on
  * the readiness result itself.
  */
@@ -127,7 +127,7 @@ export const FOOTER_LINKS = [
 ];
 
 /**
- * Legal placeholders — the repo has no registered entity details. Every value
+ * Legal placeholders, the repo has no registered entity details. Every value
  * marked TODO must be replaced before the site is published at the apex domain.
  */
 export const LEGAL = {

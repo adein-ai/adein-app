@@ -1,7 +1,24 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import { useCallback, useEffect, useState } from "react";
+
+/* `wired` means ClerAEO has a scan integration for that engine today. Only
+   those two exist, so an engine without a key reads "Not connected" (fixable)
+   while an unbuilt one reads "Coming soon" (not fixable by the customer). */
+const ENGINE_TILES: Array<{
+  key: Exclude<PlatformFilter, "all">;
+  chip: string;
+  label: string;
+  wired: boolean;
+}> = [
+  { key: "chatgpt", chip: "GPT", label: "ChatGPT", wired: true },
+  { key: "claude", chip: "CLD", label: "Claude", wired: true },
+  { key: "perplexity", chip: "PPX", label: "Perplexity", wired: false },
+  { key: "gemini", chip: "GEM", label: "Gemini", wired: false },
+  { key: "copilot", chip: "COP", label: "Copilot", wired: false },
+];
 
 export function IntegrationsPanel() {
   const [state, setState] = useState<string>("loading");
@@ -17,7 +34,7 @@ export function IntegrationsPanel() {
       const res = await apiFetch("/api/workspace/ga4");
       const json = await res.json().catch(() => null);
       if (!res.ok || !json) {
-        // An outage is not a configuration fact — never claim the server is
+        // An outage is not a configuration fact, never claim the server is
         // missing a service account when we simply couldn't ask.
         setState("unavailable");
         return;
@@ -40,7 +57,7 @@ export function IntegrationsPanel() {
           setActiveEngines(json.activePlatforms.map((x: unknown) => String(x)));
         }
       } catch {
-        // tiles fall back to coming-soon state
+        // tiles fall back to their not-connected / coming-soon states
       } finally {
         setEnginesLoaded(true);
       }
@@ -92,7 +109,7 @@ export function IntegrationsPanel() {
                 <span className="cb-verdict-copy">
                   {`data source${total === 1 ? "" : "s"} connected`}
                   {engineCount > 0
-                    ? ` — ${engineCount} AI engine${engineCount === 1 ? "" : "s"} scanning`
+                    ? `, ${engineCount} AI engine${engineCount === 1 ? "" : "s"} scanning`
                     : ""}
                   {connected
                     ? " and GA4 attributing real traffic."
@@ -114,19 +131,25 @@ export function IntegrationsPanel() {
           </div>
         </div>
         <div className="int-tiles">
-          {[
-            { key: "chatgpt", chip: "GPT", label: "ChatGPT" },
-            { key: "claude", chip: "CLD", label: "Claude" },
-            { key: "perplexity", chip: "PPX", label: "Perplexity" },
-            { key: "gemini", chip: "GEM", label: "Gemini" },
-            { key: "copilot", chip: "COP", label: "Copilot" },
-          ].map((engine) => {
-            const on = activeEngines.includes(engine.label);
+          {ENGINE_TILES.map((engine) => {
+            // Three states, never two: an engine we query and it is running,
+            // an engine we query that this server has no key for, and one that
+            // is not built yet. Collapsing the last two into "Coming soon"
+            // hides a fixable config problem behind a roadmap promise.
+            const on = isPlatformConnected(engine.key, activeEngines);
+            const state = on
+              ? "Scanning"
+              : engine.wired
+                ? "Not connected"
+                : "Coming soon";
             return (
-              <div key={engine.key} className={`int-tile${on ? " is-on" : ""}`}>
+              <div
+                key={engine.key}
+                className={`int-tile${on ? " is-on" : engine.wired ? "" : " is-roadmap"}`}
+              >
                 <span className={`pp-echip pp-echip-${engine.key}`}>{engine.chip}</span>
                 <b>{engine.label}</b>
-                <span className="int-tile-state">{on ? "Scanning" : "Coming soon"}</span>
+                <span className="int-tile-state">{state}</span>
               </div>
             );
           })}
@@ -156,7 +179,7 @@ export function IntegrationsPanel() {
           <p className="dash-trend-note">Checking GA4 connection…</p>
         ) : state === "unavailable" ? (
           <p className="dash-trend-note">
-            Couldn&apos;t check the GA4 connection just now — refresh to try
+            Couldn&apos;t check the GA4 connection just now, refresh to try
             again.
           </p>
         ) : state === "not_configured" ? (
@@ -213,7 +236,7 @@ export function IntegrationsPanel() {
           <div>
             <div className="dash-card-title">On the roadmap</div>
             <div className="dash-card-sub">
-              Not built yet — listed so you know what is and isn&apos;t
+              Not built yet, listed so you know what is and isn&apos;t
               available today
             </div>
           </div>

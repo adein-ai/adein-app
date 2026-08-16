@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { OrbitMark } from "@/app/components/OrbitMark";
 
 // V1 orbit: 5 concentric rings, one category node per ring.
 const ORBIT_NODES: LaunchNode[] = [
@@ -44,7 +45,7 @@ function OrbitNode({ node, onSelect, delayIndex }: OrbitNodeProps) {
           onClick={handleClick}
           disabled={node.soon}
           style={{ animationDelay: `${0.15 + delayIndex * 0.06}s` }}
-          aria-label={node.soon ? `${node.section} — coming soon` : `Open ${node.section}`}
+          aria-label={node.soon ? `${node.section}, coming soon` : `Open ${node.section}`}
         >
           <div className="opt-chip">
             <i className={`ti ${node.icon}`} aria-hidden="true" />
@@ -108,13 +109,8 @@ export function LaunchScreen({
     >
       <div className="lp-top">
         <div className="lp-brand">
-          <svg width="30" height="30" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-            <circle cx="50" cy="50" r="31" stroke="#FAFAFB" strokeOpacity=".22" strokeWidth="4" />
-            <circle cx="50" cy="50" r="12" fill="#21BCA9" />
-            <circle cx="50" cy="19" r="6.5" fill="#FAFAFB" />
-            <circle cx="77" cy="65" r="6.5" fill="#FAFAFB" opacity=".5" />
-            <circle cx="23" cy="65" r="6.5" fill="#FAFAFB" opacity=".5" />
-          </svg>
+          {/* Static: the big stage mark below is the one that turns. */}
+          <OrbitMark size={30} spin={false} />
           <span className="wm">Cler<b>AEO</b></span>
         </div>
         <div className="lp-acct">

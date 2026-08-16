@@ -2,7 +2,7 @@ import { safeFetch } from "@/lib/net/safe-url";
 import type { CrawledPage } from "./types";
 
 // The single crawler seam: V1 = plain fetch (static HTML analysis).
-// V1.5 replaces the body of crawlPage with Playwright rendering — nothing
+// V1.5 replaces the body of crawlPage with Playwright rendering, nothing
 // else in the audit pipeline changes.
 
 const FETCH_TIMEOUT_MS = 8_000;

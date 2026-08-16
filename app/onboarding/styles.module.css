@@ -365,15 +365,8 @@
   animation: reveal 420ms ease both;
 }
 
-.spinner {
-  width: 15px;
-  height: 15px;
-  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: orbit 780ms linear infinite;
-  flex-shrink: 0;
-}
+/* Loading indicator is now the shared OrbitMark component (the website's
+   orbital logo — founder call 2026-08-10). Spin CSS lives in dashboard.css. */
 
 /* ── Result / confidence ────────────────────────────────────── */
 .profileResult {

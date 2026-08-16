@@ -179,7 +179,7 @@ export const REC_TYPES: Record<RecType, RecTypeMeta> = {
     fixSteps: [
       "Reach out to the publisher or marketplace listing owner",
       "Get your brand added to the cited page (listing, roundup, or review)",
-      "Recheck after the next scan — the citation should start counting you",
+      "Recheck after the next scan, the citation should start counting you",
     ],
   },
   prompt_winback: {

@@ -14,7 +14,7 @@ export function getSupabaseAnonKey(): string {
   );
 }
 
-/** Anon key only — the service-role key must never be used as an auth apikey. */
+/** Anon key only, the service-role key must never be used as an auth apikey. */
 export function getSupabaseAuthApiKey(): string {
   return getSupabaseAnonKey();
 }

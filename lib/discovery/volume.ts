@@ -1,4 +1,4 @@
-// Google search-volume anchor — SEAM ONLY in V1 (founder decision: Google Ads
+// Google search-volume anchor, SEAM ONLY in V1 (founder decision: Google Ads
 // MCC account deferred). While the seam returns "pending", the Discovery
 // Signal Score renormalizes over the available sources and the UI labels
 // volume as "Not connected". Switch-on (documented in prompt-discovery/README):
@@ -39,6 +39,6 @@ export async function getVolumeTier(
   _query: string,
   _locale: string
 ): Promise<VolumeTier | "pending"> {
-  // V1: Google Ads MCC not connected — every lookup is "pending".
+  // V1: Google Ads MCC not connected, every lookup is "pending".
   return "pending";
 }

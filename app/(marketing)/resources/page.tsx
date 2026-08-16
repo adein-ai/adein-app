@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OrbitMark } from "@/app/components/OrbitMark";
 import { BLOG_POSTS } from "@/app/components/site/blog-posts";
 import { COMPARE_PAGES } from "@/app/components/site/compare-data";
 import { GLOSSARY } from "@/app/components/site/glossary";
@@ -51,13 +52,7 @@ export default function ResourcesPage() {
       <section className="site-page-section" style={{ maxWidth: 1200 }}>
         <Link href={href(`/resources/${featured.slug}`)} className="site-featured-card">
           <div className="site-featured-art" style={{ background: accent.art }}>
-            <svg width="150" height="150" viewBox="0 0 100 100" fill="none" aria-hidden style={{ opacity: 0.9 }}>
-              <circle cx="50" cy="50" r="31" stroke="#FAFAFB" strokeWidth="2.5" opacity="0.3" />
-              <circle cx="50" cy="50" r="13" fill="#21BCA9" />
-              <circle cx="50" cy="19" r="8" fill="#FAFAFB" />
-              <circle cx="77" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
-              <circle cx="23" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
-            </svg>
+            <OrbitMark size={150} spin={false} className="site-featured-mark" />
             <span className="site-post-tag site-mono">START HERE</span>
           </div>
           <div className="site-featured-body">

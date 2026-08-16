@@ -3,7 +3,7 @@
 import type { DashboardPromptAnalysisRow } from "@/lib/types";
 import { useMemo, useState } from "react";
 
-/* Prompt performance — one row per prompt, engines merged (design Option A),
+/* Prompt performance, one row per prompt, engines merged (design Option A),
    optional topic grouping (Option B), weakest-first so problems surface,
    full answers in a slide-in drawer. */
 
@@ -100,7 +100,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
 
   const merged = useMemo(() => {
     const list = mergeRows(rows);
-    // Weakest first — problems should surface themselves.
+    // Weakest first, problems should surface themselves.
     return list.sort((a, b) => a.avgScore - b.avgScore || a.prompt.localeCompare(b.prompt));
   }, [rows]);
 

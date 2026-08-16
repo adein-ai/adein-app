@@ -39,7 +39,7 @@ async function loadStoredGeo(
           estimatedImpact:
             String(check.severity) === "high" ? "High" : ("Medium" as AuditIssue["estimatedImpact"]),
           recommendation: String(check.fix ?? ""),
-          evidence: `${page.url} — ${String(check.id ?? "")}`,
+          evidence: `${page.url}, ${String(check.id ?? "")}`,
           whyThisMatters: "",
           url: String(page.url),
           isCited: Boolean(page.is_cited),

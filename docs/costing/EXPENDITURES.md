@@ -217,3 +217,42 @@ manual and one-per-domain. See [[Cost Economics]].
 | 2026-08-09 | Hardening: shared rate-limit migration applied + wired into both public endpoints, advisor-flagged grant fixed (service_role only), nav backdrop-filter root-caused (lightningcss webkit-only output; browserslist added), full stress pass (concurrency, restart-persistence, hostile payloads, 52-URL crawl) | 2.5 h | $0 | $0 (one tiny Postgres table, self-pruning; one RPC per public form/scan request — negligible) |
 
 **Feature subtotal (updated): ~12 h build · $0 one-time · $0 running**
+
+---
+
+## Feature 16: ClayHog-teardown exploits + UI steals (2026-08-10)
+
+Three structural exploits of confirmed ClayHog weaknesses plus two approved UI patterns,
+all from the 2026-08-09 competitive teardown. Branch `feature/clayhog-exploits`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-08-10 | Market-aware onboarding: required "Where are your customers?" select, stored in `brand_profiles.metadata` (no migration), injected into competitor + prompt suggestion LLM context | 2 h | $0 | ~$0 (adds one line to two existing LLM calls) |
+| 2026-08-10 | Brand-sanity net (`lib/brand-sanity.ts` + 3 test suites): generic-term lexicon + name↔domain coherence, applied in onboarding suggestions and detected-brand derivation | 1.5 h | $0 | $0 (pure deterministic code) |
+| 2026-08-10 | Invisible-prompt callout with "See what to fix →" into Recommendations (`YourPromptsPanel` + tokens-only CSS) | 1 h | $0 | $0 |
+| 2026-08-10 | Narrated loaders (`NarratedLoading.tsx`) on Run-now scan + brief generation | 1 h | $0 | $0 |
+| 2026-08-10 | Topic filter shows real per-topic visibility % (null ≠ zero) | 0.5 h | $0 | $0 |
+| 2026-08-10 | Brand-voice pass: em dashes stripped from all user-facing copy + banned in 5 LLM generation prompts; loading circles replaced with rotating ClerAEO C mark | 1 h | $0 | $0 |
+
+**Feature subtotal: ~6 h build · $0 one-time · ~$0 running**
+
+**Why ~$0 running:** everything is deterministic client/server code except the market line,
+which adds a few dozen tokens to two LLM calls that already run once per onboarding.
+
+---
+
+## Feature 17: Fix batch 2026-08-15/16 — adversarial-verify cleanup
+
+29 confirmed findings from the 71-finding adversarial verification of the 12-item fix
+batch (branch `fix/batch-2026-08-15`). All 10 HIGH + 6 batch-regression MEDIUMs fixed;
+gates green (tsc, 13/13 tests, build).
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-08-16 | Quadrant rebuilt on sample-window composites (one metric per axis, null over fabricated 0, distinct-prompt caption, all-engine position strength) | 1.5 h | $0 | $0 |
+| 2026-08-16 | First-scan-free race closed: claim via `running` scans row + optimistic lock; `persistScanResult` running→children→completed ordering | 1.5 h | $0 | $0 |
+| 2026-08-16 | Discovery queue consumer restored: vercel.json daily cron + GET/CRON_SECRET support on collect-samples | 0.5 h | $0 | ~$0 (one cron/day; LLM spend only when runs are due) |
+| 2026-08-16 | AA-safe `--btn-primary-*` tokens (auth + dashboard primary buttons, 6.2–7.7:1); OverviewPanel null-score honesty; kickoff evidence-gating | 1.5 h | $0 | $0 |
+| 2026-08-16 | Scoring denominators unified (per-platform stored score, matrix competitor cells); discovery manual run entitlement-gated | 1 h | $0 | $0 |
+
+**Feature subtotal: ~6 h build · $0 one-time · ~$0 running**

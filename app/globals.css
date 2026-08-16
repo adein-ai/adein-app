@@ -11,9 +11,62 @@ body {
   min-height: 100%;
 }
 
-html:has(.landing-page),
-html:has(.landing-page) body {
-  background: #090b0e;
-  height: 100%;
-  overflow: hidden;
+/* Orbit mark — the ClerAEO logo (app/components/OrbitMark.tsx).
+   It lives here rather than in dashboard.css because globals.css is the only
+   stylesheet loaded on every route (app/layout.tsx:3) and the mark renders on
+   all of them: dashboard, onboarding, launchpad, marketing site.
+   Ring and satellites take `currentColor` so the mark inherits its surface's
+   ink; the core reads --orbit-core, one line per surface below. */
+:root {
+  --orbit-brand: #21bca9; /* brand core teal — the mark's one literal */
+  --orbit-core: var(--orbit-brand);
+}
+
+.dashboard-page {
+  --orbit-core: var(--accent-bright);
+}
+
+.site-root {
+  --orbit-core: var(--signal);
+}
+
+/* The launch stage keeps its dark gradient in both themes (app/launchpad.css),
+   so its core stays on the brand value instead of following the theme. */
+.launchpad-root {
+  --orbit-core: var(--orbit-brand);
+}
+
+.orbit-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.orbit-mark-ring {
+  stroke: currentColor;
+  stroke-width: 4;
+  opacity: 0.35;
+}
+
+.orbit-mark-core {
+  fill: var(--orbit-core);
+}
+
+.orbit-mark-sat {
+  fill: currentColor;
+}
+
+.orbit-mark-sat.is-dim {
+  opacity: 0.55;
+}
+
+.orbit-mark-spin {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: orbitMarkSpin 9s linear infinite;
+}
+
+@keyframes orbitMarkSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { loadSessionAudit, storedToResult } from "./audit-shared";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 
-/* Cannibalization verdict — we check both pages so the user doesn't have to.
+/* Cannibalization verdict, we check both pages so the user doesn't have to.
    Winner = higher audit score; ties broken by cited status. When both pages
    are close AND both cited, no winner is declared (differentiate instead). */
 interface PairVerdict {
@@ -39,7 +39,7 @@ function judgePair(pair: CannibalPair, pages: PageAuditResult[]): PairVerdict {
       kind: "differentiate",
       keep: null,
       retire: null,
-      why: "Both pages are strong and both earn citations — retarget one at a different question instead of redirecting.",
+      why: "Both pages are strong and both earn citations, retarget one at a different question instead of redirecting.",
     };
   }
   // Winner: score first, cited status breaks near-ties.
@@ -129,7 +129,7 @@ export function IssuesPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Issues</h1>
         <p className="dash-page-sub">
-          Prioritized fixes from your latest AI Search Health Audit — cited
+          Prioritized fixes from your latest AI Search Health Audit, cited
           pages first.
         </p>
       </header>
@@ -139,7 +139,7 @@ export function IssuesPanel() {
       {loaded && !audit ? (
         <div className="dash-card">
           <p className="dash-page-sub">
-            No audit yet — run one from the Site Health page first.
+            No audit yet, run one from the Site Health page first.
           </p>
         </div>
       ) : null}
@@ -147,7 +147,7 @@ export function IssuesPanel() {
       {loaded && audit?.issuesOmitted ? (
         <div className="dash-card">
           <p className="dash-page-sub">
-            This audit predates issue storage — re-run it from Site Health to
+            This audit predates issue storage, re-run it from Site Health to
             rebuild the fix list.
           </p>
         </div>
@@ -179,7 +179,7 @@ export function IssuesPanel() {
                     fix{fixes === 1 ? "" : "es"} cover all{" "}
                     {audit.issues.length} findings from the latest audit
                     {criticalFixes > 0
-                      ? ` — start with the ${criticalFixes} critical`
+                      ? `, start with the ${criticalFixes} critical`
                       : ""}
                     {cited > 0
                       ? ` · ${cited} finding${cited === 1 ? " sits" : "s sit"} on pages AI already cites, so they cost you directly`
@@ -195,7 +195,7 @@ export function IssuesPanel() {
               Fix list ({audit.issues.length})
             </div>
             {audit.issues.length === 0 ? (
-              <p className="dash-page-sub">No issues found — great shape.</p>
+              <p className="dash-page-sub">No issues found, great shape.</p>
             ) : (
               (() => {
                 // One row per rule (Searchable-style): a fix is one job, not
@@ -250,7 +250,7 @@ export function IssuesPanel() {
                             {cited > 0 ? (
                               <span
                                 className="dash-source-tag"
-                                title="Pages AI already cites — fixing these pays off immediately"
+                                title="Pages AI already cites, fixing these pays off immediately"
                               >
                                 {cited} cited
                               </span>
@@ -319,8 +319,8 @@ export function IssuesPanel() {
                 Cannibalization ({audit.cannibalization.length})
               </div>
               <div className="dash-card-sub">
-                Your own pages competing against each other in AI answers —
-                consolidate or differentiate so AI picks one clear winner.
+                Your own pages competing against each other in AI answers.
+                Consolidate or differentiate so AI picks one clear winner.
               </div>
             </div>
             {(showAllPairs
@@ -331,8 +331,8 @@ export function IssuesPanel() {
                 const verdict = judgePair(pair, audit.pages);
                 const stake =
                   pair.trigger === "citation"
-                    ? `AI cites both pages${pair.prompt ? ` for "${pair.prompt}"` : " for the same question"} — the authority is split`
-                    : `${Math.round((pair.similarity ?? 0) * 100)}% similar content — AI can't tell which page is the answer`;
+                    ? `AI cites both pages${pair.prompt ? ` for "${pair.prompt}"` : " for the same question"}, the authority is split`
+                    : `${Math.round((pair.similarity ?? 0) * 100)}% similar content, AI can't tell which page is the answer`;
                 const cell = (p: PageAuditResult | null, url: string) => (
                   <div className="sh-duel-page">
                     <div className="sh-duel-title">{p?.title || url}</div>
@@ -365,7 +365,7 @@ export function IssuesPanel() {
                       <>
                         <div className="sh-duel">
                           <div className="sh-duel-side is-keep">
-                            <div className="sh-duel-lbl">✓ Keep — the stronger page</div>
+                            <div className="sh-duel-lbl">✓ Keep, the stronger page</div>
                             {cell(verdict.keep, verdict.keep.url)}
                           </div>
                           <div className="sh-duel-arrow" aria-hidden="true">→</div>
@@ -411,7 +411,7 @@ export function IssuesPanel() {
                       onClick={() => void dismissPair(pair)}
                       disabled={dismissing === key}
                     >
-                      {dismissing === key ? "Dismissing…" : "Dismiss — pages serve different purposes"}
+                      {dismissing === key ? "Dismissing…" : "Dismiss, pages serve different purposes"}
                     </button>
                   </div>
                 );

@@ -22,6 +22,9 @@ const ENGINE_CHIP: Record<string, string> = {
   copilot: "COP",
 };
 
+/** Rows shown before the reader asks for the rest. */
+const BATTLE_PREVIEW = 12;
+
 const ENGINE_LABEL: Record<string, string> = {
   chatgpt: "ChatGPT",
   claude: "Claude",
@@ -60,6 +63,7 @@ export function CompetitorBattleground({
   const h2hRef = useRef<HTMLDivElement | null>(null);
   const threat = battles.find((b) => b.theyWin > 0) ?? battles[0] ?? null;
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAllBattles, setShowAllBattles] = useState(false);
   const active = useMemo(
     () => battles.find((b) => b.competitor === (selected ?? threat?.competitor)) ?? null,
     [battles, selected, threat]
@@ -81,7 +85,9 @@ export function CompetitorBattleground({
         }),
     [battles]
   );
-  const theyWinEntries = allTheyWin.slice(0, 12);
+  const theyWinEntries = showAllBattles
+    ? allTheyWin
+    : allTheyWin.slice(0, BATTLE_PREVIEW);
 
   const activeRow = leaderboard.find(
     (r) =>
@@ -101,7 +107,7 @@ export function CompetitorBattleground({
     }
     if (active.avgTheirPosition !== null && active.avgTheirPosition <= 2.5) {
       whyTheyWin.push(
-        `Averages position ${active.avgTheirPosition} when mentioned — near the top of answers`
+        `Averages position ${active.avgTheirPosition} when mentioned, near the top of answers`
       );
     }
     const strongEngine = activeEdge.find((e) => e.them > e.you);
@@ -123,8 +129,8 @@ export function CompetitorBattleground({
         active.entries.length === 0
           ? `${active.competitor} didn't appear in any tracked answer this scan`
           : active.youWin > 0
-            ? `No structural advantage found — ${active.competitor} takes no prompt from you`
-            : `Evenly matched — no clear wins either way this scan`
+            ? `No structural advantage found, ${active.competitor} takes no prompt from you`
+            : `Evenly matched, no clear wins either way this scan`
       );
     }
   }
@@ -155,7 +161,7 @@ export function CompetitorBattleground({
               }}
             >
               <i className="ti ti-swords" aria-hidden="true" />
-              Biggest threat: <b>{threat.competitor}</b> — wins {threat.theyWin} prompt
+              Biggest threat: <b>{threat.competitor}</b>, wins {threat.theyWin} prompt
               {threat.theyWin === 1 ? "" : "s"} against you
             </button>
           ) : battles.some((b) => b.entries.length > 0) ? (
@@ -183,7 +189,7 @@ export function CompetitorBattleground({
         </div>
         {theyWinEntries.length === 0 ? (
           <p className="dash-page-sub">
-            None — you rank at or above every tracked competitor in every answer. 🏆
+            None, you rank at or above every tracked competitor in every answer. 🏆
           </p>
         ) : (
           <div className="cb-battle-table">
@@ -208,7 +214,7 @@ export function CompetitorBattleground({
                 <span className="cb-battle-comp">{e.competitor}</span>
                 <QuickTaskButton
                   context={{
-                    title: `Win back "${e.prompt.slice(0, 80)}" — ${e.competitor} ${
+                    title: `Win back "${e.prompt.slice(0, 80)}", ${e.competitor} ${
                       e.theirPosition ? `ranks #${e.theirPosition}` : "appears"
                     }${e.yourPosition === null ? ", you're absent" : `, you're #${e.yourPosition}`}`,
                     originSection: "competitors",
@@ -219,9 +225,20 @@ export function CompetitorBattleground({
                 />
               </div>
             ))}
-            {allTheyWin.length > theyWinEntries.length ? (
+            {allTheyWin.length > BATTLE_PREVIEW ? (
               <p className="cb-battle-more">
-                +{allTheyWin.length - theyWinEntries.length} more — see Head-to-head per rival
+                <button
+                  type="button"
+                  className="dash-btn"
+                  aria-expanded={showAllBattles}
+                  onClick={() => setShowAllBattles((v) => !v)}
+                >
+                  {showAllBattles
+                    ? `− Show only the worst ${BATTLE_PREVIEW}`
+                    : `+ Show ${allTheyWin.length - BATTLE_PREVIEW} more lost prompt${
+                        allTheyWin.length - BATTLE_PREVIEW === 1 ? "" : "s"
+                      }`}
+                </button>
               </p>
             ) : null}
           </div>
@@ -235,7 +252,7 @@ export function CompetitorBattleground({
             <div>
               <div className="dash-card-title">Head-to-head</div>
               <div className="dash-card-sub">
-                {brandName} vs one rival at a time — pick your opponent
+                {brandName} vs one rival at a time, pick your opponent
               </div>
             </div>
             <div className="cb-picker" aria-label="Pick competitor">

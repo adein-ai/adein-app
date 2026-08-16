@@ -1,10 +1,11 @@
+import { getTrackedPlatforms } from "@/lib/platforms";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { aggregateVisibility } from "@/lib/visibility/aggregator";
 import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
 import { loadVisibilitySamples } from "@/lib/visibility/sample-store";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
-// "Visibility Trend Since You Shipped" — leading-indicator measurement, never
+// "Visibility Trend Since You Shipped", leading-indicator measurement, never
 // causal attribution. Baseline is captured at ship time (7-day window ending
 // before shipped_at); day-28 is an interim early signal; day-60 is final.
 // Display is percentage points: |change| < 5 pp → "no measurable change".
@@ -97,7 +98,7 @@ function normalizePrompt(text: string): string {
   return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** Per-prompt 7-day rolling visibility snapshot — same math as the dashboard. */
+/** Per-prompt 7-day rolling visibility snapshot, same math as the dashboard. */
 export function snapshotFromSamples(
   samples: VisibilitySampleInput[],
   promptText: string,
@@ -112,7 +113,11 @@ export function snapshotFromSamples(
     return !Number.isNaN(ts) && ts >= windowStart.getTime() && ts <= windowEnd.getTime();
   });
   const eligible = inWindow.filter((s) => !s.indeterminate);
-  const aggregate = aggregateVisibility(inWindow, { windowDays: 7, now: windowEnd });
+  const aggregate = aggregateVisibility(inWindow, {
+    windowDays: 7,
+    now: windowEnd,
+    trackedPlatforms: getTrackedPlatforms(),
+  });
   return {
     promptText,
     visibilityScore: aggregate.score ?? null,
@@ -256,7 +261,11 @@ export async function captureBaseline(task: TaskLike, now: Date): Promise<void> 
     // Context baseline: everything except the affected prompts.
     const affectedKeys = new Set(prompts.map(normalizePrompt));
     const otherSamples = samples.filter((s) => !affectedKeys.has(normalizePrompt(s.prompt)));
-    const contextAggregate = aggregateVisibility(otherSamples, { windowDays: 7, now });
+    const contextAggregate = aggregateVisibility(otherSamples, {
+      windowDays: 7,
+      now,
+      trackedPlatforms: getTrackedPlatforms(),
+    });
     const contextSnapshot: PromptSnapshot = {
       promptText: CONTEXT_PROMPT_KEY,
       visibilityScore: contextAggregate.score ?? null,
@@ -291,7 +300,7 @@ export async function captureBaseline(task: TaskLike, now: Date): Promise<void> 
       })
       .eq("id", task.id);
   } catch {
-    // best-effort — pre-migration or storage failure never blocks shipping
+    // best-effort, pre-migration or storage failure never blocks shipping
   }
 }
 
@@ -408,7 +417,7 @@ export async function measureDueTasks(
       }
     }
   } catch {
-    // tables missing pre-migration — silently skip
+    // tables missing pre-migration, silently skip
   }
   return { measured, failed };
 }
@@ -439,7 +448,7 @@ async function measureTask(
     return;
   }
 
-  // Prompt-removal rule: historical samples stay usable — continue when the
+  // Prompt-removal rule: historical samples stay usable, continue when the
   // required post-window samples exist; unmeasurable only when they don't.
   const samples = await loadWindowSamples(task.workspaceId, windowEnd, now);
   const expected = expectedCountFor(task);
@@ -506,12 +515,16 @@ async function measureTask(
   if (display === "down") notes.push(DECLINE_COPY);
   if (display === "no_change") notes.push(NO_CHANGE_COPY);
 
-  // Context comparison — relative movement only, never causation.
+  // Context comparison, relative movement only, never causation.
   let contextComparison: string | null = null;
   if (preContext?.visibilityScore !== null && preContext !== null) {
     const affectedKeys = new Set(prePrompts.map((p) => normalizePrompt(p.promptText)));
     const otherSamples = samples.filter((s) => !affectedKeys.has(normalizePrompt(s.prompt)));
-    const otherNow = aggregateVisibility(otherSamples, { windowDays: 7, now: windowEnd });
+    const otherNow = aggregateVisibility(otherSamples, {
+      windowDays: 7,
+      now: windowEnd,
+      trackedPlatforms: getTrackedPlatforms(),
+    });
     if (otherNow.score !== null && otherNow.score !== undefined) {
       const otherDelta = Math.round((otherNow.score - preContext.visibilityScore) * 10) / 10;
       const gap = Math.round((trend.aggregatePp - otherDelta) * 10) / 10;
@@ -542,7 +555,7 @@ async function measureTask(
 
   const updates: Record<string, unknown> = { overlap_status: overlap };
   if (phase === "day_28") {
-    // Early signal only — explicitly non-final.
+    // Early signal only, explicitly non-final.
     updates.measurement_status = "early_signal_ready";
     updates.result = { ...row.result, interim: result };
   } else {
@@ -597,7 +610,7 @@ async function detectOverlap(
 }
 
 /**
- * Manual "Recheck Trend" — low-confidence results only, requires new samples
+ * Manual "Recheck Trend", low-confidence results only, requires new samples
  * since the last measurement and a 7-day cooldown. Produces a supplemental
  * result; never overwrites the day-28/60 measurements.
  */
@@ -667,7 +680,7 @@ export async function recheckTrend(
       deltaPp,
     })),
     contextComparison: null,
-    notes: ["Supplemental recheck — the day-28 and day-60 measurements are unchanged."],
+    notes: ["Supplemental recheck, the day-28 and day-60 measurements are unchanged."],
     measuredAt: now.toISOString(),
   };
   await supabase

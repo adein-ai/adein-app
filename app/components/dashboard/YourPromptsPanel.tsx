@@ -7,12 +7,15 @@ import type {
 import { apiFetch } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 
-/* Prompt Portfolio — prompts are investments, not settings. Verdict split,
+/* Prompt Portfolio, prompts are investments, not settings. Verdict split,
    graded capsules (rules in lib/prompt-portfolio.ts, shown in tooltips),
    Swap Advisor pairing dead weight with the top Discover candidate. */
 
 interface YourPromptsPanelProps {
   onPromptsChanged?: () => void;
+  /** Routes to Actions → Recommendations. Powers the invisible-prompt
+   *  callout's fix button, the click ClayHog's equivalent copy lacks. */
+  onOpenRecommendations?: () => void;
 }
 
 const ENGINE_CHIP: Record<string, string> = {
@@ -45,7 +48,7 @@ function Spark({
   const max = 100;
   const step = points.length > 1 ? w / (points.length - 1) : w;
   const y = (v: number) => h - 4 - (Math.max(0, Math.min(max, v)) / max) * (h - 8);
-  // Null scans break the path — a gap renders as a gap, never a fake slope.
+  // Null scans break the path, a gap renders as a gap, never a fake slope.
   let d = "";
   let pen = false;
   points.forEach((v, i) => {
@@ -82,7 +85,10 @@ function Spark({
   );
 }
 
-export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
+export function YourPromptsPanel({
+  onPromptsChanged,
+  onOpenRecommendations,
+}: YourPromptsPanelProps) {
   const [portfolio, setPortfolio] = useState<PromptPortfolio | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -220,8 +226,8 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
           <div className="pf-verdict-copy">
             <h2>
               {portfolio.scansCount === 0
-                ? `Your ${total} questions are ready — run a scan to see which ones earn.`
-                : `Your ${total} questions are your storefront — ${portfolio.earning} are earning visibility.`}
+                ? `Your ${total} questions are ready, run a scan to see which ones earn.`
+                : `Your ${total} questions are your storefront, ${portfolio.earning} are earning visibility.`}
             </h2>
             <p>
               {portfolio.scansCount === 0
@@ -284,7 +290,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
           </div>
           <div className="pf-swap-row">
             <div className="pf-swap-cell">
-              <div className="pf-swap-lbl">Retire — dead weight</div>
+              <div className="pf-swap-lbl">Retire, dead weight</div>
               <div className="pf-swap-prompt">“{portfolio.swap.retirePromptText}”</div>
               <div className="pf-swap-ev is-bad">{portfolio.swap.retireEvidence}</div>
             </div>
@@ -292,7 +298,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
               ⇄
             </div>
             <div className="pf-swap-cell">
-              <div className="pf-swap-lbl">Track instead — from Discover</div>
+              <div className="pf-swap-lbl">Track instead, from Discover</div>
               <div className="pf-swap-prompt">“{portfolio.swap.candidateText}”</div>
               <div className="pf-swap-ev is-good">
                 {portfolio.swap.candidateEvidence}
@@ -320,7 +326,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
               Dismiss
             </button>
             <span className="pf-swap-note">
-              Retiring stops future scans for the old prompt — its past results
+              Retiring stops future scans for the old prompt, its past results
               stay in your records.
             </span>
           </div>
@@ -328,7 +334,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
       ) : null}
       {swapDone && !showSwap ? (
         <p className="pf-swap-done">
-          <i className="ti ti-check" aria-hidden="true" /> Swapped — the new
+          <i className="ti ti-check" aria-hidden="true" /> Swapped, the new
           prompt joins your next scan.
         </p>
       ) : null}
@@ -340,7 +346,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
           <div className="dash-card-title">Portfolio · {total} tracked</div>
           <div className="dash-card-sub">
             A/B/C grade your latest scan; dead weight needs{" "}
-            {portfolio?.scanWindow ?? 3} scans of zero mentions — expand any row
+            {portfolio?.scanWindow ?? 3} scans of zero mentions, expand any row
             for its exact rule
           </div>
         </div>
@@ -430,9 +436,31 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
                         </ul>
                       ) : (
                         <p className="pf-detail-reason">
-                          No engine results yet — this prompt joins the next scan.
+                          No engine results yet, this prompt joins the next scan.
                         </p>
                       )}
+                      {row.engines.length > 0 &&
+                      row.engines.every((e) => !e.mentioned) ? (
+                        // Thin-data verdict, said plainly (ClayHog does the
+                        // honesty; we add the click). Only claims what the
+                        // row proves: every engine ran, none mentioned us.
+                        <div className="pf-invisible-callout" role="status">
+                          <p className="pf-invisible-copy">
+                            <strong>You’re invisible for this prompt.</strong>{" "}
+                            Every tracked engine answered it without mentioning
+                            you in the latest scan.
+                          </p>
+                          {onOpenRecommendations ? (
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn-primary pf-invisible-cta"
+                              onClick={onOpenRecommendations}
+                            >
+                              See what to fix →
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
                       <div className="pf-detail-actions">
                         <span className="pf-detail-hint">
                           Full answers live in Insights → Visibility → Prompt
@@ -507,7 +535,7 @@ export function YourPromptsPanel({ onPromptsChanged }: YourPromptsPanelProps) {
         </span>
         <span className="pf-quota-note">
           {total >= promptQuota
-            ? "Quota full — the Swap Advisor keeps every slot working"
+            ? "Quota full, the Swap Advisor keeps every slot working"
             : `${promptQuota - total} slots free`}
         </span>
       </div>

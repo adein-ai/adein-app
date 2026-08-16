@@ -130,7 +130,7 @@ export async function runPageChecks(input: {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { available: false, checks };
 
-  // Own-site pages trivially mention the brand — no fetch needed.
+  // Own-site pages trivially mention the brand, no fetch needed.
   for (const item of input.urls) {
     if (item.owned) {
       checks.set(item.url, {
@@ -178,6 +178,11 @@ export async function runPageChecks(input: {
     .filter((c) => !fresh.has(c.url))
     .slice(0, input.maxFetches ?? DEFAULT_MAX_FETCHES);
 
+  // Workers collect rows; one upsert lands them all. Writing per row made
+  // every fetch wait on a round trip it did not need. Keyed by url so a
+  // repeated url can never conflict with itself inside the batch.
+  const upsertRows = new Map<string, Record<string, unknown>>();
+
   await runWithConcurrency(toFetch, FETCH_CONCURRENCY, async (item) => {
     const fetched = await fetchPageText(item.url);
     let result: PageCheckResult;
@@ -199,19 +204,22 @@ export async function runPageChecks(input: {
     }
     checks.set(item.url, result);
 
-    await supabase.from("citation_page_checks").upsert(
-      {
-        workspace_id: input.workspaceId,
-        url: item.url,
-        domain: item.domain,
-        brand_mentioned: result.brandMentioned,
-        page_check_reason: result.reason,
-        matched_alias: result.matchedAlias,
-        checked_at: new Date().toISOString(),
-      },
-      { onConflict: "workspace_id,url" }
-    );
+    upsertRows.set(item.url, {
+      workspace_id: input.workspaceId,
+      url: item.url,
+      domain: item.domain,
+      brand_mentioned: result.brandMentioned,
+      page_check_reason: result.reason,
+      matched_alias: result.matchedAlias,
+      checked_at: new Date().toISOString(),
+    });
   });
+
+  if (upsertRows.size > 0) {
+    await supabase
+      .from("citation_page_checks")
+      .upsert([...upsertRows.values()], { onConflict: "workspace_id,url" });
+  }
 
   return { available: true, checks };
 }

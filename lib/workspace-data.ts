@@ -1,12 +1,22 @@
 import { extractUrlsFromText } from "@/lib/citations";
 import type { TrackedCompetitor } from "@/lib/competitor-analysis";
+import { PLAN_PROMPT_QUOTA, promptQuotaForPlan } from "@/lib/plan";
+import { SCAN_PLATFORM_ORDER } from "@/lib/platforms";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { loadVisibilitySamples } from "@/lib/visibility/sample-store";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
-// Shared workspace context loader — consolidates the near-identical loaders
+// Shared workspace context loader, consolidates the near-identical loaders
 // previously duplicated in the competitors-analysis and sources routes.
+
+// A scan writes at most one row per prompt per engine, so the biggest plan's
+// quota across the full engine roster is the ceiling. Reading this workspace's
+// own plan would cost a query on every call to bound a path that only runs
+// when the sample store is empty, so take the ceiling instead.
+const FALLBACK_ROW_LIMIT =
+  Math.max(...Object.keys(PLAN_PROMPT_QUOTA).map(promptQuotaForPlan)) *
+  SCAN_PLATFORM_ORDER.length;
 
 export interface WorkspaceContext {
   brandName: string;
@@ -34,12 +44,17 @@ async function loadFallbackSamples(
     .maybeSingle();
   if (!latestScan?.id) return [];
 
+  // answer_summary and evidence stay selected even when the caller does not
+  // want the answer text back: promptResultToSample parses them to decide
+  // mention, position and indeterminate, and an empty response reads as
+  // indeterminate, which would blank every fallback sample.
   const { data: rows } = await supabase
     .from("scan_prompt_results")
     .select(
       "platform, prompt, topic, mentioned, position, competitors, answer_summary, evidence, created_at"
     )
-    .eq("scan_id", latestScan.id);
+    .eq("scan_id", latestScan.id)
+    .limit(FALLBACK_ROW_LIMIT);
   if (!rows) return [];
 
   return rows.map((raw) => {
@@ -74,26 +89,38 @@ async function loadFallbackSamples(
 
 export async function loadWorkspaceContext(
   workspaceId: string,
-  options: { windowDays?: number; includeAnswerText?: boolean } = {}
+  options: {
+    windowDays?: number;
+    includeAnswerText?: boolean;
+    minWindowDays?: number;
+  } = {}
 ): Promise<WorkspaceContext | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
 
   const windowDays = options.windowDays ?? 7;
   const includeAnswerText = options.includeAnswerText ?? false;
+  const minWindowDays = options.minWindowDays ?? 14;
 
-  const [{ data: brandProfile }, { data: competitorRows }] = await Promise.all([
-    supabase
-      .from("brand_profiles")
-      .select("brand_name, website_url, brand_aliases")
-      .eq("workspace_id", workspaceId)
-      .maybeSingle(),
-    supabase
-      .from("competitors")
-      .select("id, company_name, created_at")
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: true }),
-  ]);
+  // The sample read does not depend on the profile or the competitor list, so
+  // it rides the same round trip instead of queueing behind them.
+  const [{ data: brandProfile }, { data: competitorRows }, storedSamples] =
+    await Promise.all([
+      supabase
+        .from("brand_profiles")
+        .select("brand_name, website_url, brand_aliases")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      supabase
+        .from("competitors")
+        .select("id, company_name, created_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: true }),
+      loadVisibilitySamples({
+        workspaceId,
+        windowDays: Math.max(windowDays, minWindowDays),
+      }),
+    ]);
 
   const brandName = String(brandProfile?.brand_name ?? "").trim();
   if (!brandName) return null;
@@ -109,10 +136,7 @@ export async function loadWorkspaceContext(
     })
   );
 
-  let samples = await loadVisibilitySamples({
-    workspaceId,
-    windowDays: Math.max(windowDays, 14),
-  });
+  let samples = storedSamples;
   if (samples.length === 0) {
     samples = await loadFallbackSamples(
       workspaceId,

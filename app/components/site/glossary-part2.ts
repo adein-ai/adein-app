@@ -21,7 +21,7 @@ export const GLOSSARY_PART2: GlossaryTerm[] = [
     short:
       "Anchoring a generated answer in retrieved or verifiable source material instead of the model’s memorized parameters.",
     definition:
-      "Grounding is the practice of tying an AI-generated answer to specific, verifiable source material — retrieved documents, structured data, or citations — rather than letting the model rely solely on patterns memorized during training. Grounded answers can point to where a claim came from; ungrounded answers are generated purely from the model’s internal weights and may be outdated or inaccurate.",
+      "Grounding is the practice of tying an AI-generated answer to specific, verifiable source material, retrieved documents, structured data, or citations, rather than letting the model rely solely on patterns memorized during training. Grounded answers can point to where a claim came from; ungrounded answers are generated purely from the model’s internal weights and may be outdated or inaccurate.",
     body: [
       "Grounding happens when a retrieval or tool-use step supplies the model with source text it can quote, summarize, or attribute, and the model is instructed to base its answer on that material rather than free-associating from training data. Search-integrated assistants, RAG pipelines, and browsing modes are all grounding mechanisms; a base model answering purely from memory is not grounded.",
       "Grounding matters for brand visibility because it is the mechanism that turns a web page into a citation. A well-grounded answer engine surfaces the actual source it drew from, giving a brand a name-check and sometimes a link; a poorly grounded one produces confident-sounding claims with no traceable origin, which is exactly where hallucination risk climbs.",
@@ -38,7 +38,7 @@ export const GLOSSARY_PART2: GlossaryTerm[] = [
       "Retrieval-augmented generation (RAG) is an architecture that combines a search or retrieval step with a language model: instead of answering solely from training data, the system fetches relevant passages at query time and inserts them into the prompt so the model can generate a response grounded in current, specific source material. Most AI search and answer products use some form of RAG.",
     body: [
       "A typical RAG pipeline embeds the user’s query, searches a vector or web index for matching passages, ranks and trims the results to fit a context window, and passes them to the model along with instructions to answer using that material. This lets systems answer questions about events or pages published after training cutoff, and lets them cite sources directly.",
-      "For AEO, RAG is why individual pages can influence individual answers in real time: a page indexed and retrieved during RAG can be summarized, quoted, or linked within seconds of publication, without waiting for a model retrain. It also means visibility is volatile — the same query can retrieve different passages, and therefore produce different citations, from one session to the next.",
+      "For AEO, RAG is why individual pages can influence individual answers in real time: a page indexed and retrieved during RAG can be summarized, quoted, or linked within seconds of publication, without waiting for a model retrain. It also means visibility is volatile, the same query can retrieve different passages, and therefore produce different citations, from one session to the next.",
     ],
     related: ["retrieval", "grounding", "prompt-fan-out"],
     category: "Mechanics",
@@ -51,7 +51,7 @@ export const GLOSSARY_PART2: GlossaryTerm[] = [
     definition:
       "Prompt fan-out is when an answer engine expands a single user question into several retrieval queries or sub-questions run in parallel, then merges the results into one response. A question about the best tools in a category might fan out into searches for reviews, pricing pages, and comparison articles, each pulling in different sources that shape the final answer.",
     body: [
-      "Fan-out happens because a single search query rarely surfaces everything a comprehensive answer needs, so the system decomposes the prompt — by facet, subtopic, or intent — and issues several retrieval calls, sometimes against different indexes or tools, before synthesizing one reply. The user sees a single coherent answer; underneath, multiple searches ran to produce it.",
+      "Fan-out happens because a single search query rarely surfaces everything a comprehensive answer needs, so the system decomposes the prompt, by facet, subtopic, or intent, and issues several retrieval calls, sometimes against different indexes or tools, before synthesizing one reply. The user sees a single coherent answer; underneath, multiple searches ran to produce it.",
       "Fan-out matters for AEO because it multiplies the number of queries a brand needs to be competitive on: ranking for the literal phrase a user typed is not enough if the system also fans out to comparison, pricing, or review-style sub-queries where a competitor’s content is stronger. Tracking visibility for only the headline prompt misses where fan-out actually decides the answer.",
     ],
     related: ["retrieval", "share-of-voice-ai-search", "answer-position"],
@@ -77,7 +77,7 @@ export const GLOSSARY_PART2: GlossaryTerm[] = [
     short:
       "A source a model names from memory when answering, not necessarily a page it retrieved and read in that session.",
     definition:
-      "A model-recalled citation is a source name, URL, or publication that a language model mentions or attributes a claim to based on patterns learned during training, rather than a page it actually retrieved and read while answering. It looks identical to a citation from live retrieval in the output text, but nothing was fetched in that session — the model is recalling, not reading.",
+      "A model-recalled citation is a source name, URL, or publication that a language model mentions or attributes a claim to based on patterns learned during training, rather than a page it actually retrieved and read while answering. It looks identical to a citation from live retrieval in the output text, but nothing was fetched in that session, the model is recalling, not reading.",
     body: [
       "Tools that query a model directly through an API, without a browsing or search step attached, can only observe what the model says, not what it retrieved, because nothing was retrieved. Any source names in that output are model-recalled: plausible, sometimes accurate, but drawn from training-data patterns rather than a verified fetch of the current page.",
       "This is a real measurement limitation, and ClerAEO AI reports it openly rather than blurring the line: API-only queries surface model-recalled citations, while browsing-enabled or search-integrated modes reflect observed retrieval. The two are not interchangeable evidence of visibility, and any AEO tool that treats them as identical is overstating what it actually measured.",
@@ -93,7 +93,7 @@ export const GLOSSARY_PART2: GlossaryTerm[] = [
     definition:
       "Entity consistency is the degree to which a brand’s name, category, founding facts, product scope, and other core attributes are described the same way across different queries, sessions, and answer engines. Low consistency means users encounter conflicting descriptions of the same company depending on which AI they ask or how they phrase the question, which erodes trust and dilutes positioning.",
     body: [
-      "Answer engines assemble descriptions from whatever sources they retrieve or recall for a given query, so a brand with fragmented, outdated, or conflicting information across the web — old press mentions, an unmaintained wiki entry, a stale directory listing — can end up described inconsistently even though the underlying company has not changed. Consistency is a function of the source material, not the model.",
+      "Answer engines assemble descriptions from whatever sources they retrieve or recall for a given query, so a brand with fragmented, outdated, or conflicting information across the web, old press mentions, an unmaintained wiki entry, a stale directory listing, can end up described inconsistently even though the underlying company has not changed. Consistency is a function of the source material, not the model.",
       "Improving entity consistency generally means auditing what authoritative third-party sources say about a brand and correcting the outdated or contradictory ones, since answer engines have no single canonical profile to draw from otherwise. It matters most for category definition and positioning claims, where a wrong description can steer a user toward a competitor framed more clearly.",
     ],
     related: ["answer-engine", "hallucination", "visibility-score"],

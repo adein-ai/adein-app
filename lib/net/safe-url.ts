@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 
 /**
- * SSRF guard — the single place that decides whether the server may fetch a
+ * SSRF guard, the single place that decides whether the server may fetch a
  * URL. Users supply the URLs we crawl (their own site at onboarding,
  * competitor sites, cited pages from AI answers), so without this a user can
  * point our crawler at cloud metadata (169.254.169.254), internal services,
@@ -44,7 +44,7 @@ export function isPrivateAddress(address: string): boolean {
 }
 
 /**
- * Synchronous policy check — protocol, port and obvious host forms.
+ * Synchronous policy check, protocol, port and obvious host forms.
  * Fixture-testable and safe to run at write time. Returns an error message
  * or null when the URL passes.
  */
@@ -106,7 +106,7 @@ export async function isSafePublicUrl(rawUrl: string): Promise<boolean> {
   }
 }
 
-/** Consumers classify timeouts by error name — keep it stable. */
+/** Consumers classify timeouts by error name, keep it stable. */
 function makeTimeoutError(): Error {
   const err = new Error("timeout");
   err.name = "TimeoutError";
@@ -119,7 +119,7 @@ function timeoutStyleError(message: string): Error {
   return err;
 }
 
-/** Bodies larger than this are cut off — an attacker-controlled public site
+/** Bodies larger than this are cut off, an attacker-controlled public site
     must not be able to exhaust instance memory with a multi-GB response. */
 const MAX_RESPONSE_BYTES = 3 * 1024 * 1024;
 
@@ -172,7 +172,7 @@ function pinnedRequest(
           res.on("data", (chunk: Buffer) => {
             received += chunk.length;
             if (received > MAX_RESPONSE_BYTES) {
-              // Enough already — keep what we have, stop the transfer.
+              // Enough already, keep what we have, stop the transfer.
               capped = true;
               res.destroy();
               return;
@@ -199,7 +199,7 @@ function pinnedRequest(
             finish();
           });
           // "close" without "end" is either our own deliberate cap (fine) or
-          // the peer dying mid-body — a truncated page must not pass as a
+          // the peer dying mid-body, a truncated page must not pass as a
           // complete 200, so only the capped case resolves.
           res.on("close", () => {
             if (ended) return;

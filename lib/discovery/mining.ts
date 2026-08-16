@@ -6,7 +6,7 @@ import { competitorMentionedInSample } from "@/lib/visibility/parser";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import { canonicalPromptForm, normalizePromptText, passesQualityGate } from "./scoring";
 
-// Competitor Mining: (1) citation reverse-lookup over existing samples — the
+// Competitor Mining: (1) citation reverse-lookup over existing samples, the
 // highest-signal, zero-cost source; (2) on-demand competitor site scrape with
 // SSRF hardening (private-IP block, redirect caps, discover ≤100 / fetch ≤10).
 
@@ -39,7 +39,7 @@ export interface GapCandidate {
  * excluding already-tracked prompts. Eligibility per PRD: parsed answer
  * (non-indeterminate), ≥1 tracked competitor, no brand mention in ANY sample
  * of that prompt, repeated competitor mentions count once per sample.
- * Minimum evidence: ≥3 eligible samples with the competitor in ≥2 — below
+ * Minimum evidence: ≥3 eligible samples with the competitor in ≥2, below
  * that the candidate is kept as weak evidence (excluded from top-N).
  */
 export function citationReverseLookup(input: {
@@ -64,7 +64,7 @@ export function citationReverseLookup(input: {
   const results: GapCandidate[] = [];
   for (const [canonical, samples] of byPrompt) {
     const brandCount = samples.filter((s) => s.brandMentioned).length;
-    if (brandCount > 0) continue; // brand appears — not a gap
+    if (brandCount > 0) continue; // brand appears, not a gap
     if (!passesQualityGate(samples[0].prompt)) continue;
     for (const competitor of input.trackedCompetitors) {
       const competitorCount = samples.filter((s) =>
@@ -111,7 +111,7 @@ export function citationReverseLookup(input: {
   return output;
 }
 
-// SSRF guarding lives in lib/net/safe-url.ts — one policy for every outbound
+// SSRF guarding lives in lib/net/safe-url.ts, one policy for every outbound
 // fetch (audit crawler, page checks, competitor scraping).
 
 // ── Page selection (PRD priority/exclusion lists) ──────────────────

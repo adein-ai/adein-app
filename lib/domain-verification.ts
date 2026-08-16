@@ -7,7 +7,7 @@ import { resolveTxt } from "node:dns/promises";
  * Domain-ownership verification.
  *
  * Without this, any user could enter someone else's domain and have us crawl
- * it — consuming their bandwidth from our IP and exposing us as an abuse
+ * it, consuming their bandwidth from our IP and exposing us as an abuse
  * vector. Onboarding stays frictionless (you can complete setup unverified),
  * but every feature that FETCHES the customer's site requires verification.
  *
@@ -183,7 +183,7 @@ export async function verifyDomain(
   const supabase = getSupabaseAdmin();
   // TOCTOU guard: the checks above ran against state.websiteUrl. If the profile
   // was repointed at another site while they were in flight, this update must
-  // not land — the proof belongs to the domain we actually checked.
+  // not land, the proof belongs to the domain we actually checked.
   const { data: written, error: writeError } = await supabase
     ?.from("brand_profiles")
     .update({
@@ -201,7 +201,7 @@ export async function verifyDomain(
   if (!written || written.length === 0) {
     return {
       verified: false,
-      error: "The website changed while we were checking — try verifying again.",
+      error: "The website changed while we were checking, try verifying again.",
     };
   }
 

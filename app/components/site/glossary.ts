@@ -1,5 +1,5 @@
 /**
- * AEO glossary — the site's definitional layer.
+ * AEO glossary, the site's definitional layer.
  *
  * Each entry's `definition` is written to stand alone if lifted out of the
  * page, which is what makes a glossary citable by an answer engine. No

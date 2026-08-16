@@ -66,7 +66,7 @@ function estimateCost(input: number, cached: number, output: number): number {
 
 async function checkCostCap(workspaceId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return true; // fail open — cap is a safety net, not a gate
+  if (!supabase) return true; // fail open, cap is a safety net, not a gate
   try {
     const monthStart = new Date();
     monthStart.setUTCDate(1);
@@ -83,7 +83,7 @@ async function checkCostCap(workspaceId: string): Promise<boolean> {
     );
     return spent < MONTHLY_COST_CAP_USD;
   } catch {
-    return true; // table missing pre-migration — allow
+    return true; // table missing pre-migration, allow
   }
 }
 
@@ -119,7 +119,7 @@ REC TYPE: ${opportunity.recType}
 TITLE: ${opportunity.title}
 WHY THIS EXISTS: ${opportunity.whyThisExists}
 RECOMMENDED ACTION: ${opportunity.recommendation}
-IMPACT SCORE: ${opportunity.impact} (${opportunity.confidence} confidence — ${opportunity.confidenceSources})
+IMPACT SCORE: ${opportunity.impact} (${opportunity.confidence} confidence, ${opportunity.confidenceSources})
 ${opportunity.affectedCompetitor ? `COMPETITOR: ${opportunity.affectedCompetitor}` : ""}
 ${opportunity.affectedUrl ? `AFFECTED URL/DOMAIN: ${opportunity.affectedUrl}` : ""}
 ${opportunity.affectedTopic ? `TOPIC: ${opportunity.affectedTopic}` : ""}
@@ -250,7 +250,7 @@ export async function generateBrief(
         cache_read_tokens: result.cacheReadTokens,
       });
     } catch {
-      // not persisted — still return the brief
+      // not persisted, still return the brief
     }
 
     return { ok: true, brief: result.text, meta };
@@ -265,7 +265,7 @@ export async function generateBrief(
       const second = await attempt();
       if (second) return second;
     } catch {
-      // both failed — refund the weekly open (locked F1)
+      // both failed, refund the weekly open (locked F1)
       const openRefunded = await refundOpen(workspaceId, opportunity.id);
       return {
         ok: false,

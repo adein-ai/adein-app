@@ -13,7 +13,7 @@ export async function checkEntity(
 ): Promise<EntityCheckResult | null> {
   if (page.wordCount < MIN_WORDS || !page.text) return null;
 
-  const system = `You audit whether a web page clearly identifies a brand for AI-search visibility.
+  const system = `You audit whether a web page clearly identifies a brand for AI-search visibility. Never use em dashes (—) in any text you write; use commas, periods or colons.
 Score how clearly the page names the brand "${brandName}"${
     aliases.length > 0 ? ` (aliases: ${aliases.join(", ")})` : ""
   } and its products.

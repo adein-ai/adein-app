@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
+import { ORBIT } from "@/app/components/OrbitMark";
+import { BRAND } from "@/app/components/site/site-config";
 
-export const alt = "ClerAEO AI — Be the answer.";
+export const alt = `${BRAND.name} — ${BRAND.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -24,19 +26,31 @@ export default function OpengraphImage() {
           fontFamily: "sans-serif",
         }}
       >
-        {/* wordmark */}
+        {/* wordmark — mark geometry and wordmark split both come from the
+            shared constants, so the share card can't drift from the product */}
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <svg width="44" height="44" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="31" stroke="#FAFAFB" strokeWidth="4" opacity="0.35" fill="none" />
-            <circle cx="50" cy="50" r="13" fill="#21BCA9" />
-            <circle cx="50" cy="19" r="8" fill="#FAFAFB" />
-            <circle cx="77" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
-            <circle cx="23" cy="65" r="8" fill="#FAFAFB" opacity="0.55" />
+          <svg width="44" height="44" viewBox={ORBIT.viewBox}>
+            <circle
+              {...ORBIT.ring}
+              stroke={ORBIT.inkColor}
+              strokeWidth={ORBIT.ringStrokeWidth}
+              opacity={ORBIT.ringOpacity}
+              fill="none"
+            />
+            <circle {...ORBIT.core} fill={ORBIT.coreColor} />
+            {ORBIT.satellites.map((sat, i) => (
+              <circle
+                key={`${sat.cx}-${sat.cy}`}
+                {...sat}
+                fill={ORBIT.inkColor}
+                opacity={i === 0 ? 1 : ORBIT.dimOpacity}
+              />
+            ))}
           </svg>
-          <div style={{ display: "flex", fontSize: 30, fontWeight: 600, color: "#FAFAFB" }}>
-            <span>Cler</span>
-            <span style={{ color: "#21BCA9" }}>AEO</span>
-            <span>&nbsp;AI</span>
+          <div style={{ display: "flex", fontSize: 30, fontWeight: 600, color: ORBIT.inkColor }}>
+            <span>{BRAND.wordmark.lead}</span>
+            <span style={{ color: ORBIT.coreColor }}>{BRAND.wordmark.accent}</span>
+            <span style={{ whiteSpace: "pre" }}>{BRAND.wordmark.trail}</span>
           </div>
         </div>
 
@@ -46,11 +60,11 @@ export default function OpengraphImage() {
               fontSize: 128,
               fontWeight: 300,
               letterSpacing: -6,
-              color: "#FAFAFB",
+              color: ORBIT.inkColor,
               lineHeight: 1,
             }}
           >
-            Be the answer.
+            {BRAND.tagline}
           </div>
           <div
             style={{
@@ -61,8 +75,7 @@ export default function OpengraphImage() {
               lineHeight: 1.35,
             }}
           >
-            Every AI-visibility tool hands you a score. ClerAEO AI hands you the fix —
-            and measures whether it moved.
+            {`Every AI-visibility tool hands you a score. ${BRAND.name} hands you the fix — and measures whether it moved.`}
           </div>
         </div>
 

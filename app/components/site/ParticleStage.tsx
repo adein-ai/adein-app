@@ -11,7 +11,7 @@ import * as THREE from "three";
  * GLSL, the geometry generators and the tuning constants are carried over
  * verbatim; only the React/TypeScript scaffolding around them is new.
  *
- * three is imported from npm rather than a CDN — the app's CSP is
+ * three is imported from npm rather than a CDN, the app's CSP is
  * `default-src 'self'` and would block a cdnjs script tag.
  *
  * Load this via next/dynamic with `ssr: false` so shader compilation happens
@@ -49,7 +49,7 @@ export function ParticleStage() {
         powerPreference: "high-performance",
       });
     } catch {
-      // No WebGL (or context creation blocked) — the page is fully readable
+      // No WebGL (or context creation blocked), the page is fully readable
       // without the stage, so fail silently rather than breaking the route.
       return;
     }
@@ -483,7 +483,7 @@ export function ParticleStage() {
 
       renderer.render(scene, camera);
       // Under prefers-reduced-motion every uniform above is pinned static, so
-      // one frame is the whole show — no reason to keep a 60fps loop alive.
+      // one frame is the whole show, no reason to keep a 60fps loop alive.
       if (!reduced) raf = requestAnimationFrame(animate);
     };
     raf = requestAnimationFrame(animate);

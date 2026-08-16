@@ -1,5 +1,8 @@
 export const SCORE_VERSION_V1 = "v1_legacy" as const;
-export const SCORE_VERSION_V2 = "v2_visibility" as const;
+// Bumped from "v2_visibility": the LLM-coverage denominator now counts only
+// wired engines (2, not 5), so every score computed after this point is on a
+// different scale and must never be compared against older rows.
+export const SCORE_VERSION_V2 = "v2_1_visibility" as const;
 
 export const WEIGHT_MENTION = 0.5;
 export const WEIGHT_POSITION = 0.3;

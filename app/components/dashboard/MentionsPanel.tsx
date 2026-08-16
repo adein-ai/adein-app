@@ -55,7 +55,7 @@ function highlight(
   ].filter((n) => n.name.trim().length >= 3 && /[a-z0-9]/i.test(n.name));
   if (names.length === 0) return [text];
 
-  // Longest name first — JS alternation is first-match, so "Plum BodyLovin'"
+  // Longest name first, JS alternation is first-match, so "Plum BodyLovin'"
   // must beat its own prefix "Plum" or competitor mentions render as brand hits.
   names.sort((a, b) => b.name.length - a.name.length);
   // Lookarounds stop partial hits ("Cler" inside "ClerAEO").
@@ -133,7 +133,7 @@ export function MentionsPanel() {
   );
 
   // Option A: one card per prompt, engines side by side. Presence filters
-  // SELECT groups but never amputate a pair — the comparison is the point.
+  // SELECT groups but never amputate a pair, the comparison is the point.
   const grouped = useMemo(() => {
     if (!data) return [];
     const engineToneFiltered = data.mentions.filter(
@@ -171,7 +171,7 @@ export function MentionsPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Mentions</h1>
         <p className="dash-page-sub">
-          The actual AI answers behind your score — where your brand shows up,
+          The actual AI answers behind your score, where your brand shows up,
           and who&apos;s cited alongside you.
           {data?.scanAt
             ? ` Latest scan ${new Date(data.scanAt).toLocaleDateString()}.`
@@ -183,7 +183,7 @@ export function MentionsPanel() {
       {loading ? <p className="dash-page-sub">Loading answers…</p> : null}
       {!loading && data && data.mentions.length === 0 ? (
         <p className="dash-page-sub">
-          No answers yet — run a scan to see the raw AI responses.
+          No answers yet, run a scan to see the raw AI responses.
         </p>
       ) : null}
 
@@ -273,7 +273,7 @@ export function MentionsPanel() {
                     className={`dash-btn ${presence === value ? "dash-btn-primary" : ""}`}
                     onClick={() => {
                       setPresence(value);
-                      // the tone rail is hidden in the absent view — clear its
+                      // the tone rail is hidden in the absent view, clear its
                       // filter so the list can't silently dead-end
                       if (value === "absent") setSentiment("all");
                     }}
@@ -331,7 +331,7 @@ export function MentionsPanel() {
                   {g.anyAbsent ? (
                     <QuickTaskButton
                       context={{
-                        title: `Show up for "${g.prompt.slice(0, 80)}" — you're missing from ${(
+                        title: `Show up for "${g.prompt.slice(0, 80)}", you're missing from ${(
                           data.mentions.filter((m) => m.prompt === g.prompt && !m.mentioned)
                         )
                           .map((r) => PLATFORM_LABEL[r.platform] ?? r.platform)

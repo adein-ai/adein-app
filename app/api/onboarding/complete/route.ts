@@ -1,6 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { queueOnboardingRun } from "@/lib/discovery/runner";
-import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
 import { NextResponse } from "next/server";
@@ -21,6 +20,7 @@ export async function POST(request: Request) {
       primaryIndustry: String(body.primaryIndustry ?? "").trim(),
       subdomainUrl: String(body.subdomainUrl ?? "").trim() || undefined,
       goal: String(body.goal ?? "").trim() || undefined,
+      market: String(body.market ?? "").trim() || undefined,
       description: String(body.description ?? "").trim() || undefined,
       brandAliases: Array.isArray(body.brandAliases)
         ? body.brandAliases.map((item) => String(item))
@@ -53,10 +53,9 @@ export async function POST(request: Request) {
 
     const saved = await persistOnboarding(payload, user.id);
 
-    // Deep-dive 13.1: seed the first GEO audit (sitemap-only at this point).
-    // Best-effort fire-and-forget — serverless may cut it short; the user can
-    // always press Run Audit on the Site Health page.
-    void runGeoAudit(saved.workspaceId).catch(() => {});
+    // No GEO audit is seeded here: the audit fails closed until the domain is
+    // verified, and onboarding never verifies one. The user runs it from Site
+    // Health after verifying.
 
     // Prompt discovery: queue a run row — the next cron executes it (durable,
     // unlike fire-and-forget in serverless).

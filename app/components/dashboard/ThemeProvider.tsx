@@ -40,7 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored === "light" || stored === "dark") setTheme(stored);
     } catch {
-      // storage unavailable — stay on default
+      // storage unavailable, stay on default
     }
   }, []);
 

@@ -107,6 +107,9 @@ export interface OnboardingInput {
   websiteUrl: string;
   primaryIndustry: string;
   goal?: string;
+  /** Primary market ("India", "United States"…), stored in brand_profiles.metadata,
+   *  shapes competitor/prompt suggestions. See ClayHog teardown 2026-08-09 §4.2. */
+  market?: string;
   description?: string;
   brandAliases?: string[];
   includeSubdomains?: boolean;
@@ -128,13 +131,17 @@ export interface DashboardRankingRow {
   name: string;
   initials: string;
   color: string;
+  /** Index into the dashboard's series palette, so the UI can read a CSS
+   *  custom property instead of trusting the stored hex. */
+  colorIndex: number;
   mentions: number;
   position: number;
   change: number;
-  visibility: number;
+  /** null when the row has no scoreable data — never render it as a zero. */
+  visibility: number | null;
   sov?: number | null;
   isYou?: boolean;
-  /** True until requiredDays of data exist — value shown, flagged as early. */
+  /** True until requiredDays of data exist, value shown, flagged as early. */
   insufficientData?: boolean;
   dataDays?: number;
   requiredDays?: number;
@@ -178,7 +185,21 @@ export interface DashboardPlatformScore {
   avgPosition: number | null;
   promptCount: number;
   delta: number;
-  hasData?: boolean;
+  /** Required: every producer must state whether the engine actually ran, so
+   *  an absent flag can never be read as "it did" and rendered as a zero. */
+  hasData: boolean;
+}
+
+/** Quadrant scatter row: Visibility (x) × position strength (y). Sentiment is
+ *  deliberately absent, it is not measurable per entity. Corners read Niche
+ *  Players / Leaders / Laggers / Contenders. */
+export interface DashboardQuadrantRow {
+  name: string;
+  visibility: number | null;
+  positionStrength: number | null;
+  promptCount: number;
+  isBrand: boolean;
+  colorIndex: number;
 }
 
 export interface DashboardMatrixBrandRow {
@@ -228,6 +249,9 @@ export interface DashboardPayload {
   citations: DashboardCitationRow[];
   promptAnalysis: DashboardPromptAnalysisRow[];
   radar: DashboardRadar;
+  /** Every tracked competitor plus the brand, uncapped — the radar's top-3
+   *  slice is a display cap, the quadrant plots the whole roster. */
+  quadrant: DashboardQuadrantRow[];
   activePlatforms: string[];
   platformScores: Record<string, DashboardPlatformScore>;
   lastScanAt: string | null;

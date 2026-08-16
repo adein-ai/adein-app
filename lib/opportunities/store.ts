@@ -364,13 +364,13 @@ export async function transitionStatus(
     .eq("workspace_id", workspaceId)
     .eq("id", opportunityId)
     .maybeSingle();
-  if (error) return { ok: false, error: "Storage unavailable — apply the latest migration" };
+  if (error) return { ok: false, error: "Storage unavailable, apply the latest migration" };
   if (!row) return { ok: false, error: "Opportunity not found" };
 
   const nowIso = new Date().toISOString();
 
   if (action === "viewed") {
-    if (row.viewed_at) return { ok: true }; // idempotent — never double-counts
+    if (row.viewed_at) return { ok: true }; // idempotent, never double-counts
     const critical = Number(row.impact) >= CRITICAL_IMPACT;
     if (!critical) {
       const plan = await getWorkspacePlan(workspaceId);
@@ -396,7 +396,7 @@ export async function transitionStatus(
         .is("viewed_at", null)
         .lt("impact", CRITICAL_IMPACT);
       if (candidates) {
-        // Same ranking the list uses (impact × confidence multiplier) — the
+        // Same ranking the list uses (impact × confidence multiplier), the
         // unlocked set must match what listOpportunities left unredacted.
         const unlockable = candidates
           .map((c) => ({
@@ -410,7 +410,7 @@ export async function transitionStatus(
         if (!unlockable.some((u) => u.id === String(opportunityId))) {
           return {
             ok: false,
-            error: "This card isn't unlocked yet — open your highest-impact cards first.",
+            error: "This card isn't unlocked yet, open your highest-impact cards first.",
           };
         }
       }
@@ -442,7 +442,7 @@ export async function transitionStatus(
 
   if (action === "fixed") {
     // "Fixed" = "mark as shipped": create the task directly as shipped with
-    // scope frozen + baseline captured now. Best-effort — never blocks the
+    // scope frozen + baseline captured now. Best-effort, never blocks the
     // scorecard flow (tasks tables may predate their migration).
     try {
       const opportunity = await getOpportunity(workspaceId, opportunityId);

@@ -141,7 +141,7 @@ export function checkAiBots(robotsTxt: string | null): BotMatrixRow[] {
           status: "allowed" as const,
           matchedGroup: "(no robots.txt)",
           matchedRule: "(none)",
-          reason: "No robots.txt found — all bots allowed by default",
+          reason: "No robots.txt found, all bots allowed by default",
         }),
   }));
 }

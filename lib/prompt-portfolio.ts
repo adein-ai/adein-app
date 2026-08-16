@@ -1,8 +1,8 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
-/* Prompt Portfolio — grades every tracked prompt against the last 3 completed
+/* Prompt Portfolio, grades every tracked prompt against the last 3 completed
    scans and pairs dead-weight prompts with the strongest Discover candidate.
-   Grade rules (each shown verbatim in the UI tooltip — reason-everything):
+   Grade rules (each shown verbatim in the UI tooltip, reason-everything):
      A  mentioned on every scanned engine, avg rank ≤ 3
      B  mentioned on most engines, or mentioned with avg rank ≤ 5
      C  mentioned somewhere but weak, or absent this scan (not yet dead)
@@ -63,6 +63,9 @@ interface ScanResultRow {
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
+
+/** Display order, A earns most; unscanned rows (no grade) rank 0. */
+const GRADE_RANK: Record<PortfolioGrade, number> = { A: 4, B: 3, C: 2, D: 1 };
 
 /** Same shape as the B2 per-prompt score: base 45 + 35/position + flat pos bonus. */
 function promptScore(mentioned: boolean, position: number | null): number {
@@ -138,7 +141,7 @@ export async function buildPromptPortfolio(
       .map((r) => ({ platform: r.platform, mentioned: r.mentioned, position: r.position }))
       .sort((a, b) => a.platform.localeCompare(b.platform));
 
-    // Null keeps unscanned windows visible as gaps — never fake a trend.
+    // Null keeps unscanned windows visible as gaps, never fake a trend.
     const spark = orderedScanIds.map((id) => {
       if (!scanIdsSeen.has(id)) return null;
       const inScan = mine.filter((r) => r.scanId === id);
@@ -169,12 +172,12 @@ export async function buildPromptPortfolio(
     let subLine = "";
 
     if (scansSeen === 0) {
-      gradeReason = "Not scanned yet — appears after your next Run now.";
-      subLine = "Added — waiting for the next scan";
+      gradeReason = "Not scanned yet, appears after your next Run now.";
+      subLine = "Added, waiting for the next scan";
     } else if (deadAcrossWindow) {
       grade = "D";
-      gradeReason = `D — zero mentions across your last ${PORTFOLIO_SCAN_WINDOW} scans on every engine.`;
-      subLine = `Dead weight — 0 mentions across ${PORTFOLIO_SCAN_WINDOW} scans`;
+      gradeReason = `D, zero mentions across your last ${PORTFOLIO_SCAN_WINDOW} scans on every engine.`;
+      subLine = `Dead weight, 0 mentions across ${PORTFOLIO_SCAN_WINDOW} scans`;
     } else if (
       engines.length > 0 &&
       mentionedLatest.length === engines.length &&
@@ -182,7 +185,7 @@ export async function buildPromptPortfolio(
       avgRank <= 3
     ) {
       grade = "A";
-      gradeReason = "A — mentioned on every scanned engine with avg rank ≤ 3.";
+      gradeReason = "A, mentioned on every scanned engine with avg rank ≤ 3.";
       subLine = `Mentioned on every engine · avg rank #${avgRank}`;
     } else if (
       mentionedLatest.length > 0 &&
@@ -191,19 +194,19 @@ export async function buildPromptPortfolio(
     ) {
       grade = "B";
       gradeReason =
-        "B — mentioned on most engines, or mentioned with avg rank ≤ 5.";
+        "B, mentioned on most engines, or mentioned with avg rank ≤ 5.";
       subLine = `Mentioned on ${mentionedLatest.length} of ${engines.length} engines${
         avgRank !== null ? ` · avg rank #${avgRank}` : ""
       }`;
     } else if (mentionedLatest.length > 0) {
       grade = "C";
-      gradeReason = "C — mentioned somewhere, but on a minority of engines.";
-      subLine = `Weak — mentioned on ${mentionedLatest.length} of ${engines.length} engines`;
+      gradeReason = "C, mentioned somewhere, but on a minority of engines.";
+      subLine = `Weak, mentioned on ${mentionedLatest.length} of ${engines.length} engines`;
     } else {
       grade = "C";
       gradeReason = coldStart
-        ? `C — absent this scan; dead weight needs ${PORTFOLIO_SCAN_WINDOW} scans of evidence (${scansCount}/${PORTFOLIO_SCAN_WINDOW} so far).`
-        : "C — absent in the latest scan, but has appeared before.";
+        ? `C, absent this scan; dead weight needs ${PORTFOLIO_SCAN_WINDOW} scans of evidence (${scansCount}/${PORTFOLIO_SCAN_WINDOW} so far).`
+        : "C, absent in the latest scan, but has appeared before.";
       subLine = "Absent in the latest scan";
     }
 
@@ -219,6 +222,16 @@ export async function buildPromptPortfolio(
       spark,
       scansSeen,
     };
+  });
+
+  // Best-earning prompts first, dead weight last, never-scanned rows after
+  // that (no grade is not a bad grade). Ties keep the query's oldest-first
+  // order, which is what the Swap Advisor below retires.
+  rows.sort((a, b) => {
+    const byGrade =
+      (b.grade ? GRADE_RANK[b.grade] : 0) - (a.grade ? GRADE_RANK[a.grade] : 0);
+    if (byGrade !== 0) return byGrade;
+    return a.createdAt.localeCompare(b.createdAt);
   });
 
   const earning = rows.filter((r) => r.grade === "A" || r.grade === "B").length;

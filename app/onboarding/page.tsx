@@ -13,40 +13,42 @@ import {
   ONBOARDING_PROMPT_QUOTA,
   saveWizardState,
   selectedPromptCount,
+  type OnboardingGoal,
   type WizardCompetitor,
   type WizardProfile,
   type WizardState,
   type WizardTopic,
 } from "./state";
+import { OrbitMark } from "@/app/components/OrbitMark";
 import styles from "./styles.module.css";
 
-/* The mark's ring turns gently at rest and speeds up while we're working —
-   motion that reports state instead of just decorating. */
+/* The orbit mark (same logo as the website nav) turns gently at rest and
+   speeds up while we're working: motion that reports state instead of just
+   decorating. */
 function BrandMark({ thinking = false }: { thinking?: boolean }) {
   return (
     <div className={styles.brandBar}>
-      <div className={`${styles.markWrap} ${thinking ? styles.thinking : ""}`}>
-        <span className={styles.markOrbit} aria-hidden />
-        <span className={styles.mark} aria-hidden>
-          C
-        </span>
+      <div className={styles.markWrap}>
+        <OrbitMark size={42} durationSeconds={thinking ? 1.6 : 9} />
       </div>
       <span className={styles.wordmark}>
-        Cler<em>aEO</em>
+        Cler<em>AEO</em>
       </span>
     </div>
   );
 }
 
-/* The goal picked in step 1 decides where the dashboard opens — the answer
+/* The goal picked in step 1 decides where the dashboard opens, the answer
    to "what do you want AI to help you achieve?" should be the first thing
    they see, not a setting we file away. */
-const GOAL_ROUTES: Record<string, string> = {
+const GOAL_ROUTES: Record<OnboardingGoal, string> = {
   "Brand Awareness": "&section=overview",
   "More Sales": "&section=actions&tab=recommendations",
   "Reputation Monitoring": "&section=insights&tab=mentions",
   "Competitor Tracking": "&section=insights&tab=competitors",
   "SEO/Content Strategy": "&section=insights&tab=sources",
+  "Buyer Questions": "&section=actions&tab=prompts",
+  "Citation Building": "&section=insights&tab=sources",
 };
 
 export default function OnboardingPage() {
@@ -61,6 +63,7 @@ export default function OnboardingPage() {
   const [promptsError, setPromptsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [scanKickoffError, setScanKickoffError] = useState<string | null>(null);
   const [successSummary, setSuccessSummary] = useState<{
     competitors: number;
     prompts: number;
@@ -131,7 +134,7 @@ export default function OnboardingPage() {
     setState((prev) => {
       const next = { ...prev, ...patch };
       // Changing who we're analysing invalidates everything derived from the
-      // old brand — otherwise brand B is created with brand A's competitors
+      // old brand, otherwise brand B is created with brand A's competitors
       // and prompts.
       const identityChanged =
         (patch.brandName !== undefined && patch.brandName !== prev.brandName) ||
@@ -158,7 +161,12 @@ export default function OnboardingPage() {
   );
 
   const fetchCompetitors = useCallback(
-    async (profile: WizardProfile, brandName: string, websiteUrl: string) => {
+    async (
+      profile: WizardProfile,
+      brandName: string,
+      websiteUrl: string,
+      market: string | null
+    ) => {
       setCompetitorsLoading(true);
       setCompetitorsError(null);
       const gen = identityGen.current;
@@ -170,6 +178,7 @@ export default function OnboardingPage() {
             websiteUrl,
             description: profile.description,
             industry: profile.industry,
+            market: market ?? undefined,
           }),
         });
         const data = await res.json();
@@ -189,7 +198,7 @@ export default function OnboardingPage() {
             source: "ai" as const,
           })
         );
-        // The brand changed while this was in flight — these belong to a
+        // The brand changed while this was in flight, these belong to a
         // brand the user has already moved on from.
         if (gen !== identityGen.current) return;
         setState((prev) => ({
@@ -241,7 +250,7 @@ export default function OnboardingPage() {
       if (gen !== identityGen.current) return;
       update({ profile });
       // Prefetch competitors in the background so Step 2 renders instantly.
-      void fetchCompetitors(profile, state.brandName, state.websiteUrl);
+      void fetchCompetitors(profile, state.brandName, state.websiteUrl, state.market);
     } catch (err) {
       if (gen !== identityGen.current) return;
       setAnalyzeError(
@@ -265,6 +274,7 @@ export default function OnboardingPage() {
           brandName: state.brandName,
           description: profile.description,
           industry: profile.industry,
+          market: state.market ?? undefined,
           competitors: state.competitors.map((c) => ({ name: c.name })),
           maxPrompts: ONBOARDING_PROMPT_QUOTA,
         }),
@@ -371,6 +381,7 @@ export default function OnboardingPage() {
           websiteUrl: state.websiteUrl,
           primaryIndustry: state.profile.industry,
           goal: state.goal ?? undefined,
+          market: state.market ?? undefined,
           description: state.profile.description,
           brandAliases: state.profile.aliases,
           includeSubdomains: state.profile.includeSubdomains,
@@ -397,11 +408,31 @@ export default function OnboardingPage() {
       const workspaceSlug = String(data.workspaceSlug ?? "").trim();
       if (!workspaceSlug) throw new Error("Workspace was not created");
 
-      // Kick off the first scan; the dashboard polls for its results.
-      void apiFetch("/api/scans/run-now", {
-        method: "POST",
-        body: JSON.stringify({ workspaceSlug }),
-      }).catch(() => {});
+      // Kick off the first scan; the dashboard polls for its results. The
+      // first scan is free, so this call is expected to succeed, and a
+      // swallowed failure left every new account watching a live feed that
+      // would never fill. Not awaited: a scan takes minutes and the summary
+      // below is what the user reads while it runs.
+      void (async () => {
+        try {
+          const scanRes = await apiFetch("/api/scans/run-now", {
+            method: "POST",
+            body: JSON.stringify({ workspaceSlug }),
+          });
+          if (scanRes.ok) return;
+          const scanJson = (await scanRes.json().catch(() => null)) as
+            | { error?: string }
+            | null;
+          setScanKickoffError(
+            scanJson?.error ??
+              `We couldn't start your first scan (HTTP ${scanRes.status}). Your workspace is saved, press Run now on the dashboard.`
+          );
+        } catch {
+          setScanKickoffError(
+            "We couldn't start your first scan. Your workspace is saved, press Run now on the dashboard."
+          );
+        }
+      })();
 
       clearWizardState();
 
@@ -412,7 +443,7 @@ export default function OnboardingPage() {
         aliases: state.profile.aliases.length,
         workspaceSlug,
       });
-      // Fetch verification instructions in the background — the workspace
+      // Fetch verification instructions in the background, the workspace
       // exists now, so the optional step 4 can show real records.
       void (async () => {
         try {
@@ -444,7 +475,7 @@ export default function OnboardingPage() {
         <BrandMark thinking />
         <section className={styles.card}>
           <div className={styles.loadingWrap}>
-            <span className={styles.spinner} aria-hidden />
+            <OrbitMark size={16} durationSeconds={1.6} />
             <p>Getting things ready…</p>
           </div>
         </section>
@@ -472,10 +503,10 @@ export default function OnboardingPage() {
       const json = await res.json();
       if (!res.ok || !json.verified) {
         throw new Error(
-          json.error ?? "Couldn't find the record yet — DNS can take a few minutes."
+          json.error ?? "Couldn't find the record yet, DNS can take a few minutes."
         );
       }
-      setVerifyMsg("Verified — your site audit is unlocked!");
+      setVerifyMsg("Verified, your site audit is unlocked!");
       window.setTimeout(goToDashboard, 1600);
     } catch (err) {
       setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
@@ -494,17 +525,19 @@ export default function OnboardingPage() {
               One more minute unlocks your site audit{" "}
               <span className={styles.optionalTag}>Optional</span>
             </h1>
+            {/* The audit is unlocked here, not run here: it starts from
+                Workspace → Brand once the domain is verified. */}
             <p>
               Step 4 of 4 · Prove {verification?.domain || "your domain"} is
-              yours and we&apos;ll audit your pages — AI readiness score,
-              blocked crawlers, broken cited pages.
+              yours and your site audit unlocks, AI readiness score, blocked
+              crawlers, broken cited pages, run it from Workspace → Brand.
             </p>
           </header>
           <div className={styles.verifyWhy}>
             <span aria-hidden>🔒</span>
             <p>
               <b>Why we ask:</b> we only crawl a site whose owner proved
-              it&apos;s theirs. Add either record, press Verify — or skip and do
+              it&apos;s theirs. Add either record, press Verify, or skip and do
               it any time from Workspace → Brand.
             </p>
           </div>
@@ -527,6 +560,11 @@ export default function OnboardingPage() {
               {verifyMsg}
             </p>
           ) : null}
+          {scanKickoffError ? (
+            <p className={styles.error} role="alert">
+              {scanKickoffError}
+            </p>
+          ) : null}
           <div className={styles.footer}>
             <button
               type="button"
@@ -534,7 +572,7 @@ export default function OnboardingPage() {
               onClick={goToDashboard}
               disabled={verifying}
             >
-              Skip for now — I&apos;ll do it later
+              Skip for now, I&apos;ll do it later
             </button>
             <button
               type="button"
@@ -559,7 +597,7 @@ export default function OnboardingPage() {
             <div className={styles.successCheck} aria-hidden>
               ✓
             </div>
-            <h1>You&apos;re all set — your baseline is being measured</h1>
+            <h1>You&apos;re all set, your baseline is being measured</h1>
             <div className={styles.successStats}>
               <div>
                 <strong>{successSummary.competitors}</strong>
@@ -575,12 +613,12 @@ export default function OnboardingPage() {
               </div>
             </div>
             <div className={styles.expectBox}>
-              <h3>What to expect — honestly</h3>
+              <h3>What to expect, honestly</h3>
               <div className={styles.expectRow}>
                 <span className={`${styles.expectDot} ${styles.expectTeal}`}>1</span>
                 <p>
                   <b>Today you get your baseline.</b> One scan is a snapshot,
-                  not a trend — it shows where you stand right now.
+                  not a trend, it shows where you stand right now.
                 </p>
               </div>
               <div className={styles.expectRow}>
@@ -593,11 +631,16 @@ export default function OnboardingPage() {
               <div className={styles.expectRow}>
                 <span className={`${styles.expectDot} ${styles.expectWarn}`}>↻</span>
                 <p>
-                  <b>Scans run when you press &quot;Run now&quot; — not automatically.</b>{" "}
+                  <b>Scans run when you press &quot;Run now&quot;, not automatically.</b>{" "}
                   We recommend one a week; the dashboard will remind you.
                 </p>
               </div>
             </div>
+            {scanKickoffError ? (
+              <p className={styles.error} role="alert">
+                {scanKickoffError}
+              </p>
+            ) : null}
             <div className={styles.footer}>
               {!verification?.verified ? (
                 <button
@@ -636,7 +679,7 @@ export default function OnboardingPage() {
     },
     2: {
       title: "Who are you up against?",
-      sub: "We found these from your site — keep the ones that matter.",
+      sub: "We found these from your site, keep the ones that matter.",
     },
     3: {
       title: "What should we ask the AI?",
@@ -674,6 +717,8 @@ export default function OnboardingPage() {
             websiteUrl={state.websiteUrl}
             goal={state.goal}
             onChangeGoal={(goal) => update({ goal })}
+            market={state.market}
+            onChangeMarket={(market) => update({ market })}
             profile={state.profile}
             analyzing={analyzing}
             analyzeError={analyzeError}
@@ -698,7 +743,8 @@ export default function OnboardingPage() {
                 void fetchCompetitors(
                   state.profile,
                   state.brandName,
-                  state.websiteUrl
+                  state.websiteUrl,
+                  state.market
                 );
               }
             }}

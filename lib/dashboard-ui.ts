@@ -38,7 +38,7 @@ export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
   { value: "copilot", label: "Copilot" },
 ];
 
-// ── Navigation (V1 — 5 top-level items, see PRD §0.8) ─────────────
+// ── Navigation (V1, 5 top-level items, see PRD §0.8) ─────────────
 // Overview · Insights · Actions · Workspace are real hubs; Cler Agent is a
 // reserved "coming soon" slot. Insights/Actions/Workspace each open a page
 // with an in-page tab strip defined in HUB_TABS below.
@@ -94,11 +94,21 @@ export function isValidTab(hubId: string, tabId: string | null | undefined): boo
 }
 
 export function buildTopicFilterOptions(
-  topics: { id: string; name: string }[]
+  topics: { id: string; name: string; score?: number; prompts?: number }[]
 ): { value: TopicFilter; label: string }[] {
   return [
     { value: "all", label: "All Topics" },
-    ...topics.map((topic) => ({ value: topic.id, label: topic.name })),
+    // Informative picker (ClayHog teardown 2026-08-09): each topic carries its
+    // current visibility so choosing a filter already teaches something.
+    // Only when the score is real, a topic with no scanned prompts shows
+    // its bare name (null ≠ zero).
+    ...topics.map((topic) => ({
+      value: topic.id,
+      label:
+        typeof topic.score === "number" && (topic.prompts ?? 0) > 0
+          ? `${topic.name} · ${Math.round(topic.score)}%`
+          : topic.name,
+    })),
   ];
 }
 
@@ -155,6 +165,20 @@ export function isPlatformConnected(
   const label =
     PLATFORM_OPTIONS.find((option) => option.value === filter)?.label ?? filter;
   return activePlatforms.includes(label);
+}
+
+/** Topbar rows for the platform filter. Engines we don't query yet stay on
+ *  the list, dropping them would read as "ClerAEO only knows two engines",
+ *  but they are not selectable and the suffix says why. Same state
+ *  IntegrationsPanel writes as "Coming soon". */
+export function buildPlatformFilterOptions(
+  activePlatforms: string[]
+): { value: PlatformFilter; label: string; disabled?: boolean }[] {
+  return PLATFORM_OPTIONS.map((option) =>
+    isPlatformConnected(option.value, activePlatforms)
+      ? option
+      : { ...option, label: `${option.label} · not connected`, disabled: true }
+  );
 }
 
 export function platformFilterKey(filter: PlatformFilter): string | null {

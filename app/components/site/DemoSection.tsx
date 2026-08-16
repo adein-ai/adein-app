@@ -93,7 +93,7 @@ export function DemoSection() {
             />
           </label>
           <button type="submit" className="site-form-submit" disabled={busy || sent}>
-            {sent ? "Thanks — we’ll be in touch" : busy ? "Sending…" : "Request demo"}
+            {sent ? "Thanks, we’ll be in touch" : busy ? "Sending…" : "Request demo"}
           </button>
           {error ? (
             <p className="site-form-note" role="alert" style={{ color: "#B4442F" }}>

@@ -74,11 +74,11 @@ export async function classifyCandidates(
       system:
         "You classify search/AI prompts for a brand-visibility tool. Respond with strict JSON only.",
       user: [
-        `Brand: ${brand.brandName} — industry: ${brand.industry || "unknown"}; products/terms: ${brand.productTerms.join(", ") || "unknown"}; audience: ${brand.audience || "general consumers"}.`,
+        `Brand: ${brand.brandName}, industry: ${brand.industry || "unknown"}; products/terms: ${brand.productTerms.join(", ") || "unknown"}; audience: ${brand.audience || "general consumers"}.`,
         "",
         "For EACH prompt below, return an object with:",
         `- prompt: the exact prompt text`,
-        `- relevance: 0-1 — how relevant this prompt is to the brand's products, category, or buyers (0 = unrelated, 1 = core)`,
+        `- relevance: 0-1, how relevant this prompt is to the brand's products, category, or buyers (0 = unrelated, 1 = core)`,
         `- reason: one short sentence for the relevance score`,
         `- intent: one of ${INTENTS.join("|")}`,
         `- stage: one of ${STAGES.join("|")}`,
@@ -145,7 +145,7 @@ export function heuristicClassification(
   const intent = heuristicIntent(prompt);
   return {
     brandRelevance: Math.round(relevance * 100) / 100,
-    brandRelevanceReason: "Heuristic estimate — AI classification unavailable this run.",
+    brandRelevanceReason: "Heuristic estimate, AI classification unavailable this run.",
     intent,
     funnelStage: intent === "transactional" || intent === "comparison" ? "decision" : "consideration",
     category: "Demand Signals",

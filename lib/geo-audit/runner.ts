@@ -72,7 +72,7 @@ function buildIssues(pages: PageAuditResult[]): AuditIssue[] {
           effort: meta.effort,
           estimatedImpact: meta.estimatedImpact,
           recommendation: meta.recommendation,
-          evidence: `${page.url} — ${check.id} scored ${check.points}/${check.max}`,
+          evidence: `${page.url}, ${check.id} scored ${check.points}/${check.max}`,
           whyThisMatters: meta.whyThisMatters,
           url: page.url,
           isCited: page.isCited,
@@ -196,8 +196,8 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   if (!supabase) throw new Error("Supabase service is not configured");
 
   // SECURITY: this crawls the customer's site, so ownership must be proven.
-  // Gating here (not only in the route) means no caller — including the
-  // fire-and-forget hook at onboarding — can crawl an unverified domain.
+  // Gating here (not only in the route) means no caller, including the
+  // fire-and-forget hook at onboarding, can crawl an unverified domain.
   if (!(await isDomainVerified(workspaceId))) {
     throw new Error("domain_not_verified");
   }
@@ -326,7 +326,7 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
       urlB: String(row.url_b),
     }));
   } catch {
-    // table missing pre-migration — no dismissals
+    // table missing pre-migration, no dismissals
   }
   const cannibalization = mergeAndFilterPairs(citationPairs, contentPairs, dismissed);
 
@@ -493,7 +493,7 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
     result.persisted = true;
   } catch {
     result.warning =
-      "Results not saved — apply the latest database migration to persist audits.";
+      "Results not saved, apply the latest database migration to persist audits.";
   }
 
   return result;

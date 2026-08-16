@@ -5,7 +5,7 @@ import "../launchpad.css";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "CleraEO — AI Visibility Dashboard",
+    absolute: "CleraEO, AI Visibility Dashboard",
   },
   description:
     "Track how your brand appears across ChatGPT, Perplexity, Gemini, Claude, and Copilot.",
@@ -18,7 +18,7 @@ export default function AppLayout({
 }>) {
   return (
     <>
-      {/* Vendored locally (public/tabler) — the CDN link was blocked by our
+      {/* Vendored locally (public/tabler), the CDN link was blocked by our
           CSP (style-src 'self'), which silently disabled every ti-* icon. */}
       <link rel="stylesheet" href="/tabler/tabler-icons.min.css" />
       <ThemeProvider>{children}</ThemeProvider>

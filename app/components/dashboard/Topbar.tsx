@@ -1,11 +1,12 @@
 "use client";
 
 import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
+import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { NotificationBell } from "@/app/components/dashboard/NotificationBell";
 import { useDashTheme } from "@/app/components/dashboard/ThemeProvider";
 import {
+  buildPlatformFilterOptions,
   DATE_RANGE_OPTIONS,
-  PLATFORM_OPTIONS,
   type DateRange,
   type PlatformFilter,
   type TopicFilter,
@@ -14,6 +15,10 @@ import {
 interface TopbarProps {
   dateRange: DateRange;
   platform: PlatformFilter;
+  /** Engine labels the server will actually contact, from /api/workspace/me.
+   *  The filter greys out everything else instead of offering a scan that
+   *  never ran. */
+  activePlatforms: string[];
   topic: TopicFilter;
   topicOptions: { value: TopicFilter; label: string }[];
   scanning: boolean;
@@ -31,6 +36,7 @@ interface TopbarProps {
 export function Topbar({
   dateRange,
   platform,
+  activePlatforms,
   topic,
   topicOptions,
   scanning,
@@ -59,7 +65,7 @@ export function Topbar({
       <FilterSelect
         icon="stack"
         value={platform}
-        options={PLATFORM_OPTIONS}
+        options={buildPlatformFilterOptions(activePlatforms)}
         onChange={(v) => onPlatformChange(v as PlatformFilter)}
       />
       <FilterSelect
@@ -75,7 +81,20 @@ export function Topbar({
         onClick={onRunNow}
         disabled={scanning}
       >
-        {scanning ? "Scanning…" : "Run now"}
+        {scanning ? (
+          <NarratedLine
+            steps={[
+              "Queuing engines…",
+              "Sampling answers…",
+              "Reading mentions…",
+              "Scoring visibility…",
+              "Finishing up…",
+            ]}
+            intervalMs={3200}
+          />
+        ) : (
+          "Run now"
+        )}
       </button>
 
       <ThemeToggle />
@@ -120,7 +139,7 @@ function FilterSelect({
 }: {
   icon: "calendar" | "stack" | "folder";
   value: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; disabled?: boolean }[];
   onChange: (value: string) => void;
 }) {
   const label = options.find((o) => o.value === value)?.label ?? value;
@@ -135,7 +154,7 @@ function FilterSelect({
         aria-label={label}
       >
         {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
+          <option key={opt.value} value={opt.value} disabled={opt.disabled}>
             {opt.label}
           </option>
         ))}

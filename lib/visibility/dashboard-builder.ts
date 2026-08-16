@@ -44,13 +44,17 @@ export interface BuiltRankingRow {
   name: string;
   initials: string;
   color: string;
+  /** Index into the dashboard's series palette, so the UI can read a CSS
+   *  custom property instead of trusting the stored hex. */
+  colorIndex: number;
   mentions: number;
   position: number;
   change: number;
-  visibility: number;
+  /** null when the row has no scoreable data — never render it as a zero. */
+  visibility: number | null;
   sov?: number | null;
   isYou?: boolean;
-  /** True until requiredDays of data exist — value shown, flagged as early. */
+  /** True until requiredDays of data exist, value shown, flagged as early. */
   insufficientData?: boolean;
   dataDays?: number;
   requiredDays?: number;
@@ -125,15 +129,18 @@ export function buildRankingFromSamples(input: {
         ) / 10
       : 0;
 
+  // Palette slot 0 is always the brand, competitors take 1..n in list order,
+  // so this surface and the stored ranking rows agree on colour.
   const brandRow: BuiltRankingRow = {
     rank: 1,
     name: input.brandName,
     initials: initials(input.brandName) || "ME",
     color: "#138A7E",
+    colorIndex: 0,
     mentions: brandMentions,
     position: meanOf(brandPositions),
     change: 0,
-    visibility: brandAggregate.score ?? 0,
+    visibility: brandAggregate.score,
     sov: sovOf(brandMentions),
     isYou: true,
   };
@@ -167,10 +174,13 @@ export function buildRankingFromSamples(input: {
       name: normalizeCompetitorName(item.name),
       initials: initials(item.name) || "CP",
       color: "#79BBB2",
+      colorIndex: index + 1,
       mentions: competitorMentionCounts[index],
       position: meanOf(competitorPositions),
       change: 0,
-      visibility: entityAggregate.score ?? 0,
+      // A competitor we could not score is unknown, not a zero — a fabricated
+      // 0.0% drags it into the quadrant's Laggers corner it never earned.
+      visibility: entityAggregate.score,
       sov: sovOf(competitorMentionCounts[index]),
       insufficientData: insufficient,
       dataDays,
@@ -178,12 +188,14 @@ export function buildRankingFromSamples(input: {
     };
   });
 
-  const topCompetitors = [...competitorRows]
-    .sort((a, b) => b.visibility - a.visibility)
-    .slice(0, 4);
+  // Unscored rows sort last instead of tying with a genuine zero.
+  const byVisibility = (a: BuiltRankingRow, b: BuiltRankingRow) =>
+    (b.visibility ?? -1) - (a.visibility ?? -1);
+
+  const topCompetitors = [...competitorRows].sort(byVisibility).slice(0, 4);
 
   return [...topCompetitors, brandRow]
-    .sort((a, b) => b.visibility - a.visibility)
+    .sort(byVisibility)
     .map((item, index) => ({ ...item, rank: index + 1 }));
 }
 
@@ -240,9 +252,16 @@ export function buildMatrixValues(input: {
       const eligibleCount = platformSamples.filter((s) => !s.indeterminate).length;
       if (eligibleCount === 0) return null;
 
+      // Both branches must score against a single-engine roster: the brand's
+      // platform filter forces trackedLlmCount = 1, and without the explicit
+      // override the competitor branch kept the full wired roster (2), which
+      // deflated every competitor cell by the coverage weight on equal data.
       const aggregate = entity.isYou
         ? aggregateByPlatform(input.samples, platform, slice)
-        : aggregateVisibilityForEntity(platformSamples, entity.name, false, slice);
+        : aggregateVisibilityForEntity(platformSamples, entity.name, false, {
+            ...slice,
+            trackedPlatforms: [platform],
+          });
       if (aggregate.score === null) return null;
       return Math.round(aggregate.score);
     })
@@ -266,25 +285,27 @@ export function buildPlatformScoresFromSamples(
 ): Record<
   string,
   {
-    score?: number | null;
+    score: number | null;
     mentionRate: number;
     avgPosition: number | null;
     promptCount: number;
     delta: number;
-    hasData?: boolean;
+    hasData: boolean;
   }
 > {
   const platforms = getEnabledScanPlatforms();
   const slice = sliceOptions(windowDays, platforms);
+  // hasData is stated on every entry, so an absent flag can never be read as
+  // "the engine ran" and rendered as a zero.
   const output: Record<
     string,
     {
-      score?: number | null;
+      score: number | null;
       mentionRate: number;
       avgPosition: number | null;
       promptCount: number;
       delta: number;
-      hasData?: boolean;
+      hasData: boolean;
     }
   > = {};
 
@@ -294,6 +315,7 @@ export function buildPlatformScoresFromSamples(
     );
     if (platformSamples.length === 0) {
       output[platform] = {
+        score: null,
         mentionRate: 0,
         avgPosition: null,
         promptCount: 0,
@@ -312,15 +334,20 @@ export function buildPlatformScoresFromSamples(
       positions.length > 0
         ? positions.reduce((a, b) => a + b, 0) / positions.length
         : null;
-    const score = aggregate.score ?? 0;
-    const previous = previousScores[platform] ?? score;
+    // The engine ran, but its slice can still be unscoreable — keep that null
+    // rather than reporting a zero it never earned.
+    const score = aggregate.score;
+    const previous = previousScores[platform];
 
     output[platform] = {
       score,
       mentionRate: aggregate.components.mentionRate / 100,
       avgPosition,
       promptCount: new Set(platformSamples.map((s) => s.prompt)).size,
-      delta: Number((score - previous).toFixed(1)),
+      delta:
+        score === null || previous === undefined
+          ? 0
+          : Number((score - previous).toFixed(1)),
       hasData: true,
     };
   }

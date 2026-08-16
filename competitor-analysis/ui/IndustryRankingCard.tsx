@@ -89,7 +89,9 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                   <td className="dash-td-visibility">
                     {"insufficientData" in row && row.insufficientData
                       ? "Collecting data..."
-                      : `${row.visibility.toFixed(1)}%`}
+                      : row.visibility === null
+                        ? "—"
+                        : `${row.visibility.toFixed(1)}%`}
                   </td>
                 </tr>
               );

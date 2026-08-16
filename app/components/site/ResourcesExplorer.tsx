@@ -10,7 +10,7 @@ import { href } from "./site-config";
  * Client half of the resources page: working category filter + post grid +
  * newsletter capture. The full post list is passed in from the server page so
  * every article link is still present in the server-rendered HTML (the filter
- * only hides cards, it never removes them from the DOM — crawlers see all).
+ * only hides cards, it never removes them from the DOM, crawlers see all).
  */
 
 const TAGS = ["ALL", "FUNDAMENTALS", "PLAYBOOK", "TEARDOWN", "RESEARCH", "PRODUCT"] as const;
@@ -115,7 +115,7 @@ function NewsletterCard() {
       </p>
       {state === "done" ? (
         <p role="status" style={{ marginTop: 24, color: "var(--signal)", fontWeight: 500 }}>
-          Subscribed ✓ — first brief lands this week.
+          Subscribed ✓, first brief lands this week.
         </p>
       ) : (
         <form className="site-newsletter-form" onSubmit={onSubmit}>
@@ -132,7 +132,7 @@ function NewsletterCard() {
           </button>
           {state === "error" ? (
             <p role="alert" style={{ width: "100%", margin: "8px 0 0", fontSize: 13, color: "#e0654a" }}>
-              That didn&rsquo;t go through — try again.
+              That didn&rsquo;t go through, try again.
             </p>
           ) : null}
         </form>

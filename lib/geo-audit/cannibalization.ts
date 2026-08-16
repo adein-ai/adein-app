@@ -71,7 +71,7 @@ export async function detectContentOverlap(
   try {
     embeddings = await embedTexts(eligible.map((p) => p.text.slice(0, 6000)));
   } catch {
-    return []; // embeddings unavailable — skip trigger B, never fail the audit
+    return []; // embeddings unavailable, skip trigger B, never fail the audit
   }
 
   const pairs: CannibalPair[] = [];

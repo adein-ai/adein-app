@@ -16,6 +16,8 @@ import {
 // Canonical name matching now lives in lib/visibility/strings (shared with the
 // sample parser so counting and analysis resolve aliases identically).
 export { canonicalBrandKey, matchesTrackedName };
+import { isLikelyGenericTerm } from "@/lib/brand-sanity";
+import { getTrackedPlatforms } from "@/lib/platforms";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
 // Locked metric rules (Metrics_DeepDive): 1 mention per response, position =
@@ -40,7 +42,7 @@ export interface LeaderboardRow {
   sov: number | null;
   visibility: number | null;
   wwChange: number | null;
-  /** True until requiredDays of data exist — values shown, flagged as early. */
+  /** True until requiredDays of data exist, values shown, flagged as early. */
   coldStart: boolean;
   dataDays: number;
   requiredDays: number;
@@ -215,7 +217,11 @@ export function buildLeaderboard(
     avgPosition: entityAvgPosition(eligible, brandName, true),
     sov: sovPct(brandMentionCount, totalMentions),
     visibility:
-      aggregateVisibility(samples, { windowDays, now }).score ?? null,
+      aggregateVisibility(samples, {
+        windowDays,
+        now,
+        trackedPlatforms: getTrackedPlatforms(),
+      }).score ?? null,
     wwChange: wwChangeFor(brandName, true),
     coldStart: false,
     dataDays: distinctDays(eligible),
@@ -244,8 +250,9 @@ export function buildLeaderboard(
           aggregateVisibilityForEntity(samples, competitor.name, false, {
             windowDays,
             now,
+            trackedPlatforms: getTrackedPlatforms(),
           }).score ?? null,
-        // W/W still needs its own 14-day gate — one day can't imply a trend.
+        // W/W still needs its own 14-day gate, one day can't imply a trend.
         wwChange: coldStart ? null : wwChangeFor(competitor.name, false),
         coldStart,
         dataDays,
@@ -275,7 +282,7 @@ export function buildGapSignal(
   const eligible = eligibleInWindow(samples, windowDays, now);
   const groups: GapGroup[] = [];
 
-  // Prompts where the brand appears at least once are not gaps — a gap is a
+  // Prompts where the brand appears at least once are not gaps, a gap is a
   // prompt the competitor wins and the brand never shows up in this window.
   const brandWinsPrompts = new Set(
     eligible
@@ -344,6 +351,10 @@ export function detectUntrackedBrands(
     for (const raw of sample.competitorNames ?? []) {
       const key = canonicalBrandKey(raw);
       if (!key || isTracked(raw) || uniqueInSample.has(key)) continue;
+      // Sanity net: LLM extraction sometimes emits ingredients/categories as
+      // brands. Never let "Niacinamide" become a detected-brand chip
+      // (ClayHog ships this exact bug, teardown 2026-08-09).
+      if (isLikelyGenericTerm(raw)) continue;
       uniqueInSample.add(key);
       const entry = counts.get(key) ?? { count: 0, casings: new Map() };
       entry.count += 1;
@@ -367,7 +378,7 @@ export function detectUntrackedBrands(
 
 // ── Competitive battles (V1 Competitors redesign, 2026-07-27) ──────────────
 // Built from the latest scan's prompt rows (which carry competitor_details:
-// per-answer rank + tone for each competitor — populated by scans after the
+// per-answer rank + tone for each competitor, populated by scans after the
 // B1 parser upgrade).
 
 export interface BattlePromptRow {
@@ -453,7 +464,7 @@ export function buildBattles(
       for (const row of uniqueRows) {
         const theirs = detailFor(row, competitor.name);
         if (!theirs) continue;
-        // Positions <= 0 are "mentioned but unranked" encodings — treat as null.
+        // Positions <= 0 are "mentioned but unranked" encodings, treat as null.
         const yourPos =
           row.mentioned && row.position !== null && row.position > 0
             ? row.position

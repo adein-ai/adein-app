@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import { useCallback, useEffect, useState } from "react";
 
-// "Visibility Trend Since You Shipped" — observed movement + confidence,
+// "Visibility Trend Since You Shipped", observed movement + confidence,
 // never proof of causation. All workflow rules come from the API's derived
 // fields; this component never recreates them.
 
@@ -79,10 +79,10 @@ const MEASUREMENT_LABEL: Record<string, string> = {
   not_started: "Measurement not started",
   baseline_ready: "Baseline captured",
   waiting_day_28: "Waiting for day-28 early signal",
-  early_signal_ready: "Early signal ready — final at day 60",
+  early_signal_ready: "Early signal ready, final at day 60",
   waiting_day_60: "Waiting for day-60 measurement",
   measured: "Measured",
-  low_confidence: "Measured — low confidence",
+  low_confidence: "Measured, low confidence",
   unmeasurable: "Unmeasurable",
 };
 
@@ -108,7 +108,7 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
       <div className="dash-trend-head">
         <span className="dash-trend-title">Visibility Trend Since You Shipped</span>
         {isInterim ? (
-          <span className="dash-trend-badge interim">Day-28 early signal — not final</span>
+          <span className="dash-trend-badge interim">Day-28 early signal, not final</span>
         ) : (
           <span className="dash-trend-badge final">Day-60 final</span>
         )}
@@ -177,7 +177,7 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
               <span>{p.before}% → {p.after}%</span>
               <span className={p.deltaPp > 0 ? "pos" : p.deltaPp < 0 ? "neg" : ""}>
                 {p.deltaPp > 0 ? "+" : ""}{p.deltaPp} pp
-                {p.deltaPp < 0 ? " — may need follow-up" : ""}
+                {p.deltaPp < 0 ? ", may need follow-up" : ""}
               </span>
             </div>
           ))}
@@ -190,7 +190,7 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
           {supplemental.display === "no_change"
             ? "no measurable change"
             : `${supplemental.aggregatePp > 0 ? "+" : ""}${supplemental.aggregatePp} pp`}{" "}
-          — supplemental only; day-28/60 results unchanged.
+         , supplemental only; day-28/60 results unchanged.
         </p>
       ) : null}
     </div>
@@ -200,7 +200,7 @@ function TrendCard({ result, supplemental }: { result: TrendResultPayload; suppl
 /* Lifecycle journey for a task: created → shipped → day-28 → day-60. */
 function TaskStepper({ task }: { task: TaskPayload }) {
   const steps: Array<{ label: string; state: "done" | "now" | "todo" }> = [];
-  // Derive from evidence (timestamps/measurement), not just status — an
+  // Derive from evidence (timestamps/measurement), not just status, an
   // archived task keeps the journey it actually completed.
   const archived = task.taskStatus === "archived";
   const shipped = task.taskStatus === "shipped" || task.shippedAt !== null;
@@ -308,7 +308,7 @@ export function TasksPanel() {
 
       {data?.degraded ? (
         <div className="dash-banner warn">
-          Task storage is not available yet — apply the latest Supabase
+          Task storage is not available yet, apply the latest Supabase
           migration to activate the Tasks workflow.
         </div>
       ) : null}
@@ -401,7 +401,7 @@ export function TasksPanel() {
         {loading ? <p className="dash-page-sub">Loading tasks…</p> : null}
         {!loading && data && data.tasks.length === 0 ? (
           <p className="dash-page-sub">
-            No tasks yet. Click “Fixed” on a scorecard in Opportunities — it
+            No tasks yet. Click “Fixed” on a scorecard in Opportunities, it
             becomes a shipped task and we start measuring the visibility trend.
           </p>
         ) : null}
@@ -428,7 +428,7 @@ export function TasksPanel() {
                   aria-controls={`task-detail-${task.id}`}
                   onClick={() => setExpandedTask(isOpen ? null : task.id)}
                   onKeyDown={(e) => {
-                    // Only toggle when the head itself is focused — a nested
+                    // Only toggle when the head itself is focused, a nested
                     // control (Start) must keep its own Enter/Space.
                     if (e.target !== e.currentTarget) return;
                     if (e.key === "Enter" || e.key === " ") {
@@ -488,7 +488,7 @@ export function TasksPanel() {
                             <span
                               className={`dash-task-deadline${overdue ? " is-overdue" : soon ? " is-soon" : ""}`}
                             >
-                              {overdue ? "Overdue — was " : "Deadline "}
+                              {overdue ? "Overdue, was " : "Deadline "}
                               {fmtDate(task.deadlineAt)}
                             </span>
                           );
@@ -538,7 +538,7 @@ export function TasksPanel() {
                       <span
                         className={`dash-task-deadline${overdue ? " is-overdue" : soon ? " is-soon" : ""}`}
                       >
-                        {overdue ? "Overdue — was " : "Deadline "}
+                        {overdue ? "Overdue, was " : "Deadline "}
                         {fmtDate(task.deadlineAt)}
                       </span>
                     );
@@ -554,14 +554,14 @@ export function TasksPanel() {
 
                 {task.expiryState === "expiring_soon" ? (
                   <div className="dash-banner warn">
-                    This task expires soon — mark it shipped or add a note to
+                    This task expires soon, mark it shipped or add a note to
                     extend it by 30 days.
                   </div>
                 ) : null}
 
                 {task.measurementStatus === "unmeasurable" ? (
                   <p className="dash-trend-note">
-                    Unmeasurable{task.attributionNote ? ` — ${task.attributionNote}` : "."}
+                    Unmeasurable{task.attributionNote ? `, ${task.attributionNote}` : "."}
                   </p>
                 ) : task.attributionNote ? (
                   <p className="dash-trend-note">{task.attributionNote}</p>
@@ -575,8 +575,8 @@ export function TasksPanel() {
                 ) : null}
                 {!task.result && task.taskStatus === "shipped" ? (
                   <p className="dash-trend-note">
-                    Baseline captured. AI answers update on their own schedule —
-                    most movement appears 4–10 weeks out.
+                    Baseline captured. AI answers update on their own schedule,
+                    and most movement appears 4–10 weeks out.
                   </p>
                 ) : null}
 
@@ -601,7 +601,7 @@ export function TasksPanel() {
                       title={
                         task.canUnship
                           ? `Un-ship available for ${hoursLeft(task.unshipExpiresAt)} more hours`
-                          : "24h passed — the baseline is locked"
+                          : "24h passed, the baseline is locked"
                       }
                       onClick={() => act(task.id, "unship")}
                     >

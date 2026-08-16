@@ -73,6 +73,9 @@ function UsageMeter({
   );
 }
 
+/* Engine bullets name the engines ClerAEO actually queries. Both plans get
+   every engine we run, the price is per workspace rather than per engine, but
+   the copy must never bill for engines that are not wired yet. */
 export const PLAN_CARDS = [
   {
     plan: "standard",
@@ -83,7 +86,7 @@ export const PLAN_CARDS = [
       "20 tracked prompts",
       "3 scorecard opens / week",
       "Standard audit & brief limits",
-      "All 5 LLMs included",
+      "ChatGPT & Claude scans, no per-engine add-ons",
     ],
   },
   {
@@ -95,7 +98,7 @@ export const PLAN_CARDS = [
       "40 tracked prompts",
       "10 scorecard opens / week",
       "Higher audit & brief limits",
-      "All 5 LLMs included",
+      "ChatGPT & Claude scans, no per-engine add-ons",
       "Recommendation engine",
     ],
   },
@@ -104,7 +107,7 @@ export const PLAN_CARDS = [
 function StateBadge({ state }: { state: string }) {
   const label: Record<string, string> = {
     active: "Active",
-    active_with_warning: "Payment issue — grace period",
+    active_with_warning: "Payment issue, grace period",
     active_until_period_end: "Cancels at period end",
     locked: "No active subscription",
   };
@@ -218,14 +221,14 @@ export function BillingPanel() {
       {confirmTimedOut ? (
         <p className="dash-prompts-error" role="status">
           Your payment went through but we haven&apos;t received confirmation
-          yet. Refresh in a minute — if the plan still doesn&apos;t appear,
+          yet. Refresh in a minute, if the plan still doesn&apos;t appear,
           contact support with your payment receipt and we&apos;ll activate it
           manually. You have not been charged twice.
         </p>
       ) : null}
       {data && !data.access.enforcementAvailable ? (
         <p className="dash-prompts-error">
-          Billing enforcement temporarily unavailable — subscription states
+          Billing enforcement temporarily unavailable, subscription states
           cannot be verified right now.
         </p>
       ) : null}
@@ -241,13 +244,13 @@ export function BillingPanel() {
               : "No plan";
             const line =
               !access.active
-                ? "No active subscription — scans, audits, opportunities and briefs are locked."
+                ? "No active subscription, scans, audits, opportunities and briefs are locked."
                 : access.accessState === "active_with_warning"
-                  ? `Payment failed — access ends ${access.graceEndsAt ? new Date(access.graceEndsAt).toLocaleDateString() : "soon"} unless it succeeds.`
+                  ? `Payment failed, access ends ${access.graceEndsAt ? new Date(access.graceEndsAt).toLocaleDateString() : "soon"} unless it succeeds.`
                   : access.cancelAtPeriodEnd && access.currentPeriodEnd
-                    ? `Cancels ${new Date(access.currentPeriodEnd).toLocaleDateString()} — access continues until then.`
+                    ? `Cancels ${new Date(access.currentPeriodEnd).toLocaleDateString()}, access continues until then.`
                     : access.source === "manual" && access.trialEndsAt
-                      ? `Pilot trial — ends ${new Date(access.trialEndsAt).toLocaleDateString()}.`
+                      ? `Pilot trial, ends ${new Date(access.trialEndsAt).toLocaleDateString()}.`
                       : `Everything is active${access.currentPeriodEnd ? ` · renews ${new Date(access.currentPeriodEnd).toLocaleDateString()}` : ""}.`;
             const good = access.active && access.accessState === "active";
             return (
@@ -282,11 +285,11 @@ export function BillingPanel() {
                 </div>
                 <div className="dash-card-sub">
                   {access.source === "manual" && access.trialEndsAt
-                    ? `Pilot trial — ends ${new Date(access.trialEndsAt).toLocaleDateString()}`
+                    ? `Pilot trial, ends ${new Date(access.trialEndsAt).toLocaleDateString()}`
                     : access.cancelAtPeriodEnd && access.currentPeriodEnd
-                      ? `Cancels on ${new Date(access.currentPeriodEnd).toLocaleDateString()} — access continues until then`
+                      ? `Cancels on ${new Date(access.currentPeriodEnd).toLocaleDateString()}, access continues until then`
                       : access.accessState === "active_with_warning" && access.graceEndsAt
-                        ? `Payment failed — access ends ${new Date(access.graceEndsAt).toLocaleDateString()} unless payment succeeds`
+                        ? `Payment failed, access ends ${new Date(access.graceEndsAt).toLocaleDateString()} unless payment succeeds`
                         : access.currentPeriodEnd
                           ? `Renews ${new Date(access.currentPeriodEnd).toLocaleDateString()}`
                           : "Subscribe to unlock scans, audits, opportunities and briefs."}
@@ -383,8 +386,15 @@ export function BillingPanel() {
             </div>
           ) : null}
 
+          {/* Sits next to a checkout button: it states what the money buys
+              today, not what the roadmap hopes for. ClerAEO queries ChatGPT
+              and Claude, Perplexity / Google AI Overview / Copilot are not
+              wired, so no plan can include them. */}
           <p className="dash-page-sub">
-            No per-LLM add-ons — all 5 AI platforms are always included.
+            Pricing is per workspace, not per engine. Every plan scans the
+            engines ClerAEO queries today: ChatGPT and Claude. Perplexity,
+            Google AI Overview and Copilot are on the roadmap, not live yet,
+            and are not sold as add-ons.
             {!data.configured ? " · Billing is not configured yet." : ""}
             {!data.isBillingAdmin ? " · Ask a workspace owner to manage billing." : ""}
           </p>

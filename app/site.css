@@ -135,19 +135,13 @@ html:not(.site-dark) .site-nav {
   color: rgba(15, 17, 21, 0.85);
 }
 
+/* The orbit mark follows `currentColor`, so this one declaration re-inks it
+   for light mode — no per-circle overrides. */
 html:not(.site-dark) .site-nav-brand,
 html:not(.site-dark) .site-nav-cta,
 html:not(.site-dark) .site-nav-toggle {
   color: var(--ink);
   border-color: rgba(15, 17, 21, 0.24);
-}
-
-html:not(.site-dark) .site-nav-brand svg circle[stroke] {
-  stroke: var(--ink);
-}
-
-html:not(.site-dark) .site-nav-brand svg circle[fill="#FAFAFB"] {
-  fill: var(--ink);
 }
 
 html:not(.site-dark) .site-nav-links {
@@ -420,11 +414,6 @@ html.site-dark .site-root .site-booking-fallback a {
 }
 
 /* ---------------------------------------------------------------- keyframes */
-
-@keyframes siteApSpin {
-  from { transform: rotate(0); }
-  to { transform: rotate(360deg); }
-}
 
 @keyframes siteSoftPulse {
   0%, 100% { opacity: 0.55; }
@@ -826,16 +815,6 @@ html:not(.site-dark) .site-triad-step[data-state="active"] .site-triad-dot {
   color: var(--white);
   font-size: 15px;
   letter-spacing: -0.01em;
-}
-
-.site-nav-brand svg {
-  display: block;
-}
-
-.site-nav-orbit {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  animation: siteApSpin 9s linear infinite;
 }
 
 .site-nav-links {
@@ -2277,6 +2256,13 @@ html:not(.site-dark) .site-engine-pill[data-status="live"] .site-engine-state {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* The card art stays a dark gradient in both themes (post-accents.ts), so
+     the mark that sits on it is pinned light rather than following the page. */
+  color: var(--white);
+}
+
+.site-featured-mark {
+  opacity: 0.9;
 }
 
 .site-featured-art .site-post-tag {

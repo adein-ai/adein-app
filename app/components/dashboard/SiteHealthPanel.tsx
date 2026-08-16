@@ -17,6 +17,14 @@ const DIMENSION_LABELS: Record<string, string> = {
   entity: "Entity",
 };
 
+// Known API error codes → founder-readable copy, keyed on json.error (the
+// code), not json.message (the prose). Site Health has no Verify control of
+// its own, domain ownership is proven on the Brand page only.
+const AUDIT_ERROR_COPY: Record<string, string> = {
+  domain_not_verified:
+    "Your website domain isn't verified yet. Verification lives on one page only: open Workspace → Brand, add the DNS TXT record or meta tag shown under Domain ownership, press Verify domain there, then come back and run the audit.",
+};
+
 function scoreColor(score: number): string {
   if (score >= 70) return "var(--pos)";
   if (score >= 40) return "var(--warn)";
@@ -59,18 +67,18 @@ export function SiteHealthPanel() {
     try {
       const res = await apiFetch("/api/workspace/audit/run", { method: "POST" });
       const json = await res.json();
-      // Entitlement errors carry a written message — prefer it over the code.
-      if (!res.ok) throw new Error(json.message ?? json.error ?? "Audit failed");
+      if (!res.ok) {
+        // Match on the code; codes without their own copy (billing) still have
+        // a written message from the API, so fall back to that.
+        const code = typeof json.error === "string" ? json.error : "";
+        throw new Error(
+          AUDIT_ERROR_COPY[code] || json.message || code || "Audit failed"
+        );
+      }
       setAudit(json.audit as AuditResult);
       saveSessionAudit(json.audit as AuditResult);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : "Audit failed";
-      // Known API error codes → founder-readable copy.
-      const friendly: Record<string, string> = {
-        domain_not_verified:
-          "Your website domain isn't verified yet — verify it in Workspace → Brand, then run the audit.",
-      };
-      setError(friendly[raw] ?? raw);
+      setError(err instanceof Error ? err.message : "Audit failed");
     } finally {
       setRunning(false);
     }
@@ -81,7 +89,7 @@ export function SiteHealthPanel() {
       <header className="dash-page-header">
         <h1 className="dash-page-title">Site Health</h1>
         <p className="dash-page-sub">
-          AI Search Health Score — how ready your site is to be read, understood
+          AI Search Health Score, how ready your site is to be read, understood
           and cited by AI assistants. Static HTML analysis.
         </p>
       </header>
@@ -93,7 +101,7 @@ export function SiteHealthPanel() {
           <div className="dash-stub">
             <h2 className="dash-card-title">No audit yet</h2>
             <p className="dash-page-sub">
-              Run your first AI Search Health Audit — about 2 minutes.
+              Run your first AI Search Health Audit, about 2 minutes.
             </p>
             <button
               type="button"
@@ -114,7 +122,7 @@ export function SiteHealthPanel() {
           ) : null}
 
           {(() => {
-            // Restored audits don't persist the issue list — never claim a
+            // Restored audits don't persist the issue list, never claim a
             // clean bill of health from missing data.
             const issuesKnown = !audit.issuesOmitted;
             const critical = audit.issues.filter((i) => i.priority === "critical").length;
@@ -130,12 +138,12 @@ export function SiteHealthPanel() {
                 : "";
             const verdictSentence =
               score === null
-                ? "Audit incomplete — re-run to get a score."
+                ? "Audit incomplete, re-run to get a score."
                 : score >= 80
-                  ? "Your site is in good shape for AI — assistants can read, understand and cite it."
+                  ? "Your site is in good shape for AI, assistants can read, understand and cite it."
                   : score >= 55
                     ? "AI can read your site, but avoidable issues are costing you citations."
-                    : "Your site is hard for AI to read — fixing the basics below is the fastest visibility win available.";
+                    : "Your site is hard for AI to read, fixing the basics below is the fastest visibility win available.";
             return (
               <div className="cb-verdict">
                 <div className="cb-verdict-main">
@@ -149,7 +157,7 @@ export function SiteHealthPanel() {
                     {verdictSentence}
                     {weakestNote}
                     {issuesKnown
-                      ? ` ${audit.issues.length} open issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? ` — ${critical} critical` : high > 0 ? ` — ${high} high priority` : ""}.`
+                      ? ` ${audit.issues.length} open issue${audit.issues.length === 1 ? "" : "s"}${critical > 0 ? `, ${critical} critical` : high > 0 ? `, ${high} high priority` : ""}.`
                       : ""}
                   </span>
                 </div>
@@ -185,7 +193,7 @@ export function SiteHealthPanel() {
               <div>
                 <div className="dash-card-title">Executive summary</div>
                 <div className="dash-card-sub">
-                  Audit Confidence: {audit.auditConfidence}% — based on{" "}
+                  Audit Confidence: {audit.auditConfidence}%, based on{" "}
                   {audit.crawlStats.pagesScanned} pages,{" "}
                   {audit.entityCheckedCount} entity checks, and{" "}
                   {audit.robotsEvaluated} AI bots ·{" "}
@@ -293,7 +301,7 @@ export function SiteHealthPanel() {
             <div className="dash-card-header">
               <div className="dash-card-title">Dimensions</div>
               <div className="dash-card-sub">
-                Weakest first — the badge shows how many points each weakness
+                Weakest first, the badge shows how many points each weakness
                 costs your score
               </div>
             </div>
@@ -332,7 +340,7 @@ export function SiteHealthPanel() {
                 <ul>
                   {audit.positives.map((p) => (
                     <li key={p.finding}>
-                      <strong>✓ {p.finding}</strong> — {p.detail}
+                      <strong>✓ {p.finding}</strong>, {p.detail}
                     </li>
                   ))}
                 </ul>
@@ -348,7 +356,7 @@ export function SiteHealthPanel() {
                     Pages · {audit.pages.length} audited
                   </div>
                   <div className="dash-card-sub">
-                    Weakest first — pages AI already cites are flagged; fix
+                    Weakest first, pages AI already cites are flagged; fix
                     those before anything else
                   </div>
                 </div>
@@ -390,7 +398,7 @@ export function SiteHealthPanel() {
                           ) : null}
                         </span>
                         {page.isCited ? (
-                          <span className="dash-source-tag" title="AI assistants already cite this page — issues here cost you directly">
+                          <span className="dash-source-tag" title="AI assistants already cite this page, issues here cost you directly">
                             cited page
                           </span>
                         ) : null}
@@ -425,7 +433,7 @@ export function SiteHealthPanel() {
             <div className="dash-card">
               <div className="dash-card-title">Pages</div>
               <p className="dash-page-sub">
-                Per-page results aren&apos;t stored between sessions — re-run
+                Per-page results aren&apos;t stored between sessions, re-run
                 the audit to see them.
               </p>
             </div>
@@ -438,7 +446,7 @@ export function SiteHealthPanel() {
                 <div className="dash-card-sub">
                   {audit.llmsTxt.detected
                     ? "Detected on your site."
-                    : "Not detected on your site — generate and upload it to your site root."}
+                    : "Not detected on your site, generate and upload it to your site root."}
                 </div>
               </div>
               <a className="dash-btn dash-btn-primary" href="/api/workspace/audit/llms-txt">
@@ -459,7 +467,7 @@ export function SiteHealthPanel() {
                     if (totalBots === 0) return "No robots.txt data from this audit.";
                     if (blocked.length === 0)
                       return `All ${totalBots} AI crawlers can read your site.`;
-                    return `${blocked.length} of ${totalBots} AI crawlers are blocked — a blocked crawler can never cite you.`;
+                    return `${blocked.length} of ${totalBots} AI crawlers are blocked, a blocked crawler can never cite you.`;
                   })()}
                 </div>
               </div>

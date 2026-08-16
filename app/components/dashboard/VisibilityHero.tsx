@@ -19,10 +19,36 @@ const PLATFORM_LABELS: Record<string, string> = {
   copilot: "Copilot",
 };
 
-/** Orbit phase offsets (fraction of one 60s revolution) — chips revolve on the
-    r=150 orbit circle, evenly phase-spaced, text kept upright. */
+/** Orbit scene geometry, in viewBox units. Rings, gauge and chips live in ONE
+    SVG so the whole scene scales as a unit — CSS-positioned orbiters used to
+    hold a fixed pixel radius while the SVG behind them shrank. */
+const SCENE_W = 380;
+const SCENE_H = 250;
+const SCENE_CX = 190;
+const SCENE_CY = 124;
+const ORBIT_R = 98;
+const ORBIT_INNER_R = 66;
+const GAUGE_R = 38;
+const GAUGE_STROKE = 10;
+const GAUGE_CIRC = 2 * Math.PI * GAUGE_R;
+/** The gauge draws a 270° arc, so three quarters of the circumference. */
+const GAUGE_ARC_FULL = GAUGE_CIRC * 0.75;
 const ORBIT_PERIOD_S = 60;
-const CHIP_PHASES = [0, 0.5, 0.75, 0.25];
+/** Chips the ring holds before it reads as crowded. */
+const MAX_ORBIT_CHIPS = 4;
+
+/** Even phase spacing for the chips actually on screen (fraction of one
+    revolution). A fixed phase table bunched two chips on one arc. */
+function chipPhase(index: number, count: number): number {
+  return count > 0 ? index / count : 0;
+}
+
+/** SVG exposes no text metrics before paint, so the pill is sized from a
+    per-character estimate, generous enough that the label never touches the
+    edge and the orbit still clears the gauge. */
+function chipWidth(label: string, score: number): number {
+  return Math.round(26 + (label.length + String(score).length) * 6.4);
+}
 
 interface LoopCard {
   eyebrow: string;
@@ -92,32 +118,44 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   const youRow = viewData.ranking.find((r) => r.isYou);
   const rank = youRow?.rank ?? null;
 
+  // Engines we actually query for this workspace, by label — a score row for
+  // an engine that is not on the roster must never imply it ran.
+  const activeEngines = new Set(
+    (viewData.activePlatforms ?? []).map((label) => label.toLowerCase())
+  );
   const platformsAll = Object.entries(viewData.platformScores ?? {})
-    .filter(([, v]) => v && (v.hasData ?? true))
+    .filter(
+      ([key, v]) =>
+        v &&
+        v.hasData === true &&
+        typeof v.score === "number" &&
+        activeEngines.has((PLATFORM_LABELS[key] ?? key).toLowerCase())
+    )
     .map(([key, v]) => ({
       key,
       label: PLATFORM_LABELS[key] ?? key,
-      score: v.score ?? Math.round((v.mentionRate ?? 0) * 100),
+      score: v.score as number,
     }))
     .sort((a, b) => b.score - a.score);
   // Orbit chips show the top engines; weakest-engine logic must use ALL of them.
-  const platforms = platformsAll.slice(0, CHIP_PHASES.length);
+  const platforms = platformsAll.slice(0, MAX_ORBIT_CHIPS);
 
-  const totalAnswers = viewData.promptAnalysis?.length ?? 0;
+  // promptAnalysis carries one row per engine × prompt, so the caption counts
+  // distinct prompts, never the answer rows that share them.
+  const promptCount = new Set(
+    (viewData.promptAnalysis ?? []).map((row) => row.prompt)
+  ).size;
 
-  // 270° arc: full track = 254.5 of circumference 339.3 (r=54)
-  const ARC_FULL = 254.5;
-  const CIRC = 339.3;
-  const arc = (Math.max(0, Math.min(100, score)) / 100) * ARC_FULL;
+  const arc = (Math.max(0, Math.min(100, score)) / 100) * GAUGE_ARC_FULL;
 
-  // The loop, from real signals only — cards without data are hidden.
+  // The loop, from real signals only, cards without data are hidden.
   const loop: LoopCard[] = [];
   const weakest = [...platformsAll].sort((a, b) => a.score - b.score)[0];
   if (weakest && platformsAll.length > 1) {
     loop.push({
       eyebrow: "Weakest engine",
       tone: weakest.score < 40 ? "neg" : "muted",
-      text: `${weakest.label} at ${weakest.score} — lowest of ${platformsAll.length} tracked engines`,
+      text: `${weakest.label} at ${weakest.score}, lowest of ${platformsAll.length} tracked engines`,
     });
   }
   if (opps[0]) {
@@ -180,59 +218,85 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
 
       {view === "orbit" ? (
         <div className="vhero-stage">
-          <div className="vhero-stage-inner">
-          <svg viewBox="0 0 700 330" className="vhero-orbits" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-            <circle cx="350" cy="160" r="150" fill="none" className="vhero-orbit-line" strokeDasharray="2 6" />
-            <circle cx="350" cy="160" r="108" fill="none" className="vhero-orbit-line faint" strokeDasharray="2 6" />
-          </svg>
-          <div className="vhero-ring-wrap">
-            <svg viewBox="0 0 140 140" className="vhero-ring" aria-hidden="true">
-              <defs>
-                <linearGradient id="vheroGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="var(--accent-bright, #2cc0af)" />
-                  <stop offset="100%" stopColor="var(--accent-deep, #0c6459)" />
-                </linearGradient>
-              </defs>
+          <svg
+            viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
+            className="vhero-scene"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label={`Visibility score ${scoreRounded} out of 100`}
+          >
+            <defs>
+              <linearGradient id="vheroGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="var(--accent-bright, #2cc0af)" />
+                <stop offset="100%" stopColor="var(--accent-deep, #0c6459)" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx={SCENE_CX} cy={SCENE_CY} r={ORBIT_R} fill="none"
+              className="vhero-orbit-line" strokeDasharray="2 6"
+            />
+            <circle
+              cx={SCENE_CX} cy={SCENE_CY} r={ORBIT_INNER_R} fill="none"
+              className="vhero-orbit-line faint" strokeDasharray="2 6"
+            />
+            <g className="vhero-gauge">
               <circle
-                cx="70" cy="70" r="54" fill="none" stroke="var(--ink-100)"
-                strokeWidth="13" strokeDasharray={`${ARC_FULL} ${CIRC}`}
-                strokeLinecap="round" transform="rotate(135 70 70)"
+                cx={SCENE_CX} cy={SCENE_CY} r={GAUGE_R} fill="none" stroke="var(--ink-100)"
+                strokeWidth={GAUGE_STROKE}
+                strokeDasharray={`${GAUGE_ARC_FULL.toFixed(1)} ${GAUGE_CIRC.toFixed(1)}`}
+                strokeLinecap="round" transform={`rotate(135 ${SCENE_CX} ${SCENE_CY})`}
               />
               <circle
-                cx="70" cy="70" r="54" fill="none" stroke="url(#vheroGrad)"
-                strokeWidth="13" strokeDasharray={`${arc.toFixed(1)} ${CIRC}`}
-                strokeLinecap="round" transform="rotate(135 70 70)"
-                opacity="0.45" filter="blur(7px)"
+                cx={SCENE_CX} cy={SCENE_CY} r={GAUGE_R} fill="none" stroke="url(#vheroGrad)"
+                strokeWidth={GAUGE_STROKE}
+                strokeDasharray={`${arc.toFixed(1)} ${GAUGE_CIRC.toFixed(1)}`}
+                strokeLinecap="round" transform={`rotate(135 ${SCENE_CX} ${SCENE_CY})`}
+                opacity="0.45" filter="blur(5px)"
               />
               <circle
-                cx="70" cy="70" r="54" fill="none" stroke="url(#vheroGrad)"
-                strokeWidth="13" strokeDasharray={`${arc.toFixed(1)} ${CIRC}`}
-                strokeLinecap="round" transform="rotate(135 70 70)"
+                cx={SCENE_CX} cy={SCENE_CY} r={GAUGE_R} fill="none" stroke="url(#vheroGrad)"
+                strokeWidth={GAUGE_STROKE}
+                strokeDasharray={`${arc.toFixed(1)} ${GAUGE_CIRC.toFixed(1)}`}
+                strokeLinecap="round" transform={`rotate(135 ${SCENE_CX} ${SCENE_CY})`}
               />
-              <text x="70" y="68" textAnchor="middle" className="vhero-ring-num">
+              <text x={SCENE_CX} y={SCENE_CY + 3} textAnchor="middle" className="vhero-ring-num">
                 {scoreRounded}
               </text>
-              <text x="70" y="86" textAnchor="middle" className="vhero-ring-label">
-                VISIBILITY SCORE
+              <text x={SCENE_CX} y={SCENE_CY + 17} textAnchor="middle" className="vhero-ring-label">
+                VISIBILITY
               </text>
-            </svg>
-          </div>
-          {platforms.map((p, i) => {
-            const delay = `-${(CHIP_PHASES[i] * ORBIT_PERIOD_S).toFixed(1)}s`;
-            return (
-              <div key={p.key} className="vhero-orbiter" style={{ animationDelay: delay }}>
-                <span className="vhero-orbit-arm">
-                  <span className="vhero-chip" style={{ animationDelay: delay }}>
-                    {p.label}{" "}
-                    <span className={`vhero-chip-num${p.score < 40 ? " is-warn" : ""}`}>
-                      {p.score}
-                    </span>
-                  </span>
-                </span>
-              </div>
-            );
-          })}
-          </div>
+            </g>
+            {platforms.map((p, i) => {
+              const delay = `-${(chipPhase(i, platforms.length) * ORBIT_PERIOD_S).toFixed(1)}s`;
+              const width = chipWidth(p.label, p.score);
+              return (
+                <g
+                  key={p.key}
+                  className="vhero-orbiter"
+                  style={{
+                    transformBox: "view-box",
+                    transformOrigin: `${SCENE_CX}px ${SCENE_CY}px`,
+                    animationDelay: delay,
+                  }}
+                >
+                  <g transform={`translate(${SCENE_CX + ORBIT_R} ${SCENE_CY})`}>
+                    <g className="vhero-chip" style={{ animationDelay: delay }}>
+                      <rect
+                        x={-width / 2} y={-11} width={width} height={22} rx={11}
+                        className="vhero-chip-pill"
+                      />
+                      <text x={0} y={4} textAnchor="middle" className="vhero-chip-text">
+                        {p.label}{" "}
+                        <tspan className={`vhero-chip-num${p.score < 40 ? " is-warn" : ""}`}>
+                          {p.score}
+                        </tspan>
+                      </text>
+                    </g>
+                  </g>
+                </g>
+              );
+            })}
+          </svg>
         </div>
       ) : (
         <div className="vhero-bars">
@@ -250,6 +314,12 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         </div>
       )}
 
+      {platforms.length === 0 ? (
+        <p className="vhero-empty-note">
+          No engine has reported a per-engine score for this scan yet.
+        </p>
+      ) : null}
+
       <div className="vhero-status">
         <span className={`vhero-tier ${tier.cls}`}>{tier.label}</span>
         {typeof delta === "number" && delta !== 0 ? (
@@ -260,7 +330,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         <span className="vhero-status-meta">
           {score.toFixed(1)}% appearance
           {rank ? ` · #${rank} among tracked` : ""}
-          {totalAnswers > 0 ? ` · ${totalAnswers} prompts` : ""}
+          {promptCount > 0 ? ` · ${promptCount} prompt${promptCount === 1 ? "" : "s"}` : ""}
         </span>
       </div>
 
@@ -280,7 +350,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
               label: "Position",
               value: viewData.scoreBreakdown.positionQuality,
               weight: viewData.scoreBreakdown.weights.position,
-              why: "How high you rank when mentioned — #1 is worth far more than #5.",
+              why: "How high you rank when mentioned, #1 is worth far more than #5.",
             },
             {
               key: "coverage",
@@ -316,7 +386,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
               <div className="vhero-loop-task">
                 <QuickTaskButton
                   context={{
-                    title: `Improve visibility on ${weakest.label} — currently ${weakest.score}`,
+                    title: `Improve visibility on ${weakest.label}, currently ${weakest.score}`,
                     originSection: "visibility",
                     originLabel: `Visibility · ${weakest.label}`,
                     originSignature: `visibility:weak_engine:${weakest.key}`,

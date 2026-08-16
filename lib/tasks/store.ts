@@ -118,7 +118,7 @@ export function canTransition(
   }
   if (action === "archive" && task.taskStatus === "shipped") {
     // Shipped tasks archive only after a final/unmeasurable result or by
-    // explicit user action (which this call is) — allowed.
+    // explicit user action (which this call is), allowed.
     return { ok: true };
   }
   return { ok: true };
@@ -301,7 +301,7 @@ export async function logTaskEvent(
 
 /**
  * Create a task from an opportunity. `ship: true` is the scorecard "Fixed"
- * path — the task is created directly as shipped: scope frozen, baseline
+ * path, the task is created directly as shipped: scope frozen, baseline
  * captured immediately, due dates set once. Idempotent on opportunity_id.
  * Best-effort: returns null (never throws) so the scorecard flow can't break.
  */
@@ -313,13 +313,13 @@ export interface QuickTaskInput {
   originLabel: string;
   /** Stable dedupe signature, e.g. `competitors:they_win:<prompt>:<competitor>` */
   originSignature: string;
-  /** Prompts this task aims to improve — feeds attribution at ship time. */
+  /** Prompts this task aims to improve, feeds attribution at ship time. */
   affectedPrompts?: string[];
   note?: string | null;
 }
 
 /** QuickTask: a task born from a data point (no opportunity row).
-    Dedupes on origin signature — returns the existing open task instead. */
+    Dedupes on origin signature, returns the existing open task instead. */
 function capSignature(signature: string): string {
   if (signature.length <= 200) return signature;
   // djb2 keeps long prompt-based signatures unique without unbounded index rows.
@@ -339,7 +339,7 @@ export async function createQuickTask(
   if (!supabase) return null;
   const signature = capSignature(input.originSignature);
   try {
-    // Dedupe against OPEN tasks only — a shipped/measured task shouldn't block
+    // Dedupe against OPEN tasks only, a shipped/measured task shouldn't block
     // re-raising the same problem if it recurs later.
     const { data: existing } = await supabase
       .from("tasks")
@@ -388,7 +388,7 @@ export async function createQuickTask(
       .select(TASK_COLUMNS)
       .single();
     if (error || !created) {
-      // Unique-index race: another click won — fetch the winner.
+      // Unique-index race: another click won, fetch the winner.
       const { data: raced } = await supabase
         .from("tasks")
         .select(TASK_COLUMNS)
@@ -480,7 +480,7 @@ export async function createTaskFromOpportunity(
     });
 
     if (ship) {
-      // Baseline captured at ship time — never later in cron.
+      // Baseline captured at ship time, never later in cron.
       await captureBaseline(task, now);
       await logTaskEvent(task.id, "shipped", "pending", "shipped", {});
       const { data: fresh } = await supabase
@@ -628,7 +628,7 @@ export async function transitionTask(
 }
 
 /**
- * Update notes/deadline. Extends retention by 30 days only — never touches
+ * Update notes/deadline. Extends retention by 30 days only, never touches
  * shipped_at, the baseline window, or the day-28/60 due dates.
  */
 export async function updateTask(
@@ -725,6 +725,6 @@ export async function sweepLifecycle(now: Date = new Date()): Promise<void> {
       });
     }
   } catch {
-    // best-effort — tables may not exist pre-migration
+    // best-effort, tables may not exist pre-migration
   }
 }

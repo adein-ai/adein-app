@@ -15,7 +15,7 @@ interface PromptsStepProps {
   onRetry: () => void;
   onToggle: (topicIndex: number, promptIndex: number) => void;
   onAddManual: (lines: string[]) => void;
-  /** One-click accept of the selected prompts — starts the first scan. */
+  /** One-click accept of the selected prompts, starts the first scan. */
   onSkip: () => void;
   skipDisabled: boolean;
 }
@@ -60,11 +60,11 @@ export function PromptsStep({
       {!loading && !loadError && topics && selected > 0 ? (
         <div className={styles.fastLane}>
           <p>
-            <b>These look right?</b> Start your first scan with them — you can
+            <b>These look right?</b> Start your first scan with them, you can
             swap any prompt later from the Prompt Portfolio.
           </p>
           <button type="button" onClick={onSkip} disabled={skipDisabled}>
-            Looks good — start my scan →
+            Looks good, start my scan →
           </button>
         </div>
       ) : null}

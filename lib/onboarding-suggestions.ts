@@ -1,4 +1,5 @@
 import { ANTHROPIC_MODEL } from "@/lib/config";
+import { isLikelyGenericTerm, nameDomainCoherent } from "@/lib/brand-sanity";
 import { completeJson } from "@/lib/llm/complete";
 
 const FAST_MODEL =
@@ -104,18 +105,18 @@ export async function suggestBrandProfile(
     ? "homepage"
     : "llm_only";
 
-  const system = `You extract brand profiles for an AI-visibility tracking tool aimed at D2C brands.
+  const system = `You extract brand profiles for an AI-visibility tracking tool aimed at D2C brands. Never use em dashes (—) in any text you write; use commas, periods or colons.
 Respond with ONLY a JSON object:
 {"description": "1-2 sentence factual description of what the brand sells and for whom",
  "industry": one of ${JSON.stringify(D2C_INDUSTRIES)},
- "aliases": ["common name variations: spacing/punctuation variants, abbreviations, legal-name forms — max 5, exclude the exact brand name itself"],
- "domainVariations": ["other domains the brand likely owns (country TLDs etc.) — max 3, empty if unsure"],
+ "aliases": ["common name variations: spacing/punctuation variants, abbreviations, legal-name forms, max 5, exclude the exact brand name itself"],
+ "domainVariations": ["other domains the brand likely owns (country TLDs etc.), max 3, empty if unsure"],
  "includeSubdomains": true,
- "confidence": integer 0-100 — how confident you are in this brand understanding overall (homepage read + clear positioning = high; guessing from a name = low)}`;
+ "confidence": integer 0-100, how confident you are in this brand understanding overall (homepage read + clear positioning = high; guessing from a name = low)}`;
 
   const user = homepage
     ? `Brand: ${brandName}\nWebsite: ${websiteUrl}\nHomepage content:\n${homepage}`
-    : `Brand: ${brandName}\nWebsite: ${websiteUrl}\n(The homepage could not be fetched — infer carefully from the name and domain only. Keep description generic if unsure.)`;
+    : `Brand: ${brandName}\nWebsite: ${websiteUrl}\n(The homepage could not be fetched, infer carefully from the name and domain only. Keep description generic if unsure.)`;
 
   const raw = await completeJson<Record<string, unknown>>({
     system,
@@ -148,18 +149,26 @@ export async function suggestCompetitors(input: {
   websiteUrl: string;
   description: string;
   industry: string;
+  /** Primary market, e.g. "India", anchors suggestions to the brands a
+   *  shopper in THAT market compares against, local brands first. */
+  market?: string;
   exclude?: string[];
 }): Promise<CompetitorSuggestion[]> {
   const exclude = (input.exclude ?? []).filter(Boolean);
 
-  const system = `You suggest direct competitors for a D2C brand, for an AI-visibility tracking tool.
-Only list REAL brands with REAL websites you are confident about — omit any you are unsure of.
-Prefer brands of similar size and the same region/market that a shopper would actually compare against.
+  const system = `You suggest direct competitors for a D2C brand, for an AI-visibility tracking tool. Never use em dashes (—) in any text you write; use commas, periods or colons.
+Only list REAL brands (companies that sell products) with REAL websites you are confident about, omit any you are unsure of.
+NEVER list ingredients, product categories, or generic terms as competitors, only actual brand names.
+Prefer brands of similar size in the brand's own market that a shopper there would actually compare against, local market leaders before global giants.
 Respond with ONLY JSON: {"competitors":[{"name":"...","domain":"example.com","reason":"one short line why it competes (shared audience, comparable products, similar price point…)","confidence": integer 0-100 how sure you are this is a real, direct competitor}]} with 6-8 items.`;
 
   const user = `Brand: ${input.brandName} (${input.websiteUrl})
 Description: ${input.description}
 Industry: ${input.industry}${
+    input.market
+      ? `\nPrimary market: ${input.market}, suggest the competitors a shopper in ${input.market} actually compares against; include the market's own leading brands, not just global ones.`
+      : ""
+  }${
     exclude.length > 0 ? `\nDo NOT include: ${exclude.join(", ")}` : ""
   }`;
 
@@ -189,6 +198,15 @@ Industry: ${input.industry}${
       };
     })
     .filter((item) => item.name && item.domain)
+    // Sanity net (ClayHog teardown 2026-08-09): never surface ingredients or
+    // categories as competitors, and drop low-confidence rows whose name has
+    // nothing to do with their claimed domain (their "Niacinamide →
+    // theordinary.com" failure mode).
+    .filter((item) => !isLikelyGenericTerm(item.name))
+    .filter(
+      (item) =>
+        nameDomainCoherent(item.name, item.domain) || item.confidence >= 75
+    )
     .slice(0, 8);
 }
 
@@ -196,6 +214,7 @@ export async function suggestPrompts(input: {
   brandName: string;
   description: string;
   industry: string;
+  market?: string;
   competitors: Array<{ name: string }>;
   maxPrompts: number;
 }): Promise<{ topics: PromptTopicSuggestion[]; totalCount: number }> {
@@ -206,10 +225,10 @@ export async function suggestPrompts(input: {
 
   const target = Math.min(Math.max(input.maxPrompts + 4, 12), 30);
 
-  const system = `You generate the questions real consumers ask AI assistants (ChatGPT, Perplexity, Gemini) where a given D2C brand should ideally appear in the answer.
+  const system = `You generate the questions real consumers ask AI assistants (ChatGPT, Perplexity, Gemini) where a given D2C brand should ideally appear in the answer. Never use em dashes (—) in any text you write; use commas, periods or colons.
 Rules:
 - Group prompts by user intent, using ONLY these topic names (pick 4-6 that fit the brand): "Buying Intent", "Comparison", "Alternatives", "Reviews", "Educational", "Recommendations".
-- Most prompts must NOT mention the brand name — they test unaided visibility.
+- Most prompts must NOT mention the brand name, they test unaided visibility.
 - Under "Alternatives", include 2-3 "alternatives to <competitor>" prompts using the provided competitors.
 - Write like a real shopper: specific, natural, matching each group's intent (Buying Intent = ready-to-buy questions, Comparison = X vs Y, Reviews = is X good/worth it, Educational = how/what questions, Recommendations = best-of asks).
 - ${target} prompts total.
@@ -217,7 +236,11 @@ Respond with ONLY JSON: {"topics":[{"topic":"...","prompts":["...","..."]}]}`;
 
   const user = `Brand: ${input.brandName}
 Description: ${input.description}
-Industry: ${input.industry}
+Industry: ${input.industry}${
+    input.market
+      ? `\nPrimary market: ${input.market}, phrase prompts the way shoppers in ${input.market} actually ask (local context, climate, retailers, price sensibility), without forcing the market name into every prompt.`
+      : ""
+  }
 Competitors: ${competitorNames.join(", ") || "none provided"}`;
 
   const raw = await completeJson<{ topics?: unknown }>({

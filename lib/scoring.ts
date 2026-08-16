@@ -1,8 +1,9 @@
 import type { PromptResult, ScoreBreakdown, Sentiment } from "./types";
 import { normalizeCompetitorName } from "./brand";
+import { getTrackedPlatforms } from "./platforms";
 import { mergePlatformSamples, promptResultsToSamples } from "./visibility/adapters";
 import { aggregateVisibility } from "./visibility/aggregator";
-import { SCORE_VERSION_V2 } from "./visibility/constants";
+import { SCORE_VERSION_V2, type TrackedPlatformId } from "./visibility/constants";
 import { activeScoreVersion } from "./visibility/config";
 
 function dominantSentiment(results: PromptResult[]): string {
@@ -18,9 +19,9 @@ function dominantSentiment(results: PromptResult[]): string {
 }
 
 /**
- * Per-prompt score, 0-100 (UI_Fixes B2 — smoother than the old 0/50/100·harmonic).
+ * Per-prompt score, 0-100 (UI_Fixes B2, smoother than the old 0/50/100·harmonic).
  * Blend: being mentioned earns a 45-point base; rank adds up to 35
- * (35/position — #1=35, #2=17.5, unknown rank a conservative 10);
+ * (35/position, #1=35, #2=17.5, unknown rank a conservative 10);
  * sentiment adds 20 (positive) / 10 (neutral) / 0 (negative).
  * Examples: #1 positive=100 · #1 neutral=90 · #2 neutral=73 · unranked
  * neutral=65 · #1 negative=80 · not mentioned=0.
@@ -68,10 +69,14 @@ export function aggregateCompetitors(
 export function computeScoreFromSamples(
   platformResults: Array<{ platform: string; promptResults: PromptResult[] }>,
   sampledAt: string,
-  aliases: string[] = []
+  aliases: string[] = [],
+  trackedPlatforms?: TrackedPlatformId[]
 ): ScoreBreakdown {
   const samples = mergePlatformSamples(platformResults, sampledAt, aliases);
-  const aggregate = aggregateVisibility(samples, { windowDays: 7 });
+  const aggregate = aggregateVisibility(samples, {
+    windowDays: 7,
+    trackedPlatforms: trackedPlatforms ?? getTrackedPlatforms(),
+  });
 
   const mentioned = samples.filter((s) => s.brandMentioned && !s.indeterminate);
   const positions = mentioned
@@ -108,9 +113,14 @@ export function computeScore(
   sampledAt?: string
 ): ScoreBreakdown {
   const now = sampledAt ?? new Date().toISOString();
+  // A single-platform score must use a single-platform coverage denominator —
+  // scoring one engine against the full wired roster stored a value 10 points
+  // below what the dashboard recomputes live, so every delta read +10 forever.
   return computeScoreFromSamples(
     [{ platform, promptResults: results }],
-    now
+    now,
+    [],
+    [platform as TrackedPlatformId]
   );
 }
 

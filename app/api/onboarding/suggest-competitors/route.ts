@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       websiteUrl?: string;
       description?: string;
       industry?: string;
+      market?: string;
       exclude?: string[];
     };
     const brandName = String(body.brandName ?? "").trim();
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
       websiteUrl,
       description: String(body.description ?? "").trim(),
       industry: String(body.industry ?? "").trim(),
+      market: String(body.market ?? "").trim() || undefined,
       exclude: Array.isArray(body.exclude)
         ? body.exclude.map((item) => String(item))
         : [],

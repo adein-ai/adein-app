@@ -5,7 +5,7 @@ import { STATS } from "./site-data";
 
 /**
  * Four-up stat grid. Numbers count up once, when the strip first scrolls to
- * within 85% of the viewport height — matching the design's _countStats().
+ * within 85% of the viewport height, matching the design's _countStats().
  *
  * The final values are server-rendered as text so crawlers (and anyone with JS
  * off) see the real numbers rather than zeros.

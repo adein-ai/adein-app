@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type {
   DashboardPayload,
   DashboardRankingRow,
@@ -9,7 +10,7 @@ import type {
 import { useEffect, useMemo, useState } from "react";
 
 /*
- * Executive Overview v2 — the locked "Turn 8b" design from Claude Design.
+ * Executive Overview v2, the locked "Turn 8b" design from Claude Design.
  * 4-KPI row (Visibility with real sparkline · Rank · Citations · Share of
  * voice with the signature 3D donut) → presence-by-engine bars → "Where we
  * stand" competitor table → bottom activity strip.
@@ -161,11 +162,24 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 
   const engines = useMemo(() => {
     const scores = viewData?.platformScores ?? {};
+    const active = viewData?.activePlatforms ?? [];
+    /* Two gates, both required: the engine is one we actually query, and this
+       window really has data for it. Keyed on the engine id, never the label:
+       ENGINE_META.gemini reads "AI Overview" while the roster carries
+       "Gemini", so a label match silently drops the wrong engine. */
     return Object.entries(ENGINE_META)
-      .filter(([key]) => scores[key] && (scores[key].hasData ?? scores[key].promptCount > 0))
+      .filter(
+        ([key]) =>
+          isPlatformConnected(key as PlatformFilter, active) &&
+          scores[key]?.hasData === true &&
+          // score is null when the windowed slice was unscoreable even though
+          // the engine ran — that's "unknown", never 0 (mentionRate is
+          // documented to be 0 in exactly that case, so it's no substitute).
+          typeof scores[key]?.score === "number"
+      )
       .map(([key, meta]) => {
         const s = scores[key];
-        const value = Math.round(s.score ?? s.mentionRate * 100);
+        const value = Math.round(s.score as number);
         return { key, ...meta, value, delta: Math.round(s.delta) };
       });
   }, [viewData]);
@@ -319,7 +333,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
               </div>
             ) : (
               <div className="ov8-collecting">
-                Collecting daily data — the trend appears after a few scans.
+                Collecting daily data, the trend appears after a few scans.
               </div>
             )}
           </div>
@@ -374,7 +388,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
         <div className="ov8-kpi ov8-kpi-cit">
           <div
             className="ov8-eyebrow"
-            title="How many times AI answers cited a source link about your category in this window — your own site and others."
+            title="How many times AI answers cited a source link about your category in this window, your own site and others."
           >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-cit)" }} />
             Citations
@@ -551,7 +565,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </span>
         </div>
         {engines.length === 0 ? (
-          <p className="ov8-collecting">No engine data yet — run a scan.</p>
+          <p className="ov8-collecting">No engine data yet, run a scan.</p>
         ) : (
           <>
             <div className="ov8-engines">
@@ -672,18 +686,31 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 }
 
 function RankingRow({ row }: { row: DashboardRankingRow }) {
+  // An unscored brand has no status and no ring, a null is not a zero and
+  // "Behind" is a verdict we never earned.
+  const visibility = row.visibility;
   const status =
-    row.visibility >= 70
-      ? row.rank === 1
-        ? { label: "Leading", cls: "is-teal" }
-        : { label: "Strong", cls: "is-teal" }
-      : row.visibility >= 40
-        ? { label: "Competitive", cls: "is-amber" }
-        : { label: "Behind", cls: "is-red" };
+    visibility === null
+      ? null
+      : visibility >= 70
+        ? row.rank === 1
+          ? { label: "Leading", cls: "is-teal" }
+          : { label: "Strong", cls: "is-teal" }
+        : visibility >= 40
+          ? { label: "Competitive", cls: "is-amber" }
+          : { label: "Behind", cls: "is-red" };
   const ringColor =
-    row.visibility >= 70 ? "#138A7E" : row.visibility >= 40 ? "#F59E0B" : "#EF4444";
+    visibility === null
+      ? "var(--ink-400)"
+      : visibility >= 70
+        ? "var(--accent)"
+        : visibility >= 40
+          ? "var(--dv-cit)"
+          : "var(--dv-neg)";
   const RING_CIRC = 69.1; // 2π·11
-  const ringDash = (Math.min(100, Math.max(0, row.visibility)) / 100) * RING_CIRC;
+  const ringDash =
+    ((visibility === null ? 0 : Math.min(100, Math.max(0, visibility))) / 100) *
+    RING_CIRC;
 
   return (
     <tr className={row.isYou ? "ov8-tr ov8-tr-you" : "ov8-tr"}>
@@ -696,14 +723,18 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
           <span className="ov8-brand-name">{row.name}</span>
           {row.isYou ? <span className="ov8-you-badge">YOU</span> : null}
           {row.insufficientData ? (
-            <span title={`New brands need ${row.requiredDays ?? 3} days of scan data before their score is comparable — until then the number is still settling.`} className="ov8-early-badge">
+            <span title={`New brands need ${row.requiredDays ?? 3} days of scan data before their score is comparable, until then the number is still settling.`} className="ov8-early-badge">
               Day {row.dataDays ?? 0}/{row.requiredDays ?? 3}
             </span>
           ) : null}
         </div>
       </td>
       <td className="ov8-td">
-        <span className={`ov8-status ${status.cls}`}>{status.label}</span>
+        {status ? (
+          <span className={`ov8-status ${status.cls}`}>{status.label}</span>
+        ) : (
+          "—"
+        )}
       </td>
       <td className="ov8-td ov8-td-right">{row.mentions}</td>
       <td className="ov8-td ov8-td-right">{row.position > 0 ? row.position.toFixed(1) : "–"}</td>
@@ -719,23 +750,27 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
             : "–"}
       </td>
       <td className="ov8-td ov8-td-right">
-        <span className="ov8-score-cell">
-          <svg viewBox="0 0 28 28" className="ov8-score-ring">
-            <circle cx="14" cy="14" r="11" fill="none" stroke="var(--track)" strokeWidth="3.2" />
-            <circle
-              cx="14"
-              cy="14"
-              r="11"
-              fill="none"
-              stroke={ringColor}
-              strokeWidth="3.2"
-              strokeDasharray={`${ringDash.toFixed(1)} ${RING_CIRC}`}
-              strokeLinecap="round"
-              transform="rotate(-90 14 14)"
-            />
-          </svg>
-          <span className="ov8-score-num">{row.visibility.toFixed(1)}</span>
-        </span>
+        {visibility === null ? (
+          <span className="ov8-score-num">—</span>
+        ) : (
+          <span className="ov8-score-cell">
+            <svg viewBox="0 0 28 28" className="ov8-score-ring">
+              <circle cx="14" cy="14" r="11" fill="none" stroke="var(--track)" strokeWidth="3.2" />
+              <circle
+                cx="14"
+                cy="14"
+                r="11"
+                fill="none"
+                stroke={ringColor}
+                strokeWidth="3.2"
+                strokeDasharray={`${ringDash.toFixed(1)} ${RING_CIRC}`}
+                strokeLinecap="round"
+                transform="rotate(-90 14 14)"
+              />
+            </svg>
+            <span className="ov8-score-num">{visibility.toFixed(1)}</span>
+          </span>
+        )}
       </td>
     </tr>
   );

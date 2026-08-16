@@ -339,7 +339,7 @@ export function scoreFreshness(page: CrawledPage, now: Date = new Date()): Dimen
   }
 
   const recentYear = now.getUTCFullYear();
-  // Dates commonly live in the intro or the footer — check both ends.
+  // Dates commonly live in the intro or the footer, check both ends.
   const textHead = page.text.slice(0, 4000) + " " + page.text.slice(-2000);
   const hasRecentDate =
     textHead.includes(String(recentYear)) || textHead.includes(String(recentYear - 1));

@@ -34,7 +34,7 @@ export function Reveal({
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          // Reveal when the section enters — OR when it is already above the
+          // Reveal when the section enters, OR when it is already above the
           // viewport. Without the second condition a visitor who jumps past a
           // section (deep link, refresh with restored scroll, fast flick) never
           // triggers an intersection and the content stays hidden for good.

@@ -1,6 +1,13 @@
 "use client";
 
-import { GOAL_OPTIONS, type OnboardingGoal, type WizardProfile } from "../state";
+import {
+  GOAL_OPTIONS,
+  MARKET_OPTIONS,
+  type OnboardingGoal,
+  type OnboardingMarket,
+  type WizardProfile,
+} from "../state";
+import { OrbitMark } from "@/app/components/OrbitMark";
 import styles from "../styles.module.css";
 import { useEffect, useState } from "react";
 
@@ -8,12 +15,14 @@ interface BrandStepProps {
   brandName: string;
   websiteUrl: string;
   goal: OnboardingGoal | null;
+  market: OnboardingMarket | null;
   profile: WizardProfile | null;
   analyzing: boolean;
   analyzeError: string | null;
   onChangeBrandName: (value: string) => void;
   onChangeWebsiteUrl: (value: string) => void;
   onChangeGoal: (goal: OnboardingGoal) => void;
+  onChangeMarket: (market: OnboardingMarket) => void;
   onAnalyze: () => void;
   onUpdateProfile: (profile: WizardProfile) => void;
 }
@@ -31,17 +40,19 @@ export function BrandStep({
   brandName,
   websiteUrl,
   goal,
+  market,
   profile,
   analyzing,
   analyzeError,
   onChangeBrandName,
   onChangeWebsiteUrl,
   onChangeGoal,
+  onChangeMarket,
   onAnalyze,
   onUpdateProfile,
 }: BrandStepProps) {
   const [aliasDraft, setAliasDraft] = useState("");
-  // Each answer unlocks the next question — nothing is on screen before it
+  // Each answer unlocks the next question, nothing is on screen before it
   // is relevant. Reveals are STICKY: once a field has appeared it stays, so
   // editing an earlier answer can never strand the user on a dead-end screen.
   const nameFilled = brandName.trim().length > 0;
@@ -101,7 +112,7 @@ export function BrandStep({
             </div>
           </div>
           <p className={styles.heroSub}>
-            Let&apos;s find out how often AI recommends you — and fix it.
+            Let&apos;s find out how often AI recommends you, and fix it.
           </p>
         </div>
       ) : null}
@@ -168,7 +179,30 @@ export function BrandStep({
         </div>
       ) : null}
 
-      {!profile && !analyzing && !analyzeError && hasName && hasSite && goal ? (
+      {!profile && !analyzing && hasName && hasSite && goal ? (
+        // Primary market, asked before the first scan on purpose: engines are
+        // sampled and competitors suggested for THIS market. Tools that skip
+        // the question silently default to the US (ClayHog teardown 2026-08-09).
+        <label className={`${styles.field} ${styles.reveal}`}>
+          <span>Where are your customers?</span>
+          <select
+            value={market ?? ""}
+            onChange={(e) => onChangeMarket(e.target.value as OnboardingMarket)}
+            aria-label="Primary market"
+          >
+            <option value="" disabled>
+              Choose your primary market
+            </option>
+            {MARKET_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {!profile && !analyzing && !analyzeError && hasName && hasSite && goal && market ? (
         <div className={styles.reveal}>
           <button
             type="button"
@@ -207,14 +241,14 @@ export function BrandStep({
               {profile.confidence}% confidence
             </span>
             <span className={styles.confidenceHint}>
-              Our AI&apos;s understanding of your brand — everything below is
+              Our AI&apos;s understanding of your brand, everything below is
               editable.
             </span>
           </div>
           {profile.sourcedFrom === "llm_only" ? (
             <p className={styles.aiGuessNote}>
               We couldn&apos;t read your site directly, so this is our best
-              guess — please review.
+              guess, please review.
             </p>
           ) : null}
           <label className={styles.field}>
@@ -281,7 +315,7 @@ function AnalyzeProgress() {
   const settled = atLast && elapsed > ANALYZE_MILESTONES.length;
 
   useEffect(() => {
-    // Advance through the milestones but never past the last one — the real
+    // Advance through the milestones but never past the last one, the real
     // work decides when this unmounts, so we must not claim to be finished.
     // Once the copy has settled there is nothing left to tick.
     if (settled) return;
@@ -303,7 +337,7 @@ function AnalyzeProgress() {
                 ✓
               </span>
             ) : (
-              <span className={styles.spinner} aria-hidden />
+              <OrbitMark size={16} durationSeconds={1.6} />
             )}
             {message}
           </p>
@@ -313,7 +347,7 @@ function AnalyzeProgress() {
           a long analysis is normal, so say so instead of going silent. */}
       {settled ? (
         <p className={styles.note}>
-          Still working — a thorough read of your site can take up to a minute.
+          Still working, a thorough read of your site can take up to a minute.
         </p>
       ) : null}
     </div>

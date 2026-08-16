@@ -22,6 +22,7 @@ import {
   fetchRedditThreads,
   fetchSubredditInfo,
   fetchTrends,
+  redditConfigured,
   trendsDirectionFor,
   type RedditThread,
 } from "./sources";
@@ -30,11 +31,16 @@ import { volumeConnected } from "./volume";
 // Discovery run pipeline: sources → quality gate → classify (batched Haiku) →
 // relevance gate → dedup (cross-run) → two-score ranking → Reddit recs →
 // surface top 20/40 by plan. Runs are keyed (manual:date / weekly:YYYY-W## /
-// onboarding:v1) with a transactional claim — concurrency-safe by design.
+// onboarding:v1) with a transactional claim, concurrency-safe by design.
 
 export const SURFACE_COUNT = { standard: 20, pro: 40 } as const;
 export const PENDING_EXPIRY_DAYS = 30;
 export const REJECTION_SUPPRESS_DAYS = 60;
+/** A run holding its lock longer than this crashed; its row is reclaimable. */
+export const STALE_LOCK_MINUTES = 15;
+/** Reddit /about lookups are throttled to ~1/s, so the fan-out is capped. */
+const SUBREDDIT_LOOKUP_BUDGET = 20;
+const SUBREDDITS_PER_CANDIDATE = 4;
 
 export function isoWeekKey(now: Date): string {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -60,7 +66,7 @@ export function jitterMinutes(workspaceId: string): number {
 
 /**
  * Weekly gate: Monday 03:00 UTC ± jitter has passed this week. A missed
- * window runs at the next eligible invocation — the unique run key guarantees
+ * window runs at the next eligible invocation, the unique run key guarantees
  * once per week.
  */
 export function weeklyDiscoveryDue(workspaceId: string, now: Date): boolean {
@@ -85,7 +91,7 @@ export async function queueOnboardingRun(workspaceId: string): Promise<void> {
       status: "queued",
     });
   } catch {
-    // duplicate or table missing — fine
+    // duplicate or table missing, fine
   }
 }
 
@@ -129,16 +135,43 @@ export async function runDiscovery(
     if (insertError || !inserted) {
       const duplicate =
         insertError?.code === "23505" || (insertError?.message ?? "").includes("duplicate");
-      return {
-        ok: false,
-        status: duplicate ? "duplicate" : "unavailable",
-        surfaced: 0,
-        error: duplicate
-          ? "A discovery run already exists for this period"
-          : insertError?.message ?? "Run could not be created",
-      };
+      // A runner that died mid-flight leaves status='running' with its lock
+      // still set, and the unique run_key then blocks every retry for the rest
+      // of the period. Reclaim that row instead of reporting a duplicate; the
+      // conditional update makes the reclaim itself concurrency-safe.
+      const staleBefore = new Date(
+        now.getTime() - STALE_LOCK_MINUTES * 60_000
+      ).toISOString();
+      const { data: reclaimed } = duplicate
+        ? await supabase
+            .from("prompt_discovery_runs")
+            .update({
+              status: "running",
+              locked_at: now.toISOString(),
+              locked_by: runnerId,
+              started_at: now.toISOString(),
+            })
+            .eq("workspace_id", workspaceId)
+            .eq("run_key", runKey)
+            .eq("status", "running")
+            .lt("locked_at", staleBefore)
+            .select("id")
+            .maybeSingle()
+        : { data: null };
+      if (!reclaimed) {
+        return {
+          ok: false,
+          status: duplicate ? "duplicate" : "unavailable",
+          surfaced: 0,
+          error: duplicate
+            ? "A discovery run already exists for this period"
+            : insertError?.message ?? "Run could not be created",
+        };
+      }
+      runId = String(reclaimed.id);
+    } else {
+      runId = String(inserted.id);
     }
-    runId = String(inserted.id);
   } else {
     const { data: claimed } = await supabase
       .from("prompt_discovery_runs")
@@ -198,11 +231,20 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
     .join("; ")
     .slice(0, 400);
 
+  // Seeds decide what autocomplete and Trends are asked at all. Prompt
+  // fragments alone miss the brand's own demand and the competitor set, so
+  // both seed the sources too. Order is priority: fetchAutocomplete keeps the
+  // first 8 seeds and fetchTrends the first 4.
   const seeds = [
-    ...new Set([
-      ...trackedPrompts.slice(0, 6).map((p) => p.split(/\s+/).slice(0, 4).join(" ")),
-      industry,
-    ]),
+    ...new Set(
+      [
+        industry,
+        context.brandName,
+        ...context.aliases.slice(0, 2),
+        ...context.trackedCompetitors.slice(0, 3).map((c) => c.name),
+        ...trackedPrompts.slice(0, 6).map((p) => p.split(/\s+/).slice(0, 4).join(" ")),
+      ].map((seed) => seed.trim())
+    ),
   ].filter(Boolean);
 
   // ── Sources (independent; failure = unavailable, never zero demand) ─
@@ -222,7 +264,13 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
     trackedPrompts,
   });
 
-  const sourcesAvailable: string[] = ["competitor_gap"];
+  // The gap source needs eligible samples and at least one tracked competitor.
+  // Without either it returned nothing because it could not run, so counting
+  // it available would overstate how many sources agreed on a candidate.
+  const gapSourceRan =
+    context.trackedCompetitors.length > 0 &&
+    context.samples.some((sample) => !sample.indeterminate);
+  const sourcesAvailable: string[] = gapSourceRan ? ["competitor_gap"] : [];
   const sourcesUnavailable: string[] = [];
   (autocomplete.ok ? sourcesAvailable : sourcesUnavailable).push("autocomplete");
   (trends.ok ? sourcesAvailable : sourcesUnavailable).push("trends");
@@ -337,18 +385,26 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
   // Reddit signal for the strongest candidates only (rate limits) —
   // gap-backed candidates probed first.
   const redditByCanonical = new Map<string, RedditThread[]>();
-  const redditProbe = [...validated]
-    .sort((a, b) => Number(b.gap !== null) - Number(a.gap !== null))
-    .slice(0, 10);
-  for (const candidate of redditProbe) {
-    const result = await fetchRedditThreads(candidate.promptText);
-    if (result.ok) {
-      redditOk = true;
-      usedStaleAnywhere = usedStaleAnywhere || result.usedStaleCache;
-      redditByCanonical.set(candidate.canonical, result.data);
+  // Reddit is tri-state. Configured and answering → available. Configured and
+  // down → unavailable. Never configured → neither list: in sourcesAvailable
+  // it adds 10 points of available maximum and deflates every candidate
+  // score, in sourcesUnavailable it reads as an outage and forces every run
+  // to "partial". A missing key is how the UI reads "not configured".
+  const redditEnabled = redditConfigured();
+  if (redditEnabled) {
+    const redditProbe = [...validated]
+      .sort((a, b) => Number(b.gap !== null) - Number(a.gap !== null))
+      .slice(0, 10);
+    for (const candidate of redditProbe) {
+      const result = await fetchRedditThreads(candidate.promptText);
+      if (result.ok) {
+        redditOk = true;
+        usedStaleAnywhere = usedStaleAnywhere || result.usedStaleCache;
+        redditByCanonical.set(candidate.canonical, result.data);
+      }
     }
+    (redditOk ? sourcesAvailable : sourcesUnavailable).push("reddit");
   }
-  (redditOk ? sourcesAvailable : sourcesUnavailable).push("reddit");
 
   // ── Two-score ranking ────────────────────────────────────────────
   const volumePending = !volumeConnected();
@@ -406,6 +462,12 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
 
   // ── Reddit subreddit recommendation for surfaced candidates ──────
   const competitorNames = context.trackedCompetitors.map((c) => c.name.toLowerCase());
+  // Each /about call waits out the 1.1s Reddit throttle, and popular
+  // subreddits repeat across candidates. Memoize, take only the busiest
+  // subreddits per candidate, and stop looking up past a fixed budget —
+  // subscribers are worth 10 of ~95 ranking points, so a skipped lookup
+  // reorders nothing that matters.
+  const subscribersByName = new Map<string, number>();
   const rows: Array<Record<string, unknown>> = [];
   for (const candidate of surfaced) {
     let redditSubreddit: string | null = null;
@@ -418,15 +480,23 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
         bySubreddit.set(t.subreddit, list);
       }
       const subCandidates = [];
-      for (const [name, threads] of bySubreddit) {
-        const info = await fetchSubredditInfo(name);
+      const busiest = [...bySubreddit.entries()]
+        .sort((a, b) => b[1].length - a[1].length)
+        .slice(0, SUBREDDITS_PER_CANDIDATE);
+      for (const [name, threads] of busiest) {
+        let subscribers = subscribersByName.get(name);
+        if (subscribers === undefined && subscribersByName.size < SUBREDDIT_LOOKUP_BUDGET) {
+          const info = await fetchSubredditInfo(name);
+          subscribers = info.data.subscribers;
+          subscribersByName.set(name, subscribers);
+        }
         const competitorPresent = threads.some((t) =>
           competitorNames.some((c) => c.length >= 3 && t.title.toLowerCase().includes(c))
         );
         subCandidates.push({
           name,
           relevance: Math.min(1, threads.length / 5 + 0.5),
-          subscribers: info.data.subscribers,
+          subscribers: subscribers ?? 0,
           recentThreads: threads.length,
           competitorPresent,
         });

@@ -2,15 +2,40 @@ export const ONBOARDING_PROMPT_QUOTA = 20;
 
 export const STORAGE_KEY = "cleraeo.onboarding.v1";
 
+// Every goal here must land on a page that already works: the goal is what
+// picks the dashboard's first screen, so a goal without a real destination
+// turns minute three into a dead end. "AI Crawler Readiness" is deliberately
+// absent, it would open on "verify your domain first" seconds after we
+// invited the user to skip verification.
 export const GOAL_OPTIONS = [
   "Brand Awareness",
   "More Sales",
   "Reputation Monitoring",
   "Competitor Tracking",
   "SEO/Content Strategy",
+  "Buyer Questions",
+  "Citation Building",
 ] as const;
 
 export type OnboardingGoal = (typeof GOAL_OPTIONS)[number];
+
+// Primary market, asked in minute one, deliberately. Competitors that skip
+// this (ClayHog stores no market at all) default every query to the US and
+// mis-detect the competitive set for non-US brands. See the 2026-08-09
+// ClayHog teardown, §4.2 "Market-awareness".
+export const MARKET_OPTIONS = [
+  "India",
+  "United States",
+  "United Kingdom",
+  "Europe",
+  "Canada",
+  "Australia",
+  "Middle East",
+  "Southeast Asia",
+  "Global",
+] as const;
+
+export type OnboardingMarket = (typeof MARKET_OPTIONS)[number];
 
 export interface WizardProfile {
   description: string;
@@ -45,6 +70,7 @@ export interface WizardState {
   brandName: string;
   websiteUrl: string;
   goal: OnboardingGoal | null;
+  market: OnboardingMarket | null;
   profile: WizardProfile | null;
   competitors: WizardCompetitor[];
   dismissedCompetitors: string[];
@@ -57,6 +83,7 @@ export const INITIAL_WIZARD_STATE: WizardState = {
   brandName: "",
   websiteUrl: "",
   goal: null,
+  market: null,
   profile: null,
   competitors: [],
   dismissedCompetitors: [],
@@ -82,7 +109,7 @@ export function saveWizardState(state: WizardState): void {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // storage full/unavailable — resume is best-effort
+    // storage full/unavailable, resume is best-effort
   }
 }
 

@@ -1,7 +1,7 @@
 import type { BlogPost } from "./blog-posts";
 
 /** Per-category accent + card art. Shared by the resources page (server) and
- *  the explorer (client) — lives outside any "use client" module so the server
+ *  the explorer (client), lives outside any "use client" module so the server
  *  page can read real values, not client references. */
 export const TAG_ACCENTS: Record<BlogPost["tag"], { color: string; art: string }> = {
   FUNDAMENTALS: {

@@ -1,4 +1,5 @@
 import { eligibleInWindow, type TrackedCompetitor } from "@/lib/competitor-analysis";
+import { getTrackedPlatforms } from "@/lib/platforms";
 import {
   aggregateByPlatform,
   aggregateVisibility,
@@ -6,7 +7,7 @@ import {
 } from "@/lib/visibility/aggregator";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
-// AI Insights tab — pure rollups of existing sample data. $0, no LLM.
+// AI Insights tab, pure rollups of existing sample data. $0, no LLM.
 // Locked deep-dive rules: weakness gap ≥15 · prompt ranking needs ≥5 prompts
 // with ≥14 days each · visibility always computed via the aggregator (13.1).
 
@@ -73,6 +74,7 @@ export function buildLlmRanking(
           windowDays,
           now,
           allowSliceScore: true,
+          trackedPlatforms: getTrackedPlatforms(),
         }).score ?? -1,
       sampleCount: eligible.filter((s) => s.platform === platform).length,
     }))
@@ -103,7 +105,7 @@ export function buildLlmRanking(
     weakest: weakest.platform,
     largestGap: best.score - weakest.score,
     insightCopy:
-      "Your weakest LLM shows highest lift potential — IF this LLM matters to your audience.",
+      "Your weakest LLM shows highest lift potential, IF this LLM matters to your audience.",
     confidence: `${eligible.length} samples, ${entries.length} platforms`,
   };
 }
@@ -160,6 +162,7 @@ export function buildCompetitorWeakness(
           windowDays,
           now,
           allowSliceScore: true,
+          trackedPlatforms: getTrackedPlatforms(),
         }).score;
         return { platform, score: score ?? null };
       })
@@ -175,6 +178,7 @@ export function buildCompetitorWeakness(
       windowDays,
       now,
       allowSliceScore: true,
+      trackedPlatforms: getTrackedPlatforms(),
     }).score;
 
     rows.push({
@@ -263,12 +267,14 @@ export function buildPromptRanking(
         now,
         allowSliceScore: true,
         filters: { prompt: label },
+        trackedPlatforms: getTrackedPlatforms(),
       }).score;
       const previous = aggregateVisibility(samples, {
         windowDays,
         now: shiftDays(now, windowDays),
         allowSliceScore: true,
         filters: { prompt: label },
+        trackedPlatforms: getTrackedPlatforms(),
       }).score;
       return {
         prompt: label,
@@ -332,6 +338,7 @@ export function buildPresenceScore(
       windowDays,
       now: at,
       allowSliceScore: true,
+      trackedPlatforms: getTrackedPlatforms(),
     });
     if (aggregate.score === null) return { score: null, visibility: null, coverage: null };
     const coverage =

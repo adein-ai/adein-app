@@ -3,7 +3,7 @@ import { VOLUME_MAX_POINTS, VOLUME_TIER_POINTS, type VolumeTier } from "./volume
 
 // Two-score model (Prompt_Intelligence_PRD_Update):
 //   Discovery Signal Score = source evidence, renormalized over AVAILABLE
-//   sources — a failed source is excluded from the maximum, never counted as
+//   sources, a failed source is excluded from the maximum, never counted as
 //   zero demand.
 //   Tracking Priority = Discovery Signal × Brand Relevance × Intent Value ×
 //   Competitive Gap (each component persisted; capped at 3.5/5 while volume
@@ -228,7 +228,7 @@ function modifiersDiffer(a?: string[], b?: string[]): boolean {
 }
 
 function entitiesMatch(a?: string | null, b?: string | null): boolean {
-  if (!a || !b) return true; // unknown entity — don't block the merge on it
+  if (!a || !b) return true; // unknown entity, don't block the merge on it
   return canonicalBrandKey(a) === canonicalBrandKey(b);
 }
 

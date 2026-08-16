@@ -114,17 +114,20 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
 
   const workspaceId = row.id as string;
 
-  const { data: onboarding } = await supabase
-    .from("onboarding_states")
-    .select("completed_at")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-
-  const { data: brandProfile } = await supabase
-    .from("brand_profiles")
-    .select("metadata")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
+  // Both reads only need the workspace id, so they share one round trip. This
+  // runs on every authenticated route, serialising them cost a full extra hop.
+  const [{ data: onboarding }, { data: brandProfile }] = await Promise.all([
+    supabase
+      .from("onboarding_states")
+      .select("completed_at")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("brand_profiles")
+      .select("metadata")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+  ]);
   const metadata = (brandProfile?.metadata ?? {}) as { goal?: unknown };
 
   return {
@@ -134,6 +137,26 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
     plan: String(row.plan ?? "standard"),
     goal: typeof metadata.goal === "string" && metadata.goal ? metadata.goal : null,
   };
+}
+
+/** Membership-only lookup for callers that need the workspace id and nothing
+ *  else — skips the onboarding and brand-profile reads. */
+export async function getWorkspaceIdForUser(
+  userId: string
+): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return null;
+
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const workspaceId = membership?.workspace_id;
+  return workspaceId ? String(workspaceId) : null;
 }
 
 function uniqByLower(values: string[]): string[] {
@@ -243,7 +266,7 @@ export async function persistOnboarding(
   }
 
   // SECURITY: this URL is later fetched by the audit crawler, so it must be
-  // validated before storage — otherwise a user could point us at internal
+  // validated before storage, otherwise a user could point us at internal
   // hosts or cloud metadata (stored SSRF).
   const websiteUrl = await normalizeAndValidateWebsite(input.websiteUrl);
 
@@ -300,7 +323,12 @@ export async function persistOnboarding(
       brand_aliases: uniqByLower(input.brandAliases ?? []),
       include_subdomains: input.includeSubdomains !== false,
       domain_variations: uniqByLower(input.domainVariations ?? []),
-      metadata: input.goal ? { goal: input.goal } : {},
+      metadata: {
+        ...(input.goal ? { goal: input.goal } : {}),
+        // Market lives in metadata (jsonb), no migration needed, readable by
+        // suggestions and future market-aware sampling.
+        ...(input.market ? { market: input.market } : {}),
+      },
       // Seed the Brand Kit's product context from the onboarding description.
       brand_kit: input.description?.trim()
         ? { products: input.description.trim() }
@@ -346,7 +374,7 @@ export async function persistOnboarding(
   await supabase.from("competitors").delete().eq("workspace_id", workspaceId);
   if (competitors.length > 0) {
     // Competitor sites are crawled on demand, so their URLs get the same SSRF
-    // validation. An unsafe URL drops the site, not the competitor — the row
+    // validation. An unsafe URL drops the site, not the competitor, the row
     // is still useful for mention tracking.
     const safeCompetitors = await Promise.all(
       competitors.map(async (item) => ({

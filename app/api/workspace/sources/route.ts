@@ -7,7 +7,7 @@ import {
   buildSourceRows,
   INSIGHT_MIN_OCCURRENCES,
 } from "@/lib/citation-analysis";
-import { getUserPrimaryWorkspace } from "@/lib/onboarding";
+import { getWorkspaceIdForUser } from "@/lib/onboarding";
 import { runPageChecks } from "@/lib/page-check";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
@@ -29,8 +29,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const workspace = await getUserPrimaryWorkspace(user.id);
-    if (!workspace) {
+    const workspaceId = await getWorkspaceIdForUser(user.id);
+    if (!workspaceId) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }
 
@@ -45,10 +45,21 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const windowDays = clampWindowDays(searchParams.get("windowDays"));
 
-    const context = await loadWorkspaceContext(workspace.workspaceId, {
-      windowDays,
-      includeAnswerText: true,
-    });
+    // The competitor sites are needed for the ownership classification below
+    // and depend on nothing here, so they ride the same round trip. The window
+    // is the one the caller asked for: the wider 14-day floor would load
+    // samples every consumer here then filters back out.
+    const [context, { data: competitorSites }] = await Promise.all([
+      loadWorkspaceContext(workspaceId, {
+        windowDays,
+        includeAnswerText: true,
+        minWindowDays: windowDays,
+      }),
+      supabase
+        .from("competitors")
+        .select("company_name, website_url")
+        .eq("workspace_id", workspaceId),
+    ]);
     if (!context) {
       return NextResponse.json({ error: "Brand not configured" }, { status: 404 });
     }
@@ -67,21 +78,22 @@ export async function GET(request: Request) {
       now
     );
 
+    // Cache reads only: fetching up to eight third-party pages inline is what
+    // made this page load take tens of seconds. Uncached URLs stay unknown
+    // ("na") rather than blocking the response.
     const pageChecks = await runPageChecks({
-      workspaceId: workspace.workspaceId,
+      workspaceId,
       urls: rows
         .slice(0, PAGE_CHECK_TOP_ROWS)
         .map((row) => ({ url: row.url, domain: row.domain, owned: row.owned })),
       brandName,
       aliases,
+      maxFetches: 0,
     });
 
     // Competitor-owned classification (Profound-style source classes): match
-    // cited domains against tracked competitors' sites.
-    const { data: competitorSites } = await supabase
-      .from("competitors")
-      .select("company_name, website_url")
-      .eq("workspace_id", workspace.workspaceId);
+    // cited domains against tracked competitors' sites. trackedCompetitors
+    // carries no website_url, so the host map comes from the read above.
     const competitorHosts = (competitorSites ?? [])
       .map((r) => {
         try {
@@ -153,18 +165,27 @@ export async function GET(request: Request) {
         : [];
     const summary = buildCitationSummary(rows, mix, gap, health, brandFoundPct);
 
-    return NextResponse.json({
-      brandName,
-      windowDays,
-      sampleCount: samples.length,
-      pageChecksAvailable: pageChecks.available,
-      generatedAt: now.toISOString(),
-      summary,
-      mix,
-      health,
-      sources,
-      gap,
-    });
+    return NextResponse.json(
+      {
+        brandName,
+        windowDays,
+        sampleCount: samples.length,
+        pageChecksAvailable: pageChecks.available,
+        generatedAt: now.toISOString(),
+        summary,
+        mix,
+        health,
+        sources,
+        gap,
+      },
+      {
+        // Per-user data, and a scan only lands every few hours — a minute of
+        // browser cache absorbs tab switches without going stale.
+        headers: {
+          "Cache-Control": "private, max-age=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to load sources";

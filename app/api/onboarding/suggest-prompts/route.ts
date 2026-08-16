@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       brandName?: string;
       description?: string;
       industry?: string;
+      market?: string;
       competitors?: Array<{ name?: string }>;
       maxPrompts?: number;
     };
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       brandName,
       description: String(body.description ?? "").trim(),
       industry: String(body.industry ?? "").trim(),
+      market: String(body.market ?? "").trim() || undefined,
       competitors: Array.isArray(body.competitors)
         ? body.competitors.map((item) => ({ name: String(item?.name ?? "") }))
         : [],

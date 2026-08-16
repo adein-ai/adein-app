@@ -12,12 +12,17 @@ import {
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getWorkspacePromptQuota } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { volumeConnected } from "@/lib/discovery/volume";
 import { addWorkspacePrompt } from "@/lib/workspace-prompts";
 import { NextResponse } from "next/server";
 
 // API returns every derived field (canApprove, quotaImpact, volumeStatus…) —
 // the UI recreates no rules. Error taxonomy per Prompt_Intelligence PRD:
 // 400/401/403/404/409/422/429/503; quota exhaustion is guidance, never 402.
+
+// Vercel Hobby caps serverless functions at 60s; a manual run walks every
+// source, so it needs the full window like its siblings.
+export const maxDuration = 60;
 
 async function quotaSnapshot(workspaceId: string) {
   const supabase = getSupabaseAdmin();
@@ -130,7 +135,7 @@ export async function GET(request: Request) {
             failureReason: run.failure_reason ? String(run.failure_reason) : null,
           }
         : null,
-      volumeConnected: false,
+      volumeConnected: volumeConnected(),
       quotas,
       competitors,
       summary,
@@ -160,6 +165,15 @@ export async function POST(request: Request) {
     const action = String(body.action ?? "");
 
     if (action === "run") {
+      // A discovery run spends LLM + Reddit budget — gate it like every other
+      // paid capability (run_scan, run_audit); a locked workspace ran it free.
+      const entitlementError = await requireEntitlement(
+        workspace.workspaceId,
+        "run_collection"
+      );
+      if (entitlementError) {
+        return NextResponse.json(entitlementError, { status: 402 });
+      }
       const outcome = await runDiscovery(workspace.workspaceId, "manual");
       if (outcome.status === "duplicate") {
         return NextResponse.json(

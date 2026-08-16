@@ -9,7 +9,7 @@ import { ENGINES } from "./site-config";
  * Honesty note: the design mock for this page generated fake results from a
  * hash of the domain. That is never shipping. Until the public scan endpoint
  * is wired, this captures the scan request (domain, category, email) and the
- * scan is run and returned by email — a real promise we can keep today.
+ * scan is run and returned by email, a real promise we can keep today.
  */
 export function ScanRequest() {
   const [sent, setSent] = useState(false);
@@ -57,7 +57,7 @@ export function ScanRequest() {
           We run your prompts across {ENGINES.filter((e) => e.status === "live")
             .map((e) => e.name)
             .join(" and ")}{" "}
-          and send the scorecard — visibility, share of voice, position and sentiment —
+          and send the scorecard, visibility, share of voice, position and sentiment
           to your inbox within 24 hours. No signup, no follow-up sequence.
         </p>
       </div>

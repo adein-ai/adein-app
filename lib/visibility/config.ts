@@ -1,8 +1,8 @@
+import { getTrackedPlatforms } from "@/lib/platforms";
 import {
   INDETERMINATE_MIN_LENGTH,
   INDETERMINATE_PHRASES,
   SCORE_VERSION_V2,
-  TRACKED_PLATFORMS,
   type TrackedPlatformId,
 } from "./constants";
 
@@ -37,5 +37,8 @@ export function resolveTrackedPlatforms(
   configured?: TrackedPlatformId[]
 ): TrackedPlatformId[] {
   if (configured && configured.length > 0) return configured;
-  return [...TRACKED_PLATFORMS];
+  // Never fall back to the raw roster: an omitted option would score coverage
+  // against engines we never scan (only ChatGPT + Claude are wired), which
+  // silently deflates every visibility score.
+  return getTrackedPlatforms();
 }

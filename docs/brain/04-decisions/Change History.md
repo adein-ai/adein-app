@@ -5,6 +5,40 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-08-15/16 — The 12-item fix batch (branch `fix/batch-2026-08-15`, IN PROGRESS)
+Full local test of client onboarding exposed that **every self-serve signup dead-ended**: the
+first scan 402'd (no entitlements row) with the error swallowed by `void …catch(() => {})`, the
+GEO audit silently failed the same way, and the client landed on a 404 dashboard behind a
+paywall whose only button throws (no Stripe keys). Recon + implementation ran across 63 files.
+
+**Locked decisions:** D1 first scan free (zero-scans workspace bypasses entitlement; no trial
+rows) · D2 quadrant = Visibility × **Position Strength**, not sentiment (sentiment pipeline is
+unusable: parseSentiment conflates "neutral" with "absent", workspace-data hardcodes it,
+visibility_samples.sentiment never written) · D3 SCORE_VERSION_V2 bumped; delete of 24
+fabricated `scan_platform_scores` rows (perplexity/gemini/copilot, prompt_count=0) approved
+but **not yet run** · D4 brand is "ClerAEO", orbital mark everywhere (Sidebar's letter "C"
+replaced) · D5 goals 5 → 7 (+ "Buyer Questions" → Prompts, "Citation Building" → Sources).
+
+**Shipped in the batch:** first-scan-free in run-now · no more fabricated 0.00 platform rows ·
+honest engine roster threaded through KICKOFF_STAGES / Overview / Matrix / Topbar /
+Integrations · BillingPanel's false "all 5 AI platforms" claim fixed · /auth redesigned into
+the token layer (dark default, orbital mark) · VisibilityQuadrant replaces the competitor
+radar · prompt portfolio sorts descending · Battleground "+N more" expands in place ·
+discovery stale-lock reclaim + tri-state Reddit · Promise.all in getUserPrimaryWorkspace
+(~1.3s off every authenticated route) · onboarding's always-failing runGeoAudit call deleted.
+
+**Verification:** adversarial pass (5 lenses, 3 refuters per finding) → 71 raw, **29 confirmed
+/ 42 refuted**. 10 HIGH were mostly regressions in the new quadrant data path (mixed metrics
+brand-vs-competitor, fabricated 0 position strength, truncated top-5 competitor source,
+score_version filter orphaning sample history, first-scan-free race). **2 of 10 HIGH fixed**
+when the session ended. Resume point: `HANDOFF-fix-batch.md` at repo root.
+
+**Vault corrections found live:** build was green (not broken as Current Status said), branch
+was `feature/clayhog-exploits` (not design-8b), onboarding never fired a scan from
+`onboarding/complete` (the note's "save + first scan" was wrong — it was a separate gated
+client call). ⚠️ tree also carries ~106 pre-existing uncommitted marketing files; the batch is
+not yet committed. → [[Onboarding]], [[Current Status]]
+
 ## 2026-08-14 — Competitive intelligence curated for re-audit, not for re-reading
 No product code. Second pass the same day, on the founder's call that the vault holds ClerAEO
 material only and that consumed competitive detail is not worth keeping.
@@ -254,6 +288,17 @@ server-side enforcement with payload redaction**. → [[Recommendation Engine]]
 Sources · Opportunities · Tasks · Prompts · Site Health · Workspace, all to the section standard
 (verdict strips, QuickTask, 8b widgets). Plus the **QuickTask system** and the Competitors,
 Mentions and Traffic rebuilds. Two verification rounds each.
+
+## 2026-08-15/16 — Fix batch + adversarial cleanup (`fix/batch-2026-08-15`)
+12-item fix batch, then a 5-lens adversarial verify (71 raw → 29 confirmed / 42 refuted),
+then all 10 HIGH + 6 batch-regression MEDIUMs fixed and re-verified directly. Decisions
+locked: **D1** first scan free (claimed via `running` scans row, not counted) · **D2** quadrant
+axes = Visibility × Position Strength, sentiment rejected as unusable · **D3** SCORE_VERSION
+bumped, sample reads deliberately NOT version-filtered · **D5** goals 5 → 7. Structural:
+quadrant recomputed from sample-window composites (no more top-5 truncation zeros or mixed
+units), `persistScanResult` running→children→completed, daily Vercel cron restored for
+collect-samples (needs `CRON_SECRET` env), AA-safe `--btn-primary-*` tokens, per-platform
+scores use single-engine coverage denominators. → [[Decision Log]]
 
 ## 2026-07-26/27 — Design system v2 (Turn 8b) + backend fixes
 Deployed the 8b visual system, tokenized ~110 legacy color literals, fixed the CSP-blocked

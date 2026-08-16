@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 
-/* Team — V1 is one seat per workspace. Rather than a "coming soon" stub,
+/* Team, V1 is one seat per workspace. Rather than a "coming soon" stub,
    show the real membership and say plainly what does and doesn't exist. */
 
 interface Member {
@@ -65,8 +65,8 @@ export function TeamPanel() {
                 {data.seatsUsed === 1 ? "seat" : "seats"} in use
                 {data.seatsUsed >= data.seatLimit
                   ? data.seatLimit === 1
-                    ? " — this workspace is single-seat on your plan. Studio and Agency plans add shared access."
-                    : " — every seat on your plan is taken."
+                    ? ", this workspace is single-seat on your plan. Studio and Agency plans add shared access."
+                    : ", every seat on your plan is taken."
                   : " in this workspace."}
               </span>
             </div>
@@ -113,7 +113,7 @@ export function TeamPanel() {
             <div className="dash-card">
               <div className="dash-card-title">Inviting teammates</div>
               <p className="dash-page-sub">
-                Not available yet — invites need email delivery, which ships with
+                Not available yet, invites need email delivery, which ships with
                 the Studio and Agency plans alongside roles (owner, editor,
                 viewer) and multi-brand workspaces. Until then, one login per
                 workspace.

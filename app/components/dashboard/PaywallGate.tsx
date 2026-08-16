@@ -19,7 +19,7 @@ export function PaywallGate({
   if (accessState === "active_with_warning") {
     return (
       <div className="dash-paywall-banner warn">
-        Payment issue — your access continues until{" "}
+        Payment issue, your access continues until{" "}
         {graceEndsAt ? new Date(graceEndsAt).toLocaleDateString() : "the grace period ends"}.{" "}
         <button type="button" className="dash-btn" onClick={onOpenBilling}>
           Fix payment
@@ -30,7 +30,7 @@ export function PaywallGate({
   if (accessState === "active_until_period_end") {
     return (
       <div className="dash-paywall-banner">
-        Your subscription is set to cancel — access continues until the period
+        Your subscription is set to cancel, access continues until the period
         ends.{" "}
         <button type="button" className="dash-btn" onClick={onOpenBilling}>
           Reactivate
@@ -56,7 +56,7 @@ export function PaywallGate({
           className="dash-btn dash-btn-primary"
           onClick={onOpenBilling}
         >
-          View plans — from $29/month (≈₹2,400)
+          View plans, from $29/month (≈₹2,400)
         </button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { OrbitMark } from "@/app/components/OrbitMark";
 import { HUB_TABS, NAV_ITEMS } from "@/lib/dashboard-ui";
 import Link from "next/link";
 
@@ -11,7 +12,7 @@ interface SidebarProps {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   onBackToOrbit?: () => void;
-  /** Plan block (Turn 8b) — omitted values hide the block/meter. */
+  /** Plan block (Turn 8b), omitted values hide the block/meter. */
   plan?: string;
   promptsUsed?: number | null;
   promptsQuota?: number | null;
@@ -42,15 +43,17 @@ export function Sidebar({
   return (
     <aside className="dash-side" aria-hidden={collapsed || undefined}>
       <div className="dash-side-head">
+        {/* The orbital mark, same logo as the site nav and the launch stage.
+            Static here: the spin is what tells the user we're working. */}
         {onBackToOrbit ? (
           <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
-            <div className="dash-logo-mark" aria-hidden>C</div>
-            <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
+            <OrbitMark size={24} spin={false} />
+            <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
           </button>
         ) : (
           <Link href="/" className="dash-brand">
-            <div className="dash-logo-mark" aria-hidden>C</div>
-            <span className="dash-logo-text">Cler<span className="dash-logo-accent">aEO</span></span>
+            <OrbitMark size={24} spin={false} />
+            <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
           </Link>
         )}
         {onToggleCollapse ? (

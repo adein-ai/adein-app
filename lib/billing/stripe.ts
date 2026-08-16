@@ -184,7 +184,7 @@ export const HANDLED_EVENTS = new Set([
   "invoice.payment_action_required",
 ]);
 
-/** Startup/diagnostic config validation — never trust env names alone. */
+/** Startup/diagnostic config validation, never trust env names alone. */
 export async function validateStripeConfig(): Promise<{
   ok: boolean;
   problems: string[];

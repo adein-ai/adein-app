@@ -1,75 +1,544 @@
+/* ─────────────────────────────────────────────────────────────────
+   Auth — Turn 8b design system.
+   Runs on the dashboard token layer (app/auth/layout.tsx mounts the same
+   ThemeProvider as onboarding), so the door looks like the room behind it.
+   Dark is the default; every colour is a token, no hexes. Motion is small
+   and collapses under prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────────── */
+
 .page {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  background: #ebedf0;
-  padding: 24px;
+  display: flex;
+  align-items: center;
+  /* `safe` keeps the top reachable when the shell is taller than the
+     viewport — plain `center` clips the overflow above the fold. */
+  justify-content: center;
+  justify-content: safe center;
+  padding: 40px 24px;
+  background:
+    radial-gradient(
+      880px 520px at 18% -12%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 68%
+    ),
+    var(--bg);
+  color: var(--ink-700);
+  font-family: var(--font-ui);
 }
 
-.card {
+/* ── Shell ──────────────────────────────────────────────────── */
+.shell {
   width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 24px;
+  max-width: 940px;
+  display: grid;
+  grid-template-columns: 1.02fr 1fr;
+  background: var(--ink-50);
+  border: 1px solid var(--ink-200);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+  animation: riseIn 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ── Brand / value column ───────────────────────────────────── */
+.brandPanel {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+  padding: 38px 34px;
+  border-right: 1px solid var(--ink-200);
+  background:
+    linear-gradient(
+      158deg,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 60%
+    ),
+    var(--ink-100);
+}
+
+.brandBar {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--accent);
+}
+
+.wordmark {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: -0.2px;
+}
+
+.wordmark em {
+  font-style: normal;
+  color: var(--accent-on-soft);
+}
+
+.pitch {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--ink-900);
+}
+
+.pitchSub {
+  margin: -8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-500);
+}
+
+.valueList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.valueList li {
+  display: grid;
+  grid-template-columns: 8px 1fr;
   gap: 12px;
+  align-items: start;
 }
 
-.card h1 {
-  margin: 0;
-  font-size: 1.3rem;
-  color: #0f1115;
+/* A quiet accent dot instead of an icon — the icon sheet isn't loaded here. */
+.valueList li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-.card p {
+.valueList b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink-900);
+  margin-bottom: 2px;
+}
+
+.valueList span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+/* Only ChatGPT and Claude are wired — say so rather than let the reader
+   assume the whole engine list ran. */
+.engineNote {
+  margin: auto 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--ink-200);
+  font-size: 12px;
+  color: var(--ink-400);
+}
+
+.engineNote b {
+  color: var(--ink-500);
+  font-weight: 600;
+}
+
+/* ── Form column ────────────────────────────────────────────── */
+.formPanel {
+  display: flex;
+  flex-direction: column;
+  padding: 34px 34px 30px;
+  background: var(--ink-50);
+}
+
+/* Segmented control — one control, two states, no hidden second page. */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ink-100);
+  border: 1px solid var(--ink-200);
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-500);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.tab:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--ink-50);
+  color: var(--ink-900);
+  box-shadow: 0 0 0 1px var(--ink-200) inset;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.header {
+  margin: 24px 0 20px;
+}
+
+.header h1 {
   margin: 0;
-  color: #5c616b;
-  font-size: 0.9rem;
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--ink-900);
+}
+
+.header p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
-.field span {
-  font-size: 0.82rem;
-  color: #5c616b;
+.field > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-500);
 }
 
 .field input {
   width: 100%;
-  border: 1px solid #d0d7de;
-  border-radius: 9px;
-  padding: 10px 12px;
-  font-size: 0.92rem;
+  border: 1px solid var(--ink-300);
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 14px;
+  background: var(--ink-50);
+  color: var(--ink-900);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.primary {
-  border: 1px solid #138a7e;
-  background: #138a7e;
-  color: #ffffff;
-  border-radius: 9px;
-  padding: 10px 14px;
-  font-size: 0.92rem;
+.field input::placeholder {
+  color: var(--ink-400);
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Reveal sits inside the field, so the input keeps its full hit area. */
+.passwordWrap {
+  position: relative;
+  display: flex;
+}
+
+.passwordWrap input {
+  padding-right: 66px;
+}
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-500);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.reveal:hover {
+  color: var(--ink-900);
+  border-color: var(--ink-300);
+}
+
+.reveal:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-400);
+}
+
+/* ── Error ──────────────────────────────────────────────────── */
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--neg) 38%, transparent);
+  border-radius: 11px;
+  background: var(--neg-bg);
+  color: var(--neg);
+  font-size: 13px;
+  line-height: 1.45;
+  animation: reveal 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.errorAction {
+  border: 1px solid color-mix(in srgb, var(--neg) 45%, transparent);
+  background: transparent;
+  color: var(--neg);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 650;
   cursor: pointer;
 }
 
-.link {
+.errorAction:hover {
+  border-color: var(--neg);
+}
+
+.errorAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Submit ─────────────────────────────────────────────────── */
+/* Same pairing as .dash-btn-primary in dashboard.css — the AA-safe
+   --btn-primary-* tokens (raw --accent cleared only ~4.1:1 with either
+   theme's --white; see the token comment in dashboard.css). */
+.primary {
+  margin-top: 3px;
+  border: 1px solid var(--btn-primary-bg);
+  border-radius: 11px;
+  padding: 12px 22px;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--btn-primary-ink);
+  background: var(--btn-primary-bg);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 180ms ease,
+    box-shadow 180ms ease,
+    opacity 160ms ease;
+}
+
+.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--btn-primary-bg-hover);
+  border-color: var(--btn-primary-bg-hover);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.primary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Mode switch + footer ───────────────────────────────────── */
+.switchNote {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink-200);
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.switchBtn {
   border: none;
   background: transparent;
-  color: #138a7e;
-  padding: 0;
-  text-align: left;
-  font-size: 0.86rem;
+  color: var(--accent-on-soft);
+  padding: 0 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
   cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.error {
-  color: #b0341d;
-  font-size: 0.85rem;
+.switchBtn:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.switchBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.switchBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ── Session check gate ─────────────────────────────────────── */
+.gate {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 64px 24px;
+  color: var(--ink-500);
+  font-size: 13.5px;
+}
+
+.gate p {
+  margin: 0;
+}
+
+.gateMark {
+  color: var(--accent);
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 880px) {
+  .shell {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+
+  .brandPanel {
+    gap: 14px;
+    padding: 26px 26px 22px;
+    border-right: none;
+    border-bottom: 1px solid var(--ink-200);
+  }
+
+  /* The proof points stay on desktop — on a phone they'd push the form
+     below the fold, and the form is what the visitor came for. */
+  .valueList,
+  .engineNote {
+    display: none;
+  }
+
+  .pitch {
+    font-size: 21px;
+  }
+
+  .formPanel {
+    padding: 26px 26px 24px;
+  }
+}
+
+/* ── Keyframes ──────────────────────────────────────────────── */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Motion is decoration — never a barrier. */
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::after,
+  .page *::before {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+  .primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Visually hidden but announced. */
+.page :global(.sr-only) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Specificity guard ──────────────────────────────────────────
+   dashboard.css:92-96 sets `.dashboard-page button, input, select
+   { font: inherit }` at (0,1,1), which outranks every single-class rule in
+   this module and would silently flatten each control to 16px/400 — the same
+   trap documented at app/onboarding/styles.module.css:1017-1021. Re-asserting
+   the type scale at (0,2,0) puts the design back in charge. Every control
+   added to this page needs a line here. */
+.page .primary {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.page .tab {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.page .switchBtn {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.page .errorAction {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.page .reveal {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.page .field input {
+  font-size: 14px;
+  font-weight: 400;
 }

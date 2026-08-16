@@ -13,7 +13,7 @@ export interface ComparePage {
   metaTitle: string;
   /** <=155 chars. */
   metaDescription: string;
-  /** 40-80 word direct answer to "which should I choose" — rendered first, the block an answer engine lifts. */
+  /** 40-80 word direct answer to "which should I choose", rendered first, the block an answer engine lifts. */
   verdict: string;
   /** One paragraph of fair framing of the competitor's real position in the market. */
   positioning: string;
@@ -34,9 +34,9 @@ export const COMPARE_PAGES: ComparePage[] = [
     metaDescription:
       "An honest comparison of Profound’s published tiers, engine coverage and enterprise depth against ClerAEO AI’s 28-day fix-and-measure loop.",
     verdict:
-      "Choose Profound if you need enterprise depth, published tiers you can buy without a sales call, and a vendor with an existing customer base behind it. Choose ClerAEO AI if your problem is that nobody in your company can say whether last quarter’s work moved anything — every recommendation opens a 28-day window and closes with a measured verdict, including no change. Profound queries more engines than we do today.",
+      "Choose Profound if you need enterprise depth, published tiers you can buy without a sales call, and a vendor with an existing customer base behind it. Choose ClerAEO AI if your problem is that nobody in your company can say whether last quarter’s work moved anything, every recommendation opens a 28-day window and closes with a measured verdict, including no change. Profound queries more engines than we do today.",
     positioning:
-      "Profound is one of the most established platforms in this category and the one that has pushed hardest at the enterprise end of it. Published pricing (verified July 2026) runs from $99/mo for a Starter tier limited to ChatGPT, 50 prompts and one seat, through $399/mo for Growth with three engines, 100 prompts and three seats, to quoted enterprise deployments where the platform’s real capability lives. Around the product sits a large resource hub, its own research index and the Zero Click conference — an investment in the category itself that no one else in this comparison has matched, and that we have not attempted. If your evaluation is weighted toward depth, proof and the confidence of buying from the most visible vendor in the space, Profound is the correct answer and we will say so on a call.",
+      "Profound is one of the most established platforms in this category and the one that has pushed hardest at the enterprise end of it. Published pricing (verified July 2026) runs from $99/mo for a Starter tier limited to ChatGPT, 50 prompts and one seat, through $399/mo for Growth with three engines, 100 prompts and three seats, to quoted enterprise deployments where the platform’s real capability lives. Around the product sits a large resource hub, its own research index and the Zero Click conference, an investment in the category itself that no one else in this comparison has matched, and that we have not attempted. If your evaluation is weighted toward depth, proof and the confidence of buying from the most visible vendor in the space, Profound is the correct answer and we will say so on a call.",
     rows: [
       {
         capability: "Engines queried today",
@@ -83,7 +83,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       {
         capability: "Threshold for calling a movement real",
         us: "Movement under five percentage points at day 28 is reported as no change, not as a small win.",
-        them: "No published threshold we are aware of. Worth asking on the demo — it is a fair question to ask us too.",
+        them: "No published threshold we are aware of. Worth asking on the demo, it is a fair question to ask us too.",
         edge: "us",
       },
       {
@@ -103,7 +103,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       "Your actual problem is attribution: the number moved and nobody can say why, so the next quarter’s budget is an argument rather than a decision.",
       "You want recommendations that arrive as tasks with a ship date, not analytics you still have to translate into work.",
       "You want a vendor that will tell you your last month achieved nothing. Under five percentage points at day 28 is reported as no change, which costs us the easy win.",
-      "You want a first read on your domain before any conversation — the free scan returns a scorecard within 24 hours.",
+      "You want a first read on your domain before any conversation, the free scan returns a scorecard within 24 hours.",
     ],
     faqs: [
       {
@@ -116,7 +116,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "What does ClerAEO AI do that Profound does not?",
-        a: "It closes the loop after the measurement. Each recommendation ships on a declared date, opens a 28-day attribution window scoped to the prompts it should affect, and ends with a measured verdict in percentage points — improved, declined, or no change. No competitor in this comparison puts a measured outcome on a shipped change at the centre of the product.",
+        a: "It closes the loop after the measurement. Each recommendation ships on a declared date, opens a 28-day attribution window scoped to the prompts it should affect, and ends with a measured verdict in percentage points, improved, declined, or no change. No competitor in this comparison puts a measured outcome on a shipped change at the centre of the product.",
       },
       {
         q: "How reliable are ClerAEO AI’s citation numbers?",
@@ -134,12 +134,12 @@ export const COMPARE_PAGES: ComparePage[] = [
     verdict:
       "Choose Peec AI if you report AI visibility to clients or stakeholders every month and want a legible, proven product with reviews behind it. Choose ClerAEO AI if your question is whether the work you shipped changed anything, and you want a measured verdict at day 28 rather than a trend line. Neither of us publishes pricing, so budget a sales conversation either way.",
     positioning:
-      "Peec AI has grown quickly with agencies and in-house marketing teams, and the reason is legibility rather than depth. It claims 3,000-plus brands and agencies and holds a 4.9/5 rating on G2 — proof of adoption that a pre-launch product simply does not have. Its metric framing is three-part and easy to present: visibility, position and sentiment, which is close to how we think about presence, position and framing, and closer than most of the category gets. It also runs its own comparison pages against Ahrefs, Profound and Semrush, so it is comfortable being evaluated head to head. The one commercial friction, the same one we carry, is that Peec publishes tier names only — Starter, Pro, Advanced, Enterprise — with no public numbers. We will not estimate what those tiers cost.",
+      "Peec AI has grown quickly with agencies and in-house marketing teams, and the reason is legibility rather than depth. It claims 3,000-plus brands and agencies and holds a 4.9/5 rating on G2, proof of adoption that a pre-launch product simply does not have. Its metric framing is three-part and easy to present: visibility, position and sentiment, which is close to how we think about presence, position and framing, and closer than most of the category gets. It also runs its own comparison pages against Ahrefs, Profound and Semrush, so it is comfortable being evaluated head to head. The one commercial friction, the same one we carry, is that Peec publishes tier names only, Starter, Pro, Advanced, Enterprise, with no public numbers. We will not estimate what those tiers cost.",
     rows: [
       {
         capability: "Published pricing",
         us: "Quoted on request. No public numbers.",
-        them: "Tier names published — Starter, Pro, Advanced, Enterprise — with no public numbers (verified July 2026). We will not estimate them.",
+        them: "Tier names published, Starter, Pro, Advanced, Enterprise, with no public numbers (verified July 2026). We will not estimate them.",
         edge: "tie",
       },
       {
@@ -163,7 +163,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       {
         capability: "What gets measured beyond presence",
         us: "Presence, position and framing, reported per engine rather than blended into one score.",
-        them: "Visibility, position and sentiment — a three-part framing that covers the same ground.",
+        them: "Visibility, position and sentiment, a three-part framing that covers the same ground.",
         edge: "tie",
       },
       {
@@ -181,7 +181,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       {
         capability: "Threshold for calling a movement real",
         us: "Under five percentage points at day 28 is reported as no change. Sampling variance eats most small movements.",
-        them: "No published threshold we are aware of. Ask it as a demo question — ask us the same one.",
+        them: "No published threshold we are aware of. Ask it as a demo question, ask us the same one.",
         edge: "us",
       },
       {
@@ -198,15 +198,15 @@ export const COMPARE_PAGES: ComparePage[] = [
       "You want sentiment reported as a first-class metric alongside visibility and position, in a view you can screenshot into a deck without editing.",
     ],
     chooseUs: [
-      "Your bottleneck is not the report — it is that the report never tells you what to do next, or whether the last thing you did worked.",
+      "Your bottleneck is not the report, it is that the report never tells you what to do next, or whether the last thing you did worked.",
       "You want recommendations delivered as tracked tasks tied to a ship date, so the measurement window has something to measure.",
       "You would rather be told a change did nothing than watch a three-point wiggle get narrated as progress.",
-      "You want a scorecard on your own domain before you schedule anything — the free scan returns one within 24 hours.",
+      "You want a scorecard on your own domain before you schedule anything, the free scan returns one within 24 hours.",
     ],
     faqs: [
       {
         q: "How much does Peec AI cost?",
-        a: "Peec AI publishes tier names — Starter, Pro, Advanced and Enterprise — but no prices, verified July 2026. The only way to get a figure is to contact them, and we will not estimate it. Build a sales conversation into your evaluation timeline. Our own pricing is also quoted on request, so the same applies to us.",
+        a: "Peec AI publishes tier names, Starter, Pro, Advanced and Enterprise, but no prices, verified July 2026. The only way to get a figure is to contact them, and we will not estimate it. Build a sales conversation into your evaluation timeline. Our own pricing is also quoted on request, so the same applies to us.",
       },
       {
         q: "Is ClerAEO AI a Peec AI alternative?",
@@ -230,9 +230,9 @@ export const COMPARE_PAGES: ComparePage[] = [
     metaDescription:
       "Otterly.AI starts at $29/mo and covers four engines. ClerAEO AI covers two and measures whether your fixes worked. An honest side-by-side.",
     verdict:
-      "Choose Otterly.AI if you need a presence number this week on a small budget — $29/mo published, four engines, no procurement. It beats us on price, engine coverage and proof, and we will not argue otherwise. Choose ClerAEO AI when your question changes from are we mentioned to did the thing we shipped work, and you want a measured verdict at day 28 instead of a chart.",
+      "Choose Otterly.AI if you need a presence number this week on a small budget, $29/mo published, four engines, no procurement. It beats us on price, engine coverage and proof, and we will not argue otherwise. Choose ClerAEO AI when your question changes from are we mentioned to did the thing we shipped work, and you want a measured verdict at day 28 instead of a chart.",
     positioning:
-      "Otterly.AI is one of the earliest tools in the category and remains one of the simplest, which is a design decision rather than a gap. Published pricing, verified July 2026, runs Lite at $29/mo for 15 prompts across four engines, Standard at $189/mo for 100 prompts with API and MCP access, Premium at $489/mo for 400 prompts, and quoted Enterprise. That $29 entry is the cheapest published starting point in the category. It carries 4.8/5 on G2, a Gartner Cool Vendor recognition and more than twenty named customer logos, and it ships five free GEO tools as a top-of-funnel offer. For a solo consultant or a small team still testing whether AI visibility is a real problem for their brand, that combination is hard to argue with — including by us.",
+      "Otterly.AI is one of the earliest tools in the category and remains one of the simplest, which is a design decision rather than a gap. Published pricing, verified July 2026, runs Lite at $29/mo for 15 prompts across four engines, Standard at $189/mo for 100 prompts with API and MCP access, Premium at $489/mo for 400 prompts, and quoted Enterprise. That $29 entry is the cheapest published starting point in the category. It carries 4.8/5 on G2, a Gartner Cool Vendor recognition and more than twenty named customer logos, and it ships five free GEO tools as a top-of-funnel offer. For a solo consultant or a small team still testing whether AI visibility is a real problem for their brand, that combination is hard to argue with, including by us.",
     rows: [
       {
         capability: "Engines queried today",
@@ -292,13 +292,13 @@ export const COMPARE_PAGES: ComparePage[] = [
     chooseUs: [
       "You already know you are under-mentioned and need to know what to fix first, in an order someone can defend in a planning meeting.",
       "You need to prove to a budget holder that a specific change moved a specific number, which requires a declared ship date and a fixed window, not a chart.",
-      "You want a stated threshold for real movement — ours is five percentage points at day 28, below which we report no change.",
+      "You want a stated threshold for real movement, ours is five percentage points at day 28, below which we report no change.",
       "Recommendations, tasks and verdicts sitting in one loop matters more to you than the lowest entry price.",
     ],
     faqs: [
       {
         q: "Is Otterly.AI cheaper than ClerAEO AI?",
-        a: "Otterly.AI publishes $29/mo for Lite, $189/mo for Standard and $489/mo for Premium, verified July 2026. We quote on request and publish nothing, so a direct comparison is not possible — but a published $29 entry is the cheapest starting point in the category, and that is a real advantage for a small team testing whether any of this matters yet.",
+        a: "Otterly.AI publishes $29/mo for Lite, $189/mo for Standard and $489/mo for Premium, verified July 2026. We quote on request and publish nothing, so a direct comparison is not possible, but a published $29 entry is the cheapest starting point in the category, and that is a real advantage for a small team testing whether any of this matters yet.",
       },
       {
         q: "Does ClerAEO AI cover more engines than Otterly.AI?",
@@ -306,7 +306,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "When should I move on from a monitoring tool like Otterly.AI?",
-        a: "When your question changes. A monitor answers are we mentioned, and it does that cheaply and well. Move when the question becomes what should we fix first and did the last fix work — those need recommendations tied to detectors and a measurement window with a verdict at the end.",
+        a: "When your question changes. A monitor answers are we mentioned, and it does that cheaply and well. Move when the question becomes what should we fix first and did the last fix work, those need recommendations tied to detectors and a measurement window with a verdict at the end.",
       },
       {
         q: "Can I try ClerAEO AI without talking to sales?",
@@ -324,7 +324,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     verdict:
       "Choose Scrunch AI if your concern is how AI agents and crawlers experience your site, or if you need published pricing all the way to enterprise before you can start. Choose ClerAEO AI if the gap in your programme is proving that a change you shipped moved the number, judged at day 28 against a declared ship date. Scrunch is further along on proof, pricing transparency and enterprise readiness.",
     positioning:
-      "Scrunch AI coined the term Agent Experience Platform, and the framing is a genuine difference rather than positioning language: most tools in this category look only at the answer, while Scrunch also looks at what a fetcher sees when it arrives at your site. Published pricing, verified July 2026, is $250/mo for Starter billed annually or $300 month-to-month, $417/mo for Growth annually or $500 month-to-month, with per-seat add-ons at $25/mo and a 7-day free trial. Enterprise is quoted but not gated behind a demo, which is rarer in this segment than it sounds. The orientation is enterprise-leaning, and the entry price reflects that — but a buyer can size a budget, start a trial and reach the top of the range without a single call.",
+      "Scrunch AI coined the term Agent Experience Platform, and the framing is a genuine difference rather than positioning language: most tools in this category look only at the answer, while Scrunch also looks at what a fetcher sees when it arrives at your site. Published pricing, verified July 2026, is $250/mo for Starter billed annually or $300 month-to-month, $417/mo for Growth annually or $500 month-to-month, with per-seat add-ons at $25/mo and a 7-day free trial. Enterprise is quoted but not gated behind a demo, which is rarer in this segment than it sounds. The orientation is enterprise-leaning, and the entry price reflects that, but a buyer can size a budget, start a trial and reach the top of the range without a single call.",
     rows: [
       {
         capability: "Published pricing",
@@ -340,7 +340,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         capability: "Engines queried today",
-        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out — fewer engines than most established platforms.",
+        us: "ChatGPT and Claude, live. Perplexity, Gemini, Google AI Overviews, Google AI Mode and Copilot rolling out, fewer engines than most established platforms.",
         them: "Scrunch does not publish a live engine list we can verify. Ask directly, and do not assume we cover more.",
         edge: "them",
       },

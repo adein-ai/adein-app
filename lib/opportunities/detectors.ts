@@ -7,6 +7,7 @@ import {
   type TrackedCompetitor,
 } from "@/lib/competitor-analysis";
 import type { AuditIssue, CannibalPair } from "@/lib/geo-audit/types";
+import { getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateByPlatform } from "@/lib/visibility/aggregator";
 import { buildTopicsFromSamples } from "@/lib/visibility/dashboard-builder";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
@@ -167,7 +168,7 @@ function detectCompetitorPromptGaps(ctx: DetectorContext): OpportunityCandidate[
   return groups.slice(0, MAX_PER_COMPETITOR).map((group) => {
     const breakdown = impactOf(
       group.gapCount,
-      1, // brand never appears on these prompts — full dominance
+      1, // brand never appears on these prompts, full dominance
       1 - mentionRate
     );
     return {
@@ -241,6 +242,7 @@ function detectMatrixGaps(ctx: DetectorContext): OpportunityCandidate[] {
           windowDays: ctx.windowDays,
           now: ctx.now,
           allowSliceScore: true,
+          trackedPlatforms: getTrackedPlatforms(),
         }).score ?? null,
       count: eligible.filter((s) => s.platform === platform).length,
     }))
@@ -292,7 +294,7 @@ function detectTopicGaps(ctx: DetectorContext): OpportunityCandidate[] {
   return topics.slice(0, 4).map((topic) => {
     const breakdown = impactOf(
       topic.prompts,
-      0.5, // no per-topic competitor read in V1 — documented fallback
+      0.5, // no per-topic competitor read in V1, documented fallback
       (100 - topic.score) / 100
     );
     return {
@@ -300,7 +302,7 @@ function detectTopicGaps(ctx: DetectorContext): OpportunityCandidate[] {
       gapType: "topic" as const,
       dedupKey: `topic:${topic.name.toLowerCase()}`,
       title: `Weak topic: ${topic.name}`,
-      recommendation: `Strengthen content answering "${topic.name}" prompts — new page or expanded coverage.`,
+      recommendation: `Strengthen content answering "${topic.name}" prompts, new page or expanded coverage.`,
       whyThisExists: `Your visibility score on the "${topic.name}" topic is ${Math.round(topic.score)}/100 across ${topic.prompts} tracked prompts.`,
       expectedOutcome: `Increase visibility in ${topic.name.toLowerCase()} prompts.`,
       evidence: [{ topic: topic.name, citation: `score ${Math.round(topic.score)} over ${topic.prompts} prompts` }],
@@ -344,7 +346,7 @@ function detectFreshnessDecay(ctx: DetectorContext): OpportunityCandidate[] {
 
     const breakdown = impactOf(
       1,
-      0.5, // decay cause unknown — documented fallback
+      0.5, // decay cause unknown, documented fallback
       relDrop
     );
     candidates.push({
@@ -397,7 +399,7 @@ function detectGeoIssues(ctx: DetectorContext): OpportunityCandidate[] {
       recType,
       gapType: "geo_issue",
       dedupKey,
-      title: `${issue.issue} — ${shortUrl(issue.url)}`,
+      title: `${issue.issue}, ${shortUrl(issue.url)}`,
       recommendation: issue.recommendation,
       whyThisExists: issue.whyThisMatters,
       expectedOutcome: `Improve AI readability of ${shortUrl(issue.url)}.`,
@@ -427,8 +429,8 @@ function detectGeoIssues(ctx: DetectorContext): OpportunityCandidate[] {
       recommendation: REC_TYPES.cannibalization_fix.fixSteps.join(" · "),
       whyThisExists:
         pair.trigger === "citation"
-          ? `Both pages are cited for the same prompt${pair.prompt ? ` ("${pair.prompt}")` : ""} — they split your citation strength.`
-          : `These pages are ${Math.round((pair.similarity ?? 0.85) * 100)}% similar in content — AI can't tell which to cite.`,
+          ? `Both pages are cited for the same prompt${pair.prompt ? ` ("${pair.prompt}")` : ""}, they split your citation strength.`
+          : `These pages are ${Math.round((pair.similarity ?? 0.85) * 100)}% similar in content, AI can't tell which to cite.`,
       expectedOutcome: "One authoritative page instead of two competing ones.",
       evidence: [
         { url: pair.urlA, prompt: pair.prompt },
@@ -514,7 +516,7 @@ function detectPromptWinbacks(
       gapType: "topic" as const,
       dedupKey: `winback:${prompt}`,
       title: `Win back "${prompt.slice(0, 70)}"`,
-      recommendation: `Publish or strengthen the page that should own this prompt — ${rivalList[0]} currently takes the answer${info.platforms.length > 1 ? ` on ${info.platforms.length} engines` : ""}.`,
+      recommendation: `Publish or strengthen the page that should own this prompt, ${rivalList[0]} currently takes the answer${info.platforms.length > 1 ? ` on ${info.platforms.length} engines` : ""}.`,
       whyThisExists: `You are absent from this answer on ${info.platforms.join(" + ")} while ${rivalList.join(", ")} appear${rivalList.length === 1 ? "s" : ""}.`,
       expectedOutcome: "Reappear in this answer and recover the prompt's visibility contribution.",
       evidence: info.platforms.map((platform) => ({
@@ -540,7 +542,7 @@ export function runDetectors(ctx: DetectorContext): {
 } {
   const notes: string[] = [];
   if (!ctx.geo) {
-    notes.push("Site-audit detectors skipped — no stored audit found. Run an audit from Site Health.");
+    notes.push("Site-audit detectors skipped, no stored audit found. Run an audit from Site Health.");
   }
 
   const base = [
@@ -552,7 +554,7 @@ export function runDetectors(ctx: DetectorContext): {
     ...detectFreshnessDecay(ctx),
     ...detectGeoIssues(ctx),
   ];
-  // Winbacks skip prompts already covered by another card — no double
+  // Winbacks skip prompts already covered by another card, no double
   // recommendation (and no double points) for the same lost prompt.
   const covered = new Set(
     base.flatMap((c) => c.affectedPrompts.map((prompt) => prompt.trim().toLowerCase()))

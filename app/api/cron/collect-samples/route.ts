@@ -39,12 +39,17 @@ export async function POST(request: Request) {
   }
 
   const auth = request.headers.get("authorization")?.trim() ?? "";
-  const expected = Buffer.from(`Bearer ${secret}`);
   const provided = Buffer.from(auth);
-  if (
-    expected.length !== provided.length ||
-    !timingSafeEqual(expected, provided)
-  ) {
+  // Vercel's scheduler authenticates with CRON_SECRET; manual/external callers
+  // use VISIBILITY_CRON_SECRET. Either secret admits the request.
+  const accepted = [secret, process.env.CRON_SECRET?.trim() ?? ""]
+    .filter(Boolean)
+    .map((value) => Buffer.from(`Bearer ${value}`));
+  const authorized = accepted.some(
+    (expected) =>
+      expected.length === provided.length && timingSafeEqual(expected, provided)
+  );
+  if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -84,3 +89,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+// Vercel's cron scheduler invokes the path with GET; same handler, same auth.
+export const GET = POST;
