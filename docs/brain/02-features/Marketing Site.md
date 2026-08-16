@@ -31,13 +31,44 @@ directories that no longer correspond to anything public. Everything below descr
   handling is SSRF-safe (`normalizeAndValidateWebsite` rejects private ranges and validates DNS).
   Live-tested repeatedly: notion.com scores **33** with 16 AI crawlers blocked despite having an
   `llms.txt`; stripe.com scores **73**. The Notion result is a strong conversion hook.
-- **Learn hub / resources**, the glossary, the compare-SEO page, evidence pills, and a 50-chip
-  hero pool that reshuffles on every page load.
+- **Learn hub / resources**, the glossary, evidence pills, and a 50-chip hero pool that
+  reshuffles on every page load.
+- **No competitor comparison pages.** `/compare` and its four `[slug]` pages, the
+  `compare-data.ts` source, both footer links and the sitemap entries were deleted on
+  2026-08-11 at the founder's instruction — "we want to preach and educate, not take the
+  competition head on; we will end up inviting our customers to them". `/compare` 404s in
+  production and no page on the site names a competitor.
 - Demo-request route, sitemap, robots, `llms.txt`. Health check runs automatically every 12h.
 
-*(The durable `rateLimitShared()` / `consume_rate_limit()` work described for 2026-08-09,
-migration `20260809120000_shared_rate_limits`, belongs to **this** repo's public endpoints, not
-to the live marketing site, which uses its own in-process limiter.)*
+### Where the rate-limit state actually lives 🛑
+
+The live marketing site uses the **durable** limiter, not an in-process one. `rateLimitShared()`
+calls the `consume_rate_limit()` RPC, and the rows land in the `rate_limits` table in
+**`ycgzmcqzgkpupfjjqfbz`** — the same database everything else uses (see [[Database Schema]]).
+The in-memory `rateLimit()` is only the fallback for when the RPC is unreachable.
+
+⚠️ **The Supabase project names are misleading.** The project *displayed* as
+**"Rusty29-Pipelined's Project"** (`ycgzmcqzgkpupfjjqfbz`, us-west-2) is the real ClerAEO
+database. The one displayed as **"ClerAEO"** (`znhtousavyecdkkuooys`, ap-northeast-1) is **not
+in use** — it has no `rate_limits` table and no `consume_rate_limit` function. Anyone going by
+the name alone will query an empty database and conclude the limiter is broken. Confirmed
+2026-08-12 while unblocking the founder's IP.
+
+An earlier version of this page also claimed the marketing site ran its own in-process limiter.
+That was wrong.
+
+Keys are `public-audit:<ip>` and `public-audit:global`. To clear a throttled visitor:
+
+```sql
+delete from rate_limits where key = 'public-audit:<their-ip>';
+```
+
+**Known bug — blocked requests still increment the counter.** A rejected call raises the count
+along with an accepted one, so a visitor who hits the limit and retries digs themselves deeper
+instead of simply waiting. On 2026-08-12 an IP reached a count of **33** against a limit of 10
+this way. The window is also fixed to the top of the hour rather than rolling, so someone
+scanning at 15:59 gets a fresh allowance at 16:00. Fix is a change to `consume_rate_limit()`:
+only count when the request is allowed. Not yet done — needs a migration on a shared project.
 
 ## Content and SEO strategy
 
@@ -64,6 +95,16 @@ Plans live in `docs/Feature Plans/WEBSITE_CONTENT_AND_SEO_PLAN.md` and
   became one `/free-scan`, wired into nav, footer and sitemap with a soft email gate.
 - Calendly link
 - Blog content targeting AEO-tool queries
+- **Google Search Console — not verified.** Checked the live HTML on 2026-08-12: no
+  `google-site-verification` tag. No index coverage or query data until it is done.
+- **Bing Webmaster Tools — not verified** (no `msvalidate.01` tag). Matters more than usual
+  here: Bing's index feeds Copilot and ChatGPT search, two of the seven engines we sell
+  visibility into. It can import straight from Search Console once that exists.
+- **Placeholder social proof is live.** The trusted-by strip (Averis, Nyxel, Truvane, Corvyn,
+  Sondar, Veylin) and the three testimonials are invented, and are on the public site presented
+  as real customers. Flagged to the founder 2026-08-11; decision pending. The first-party
+  research we do have — 50 skincare brands audited, average GEO score 63, nobody scored an A —
+  would be stronger and is true.
 - **Does anyone get told when a `/free-scan` email lands?** Rows go to `waitlist_emails`. The
   Resend alerting exists but needs its env vars set to actually fire — until then, leads arrive
   unannounced and nobody knows unless they check the table. Verify this before launch.

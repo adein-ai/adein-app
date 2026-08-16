@@ -78,6 +78,30 @@ session costs roughly 13× a fresh one on its first message alone.
 
 ---
 
+## 2026-08-12 — Vault correction: where rate-limit state lives
+Two claims on [[Marketing Site]] were wrong and have been fixed. The live marketing site uses
+the **durable** `rateLimitShared()` limiter, not an in-process one, and its rows live in the
+`ycgzmcqzgkpupfjjqfbz` — the same database as everything else. The trap is the *display names*:
+the project shown as "Rusty29-Pipelined's Project" is the real one, and the project shown as
+"ClerAEO" (`znhtousavyecdkkuooys`) is unused and has no limiter table at all. Verified by
+reading a live throttled row while unblocking the founder's own IP. Also recorded: blocked requests increment
+the counter (an IP reached 33 against a limit of 10 by retrying), and the window is fixed to
+the top of the hour rather than rolling.
+
+---
+
+## 2026-08-11 — Marketing site: competitor comparison pages removed
+Founder instruction: "remove the competitor head to head. We want to preach and educate, not
+the competition head on — we will end up inviting our customers to them." Deleted `/compare`,
+its four `[slug]` pages, `compare-data.ts`, the "ClerAEO AI vs the field" block on Resources,
+both footer links and the sitemap entries. `/compare` 404s in production and no page on the
+site names a competitor. Same pass: pricing plan cards fixed in light mode (the featured price
+used a white→teal gradient that vanished on the light card), learn cards to a 2+2 grid, and the
+`llms.txt` footer link hidden while the file itself keeps serving — it is a live GEO signal for
+our own domain and the exact thing we tell customers to ship.
+
+---
+
 ## 2026-08-12 — Marketing site: narrative rework, engine rail, one type scale
 `cleraeo-website` (separate repo, `main`, pushed). The founder review on 08-11 drove the hero
 iterations; they landed here.

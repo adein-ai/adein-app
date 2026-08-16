@@ -55,6 +55,25 @@ review (did this touch RLS, entitlements or `requireEntitlement`?), and the
 **6. Product honesty sweep** — spot-check that no panel renders a fabricated zero, a fake
 sparkline, or a metric without its explanation.
 
+## Automated monitoring in place
+
+Two independent layers watch the live marketing site, and they cover different failures:
+
+- **GitHub Action health check** (`scripts/healthcheck.sh` in `cleraeo-website`), twice daily.
+  Covers all sitemap pages, the crawler files, a live scan, both SSRF blocks and the four
+  security headers. Failure emails through GitHub. This catches *correctness* — a broken page,
+  a scan returning nonsense, a header that got dropped.
+- **UptimeRobot**, 5-minute interval, added 2026-08-12. This catches *availability*, which the
+  health check cannot: a twice-daily job would leave an outage unnoticed for hours. Monitors
+  `https://cleraeoai.com` and — add this if it is not there yet — `https://cleraeoai.com/free-scan`,
+  because the homepage is static and can serve a healthy 200 while the scan API is down.
+  Ignore UptimeRobot's "Unlock Domain and SSL" and 60-second-check prompts; those are paid
+  upsells and the certificate renews automatically through Vercel.
+- **Dependabot** for dependency alerts.
+
+Not covered: no alerting on the *lead pipeline*. If `/free-scan` submissions stopped reaching
+`waitlist_emails`, nothing would tell anyone.
+
 ## Weekly
 
 - Broken links and workflows on [[Marketing Site]]
