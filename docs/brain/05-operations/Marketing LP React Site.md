@@ -11,17 +11,24 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pag
 | `/` | Homepage — hero + orbit mark, product surface, 4 feature sections, dashboard showcase (3 blocks with real product captures), stats, testimonials, FAQ, CTA banner, demo form |
 | `/pricing` | Standard/Pro plan cards, engine coverage, why-we-quote, pricing FAQ, CTA |
 | `/resources` | Featured post, 4 primers, free-scan cross-sell, 16 posts with category filters, glossary banner |
-| `/free-scan` | Scan hero with URL form (redirects to the live scan at cleraeoai.com/free-scan), full sample report, 3-step explainer, scope section |
+| `/free-scan` | Scan landing page — sample report, 3-step explainer, scope section; form feeds `/scan` |
+| `/scan` | The REAL GEO audit, rebuilt in the new design against `/api/public/ai-readiness` (proxied); soft email gate posts to `/api/demo-request` |
+| `/resources/:slug` | 17 full articles (ported data), Article + FAQPage JSON-LD |
+| `/glossary`, `/glossary/:slug` | 22 terms, DefinedTerm JSON-LD |
+| `/privacy`, `/terms` | Legal pages ported 1:1 |
 
 ## Where
 - **Local repo:** `/Users/tejsuniverse/Cleraeo AI/ClerAEO LP React`
 - **GitHub:** `Rusty29-Pipelined/cleraeo-lp-react` (private) — pushes to `main` auto-deploy
 - **Vercel:** project `cleraeo-lp-react` under Rusty29's projects (Hobby), Vite preset
 - **Live URL:** https://cleraeoai.com (apex; www 308-redirects to apex). Also cleraeo-lp-react.vercel.app
-- **Functional paths proxied to the old Next.js app** (cleraeo-website.vercel.app) via vercel.json rewrites:
-  /free-scan (the real GEO audit tool + its /api), /glossary, /privacy, /terms, /preview,
-  /resources/<article>, /_next, robots.txt, llms.txt, sitemap.xml. The SPA router does a full
-  page load on those paths so the server rewrites apply.
+- **Only APIs + crawler files proxied to the Next.js app** (cleraeo-website.vercel.app):
+  /api/*, robots.txt, llms.txt, sitemap.xml, icon.svg. Every PAGE is now the LP.
+  cleraeo-website must stay deployed — it backs the scan API, lead endpoint and crawler files.
+- **SSG:** all 47 routes prerendered at build (`scripts/prerender.mjs` after vite build) with
+  per-page title/meta/canonical + Article/FAQPage/DefinedTerm JSON-LD — crawlers get full HTML
+  without JS. Client replaces the static HTML with the SPA on load.
+- **Forms are live:** homepage demo form and the scan email gate both post to /api/demo-request.
 - **Vercel gotcha:** Hobby blocks git deploys when the commit author email isn't the account's
   GitHub identity — commit as 285291664+Rusty29-Pipelined@users.noreply.github.com (repo-local git config set).
 - **Monitoring:** cleraeo-website's healthcheck workflow (2×/day) still targets cleraeoai.com and
