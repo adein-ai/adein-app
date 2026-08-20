@@ -1,6 +1,6 @@
 # Marketing LP (React) — cleraeo-lp-react
 
-**Status: LIVE** (deployed 2026-08-20)
+**Status: LIVE on cleraeoai.com** (domain moved from cleraeo-website 2026-08-20)
 
 ## What it is
 A standalone React/Vite implementation of the ClerAEO marketing site, built from the
@@ -17,7 +17,16 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pag
 - **Local repo:** `/Users/tejsuniverse/Cleraeo AI/ClerAEO LP React`
 - **GitHub:** `Rusty29-Pipelined/cleraeo-lp-react` (private) — pushes to `main` auto-deploy
 - **Vercel:** project `cleraeo-lp-react` under Rusty29's projects (Hobby), Vite preset
-- **Live URL:** https://cleraeo-lp-react.vercel.app (no custom domain yet)
+- **Live URL:** https://cleraeoai.com (apex; www 308-redirects to apex). Also cleraeo-lp-react.vercel.app
+- **Functional paths proxied to the old Next.js app** (cleraeo-website.vercel.app) via vercel.json rewrites:
+  /free-scan (the real GEO audit tool + its /api), /glossary, /privacy, /terms, /preview,
+  /resources/<article>, /_next, robots.txt, llms.txt, sitemap.xml. The SPA router does a full
+  page load on those paths so the server rewrites apply.
+- **Vercel gotcha:** Hobby blocks git deploys when the commit author email isn't the account's
+  GitHub identity — commit as 285291664+Rusty29-Pipelined@users.noreply.github.com (repo-local git config set).
+- **Monitoring:** cleraeo-website's healthcheck workflow (2×/day) still targets cleraeoai.com and
+  passes end-to-end after the move (46 sitemap pages, scan tool, SSRF guard, CSP/XFO/nosniff/HSTS).
+  Curl retries added 2026-08-20 after two transient 000 failures.
 
 ## Key implementation facts
 - Dark + light themes via CSS custom properties; toggle in nav; persisted under `cleraeo:theme` (same key the product uses). Dashboard captures swap per theme.
@@ -28,6 +37,6 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pag
 - The original orbit-launchpad demo still lives in the repo at `/?orbit`.
 
 ## Open items
-- No custom domain — decide whether this replaces cleraeoai.com (Next.js `cleraeo-website`) or stays a standalone LP.
+- Next.js `cleraeo-website` no longer owns the domain but must stay deployed — it serves the scan tool, articles, glossary, legal pages and crawler files through the proxy.
 - Resource post cards are sample content (no article pages); featured post + glossary link out to cleraeoai.com.
 - Demo form (`/#s15`) is front-end only — no backend/email wiring yet.
