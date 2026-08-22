@@ -27,6 +27,17 @@ decisions**. If an older document disagrees with an FR item, the FR item wins.
 | **FR-12** | Narrow ICP is a **data** strategy; preserve structured samples forever → [[ICP and Positioning]] |
 | **FR-13** | Honest timeline: narrow V1 = 6–8 weeks full-time |
 
+## Marketing-site locks (2026-08-20)
+
+| Decision | Rationale |
+|---|---|
+| cleraeoai.com = `cleraeo-lp-react`; `cleraeo-website` = backend only | One UI codebase in the new design; the audit API/leads/crawler files stay where they were built |
+| Every route prerendered (SSG) | A GEO company's site must be readable without JS; client-rendered React would have hidden the articles from the very engines we sell into |
+| Dark theme default | Founder call |
+| Real vendor logos for engines | Founder call (nominative use, simple-icons, inlined for CSP) |
+| Demo form off the homepage → `/demo` | Single homepage ask (the free scan); demo path stays one click away via the teal nav button |
+| **Screenshot + explicit go before any push** | Founder rule; push = production deploy |
+
 ## Project-level locks (P-series)
 
 ICP and positioning (P1–P2) → [[ICP and Positioning]] · pricing (P3–P8) → [[Pricing and Plans]] ·

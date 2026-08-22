@@ -48,7 +48,7 @@ day-one banners, ultrawide cap, score-breakdown strip). Detail in [[Change Histo
 | **Live GA4 E2E** | Google Cloud service account + `GA4_SERVICE_ACCOUNT_JSON` | Tejanshu |
 | **Reddit source in discovery** | Free Reddit OAuth app (~2 min), else degrades gracefully | Tejanshu |
 | **Google Ads volume anchor** | MCC account + developer token (days–weeks approval) | unassigned — see [[Open Questions]] |
-| **Marketing site pages** | In-progress uncommitted work; build currently broken | in flight |
+| **Marketing site** | LIVE in the new design on cleraeoai.com (`cleraeo-lp-react`); old repo is backend only — see [[Marketing LP React Site]] | done |
 | **End-to-end proof of live scan feed** | Deferred to the first dry-run scan | with the dry run |
 | Spacing / density pass | Open UI item | — |
 
@@ -65,7 +65,7 @@ Full list in [[Contradictions]].
 
 ## Next actions
 
-1. Finish and commit the marketing-site work so `next build` is green.
+1. ~~Finish and commit the marketing-site work~~ — done 2026-08-20; site rebuilt and live in the new design.
 2. Stripe + GA4 setup (both are dashboard clicks, not code).
 3. 5-brand dry run — the first real end-to-end proof.
 4. Then: narrow launch per [[Launch Plan]].

@@ -4,18 +4,19 @@
 
 ## What it is
 A standalone React/Vite implementation of the ClerAEO marketing site, built from the
-Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pages:
+Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Routes (48 prerendered):
 
 | Route | Content |
 |---|---|
 | `/` | Homepage — hero + orbit mark, product surface, 4 feature sections, dashboard showcase (3 blocks with real product captures), stats, testimonials, FAQ, CTA banner, demo form |
 | `/pricing` | Standard/Pro plan cards, engine coverage, why-we-quote, pricing FAQ, CTA |
-| `/resources` | Featured post, 4 primers, free-scan cross-sell, 16 posts with category filters, glossary banner |
+| `/resources` | Featured post, 4 primers, free-scan cross-sell, all 17 posts with category filters, glossary banner |
 | `/free-scan` | Scan landing page — sample report, 3-step explainer, scope section; form feeds `/scan` |
 | `/scan` | The REAL GEO audit, rebuilt in the new design against `/api/public/ai-readiness` (proxied); soft email gate posts to `/api/demo-request` |
 | `/resources/:slug` | 17 full articles (ported data), Article + FAQPage JSON-LD |
 | `/glossary`, `/glossary/:slug` | 22 terms, DefinedTerm JSON-LD |
 | `/privacy`, `/terms` | Legal pages ported 1:1 |
+| `/demo` | Demo-request form (moved off the homepage 2026-08-20); posts to `/api/demo-request`. Every "Book a demo" CTA → here |
 
 ## Where
 - **Local repo:** `/Users/tejsuniverse/Cleraeo AI/ClerAEO LP React`
@@ -35,8 +36,17 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pag
   passes end-to-end after the move (46 sitemap pages, scan tool, SSRF guard, CSP/XFO/nosniff/HSTS).
   Curl retries added 2026-08-20 after two transient 000 failures.
 
+## Founder rule — how changes ship
+**Never `git push` without first showing the founder a screenshot of the change (local preview
+`cleraeo-lp`, port 5173) and getting an explicit go.** Push = deploy on both repos.
+
 ## Key implementation facts
-- Dark + light themes via CSS custom properties; toggle in nav; persisted under `cleraeo:theme` (same key the product uses). Dashboard captures swap per theme.
+- **Engine marks:** `src/homepage/EngineLogo.jsx` — real vendor logos (simple-icons CC0 paths,
+  inlined; ChatGPT hand-traced) used in the hero pill, product-surface rows, answer card, pricing
+  pills and both scan pages. Google AI Overviews / AI Mode share the Google "G".
+- **Dark is the default theme** (stored toggle choice still respected; key `cleraeo:theme`).
+- Homepage has **no demo form** — it ends at the free-scan banner; `/demo` holds the form.
+- Light + dark themes via CSS custom properties; toggle in nav. Dashboard captures swap per theme.
 - Light dashboard images are **native captures** from the running product (seeded Acme workspace), not luminance-flipped derivatives. Re-shoot pattern: puppeteer scripts against `theaeo-dev` with the seeded test login.
 - Tiny homegrown SPA router (no dependency). SPA rewrites: `vercel.json` + `public/_redirects`.
 - Security headers shipped via `vercel.json`: nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy, HSTS. `npm audit`: 0 vulnerabilities at deploy time.

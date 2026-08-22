@@ -5,6 +5,25 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-08-20 — New-design marketing site LIVE on cleraeoai.com; old UI retired
+The Claude Design handoff (homepage light+dark, pricing, resources, free scan) was implemented as
+a React/Vite site (`cleraeo-lp-react`) and took over **cleraeoai.com** the same day. Then the
+rest of the site was rebuilt in the new design too — 17 articles, 22 glossary terms, privacy,
+terms, a `/demo` page, and the **real GEO audit at `/scan`** against the existing API — with
+**every route prerendered to static HTML** (titles, meta, canonicals, Article/FAQPage/DefinedTerm
+JSON-LD) so crawlers and answer engines get full content. `cleraeo-website` was cut down to
+**backend only** (APIs, robots/sitemap/llms.txt, healthcheck). Details: [[Marketing LP React Site]].
+
+**Founder decisions:** dark default · real engine logos instead of dots · demo form off the
+homepage into `/demo`, teal nav button · "seeded demo workspace" captions and "NOT A GUARANTEE"
+removed. **New working rule:** screenshot + explicit go before any push (push = deploy).
+
+**Verified:** 23-check healthcheck green post-move; `npm audit` 0; CSP/XFO/nosniff/HSTS live;
+weekly `npm audit` workflow + Dependabot alerts added on both repos. Vercel gotcha recorded
+(Hobby blocks deploys from unknown commit authors).
+
+---
+
 ## 2026-08-15/16 — The 12-item fix batch (branch `fix/batch-2026-08-15`, IN PROGRESS)
 Full local test of client onboarding exposed that **every self-serve signup dead-ended**: the
 first scan 402'd (no entitlements row) with the error swallowed by `void …catch(() => {})`, the

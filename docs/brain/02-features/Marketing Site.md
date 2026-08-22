@@ -1,5 +1,17 @@
 # Marketing Site
 
+> **⚠️ CURRENT STATE (2026-08-20) — read this before anything below.**
+> cleraeoai.com is now served by the **React/Vite LP** (`Rusty29-Pipelined/cleraeo-lp-react`,
+> local `/Users/tejsuniverse/Cleraeo AI/ClerAEO LP React`) — see [[Marketing LP React Site]].
+> The `cleraeo-website` repo is **backend only** (scan API, lead endpoint, robots/sitemap/llms.txt,
+> healthcheck workflow); all of its marketing UI was deleted on 2026-08-20. Everything under
+> "What exists" below describes the *old* Next.js UI and is kept as history: the behaviours that
+> still hold (free-scan mechanics, soft email gate, rate limits, SSRF guard, no competitor pages,
+> content rules) live on — the scan tool UI was rebuilt in the new design at `/scan`.
+>
+> **Founder rule (2026-08-20): nothing is pushed/deployed without showing a screenshot and
+> getting an explicit go first.** A push to `main` on either repo IS a production deploy.
+
 The public site at **cleraeoai.com**. Product name in copy: **ClerAEO AI**.
 
 🛑 **Which repo you are in matters.** cleraeoai.com serves from the **separate
@@ -80,6 +92,15 @@ Plans live in `docs/Feature Plans/WEBSITE_CONTENT_AND_SEO_PLAN.md` and
 `docs/Feature Plans/LAUNCH_OUTREACH_AND_SEO_OPS.md`.
 
 ## Founder decisions recorded
+
+**2026-08-20 (new-design site, all shipped):**
+- The whole site moved to the Claude-Design new design; dark is the default theme.
+- Engine marks are the vendors' real logos (simple-icons, nominative use), not coloured dots.
+- "Sample views from a seeded demo workspace" captions removed (SAMPLE VIEW pills stay).
+- Gartner stat line reads `SOURCE: GARTNER ↗ · AS OF FEB 2024` — "NOT A GUARANTEE" removed.
+- Demo form taken off the homepage → its own `/demo` page; every "Book a demo" CTA points there;
+  nav "Book a demo" is the filled signal-teal button.
+- Old Next.js UI deleted; that repo is backend only.
 
 - Pricing shown as **"on request"** rather than a public price table.
 - "See, fix and improve" wording rejected as not catchy — needs replacement.
