@@ -40,10 +40,13 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Four pag
 - Light dashboard images are **native captures** from the running product (seeded Acme workspace), not luminance-flipped derivatives. Re-shoot pattern: puppeteer scripts against `theaeo-dev` with the seeded test login.
 - Tiny homegrown SPA router (no dependency). SPA rewrites: `vercel.json` + `public/_redirects`.
 - Security headers shipped via `vercel.json`: nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy, HSTS. `npm audit`: 0 vulnerabilities at deploy time.
-- Compliance kept: SAMPLE VIEW pills on mock data (the "seeded demo workspace" captions were removed by founder request), Gartner stat carries source + "NOT A GUARANTEE", scan vs product never blurred.
+- Compliance kept: SAMPLE VIEW pills on mock data (the "seeded demo workspace" captions were removed by founder request), Gartner stat carries source + as-of date, scan vs product never blurred.
 - The original orbit-launchpad demo still lives in the repo at `/?orbit`.
 
+## Two repos, cleanly split (2026-08-20)
+- **cleraeo-lp-react** = ALL UI (React/Vite, 47 prerendered routes, design handoff in `design-handoff/`). Legacy orbit demo removed.
+- **cleraeo-website** = BACKEND ONLY: `/api/public/ai-readiness`, `/api/demo-request`, `/api/public/ai-visibility`, robots/sitemap/llms.txt/icon.svg, the healthcheck workflow. All marketing UI deleted; content data for the sitemap lives in `lib/content/` (slugs must match the LP's `src/homepage/content`). Every other path on it 308s to cleraeoai.com. Must stay deployed.
+
 ## Open items
-- Next.js `cleraeo-website` no longer owns the domain but must stay deployed — it serves the scan tool, articles, glossary, legal pages and crawler files through the proxy.
-- Resource post cards are sample content (no article pages); featured post + glossary link out to cleraeoai.com.
-- Demo form (`/#s15`) is front-end only — no backend/email wiring yet.
+- Article/glossary slugs are duplicated in both repos (LP renders them, backend sitemap lists them) — keep in sync when adding posts.
+- Legal pages still carry the launch placeholders (entity "ClerAEO AI", jurisdiction India).
