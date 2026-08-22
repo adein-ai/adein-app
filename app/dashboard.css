@@ -4928,7 +4928,7 @@
   gap: 12px;
 }
 
-.cb-edge-engine { font-size: 12px; font-weight: 600; color: var(--ink-700); }
+.cb-edge-engine { font-size: 12px; font-weight: 600; color: var(--ink-700); display: flex; align-items: center; gap: 7px; }
 
 .cb-edge-track {
   position: relative;

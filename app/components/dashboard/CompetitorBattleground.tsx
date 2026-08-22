@@ -9,6 +9,7 @@ import type {
 import { canonicalBrandKey } from "@/lib/competitor-analysis";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useMemo, useRef, useState } from "react";
+import { EngineLogo } from "./EngineLogo";
 
 /* Competitors redesign (2026-07-27, full design authority):
    verdict strip → prompts-they-win battles → head-to-head → citation share.
@@ -318,6 +319,7 @@ export function CompetitorBattleground({
                   {activeEdge.map((row) => (
                     <div key={row.platform} className="cb-edge-row">
                       <span className="cb-edge-engine">
+                        <EngineLogo id={row.platform} size={14} tone="mono" />
                         {ENGINE_LABEL[row.platform] ?? row.platform}
                       </span>
                       <div
