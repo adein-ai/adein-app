@@ -1,8 +1,10 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { suggestBrandProfile } from "@/lib/onboarding-suggestions";
 import { NextResponse } from "next/server";
+import { rateLimitSharedStrict } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
+const HOUR_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
@@ -23,6 +25,13 @@ export async function POST(request: Request) {
         { error: "Brand name and website URL are required" },
         { status: 400 }
       );
+    }
+    if (brandName.length > 200 || websiteUrl.length > 2_048) {
+      return NextResponse.json({ error: "Input is too long" }, { status: 400 });
+    }
+    if (!(await rateLimitSharedStrict(`onboarding:brand:${user.id}`, 10, HOUR_MS)) ||
+        !(await rateLimitSharedStrict("onboarding:brand:global", 200, HOUR_MS))) {
+      return NextResponse.json({ error: "Suggestion limit reached. Try again later." }, { status: 429 });
     }
 
     const profile = await suggestBrandProfile(brandName, websiteUrl);

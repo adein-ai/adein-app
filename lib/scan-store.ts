@@ -228,7 +228,19 @@ export async function persistScanResult(input: {
     .update({ status: "completed" })
     .eq("id", scanId);
   if (completeError) {
-    throw new Error("Failed to finalize scan");
+    const message = "Failed to finalize scan";
+    const { error: failedUpdateError } = await supabase
+      .from("scans")
+      .update({ status: "failed", metadata: { last_error: message } })
+      .eq("id", scanId);
+    if (failedUpdateError) {
+      console.error(JSON.stringify({
+        event: "scan_finalize_recovery_failed",
+        scanId,
+        message: failedUpdateError.message,
+      }));
+    }
+    throw new PersistedScanFailureError(message);
   }
 
   await supabase.from("daily_visibility_snapshots").upsert(

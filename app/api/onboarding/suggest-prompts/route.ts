@@ -2,8 +2,10 @@ import { getRequestUser } from "@/lib/auth-server";
 import { suggestPrompts } from "@/lib/onboarding-suggestions";
 import { PLAN_PROMPT_QUOTA } from "@/lib/plan";
 import { NextResponse } from "next/server";
+import { rateLimitSharedStrict } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
+const HOUR_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
@@ -28,6 +30,16 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    const description = String(body.description ?? "").trim();
+    const industry = String(body.industry ?? "").trim();
+    const market = String(body.market ?? "").trim();
+    if (brandName.length > 200 || description.length > 1_000 || industry.length > 200 || market.length > 200) {
+      return NextResponse.json({ error: "Input is too long" }, { status: 400 });
+    }
+    if (!(await rateLimitSharedStrict(`onboarding:prompts:${user.id}`, 10, HOUR_MS)) ||
+        !(await rateLimitSharedStrict("onboarding:prompts:global", 200, HOUR_MS))) {
+      return NextResponse.json({ error: "Suggestion limit reached. Try again later." }, { status: 429 });
+    }
 
     const maxPrompts = Math.min(
       Math.max(Number(body.maxPrompts) || PLAN_PROMPT_QUOTA.standard, 5),
@@ -36,11 +48,11 @@ export async function POST(request: Request) {
 
     const result = await suggestPrompts({
       brandName,
-      description: String(body.description ?? "").trim(),
-      industry: String(body.industry ?? "").trim(),
-      market: String(body.market ?? "").trim() || undefined,
+      description,
+      industry,
+      market: market || undefined,
       competitors: Array.isArray(body.competitors)
-        ? body.competitors.map((item) => ({ name: String(item?.name ?? "") }))
+        ? body.competitors.slice(0, 20).map((item) => ({ name: String(item?.name ?? "").slice(0, 200) }))
         : [],
       maxPrompts,
     });

@@ -1,5 +1,5 @@
 import { applySessionToResponse, passwordGrantSignIn } from "@/lib/auth-session";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitSharedStrict } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { NextResponse } from "next/server";
 
@@ -20,8 +20,8 @@ export async function POST(request: Request) {
 
     const ip = getClientIp(request);
     if (
-      !rateLimit(`login:ip:${ip}`, 20, WINDOW_MS) ||
-      !rateLimit(`login:email:${email.toLowerCase()}`, 10, WINDOW_MS)
+      !(await rateLimitSharedStrict(`login:ip:${ip}`, 20, WINDOW_MS)) ||
+      !(await rateLimitSharedStrict(`login:email:${email.toLowerCase()}`, 10, WINDOW_MS))
     ) {
       return NextResponse.json(
         { error: "Too many attempts. Please try again later." },
@@ -33,8 +33,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ ok: true });
     applySessionToResponse(response, session);
     return response;
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Login failed";
-    return NextResponse.json({ error: message }, { status: 401 });
+  } catch {
+    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 }

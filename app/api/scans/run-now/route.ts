@@ -6,6 +6,7 @@ import { runWorkspaceScan } from "@/lib/run-workspace-scan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
 import { NextResponse } from "next/server";
+import { rateLimitSharedStrict } from "@/lib/rate-limit";
 
 interface RunNowBody {
   workspaceSlug?: unknown;
@@ -125,6 +126,14 @@ export async function POST(request: Request) {
     const context = await getWorkspaceScanContextBySlug(workspaceSlug, user.id);
     if (!context) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    // Prevent double-clicks and parallel tabs from starting duplicate paid work.
+    if (!(await rateLimitSharedStrict(`run-scan:${context.workspaceId}`, 1, 60_000))) {
+      return NextResponse.json(
+        { error: "A scan was just started. Please wait before trying again." },
+        { status: 429 }
+      );
     }
 
     const claim = await claimFirstScan(context.workspaceId, context.brandName);

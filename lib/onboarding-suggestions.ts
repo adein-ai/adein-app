@@ -1,6 +1,7 @@
 import { ANTHROPIC_MODEL } from "@/lib/config";
 import { isLikelyGenericTerm, nameDomainCoherent } from "@/lib/brand-sanity";
 import { completeJson } from "@/lib/llm/complete";
+import { normalizeAndValidateWebsite, safeFetch } from "@/lib/net/safe-url";
 
 const FAST_MODEL =
   process.env.ANTHROPIC_FAST_MODEL?.trim() || "claude-haiku-4-5-20251001";
@@ -60,19 +61,18 @@ function stringArray(value: unknown, max: number): string[] {
 
 async function fetchHomepageText(websiteUrl: string): Promise<string | null> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8_000);
-    const res = await fetch(websiteUrl, {
-      signal: controller.signal,
-      redirect: "follow",
+    const safeUrl = await normalizeAndValidateWebsite(websiteUrl);
+    const res = await safeFetch(safeUrl, {
+      timeoutMs: 8_000,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml",
       },
     });
-    clearTimeout(timer);
     if (!res.ok) return null;
+    const contentType = res.headers.get("content-type")?.toLowerCase() ?? "";
+    if (contentType && !contentType.includes("text/html")) return null;
 
     const html = await res.text();
     const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";

@@ -3,7 +3,7 @@ import { LlmRequestError } from "@/lib/llm/errors";
 import { executeScan } from "@/lib/scan";
 import { getClientIp } from "@/lib/request-ip";
 import { logSearchRequest } from "@/lib/search-log";
-import { rateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
+import { rateLimitSharedStrict, rateLimitResponseInit } from "@/lib/rate-limit";
 import type { ScanRequestBody } from "@/lib/types";
 import { NextResponse } from "next/server";
 
@@ -15,11 +15,18 @@ export const maxDuration = 60;
 const MAX_FIELD_LENGTH = 200;
 const SCAN_RATE_LIMIT = 5;
 const SCAN_RATE_WINDOW_MS = 60 * 60 * 1000;
+const GLOBAL_DAILY_LIMIT = 100;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) {
+      return NextResponse.json({ error: "Unsupported Media Type" }, { status: 415 });
+    }
     const ip = getClientIp(request);
-    if (!rateLimit(`scan:ip:${ip}`, SCAN_RATE_LIMIT, SCAN_RATE_WINDOW_MS)) {
+    if (!(await rateLimitSharedStrict(`scan:ip:${ip}`, SCAN_RATE_LIMIT, SCAN_RATE_WINDOW_MS)) ||
+        !(await rateLimitSharedStrict("scan:global", GLOBAL_DAILY_LIMIT, DAY_MS))) {
       return NextResponse.json(
         { error: "Too many scans from this address. Please try again later." },
         rateLimitResponseInit()

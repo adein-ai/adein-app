@@ -6,8 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "npx --yes tsx --test lib/visibility/scoring.test.ts lib/brand-sanity.test.ts",
+    "lint": "eslint app lib scripts next.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test lib/visibility/scoring.test.ts lib/brand-sanity.test.ts lib/net/safe-url.test.ts",
     "clean": "rm -rf .next",
     "api": "set -a && [ -f .env.local ] && . ./.env.local; [ -f .env ] && . ./.env; set +a && cd services/api && go run ./cmd/server",
     "api:test": "cd services/api && go test ./..."
@@ -21,7 +22,8 @@
     "three": "^0.160.0"
   },
   "overrides": {
-    "postcss": ">=8.5.10",
+    "postcss": ">=8.5.23",
+    "nanoid": ">=3.3.18",
     "sharp": ">=0.35.0"
   },
   "devDependencies": {
@@ -29,6 +31,9 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@types/three": "^0.160.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.2.11",
+    "tsx": "^4.23.13",
     "typescript": "^5.8.3"
   },
   "browserslist": [

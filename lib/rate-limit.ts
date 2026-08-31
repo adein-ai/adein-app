@@ -78,3 +78,43 @@ export async function rateLimitShared(
     return rateLimit(key, limit, windowMs);
   }
 }
+
+/**
+ * Durable limiter for endpoints that spend money or protect credentials.
+ * Unlike rateLimitShared(), this fails closed when Postgres is unavailable:
+ * an infrastructure outage must not silently remove a spend/security ceiling.
+ */
+export async function rateLimitSharedStrict(
+  key: string,
+  limit: number,
+  windowMs: number
+): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+
+  try {
+    const { data, error } = await supabase.rpc("consume_rate_limit", {
+      p_key: key,
+      p_limit: limit,
+      p_window_ms: windowMs,
+    });
+    if (error || typeof data !== "boolean") {
+      console.error(
+        JSON.stringify({
+          event: "strict_rate_limit_rpc_error",
+          message: error?.message ?? `unexpected data: ${typeof data}`,
+        })
+      );
+      return false;
+    }
+    return data;
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "strict_rate_limit_rpc_error",
+        message: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return false;
+  }
+}

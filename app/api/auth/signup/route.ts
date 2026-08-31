@@ -1,22 +1,13 @@
-import {
-  applySessionToResponse,
-  passwordGrantSignIn,
-} from "@/lib/auth-session";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { createSupabaseServerClient } from "@/lib/supabase/server-auth";
+import { rateLimitSharedStrict } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
-import type { AuthError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-function isDuplicateUserError(error: AuthError): boolean {
-  const message = error.message.toLowerCase();
-  return (
-    error.status === 422 ||
-    error.code === "email_exists" ||
-    message.includes("already") ||
-    message.includes("registered")
-  );
-}
+const GENERIC_SUCCESS = {
+  ok: true,
+  verificationRequired: true,
+  message: "Check your email to verify your account before signing in.",
+};
 
 export async function POST(request: Request) {
   try {
@@ -39,46 +30,36 @@ export async function POST(request: Request) {
     }
 
     const ip = getClientIp(request);
-    if (!rateLimit(`signup:ip:${ip}`, 5, 15 * 60 * 1000)) {
+    if (!(await rateLimitSharedStrict(`signup:ip:${ip}`, 5, 15 * 60 * 1000))) {
       return NextResponse.json(
         { error: "Too many attempts. Please try again later." },
         { status: 429 }
       );
     }
 
-    const supabase = getSupabaseAdmin();
-    if (!supabase) {
-      return NextResponse.json(
-        { error: "Supabase auth is not configured" },
-        { status: 500 }
-      );
-    }
-
-    const { error: createError } = await supabase.auth.admin.createUser({
+    const supabase = await createSupabaseServerClient();
+    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    const origin = configuredOrigin
+      ? new URL(configuredOrigin).origin
+      : new URL(request.url).origin;
+    const { error: createError } = await supabase.auth.signUp({
       email,
       password,
-      email_confirm: true,
+      options: { emailRedirectTo: `${origin}/auth/callback` },
     });
 
     if (createError) {
-      if (isDuplicateUserError(createError)) {
-        return NextResponse.json(
-          {
-            error:
-              "An account with this email already exists. Log in instead, or use a different email.",
-          },
-          { status: 409 }
-        );
+      // Do not reveal whether an email already has an account.
+      if (createError.status === 422 || createError.code === "user_already_exists") {
+        return NextResponse.json(GENERIC_SUCCESS);
       }
-      return NextResponse.json({ error: createError.message }, { status: 400 });
+      console.error(JSON.stringify({ event: "signup_error", code: createError.code }));
+      return NextResponse.json({ error: "Signup could not be completed" }, { status: 400 });
     }
 
-    const session = await passwordGrantSignIn(email, password);
-    const response = NextResponse.json({ ok: true });
-    applySessionToResponse(response, session);
-    return response;
+    return NextResponse.json(GENERIC_SUCCESS);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Signup failed";
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error(JSON.stringify({ event: "signup_error", message: err instanceof Error ? err.message : String(err) }));
+    return NextResponse.json({ error: "Signup could not be completed" }, { status: 400 });
   }
 }

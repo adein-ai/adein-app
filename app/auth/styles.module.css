@@ -316,6 +316,17 @@
   animation: reveal 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.notice {
+  margin: 0;
+  border: 1px solid rgba(19, 138, 126, 0.35);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: rgba(19, 138, 126, 0.1);
+  color: var(--auth-text, #163c37);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .errorAction {
   border: 1px solid color-mix(in srgb, var(--neg) 45%, transparent);
   background: transparent;

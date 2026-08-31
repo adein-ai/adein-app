@@ -79,6 +79,7 @@ export default function AuthForm() {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -105,12 +106,14 @@ export default function AuthForm() {
     setMode(next);
     setError(null);
     setErrorStatus(null);
+    setNotice(null);
   }
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(null);
     setErrorStatus(null);
+    setNotice(null);
 
     if (!email.trim() || !password) {
       setError("Email and password are required");
@@ -144,6 +147,14 @@ export default function AuthForm() {
         return;
       }
 
+      if (mode === "signup") {
+        const payload = (await res.json().catch(() => ({}))) as { message?: string };
+        setNotice(payload.message ?? "Check your email to verify your account before signing in.");
+        setPassword("");
+        setLoading(false);
+        return;
+      }
+
       const nextParam = safeNextPath(searchParams.get("next"));
       if (nextParam) {
         window.location.assign(nextParam);
@@ -157,7 +168,7 @@ export default function AuthForm() {
         return;
       }
 
-      window.location.assign(mode === "signup" ? "/onboarding" : "/app");
+      window.location.assign("/app");
     } catch {
       // Every HTTP status is handled above, so only a dropped connection or
       // an unparseable body lands here — don't surface "Failed to fetch".
@@ -320,6 +331,10 @@ export default function AuthForm() {
                   </button>
                 ) : null}
               </p>
+            ) : null}
+
+            {notice ? (
+              <p className={styles.notice} role="status">{notice}</p>
             ) : null}
 
             <button type="submit" className={styles.primary} disabled={loading}>
