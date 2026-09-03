@@ -8,10 +8,7 @@ export const contentType = "image/png";
  * (app/components/OrbitMark.tsx) — satori has no stylesheet, so the two brand
  * literals are passed directly rather than through --orbit-core.
  *
- * 512 rather than the usual 32 so this one route can also serve as the
- * Organization logo in the site's JSON-LD, which wants ≥112px
- * (app/(marketing)/layout.tsx). Browsers downscale it for the tab, and four
- * circles cost almost nothing as a PNG.
+ * Kept at 512 so browsers and installed-app surfaces can downscale it cleanly.
  */
 export const size = { width: 512, height: 512 };
 

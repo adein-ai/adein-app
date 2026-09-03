@@ -1,9 +1,9 @@
 /** Geometry and the two brand literals for the orbit mark.
  *
- *  Exported because three surfaces cannot use the stylesheet: app/icon.tsx,
- *  app/apple-icon.tsx and app/(marketing)/opengraph-image.tsx render through
- *  satori, which has no CSS. They draw the same circles from these constants
- *  with the literal colors, so the raster marks can never drift from the SVG.
+ *  Exported because the generated icon surfaces cannot use the stylesheet:
+ *  app/icon.tsx and app/apple-icon.tsx render through satori, which has no CSS.
+ *  They draw the same circles from these constants with literal colors, so the
+ *  raster marks can never drift from the SVG.
  */
 export const ORBIT = {
   viewBox: "0 0 100 100",
