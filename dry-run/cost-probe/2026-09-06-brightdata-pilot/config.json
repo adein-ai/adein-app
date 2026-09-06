@@ -1,0 +1,80 @@
+{
+  "benchmark_id": "cost-probe-2026-09-06-brightdata-pilot",
+  "config_version": "gen-v2-2026-09-06",
+  "system_prompt": "You are a helpful assistant.",
+  "market": "IN",
+  "language": "en",
+  "reps": 3,
+  "budget_usd": 25,
+  "engines": {
+    "chatgpt": {
+      "model": "gpt-5.4-mini",
+      "endpoint": "https://api.openai.com/v1/responses",
+      "search_enabled": true,
+      "config": {
+        "max_output_tokens": 2500,
+        "reasoning_effort": "low",
+        "tool": "web_search",
+        "search_context_size": "medium(default)"
+      }
+    },
+    "claude": {
+      "model": "claude-sonnet-5",
+      "endpoint": "https://api.anthropic.com/v1/messages",
+      "search_enabled": false,
+      "config": {
+        "max_tokens": 2500,
+        "thinking": "omitted (model default)",
+        "grounded": false,
+        "label": "model-only"
+      }
+    },
+    "perplexity": {
+      "model": "sonar",
+      "endpoint": "https://api.perplexity.ai/chat/completions",
+      "search_enabled": true,
+      "config": {
+        "max_tokens": 2500,
+        "search_context_size": "default(low)"
+      }
+    },
+    "gemini": {
+      "model": "gemini-3.8-flash",
+      "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      "search_enabled": true,
+      "config": {
+        "maxOutputTokens": 2500,
+        "thinkingLevel": "low",
+        "tool": "google_search"
+      }
+    }
+  },
+  "guard_prices": {
+    "chatgpt": {
+      "in": 0.75,
+      "out": 4.5,
+      "search": 0.01
+    },
+    "claude": {
+      "in": 2,
+      "out": 10,
+      "search": 0
+    },
+    "perplexity": {
+      "in": 1,
+      "out": 1,
+      "search": 0.005
+    },
+    "gemini": {
+      "in": 0.75,
+      "out": 3.75,
+      "search": 0.014
+    },
+    "analysis": {
+      "in": 1,
+      "out": 5,
+      "search": 0
+    }
+  },
+  "prompt_count": 30
+}

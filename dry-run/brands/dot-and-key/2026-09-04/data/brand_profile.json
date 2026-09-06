@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "json": {
+    "profile": {
+      "brandName": "Dot & Key",
+      "websiteUrl": "https://www.dotandkey.com",
+      "primaryIndustry": "Skincare & beauty",
+      "description": "Dot & Key is an Indian D2C skincare brand offering natural, dermatologically tested products formulated with ingredients like vitamin C, niacinamide, and hyaluronic acid to address various skin concerns including acne, dryness, pigmentation, and aging.",
+      "brandAliases": [
+        "Dot and Key",
+        "DotandKey"
+      ],
+      "domainVariations": [
+        ".in"
+      ],
+      "domainVerified": false
+    }
+  }
+}

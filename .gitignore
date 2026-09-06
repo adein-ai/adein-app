@@ -9,3 +9,6 @@ postman/*.generated.postman_environment.json
 
 # staging area for content pending generation
 .pending-glossary/
+
+# dry-run local secrets (never commit)
+dry-run/*.local.*

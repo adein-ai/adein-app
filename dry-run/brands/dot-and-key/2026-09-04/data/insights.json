@@ -1,0 +1,99 @@
+{
+  "status": 200,
+  "json": {
+    "insightVersion": "insights_v1",
+    "generatedAt": "2026-09-04T07:54:58.977Z",
+    "sampleCount": 40,
+    "presence": {
+      "score": 77,
+      "trend": {
+        "previousValue": null,
+        "currentValue": 77,
+        "changePercentage": null,
+        "direction": null
+      },
+      "components": {
+        "visibility": 93,
+        "sov": 35.4,
+        "coverage": 100
+      }
+    },
+    "summary": {
+      "visibilityState": "Stable",
+      "biggestOpportunity": "Improve visibility on chatgpt — Plum is weakest there.",
+      "strongestArea": "claude",
+      "fastestGrowingPrompt": null
+    },
+    "whatChanged": [],
+    "llmRanking": {
+      "unlocked": true,
+      "requirement": null,
+      "entries": [
+        {
+          "platform": "claude",
+          "score": 94,
+          "sampleCount": 20
+        },
+        {
+          "platform": "chatgpt",
+          "score": 93,
+          "sampleCount": 20
+        }
+      ],
+      "best": "claude",
+      "weakest": "chatgpt",
+      "largestGap": 1,
+      "insightCopy": "Your weakest LLM shows highest lift potential, IF this LLM matters to your audience.",
+      "confidence": "40 samples, 2 platforms"
+    },
+    "weakness": {
+      "unlocked": true,
+      "requirement": null,
+      "rows": [
+        {
+          "competitor": "Plum",
+          "weakestLlm": "chatgpt",
+          "score": 36,
+          "gapVsBest": 28,
+          "gapPct": 44,
+          "yourScoreSameLlm": 93,
+          "potentialGain": "High"
+        },
+        {
+          "competitor": "Minimalist",
+          "weakestLlm": "chatgpt",
+          "score": 50,
+          "gapVsBest": 25,
+          "gapPct": 33,
+          "yourScoreSameLlm": 93,
+          "potentialGain": "High"
+        },
+        {
+          "competitor": "Mama Earth",
+          "weakestLlm": "chatgpt",
+          "score": 48,
+          "gapVsBest": 18,
+          "gapPct": 28,
+          "yourScoreSameLlm": 93,
+          "potentialGain": "High"
+        }
+      ],
+      "emptyMessage": null,
+      "trustCopy": "Data based on public LLM answers to your tracked prompts.",
+      "confidence": "40 samples, 7 competitors, 2 platforms"
+    },
+    "promptRanking": {
+      "unlocked": false,
+      "requirement": "Track 5+ prompts for at least 14 days to unlock ranking.",
+      "progress": {
+        "current": 0,
+        "needed": 5
+      },
+      "top": [],
+      "bottom": [],
+      "fastestImproving": null,
+      "fastestDeclining": null,
+      "confidence": ""
+    }
+  }
+}

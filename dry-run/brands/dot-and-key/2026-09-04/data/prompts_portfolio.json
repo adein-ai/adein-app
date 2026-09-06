@@ -1,0 +1,517 @@
+{
+  "status": 200,
+  "json": {
+    "portfolio": {
+      "scansCount": 1,
+      "scanWindow": 3,
+      "coldStart": true,
+      "earning": 20,
+      "weak": 0,
+      "dead": 0,
+      "unscanned": 0,
+      "rows": [
+        {
+          "id": "b92c7b0b-11f8-4d2d-ac34-252bba1e2d1e",
+          "promptText": "where can I buy a good vitamin C serum online in India under 500 rupees",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #2",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": null
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 2,
+          "spark": [
+            69
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "f629522d-f7b6-4b18-94b8-1cb869ac442c",
+          "promptText": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #2.5",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 3
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 2.5,
+          "spark": [
+            70
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "f698cccb-62bd-43c7-bd43-fb460059e7db",
+          "promptText": "I want to buy a lightweight moisturizer for humid weather that won't clog pores",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #3",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 4
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 3,
+          "spark": [
+            69
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "d527ba83-0457-42bd-88c1-81300a2985ad",
+          "promptText": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #2",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 2
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 2,
+          "spark": [
+            73
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "3d5cc2e3-2041-414c-a9c4-5617076e7bc3",
+          "promptText": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #3",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": null
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 3
+            }
+          ],
+          "avgRank": 3,
+          "spark": [
+            66
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "ab3f7840-5630-4192-807a-53f690d9cb0f",
+          "promptText": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "f42fa9a9-3a23-41f8-ac7c-f9e7f9926761",
+          "promptText": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "ef0cb3c0-3743-427c-891a-3ee929d699ba",
+          "promptText": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "46bc51a7-a0e8-4beb-80ea-4260cf426057",
+          "promptText": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #2",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": null
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 2,
+          "spark": [
+            69
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "502d45a9-37c3-440c-b92c-7eff8885daea",
+          "promptText": "is Dot & Key or Plum better for sensitive skin with redness issues",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "70f79c3f-9f0d-49a3-9239-75d17ffb17c5",
+          "promptText": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "193e8c44-357c-4ba3-9e8c-63a1b9e2df43",
+          "promptText": "alternatives to The Derma Co for affordable science-backed skincare in India",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1.5",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 1.5,
+          "spark": [
+            82
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "b359f1a1-d660-44d4-8638-fd3fdd065a15",
+          "promptText": "I use Plum but want to try something new for pigmentation, what should I switch to",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "f8685085-3e38-496e-b9cd-2972463f621c",
+          "promptText": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": null
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            78
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "a52e89c5-21e5-48f2-9ca3-05d447718f6d",
+          "promptText": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": null
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            78
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "20a0a20e-97d9-46e7-a664-576e5c5201d2",
+          "promptText": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "e84cd2f9-8e8a-443a-8764-d79558d5b19e",
+          "promptText": "are Dot & Key products worth the price or are there better options for the same budget",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": null
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            78
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "d9e8ae82-f374-4346-9df5-dbdf1f18925c",
+          "promptText": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 1
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            90
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "519888bb-b889-40d7-ab45-a50f6bba71a0",
+          "promptText": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "A",
+          "gradeReason": "A, mentioned on every scanned engine with avg rank ≤ 3.",
+          "subLine": "Mentioned on every engine · avg rank #1",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": true,
+              "position": 1
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": null
+            }
+          ],
+          "avgRank": 1,
+          "spark": [
+            78
+          ],
+          "scansSeen": 1
+        },
+        {
+          "id": "317ad99f-310b-4ead-b956-485806d50659",
+          "promptText": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+          "createdAt": "2026-09-04T07:44:04.463685+00:00",
+          "grade": "B",
+          "gradeReason": "B, mentioned on most engines, or mentioned with avg rank ≤ 5.",
+          "subLine": "Mentioned on 1 of 2 engines · avg rank #2",
+          "engines": [
+            {
+              "platform": "chatgpt",
+              "mentioned": false,
+              "position": null
+            },
+            {
+              "platform": "claude",
+              "mentioned": true,
+              "position": 2
+            }
+          ],
+          "avgRank": 2,
+          "spark": [
+            37
+          ],
+          "scansSeen": 1
+        }
+      ],
+      "swap": null
+    }
+  }
+}

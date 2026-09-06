@@ -11,12 +11,21 @@ don't leave it here as a ghost.
 | 2 | **Prompt quota: 15/30 or 20/40?** Code says 20/40; pricing docs say 15/30. Public pricing copy depends on this. | → [[Pricing and Plans]] |
 | 3 | **First five pilot customers** — who? Open since the planning era. | → [[Launch Plan]] |
 | 4 | **Founder discount for the first five** — grandfather Pro at $29? | Never decided |
+| 19 | **How many engines may CONTENT name?** Distinct from #1, which is about the UI. The free readiness scan covers seven; V1 monitoring covers four (FR-2, Copilot dropped). The content system and the carousel spec say "seven named engines" unconditionally, and the dry-run deck uses seven twice in a way that reads as *measured monitoring*, which V1 cannot do. Likely resolution: seven for the scan and for category education, four for anything describing repeated measurement, until V1.5. Until ruled, a seven-engine measurement claim in a carousel is a blocker. | -> [[Orbital Abstraction Visual System]], [[Product Overview]] |
+| 20 | **Carousel length: 3 to 8, or 7 to 9?** Founder ruling #18 (2026-08-22) says a carousel is **3 to 8 slides**. [[Content Agent]] sections 23 to 28 say **7 to 9**. The dry-run deck was built at **9**, which is outside the founder range. The overlap is 7 to 8; the skill now defaults there until this is ruled. | -> [[Instagram Creative Director]], [[Orbital Abstraction Visual System]] |
+| 21 | **The four off-format video scripts.** Two episodes and two teasers were written on 2026-08-25 (`content/drafts/the-76-8-split/video/`, `content/drafts/the-purchase-coin-flip/video/`) in the animated chat-thread format, hours before the founder's video plan replaced that format with the 30-90s story world. Their insights, evidence and captions are still good; the scripts are not. Rewrite to the new format, or retire them and start from the 5-direction workflow? | -> [[Video Series]] |
 | 5 | **Hard paywall, or a time-boxed trial?** [[Pricing and Plans]] locks "no self-serve trial". ClayHog, Otterly and Peec all run free trials; ClayHog's is 7 days with no card. Raised 2026-08-09 by the ClayHog study — the single biggest top-of-funnel gap we have. | → [[Competitive Landscape]] |
 *(Resolved 2026-08-09: **#15 — ClayHog's €29 plan DOES include Claude** — confirmed by founder
 screenshots of the in-app pricing modal; all 5 models at every slider point. The "Claude at $29
 vs €299" claim is retired permanently. → [[Competitive Landscape]])*
 
 *(Resolved 2026-08-05: the `auth-server.ts` JWT fallback is fixed — verified in code. → [[Security Posture]])*
+
+*(Resolved 2026-08-22, both raised and answered the same day: **#17 — Cler the mascot stays,
+the cast changes.** Cler is drawn as deterministic SVG (sphere, aperture, three orbiting dots,
+level ring, never speaks); no artwork exists on disk and none is needed. The Orbi-derived names
+must not be reused. **#18 — Instagram cadence is 1 carousel (3–8 slides) + 3 stories per week.**
+→ [[Decision Log]], [[Instagram Creative Director]])*
 
 ## Product
 

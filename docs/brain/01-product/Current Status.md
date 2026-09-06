@@ -2,6 +2,10 @@
 
 *As of 2026-08-16. Update this note whenever the answer to "where are we?" changes.*
 
+## Update 2026-09-04 (supersedes the lines below where they conflict)
+
+Dry run 1 (Dot & Key, real customer path, local dev on the live DB) proved the flow end to end, then exposed a critical methodology defect: the scan primes the answer with the target brand, stores no raw answer and invents citations. All answer-derived numbers from the current pipeline are invalid. Redesign, cadence and pricing decisions are in [[Dry Run 1 and Scan Redesign]] and `dry-run/HANDOFF-scan-redesign.md`. Marketing surface removed from the product app (`ced03c5`); branch `main`. The 20-brand dry run is on hold until phases A and C of the redesign ship.
+
 ## One line
 
 Pre-launch, mid-fix-batch. A live onboarding test (08-15) showed every self-serve signup

@@ -21,8 +21,11 @@ curated knowledge base. Read selectively — never load the whole vault.
 | Cost questions | [[Cost Economics]] + `docs/costing/EXPENDITURES.md` |
 | "Why is it like this?" | [[Decision Log]] |
 | "Should we build X?" | [[Deferred - V1.5 and V2]] first — it may already be a no |
+| Starting V1.5 or V2 | **First raise the open item at the top of [[Deferred - V1.5 and V2]]: the Standard→Pro upgrade trigger and the recommendation / cross-sell / upsell design. Do not start V1.5 or V2 work until the founder has answered it.** |
 | Security / audit | [[Security Posture]] + [[Maintenance Runbook]] |
 | Release prep | [[Verification Standard]] + [[Incident Runbook]] |
+| Content, any channel | [[Content Agent]] first, it outranks the format guides |
+| Carousels, stories, social visuals | [[Orbital Abstraction Visual System]] + [[Instagram Creative Director]] |
 
 ## Standing rules (non-negotiable)
 

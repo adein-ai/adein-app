@@ -1,0 +1,57 @@
+# Handoff: from dry run 1 to the scan redesign (2026-09-04)
+
+Paste this into a new chat. It summarises everything decided after the first one-brand dry run. Repo: `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO` (branch `main`, head `ced03c5` + local dry-run files). Vault note with the same content: `docs/brain/05-operations/Dry Run 1 and Scan Redesign.md`.
+
+## 1. What dry run 1 proved (Dot & Key, dummy03, local dev against live Supabase `ycgzmcqzgkpupfjjqfbz`)
+- Real customer path works end to end: signup with email verification (confirmed 4 min after the click), login, 3-step onboarding (profile 92% confidence, aliases populated, 7 real competitors, 20 realistic prompts), first scan in ~70 s (20 prompts x ChatGPT + Claude = 40 answers), dashboard populated, screenshots and JSON captured by script, 6-page PDF report generated.
+- Timings: signup 4 s, login 2.5 s, brand profile 6.5 s, competitors 8.6 s, prompts 17.8 s, onboarding complete 8.1 s, scan ~70 s.
+- Paywall gate appears immediately after the free first scan; the pilot path is a manual `entitlements` row (`billing/README.md`), inserted for `dot-key` (standard, until 2026-09-18). Recommendations are empty until "Refresh opportunities" is clicked (then 1 appeared).
+- Supabase Site URL still points at the old deployment; redirect allow-list must contain `http://localhost:3000/**` and the prod `/auth/callback`; the marketing surface was removed from the product app in `ced03c5` and `app/page.tsx` now forwards a stray `?code=` to the callback.
+- Artifacts: `dry-run/brands/dot-and-key/2026-09-04/{data,screens,report}`, `dry-run/dummy01-test-log.md`, `dry-run/tools/` (capture.mjs, build-pdf.mjs, calibrate.mjs, pages-png.mjs; need `npm i puppeteer-core` in a tools dir; they drive the installed Chrome), `dry-run/report-brief.md`, `dry-run/PLAN-20-brand-dry-run.md`, `dry-run/accounts.local.csv` (gitignored).
+
+## 2. The defect that invalidates the numbers (CRITICAL)
+`lib/llm/analysis.ts` `buildVisibilitySystemPrompt()` names the target brand and category in the system prompt of the same call that produces the answer ("simulate how ChatGPT answers... then analyze visibility for the target brand X"). Consequences, verified in code:
+1. Priming: the engine knows which brand it is graded on before answering. Calibration on the same 10 unbranded prompts, same models, neutral system prompt: ChatGPT (gpt-4.1-mini) mentioned Dot & Key 2/10 vs product 9/10; Claude (claude-sonnet-4-6) 8/10 vs 10/10. Data: `data/calibration.json`.
+2. No raw answer exists: the model returns `answer_summary` (2 to 3 sentences about an answer it never wrote); Mentions page and report "quotes" are `answer_summary + evidence` (`lib/visibility/adapters.ts:12`).
+3. `cited_urls` are invented: no web search in either adapter; the Sources tab, citation mix and citation share are built on model-invented URLs.
+4. Everything downstream is the model's self-report (mentioned, position, sentiment, competitors). The daily cron sampler (`lib/visibility/collector.ts:124`) and retries use the same builder. Branded prompts (comparison, review categories) are legitimately branded and were also mixed into the score.
+Invalid: visibility 93.3, 100% mention rate, positions, per-engine scores, SoV 35.4%, rank #1, co-mentions, sentiment, excerpts, citations, opportunities. Still valid: onboarding profile, competitors, prompts, aliases, the static site-readiness audit (69/100, no LLM), the report layout and pipeline. The Dot & Key PDF is marked DRAFT / internal and must not be sent.
+
+## 3. The redesign (GPT spec, amended)
+Two-stage pipeline. Stage 1 generation request contains ONLY a neutral system instruction, market, language, engine search config and the buyer prompt; never brand, aliases, domain, products, competitors, evaluation intent, or customer-shaped JSON. Store the exact raw answer plus engine, model, prompt, market, language, search mode, returned citations, metadata, timestamp, request hash, generation version, token usage, cache key. Stage 2 analysis runs only after persistence, may know brand/aliases/domain/competitors, never rewrites the answer, returns mentioned, mention spans, position + position type, sentiment, competitors, citations (from engine output or extracted from the raw text; model-invented URLs never shown as verified), confidence, analysis version.
+Amendments agreed on top of the spec:
+- Shared neutral answer bank keyed by (engine, prompt hash, market, language, search mode, model, generation version, time window) is the primary cost lever, BUT it only pays off with a canonical prompt library per vertical (curated, versioned; brands pick from it, custom prompts allowed but never cached). Today onboarding writes bespoke prompts so cross-brand reuse is ~0 at launch. Custom/brand-authored prompts must never enter the bank (tenant isolation).
+- Batch multi-brand analysis per raw answer; three-level analysis ladder (deterministic alias/domain/list parser, then cheap classifier for ambiguity, stronger model only for briefs/YMYL).
+- Discovery Visibility (unbranded prompts only) is the primary score; Brand Battle (branded/comparison prompts) shown separately and never mixed in.
+- Grounded engines where the consumer product searches: ChatGPT via search-enabled API, Perplexity API, Gemini grounding; Claude ungrounded (cheap, but contributes no verified citations and must be labelled model-only). Record grounded flag, citation count/urls, search mode per row. Distinguish verified citation / model-only / estimated.
+- Versioning: bump score version; legacy rows excluded from active dashboards and trends; additive migration only (`raw_visibility_answers`, `visibility_analyses`, `recommendations` tables).
+- Tests: generation safety, pipeline ordering, cache behaviour, retry neutrality (cron and manual share one builder, both adapters), citation integrity, score integrity (no answer summary shown as verbatim). Permanent calibration harness: production generation request vs direct neutral request must match byte-for-byte except market/language/formatting/provider fields.
+- Recommendations (Pro differentiator): generated only on triggers that repeat across scans (drop beyond threshold, competitor overtake, repeated exclusion on a high-value prompt, citation quality decline, new source pattern, engine-specific gap, explicit request); cached by brand + gap signature + evidence hash; each carries issue, evidence, affected prompts and engines, likely cause, action, priority, expected impact, difficulty, success metric, and which engines it can realistically move.
+- Engine budgets (daily/monthly budget, sampling frequency, citation support) so new engines never silently multiply cost; Copilot excluded until reliable.
+
+## 4. Plans, cadence, cost (decided in principle; lock after the pilot measures real tokens)
+- Standard $30, 30 prompts (24 discovery + 6 branded), 4 engines, FULL SCAN WEEKLY, weekly report + monthly trend (a 7-day rolling trend is one scan and too noisy to promise), 2 on-demand runs/month, 1 implementation-mode experiment/month. Cold-start COGS ~$4.50/brand/month (list prices, assumed).
+- Pro $60, 60 prompts (48 + 12), 4 engines, FULL SCAN EVERY 3 DAYS + a genuinely daily watchlist pulse (5 prompts on ChatGPT search + Perplexity, ~$2/month) that produces the small triggers + implementation mode (affected prompts daily, 2 samples per engine, 10 days, ~$5 per experiment, up to 4/month) + recommendations + prompt-level trends. Cold-start COGS ~$27 to $32; cut experiments before cadence if it must drop. Positioning must be truthful: "daily monitoring, full scan every 3 days", never "daily scan".
+- Mature (10+ brands on the library): Standard ~$4, Pro ~$9 to $10.
+- Per-generation cost assumptions (verify): ChatGPT grounded ~$0.012 (gpt-4.1-mini + web search ~$0.01), Claude plain Sonnet 500-token cap ~$0.0085, Perplexity sonar ~$0.006, Gemini Flash grounded ~$0.0015 while inside the free grounding quota (risk: ~$0.035 beyond it, +$10/month on Standard). One prompt across 4 engines incl. analysis ~$0.033; a 30-prompt scan ~$1, 60-prompt ~$2. Real token usage must be logged per call in the new pipeline; `llm_spend_events` has only 2 rows from July.
+- Why not daily: answers vary run to run more than day to day; cadence is about samples per prompt per week read through a rolling window. Weekly Standard detects ~8 to 10 point monthly moves; every-3-days Pro detects 4 to 5 point weekly moves and per-prompt flips (10 samples per engine per month).
+- Market reference (public plan pages): Otterly $29 = weekly; Peec from $89 daily; Profound enterprise daily; ClayHog credits per run.
+
+## 5. Timelines to tell customers
+Early signals 7 to 14 days, preliminary 14, meaningful 28, third-party citations/authority 56 to 60 (keep the existing 60-day window). Technical fixes 3 to 10 days, own content 1 to 3 weeks, third-party 3 to 8 weeks, authority 1 to 3 months. Model-only answers do not move until the next model version. Implementation mode = an experiment: baseline, affected vs unaffected prompts, reads at 7/14/28 days, worded as observed association not causation, always with sample counts and intervals. The 14-day dry run shows measurement and first citations, not mention-rate movement; run the 20 brands on the Pro cadence.
+
+## 6. Conflicts with existing code and copy
+Plan quotas 20/40 in `lib/plan.ts` (spec says 30/60); sampler hard-wired 2/day and 3/day warmup (`lib/visibility/constants.ts`); monthly budget 4500; scoring gives 20% to engine coverage (assumes every engine runs); dashboard "last 7 days" windows assume daily data; `lib/dashboard-ui.ts` hard-codes 5 engines incl. Copilot; `lib/platforms.ts` only wires 2; marketing site says 7 engines; vault positioning says "daily 4-engine tracking at $29"; `PaywallGate` after the free scan; opportunities quota 3 opens/week; `maxDuration = 60` in `run-now`; Vercel Hobby cap; `answer_summary` used as answer text throughout.
+
+## 7. Phases (effort estimates)
+A. Neutral two-stage generation + raw storage + score-version bump + tests + calibration harness (2 days). Unblocks the dry run.
+C. Perplexity + Gemini grounded, engine budgets, per-call token logging (1 to 2 days).
+B. Canonical prompt library + shared answer bank + batch analysis + onboarding step-3 change (2 to 3 days).
+D. Discovery vs Brand Battle split, recommendation triggers + caching, cadence/plan quota changes, dashboard labels (verified / model-only / legacy) (2 days).
+Then: rerun Dot & Key, regenerate report pages 1 to 5 without the internal page, then the 2-brand pilot and the 20-brand run per `PLAN-20-brand-dry-run.md`.
+
+## 8. Open decisions (founder)
+Claude grounded or not (recommended: not); accept the Gemini quota risk; who curates the vertical prompt library; final plan quotas 30/60 and prices $30/$60 (lock after pilot token measurement); marketing copy rewrite ("daily monitoring, full scan every 3 days"); Standard on-demand allowance; whether to keep the pulse concept at all on Standard (recommended: no).
+
+## 9. Standing rules for the next chat
+No fabricated data ever; every number traceable to a stored raw answer; product-truth rules (no customers/results/testimonials, no ranking promises, engines = what actually runs); preview and explicit go before any deploy or push (origin only); never touch prod data without saying so; no em dashes in any copy; the founder is the quality gate for anything sent to a prospect.

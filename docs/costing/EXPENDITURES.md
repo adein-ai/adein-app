@@ -256,3 +256,23 @@ gates green (tsc, 13/13 tests, build).
 | 2026-08-16 | Scoring denominators unified (per-platform stored score, matrix competitor cells); discovery manual run entitlement-gated | 1 h | $0 | $0 |
 
 **Feature subtotal: ~6 h build · $0 one-time · ~$0 running**
+
+
+---
+
+## Feature 18: Four-engine cost benchmark (2026-09-06)
+
+Neutral harness, not product code. 360 answers + 360 Haiku analyses. Report and raw data in
+`dry-run/cost-probe/2026-09-06-full/`. Prices verified 2026-09-06 in `dry-run/cost-probe/prices.json`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-06 | Key setup dialog `scripts/set-env-key.sh`, 4 engine keys installed, one-call key check | 0.5 h | ~$0.05 | $0 |
+| 2026-09-06 | Cost probe harness (`run.mjs`, `report.mjs`, 30-prompt set), pilot + full run + analysis | 2 h | **$6.57** (calc.; ~$5.20 cash after Gemini free grounding) | $0 |
+
+**Measured per-answer cost incl. analysis:** ChatGPT $0.0364 · Claude $0.0084 · Perplexity $0.0068 · Gemini $0.0214 · **four engines $0.073**.
+**Per brand per month, LLM only:** Standard ~$9.52 (130 answers/engine) · Pro ~$43.80 (600 answers/engine).
+Supersedes the cold-start assumptions in the scan-redesign handoff (~$4.50 Standard) and the
+stale margin table above; Stripe fee for an India account on foreign cards is ~5.9%, not 2.9%.
+| 2026-09-06 | Downgrade test: 4 variant runs (450 answers + analyses), 2 reviewer agents, `DOWNGRADE.md` | 1.5 h | **~$6.50** (incl. ~$0.50 wasted on a mislabelled duplicate Sonnet run) | $0 |
+| 2026-09-06 | Bright Data collector: vendor verification, key dialog, 1-prompt check, 90-answer pilot (`bd-run.mjs`), Haiku analysis, 2 research agents | 2 h | **$0.27** (collector $0 on free tier; $0.135 at list) | $0.0015/record after 5k free/month |

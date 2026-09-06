@@ -6,13 +6,29 @@ already been considered and consciously parked. The narrow launch ships the loop
 
 ## V1.5 — next after launch
 
+**⚠️ OPEN BEFORE V1.5 OR V2 STARTS — raise this with the founder first, every time (added 2026-09-07):**
+
+- **Why does a customer upgrade from Standard to Pro?** Not decided. The plans differ on prompts
+  (30 vs 80), refresh (weekly vs every 3 days), engines (3 + Claude model-only vs 7 incl. grounded
+  Claude, Google AI Overviews, AI Mode, Copilot), countries (1 vs multi) and on-demand runs (4 vs
+  8 to 10). Which of these is the reason to upgrade, and how the product shows it to a Standard
+  customer, has not been designed. Decide the upgrade trigger before building any V1.5 feature.
+- **Recommendation, cross-sell and upsell mechanics** are undesigned: when and where the product
+  proposes Pro, the $9 Claude add-on, extra countries or on-demand runs; what evidence it shows;
+  what is deterministic vs paid. Recommendations themselves are deterministic and free today.
+  Design this together with the upgrade trigger above.
+- Source: founder instruction in the 2026-09-07 pricing session. Full plan context in
+  [[Pricing Discussion]] section 9.
+
+
 **Highest priority (data-dependent, start early):**
 
 - **Competitor movement charts + overtake alerts** — needs per-competitor daily snapshots.
   ⚠️ **History cannot be backfilled**, so the snapshot table should be the *first* V1.5 task,
   the day after launch, so data starts accumulating. → [[Competitor Analysis]]
-- **Copilot + 4 more engines** (Grok, DeepSeek, Google AI Overviews, AI Mode) — Copilot needs
-  scraping (Bright Data), the rest have APIs. → [[Product Overview]]
+- **Copilot + 4 more engines** — SUPERSEDED 2026-09-07: Google AI Overviews, AI Mode and Copilot
+  are now in the Pro launch scope via the Bright Data collector (see [[Pricing Discussion]] §9);
+  Grok and DeepSeek remain deferred. → [[Product Overview]]
 
 **Product depth:**
 

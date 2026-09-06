@@ -1,0 +1,81 @@
+{
+  "status": 200,
+  "json": {
+    "storageAvailable": true,
+    "active": [
+      {
+        "id": "91d34c94-f724-4c08-b54c-f3f83fee07a1",
+        "recType": "prompt_recommendation",
+        "gapType": "citation",
+        "dedupKey": "untracked:cetaphil|neutrogena|the ordinary",
+        "category": "Monitoring",
+        "title": "3 untracked brands appearing in your prompts",
+        "recommendation": "Review The Ordinary, Cetaphil, Neutrogena and add real competitors to tracking so gaps against them are measured.",
+        "whyThisExists": "AI answers mention The Ordinary, Cetaphil, Neutrogena (32 mentions) but you don't track them as competitors.",
+        "expectedOutcome": "Complete competitor coverage in your gap analysis.",
+        "evidence": [
+          {
+            "citation": "13 mentions",
+            "competitor": "The Ordinary"
+          },
+          {
+            "citation": "10 mentions",
+            "competitor": "Cetaphil"
+          },
+          {
+            "citation": "9 mentions",
+            "competitor": "Neutrogena"
+          }
+        ],
+        "impact": 100,
+        "previousImpact": null,
+        "impactBreakdown": {
+          "finalImpact": 100,
+          "visibilityGap": 0.5,
+          "affectedQueries": 3,
+          "competitorDominance": 1
+        },
+        "confidence": "medium",
+        "confidenceSources": "32 mentions, 3 brands",
+        "effort": "5 min",
+        "difficulty": "Easy",
+        "estimatedGain": "Very High",
+        "displayPriority": "Quick Win",
+        "roiStars": 5,
+        "recommendedOwner": "Marketing",
+        "blockedBy": null,
+        "affectedUrl": null,
+        "affectedPlatform": null,
+        "affectedCompetitor": null,
+        "affectedTopic": null,
+        "affectedPrompts": [],
+        "status": "detected",
+        "firstDetectedAt": "2026-09-04T07:53:40.68868+00:00",
+        "lastSeenAt": "2026-09-04T07:53:40.524+00:00",
+        "viewedAt": null,
+        "fixedAt": null,
+        "brief": null,
+        "briefGeneratedAt": null,
+        "briefUpdatedAt": null,
+        "briefRegeneratedAt": null,
+        "briefUsedBrandKit": false,
+        "locked": false,
+        "critical": true,
+        "fixedButtonLabel": "Add to tracking",
+        "fixSteps": [
+          "Review the suggested prompt for relevance",
+          "Add it to your tracked prompts"
+        ],
+        "rankScore": 70
+      }
+    ],
+    "resolved": [],
+    "quota": {
+      "plan": "standard",
+      "opensUsed": 0,
+      "opensLimit": 3,
+      "weekStart": "2026-08-31T00:00:00.000Z"
+    },
+    "lockedCount": 0
+  }
+}

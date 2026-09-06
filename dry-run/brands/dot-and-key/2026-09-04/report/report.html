@@ -1,0 +1,575 @@
+<!doctype html>
+<!--
+  Dot & Key in AI answers. ClerAEO client report, draft of 4 Sept 2026.
+
+  DRAFT RIBBON
+  Every page carries a diagonal ribbon reading "DRAFT · internal review copy · not for distribution".
+  The ribbon is driven by ONE class on <body>: class="draft". Delete that class (leave <body> with no
+  class) and the ribbon disappears from all six pages at once. Nothing else references it.
+
+  INTERNAL PAGE
+  Page 6, <section class="page internal">, is the calibration note. It is not for the client.
+  Delete that section (and the "6" in the footers if you want "of 5") before sending.
+
+  DATA
+  Every number, quote and brand name is mapped to its source in claims.md beside this file.
+  Screenshots are referenced by relative path from ../screens/ and are not embedded.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dot &amp; Key in AI answers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1210; --card:#121B19; --border:rgba(169,222,214,0.12);
+    --teal:#138A7E; --signal:#21BCA9; --mint:#A9DED6; --metric:#14E3D3;
+    --text:#E8F0EE; --muted:#8FA8A2; --risk:#E06C6C;
+    --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @page{ size:1280px 720px; margin:0; }
+  *{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:Inter,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif; font-size:14px; line-height:1.45;
+    -webkit-font-smoothing:antialiased; }
+  b,strong{ font-weight:600; }
+  p{ margin:0; }
+  h1,h2,h3{ margin:0; font-weight:700; letter-spacing:-0.02em; }
+
+  .page{ width:1280px; height:720px; position:relative; overflow:hidden; background:var(--bg);
+    padding:44px 56px 44px; page-break-after:always; break-after:page; }
+  .page:last-of-type{ page-break-after:auto; break-after:auto; }
+
+  /* draft ribbon: one class on <body> */
+  body.draft .page::after{
+    content:"DRAFT · internal review copy · not for distribution";
+    position:absolute; top:34px; right:-110px; width:360px; padding:6px 0;
+    text-align:center; font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+    color:#fff; background:rgba(224,108,108,.8); transform:rotate(45deg); transform-origin:center;
+    z-index:50; pointer-events:none; opacity:0.82;pointer-events:none;}
+
+  .eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--mint); }
+  .eyebrow.small{ font-size:10px; color:var(--muted); }
+  .eyebrow.risk{ color:var(--risk); }
+  .ph{ margin-bottom:16px; }
+  .ph h2{ font-size:30px; line-height:1.1; margin-top:8px; }
+  .ph .sub{ font-size:13px; color:var(--muted); margin-top:6px; max-width:860px; }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .note{ font-size:11.5px; color:var(--muted); line-height:1.4; }
+  .big{ font-family:Inter,-apple-system,Helvetica,Arial,sans-serif; font-weight:700; letter-spacing:-0.03em; line-height:1; color:var(--text); }
+  .big .unit{ font-size:.32em; color:var(--muted); font-weight:500; letter-spacing:0; margin-left:4px; }
+  .bar{ height:10px; border-radius:5px; background:rgba(169,222,214,0.08); overflow:hidden; }
+  .bar .fill{ height:100%; border-radius:5px; background:var(--signal); }
+  .bar .fill.metric{ background:var(--metric); }
+  .bar .fill.dim{ background:rgba(33,188,169,0.42); }
+  .tag{ display:inline-block; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px; border:1px solid var(--border); color:var(--mint); background:rgba(19,138,126,0.12); }
+  .tag.no{ color:var(--risk); border-color:rgba(224,108,108,0.35); background:rgba(224,108,108,0.10); }
+  .tag.owned{ color:#0B1210; background:var(--signal); border-color:var(--signal); }
+  .tag.effort{ color:var(--text); background:rgba(169,222,214,0.08); }
+
+  footer.foot{ position:absolute; left:56px; right:56px; bottom:18px; display:flex; justify-content:space-between; align-items:baseline;
+    font-size:11px; color:var(--muted); }
+  footer.foot .wordmark{ font-weight:600; letter-spacing:-0.02em; font-size:13px; color:var(--mint); }
+
+  /* screenshots */
+  figure.shot{ margin:0; position:relative; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:#0E1614; }
+  figure.shot img{ position:absolute; display:block; }
+  figure.shot figcaption{ position:absolute; left:0; right:0; bottom:0; padding:6px 12px; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--mint); background:rgba(11,18,16,0.86); border-top:1px solid var(--border); }
+
+  /* ---------- page 1 cover ---------- */
+  .cover{ padding:64px 72px 56px; }
+  .cover-grid{ display:grid; grid-template-columns:640px 1fr; gap:64px; margin-top:96px; }
+  .cover h1{ font-size:76px; line-height:1.0; }
+  .cover .lede{ font-size:17px; color:var(--muted); margin-top:26px; max-width:560px; line-height:1.5; }
+  .cover .finding{ margin-top:38px; padding-left:16px; border-left:2px solid var(--signal); max-width:580px; }
+  .cover .finding p{ font-size:15px; line-height:1.5; margin-top:8px; }
+  .cover .stat{ padding:22px 24px 20px; }
+  .cover .stat .big{ font-size:112px; }
+  .cover .stat-label{ font-size:15px; font-weight:600; margin-top:6px; color:var(--mint); }
+  .cover .stat .note{ margin-top:8px; font-size:12.5px; }
+  .cover .inside{ margin-top:22px; }
+  .cover .inside ol{ margin:8px 0 0; padding-left:20px; font-size:13px; color:var(--muted); }
+  .cover .inside li{ margin-bottom:6px; padding-left:4px; }
+  .cover .inside li b{ color:var(--text); }
+
+  /* ---------- page 2 ---------- */
+  .row3{ display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:14px; }
+  .row2{ display:grid; grid-template-columns:1fr 520px; gap:14px; margin-top:12px; height:276px; }
+  .score .big{ font-size:96px; margin-top:4px; }
+  .breakdown{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
+  .breakdown div{ border-top:1px solid var(--border); padding-top:6px; }
+  .breakdown span{ display:block; font-size:10.5px; color:var(--muted); }
+  .breakdown b{ display:block; font-size:18px; font-weight:600; line-height:1.15; margin-top:2px; }
+  .breakdown i{ display:block; font-style:normal; font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; color:var(--muted); margin-top:1px; }
+  .score .note{ margin-top:8px; }
+  .engine .kv{ display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; }
+  .engine .kv span{ font-size:12px; color:var(--muted); }
+  .engine .kv b{ font-size:48px; font-weight:700; letter-spacing:-0.03em; line-height:1; }
+  .engine .bar{ margin-top:10px; }
+  .engine .kv2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .engine .kv2 div{ border-top:1px solid var(--border); padding-top:6px; }
+  .engine .kv2 span{ display:block; font-size:10.5px; color:var(--muted); }
+  .engine .kv2 b{ display:block; font-size:24px; font-weight:600; line-height:1.15; margin-top:2px; }
+  .engine .note{ margin-top:8px; }
+  .sov .rows{ margin-top:12px; }
+  .sov .r{ display:grid; grid-template-columns:96px 1fr 150px; gap:12px; align-items:center; margin-bottom:10px; }
+  .sov .r .lbl{ font-size:12.5px; }
+  .sov .r.you .lbl{ font-weight:600; color:var(--mint); }
+  .sov .r .val{ font-size:11.5px; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sov .r .val b{ color:var(--text); font-size:13px; }
+  .sov .note{ margin-top:6px; }
+
+  /* ---------- page 3 ---------- */
+  .quotes{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .q{ padding:12px 14px; display:flex; flex-direction:column; }
+  .q .who{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .q .who .eng{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text); }
+  .q blockquote{ margin:8px 0 0; font-size:12.5px; line-height:1.42; color:var(--text); }
+  .q blockquote::before{ content:"\201C"; color:var(--signal); margin-right:1px; }
+  .q blockquote::after{ content:"\201D"; color:var(--signal); margin-left:1px; }
+  .q .prompt{ margin-top:auto; padding-top:10px; font-size:10.5px; color:var(--muted); line-height:1.35; }
+  .q .prompt b{ color:var(--mint); font-weight:500; }
+  .bottom3{ display:grid; grid-template-columns:1fr 1.1fr 400px; gap:12px; margin-top:12px; }
+  .hbars{ margin-top:12px; }
+  .hbars .r{ display:grid; grid-template-columns:96px 1fr 26px; gap:10px; align-items:center; margin-bottom:9px; }
+  .hbars .r span{ font-size:12px; }
+  .hbars .r i{ font-style:normal; font-size:12px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+  .hbars .bar{ height:8px; }
+  .srcs{ margin-top:8px; }
+  .srcs .r{ display:grid; grid-template-columns:1fr auto 26px; gap:8px; align-items:center; font-size:11.5px; padding:1px 0; border-bottom:1px solid rgba(169,222,214,0.06); }
+  .srcs .r .d{ font-family:var(--mono); font-size:11px; letter-spacing:.02em; }
+  .srcs .r .tag{ padding:1px 6px; font-size:9px; }
+  .srcs .r i{ font-style:normal; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+  .mix{ margin-top:9px; }
+  .mix .stack{ display:flex; height:10px; border-radius:5px; overflow:hidden; background:rgba(169,222,214,0.08); }
+  .mix .stack div{ height:100%; }
+  .mix .legend{ display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:6px; font-size:10px; color:var(--muted); }
+  .mix .legend i{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; vertical-align:-0.5px; }
+  .c-other{ background:rgba(143,168,162,0.55); } .c-market{ background:var(--signal); } .c-own{ background:var(--metric); }
+  .c-edit{ background:var(--mint); } .c-ugc{ background:rgba(169,222,214,0.45); }
+
+  /* ---------- page 4 ---------- */
+  .fixes{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .fix{ padding:14px 16px; display:flex; flex-direction:column; }
+  .fix .n{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; color:var(--muted); }
+  .fix h3{ font-size:15px; line-height:1.25; margin-top:5px; letter-spacing:-0.01em; }
+  .fix .dp{ margin-top:8px; font-size:11px; line-height:1.4; color:var(--muted); }
+  .fix .dp b{ color:var(--text); font-weight:500; }
+  .fix .sg{ margin-top:7px; font-size:11px; line-height:1.4; }
+  .fix .sg b{ color:var(--mint); font-weight:500; }
+  .fix .ef{ margin-top:auto; padding-top:9px; }
+  .ready{ margin-top:12px; padding:16px 20px; border-color:rgba(169,222,214,0.22); display:grid; grid-template-columns:230px 1fr; gap:22px; }
+  .ready .big{ font-size:96px; }
+  .ready .rl{ font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  .ready .items{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; align-content:start; }
+  .ready .it{ border-left:1px solid var(--border); padding-left:12px; }
+  .ready .it .k{ font-size:12.5px; font-weight:600; }
+  .ready .it .k b{ color:var(--metric); font-weight:600; }
+  .ready .it p{ font-size:11px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  .ready .it .tag{ margin-top:8px; }
+  .ready .pass{ grid-column:1 / -1; font-size:11px; color:var(--muted); border-top:1px solid var(--border); padding-top:8px; margin-top:2px; }
+
+  /* ---------- page 5 ---------- */
+  .tl{ position:relative; padding:26px 20px 18px; }
+  .tl .track{ position:relative; height:4px; background:rgba(169,222,214,0.10); border-radius:2px; margin:38px 40px 0; }
+  .tl .track .prog{ position:absolute; left:0; top:0; height:100%; width:100%; background:linear-gradient(90deg, var(--signal), var(--metric)); border-radius:2px; opacity:.9; }
+  .tl .node{ position:absolute; top:-8px; width:20px; height:20px; border-radius:50%; background:var(--bg); border:3px solid var(--metric); transform:translateX(-50%); }
+  .tl .node.fix{ border-color:var(--mint); background:var(--mint); width:16px; height:16px; top:-6px; }
+  .tl .labels{ position:relative; height:118px; margin:0 40px; }
+  .tl .lab{ position:absolute; top:22px; width:190px; transform:translateX(-50%); text-align:center; }
+  .tl .lab.first{ transform:none; text-align:left; width:150px; }
+  .tl .lab.d3{ transform:none; text-align:left; width:210px; margin-left:-10px; }
+  .tl .lab.last{ transform:translateX(-100%); text-align:right; }
+  .tl .lab .d{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--mint); }
+  .tl .lab .t{ font-size:12.5px; font-weight:600; margin-top:3px; }
+  .tl .lab p{ font-size:11px; color:var(--muted); margin-top:3px; line-height:1.35; }
+  .tl .above{ position:absolute; top:-36px; font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); transform:translateX(-50%); white-space:nowrap; }
+  .three{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:12px; }
+  .three .card h3{ font-size:16px; letter-spacing:-0.01em; margin-top:6px; }
+  .three ul{ margin:10px 0 0; padding-left:18px; font-size:12.5px; color:var(--text); }
+  .three li{ margin-bottom:6px; line-height:1.4; }
+  .three li span{ color:var(--muted); }
+  .three p.body{ margin-top:10px; font-size:12.5px; line-height:1.5; }
+  .three .next{ border-color:rgba(33,188,169,0.45); }
+
+  /* ---------- page 6 internal ---------- */
+  .internal{ outline:2px dashed rgba(143,168,162,0.45); outline-offset:-14px; }
+  .internal .ph .sub{ max-width:1120px; }
+  .cal{ display:grid; grid-template-columns:600px 1fr; gap:12px; }
+  .cal-left{ display:flex; flex-direction:column; gap:10px; }
+  table.ct{ width:100%; border-collapse:collapse; font-size:11px; table-layout:fixed; }
+  table.ct col.pc{ width:300px; } table.ct col.vc{ width:65px; }
+  table.ct th{ font-family:var(--mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:500; text-align:left; padding:0 4px 5px; border-bottom:1px solid var(--border); vertical-align:bottom; }
+  table.ct th.c, table.ct td.c{ text-align:center; }
+  table.ct td{ padding:2px 4px; border-bottom:1px solid rgba(169,222,214,0.06); vertical-align:middle; }
+  table.ct td.p{ color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  table.ct tr.sum td{ border-top:1px solid var(--border); border-bottom:0; font-weight:600; padding-top:6px; }
+  .y,.n{ display:inline-block; min-width:28px; font-family:var(--mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase; padding:1px 5px; border-radius:3px; text-align:center; }
+  .y{ color:var(--mint); background:rgba(19,138,126,0.18); }
+  .n{ color:var(--risk); background:rgba(224,108,108,0.12); }
+  .cal-ex{ display:flex; flex-direction:column; gap:8px; }
+  .ex{ padding:9px 13px; }
+  .ex .who{ display:flex; gap:8px; align-items:center; }
+  .ex .who .eng{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+  .ex .who .pr{ font-size:10.5px; color:var(--muted); }
+  .ex blockquote{ margin:4px 0 0; font-size:11.5px; line-height:1.38; }
+  .ex blockquote::before{ content:"\201C"; color:var(--signal); } .ex blockquote::after{ content:"\201D"; color:var(--signal); }
+  .ex .named{ margin-top:3px; font-size:10.5px; color:var(--muted); line-height:1.32; }
+  .ex .named b{ color:var(--text); font-weight:500; }
+  .impl{ padding:10px 14px; border-left:2px solid var(--risk); font-size:11.5px; line-height:1.45; color:var(--text); }
+  .impl b{ color:var(--risk); }
+</style>
+</head>
+<body class="draft">
+
+<!-- ============ PAGE 1 · COVER ============ -->
+<section class="page cover">
+  <div class="eyebrow">ClerAEO · AI visibility snapshot · Dot &amp; Key · India</div>
+  <div class="cover-grid">
+    <div class="cover-left">
+      <h1>Dot &amp; Key in<br>AI answers</h1>
+      <p class="lede">One scan on 4 September 2026. Market: India. 20 buyer prompts, asked on ChatGPT and Claude, 40 answers read in full.</p>
+      <div class="finding">
+        <div class="eyebrow small">Headline finding</div>
+        <p>On both budget-capped prompts, ChatGPT named Dot &amp; Key and then set it aside on price: vitamin C serums "at a higher price point" for the under 500 rupee ask, and kits that "typically exceed" the 1,500 rupee ask.</p>
+      </div>
+    </div>
+    <div class="cover-right">
+      <div class="card stat">
+        <div class="eyebrow small">ClerAEO scan, 4 Sept 2026</div>
+        <div class="big">35.4<span class="unit">%</span></div>
+        <div class="stat-label">Share of voice</div>
+        <p class="note">40 of the 113 tracked-brand mentions across the 40 answers went to Dot &amp; Key. Minimalist took 20.4%, Plum 17.7%, Mama Earth 11.5%.</p>
+      </div>
+      <div class="inside">
+        <div class="eyebrow small">What is inside</div>
+        <ol>
+          <li><b>Where you stand.</b> Visibility score, mention rate and position on each engine, share of voice against tracked competitors.</li>
+          <li><b>What AI actually says.</b> Verbatim excerpts, the brands named beside you, the pages the engines cited.</li>
+          <li><b>What to fix first,</b> and how the next 14 days are measured.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · AI visibility snapshot · 4 Sept 2026</span><span>1 / 6</span></footer>
+</section>
+
+<!-- ============ PAGE 2 · WHERE YOU STAND ============ -->
+<section class="page">
+  <header class="ph">
+    <div class="eyebrow">01 · Where you stand · ClerAEO scan, 4 Sept 2026</div>
+    <h2>Where you stand</h2>
+    <p class="sub">20 prompts on ChatGPT and Claude, 40 answers, one scan. Numbers as reported by the ClerAEO dashboard.</p>
+  </header>
+
+  <div class="row3">
+    <div class="card score">
+      <div class="eyebrow small">Visibility score · 0 to 100</div>
+      <div class="big">93.3<span class="unit">/ 100</span></div>
+      <div class="breakdown">
+        <div><span>Mention rate</span><b>100</b><i>weight 50%</i></div>
+        <div><span>Position quality</span><b>77.5</b><i>weight 30%</i></div>
+        <div><span>Engine coverage</span><b>100</b><i>weight 20%</i></div>
+      </div>
+      <p class="note">Confidence tier: medium, margin 6 points. One scan, no trend yet.</p>
+    </div>
+
+    <div class="card engine">
+      <div class="eyebrow small">ChatGPT · 20 prompts</div>
+      <div class="kv"><span>Mention rate</span><b>100%</b></div>
+      <div class="bar"><div class="fill metric" style="width:100%"></div></div>
+      <div class="kv2">
+        <div><span>Average position</span><b>1.85</b></div>
+        <div><span>Engine score</span><b>92.8</b></div>
+      </div>
+      <p class="note">Ranked in 15 of 20 answers, first in 12.</p>
+    </div>
+
+    <div class="card engine">
+      <div class="eyebrow small">Claude · 20 prompts</div>
+      <div class="kv"><span>Mention rate</span><b>100%</b></div>
+      <div class="bar"><div class="fill metric" style="width:100%"></div></div>
+      <div class="kv2">
+        <div><span>Average position</span><b>1.45</b></div>
+        <div><span>Engine score</span><b>93.8</b></div>
+      </div>
+      <p class="note">First or second in 16 of 20 answers.</p>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card sov">
+      <div class="eyebrow small">Share of voice · dashboard ranking, five brands shown</div>
+      <div class="rows">
+        <div class="r you"><span class="lbl">Dot &amp; Key</span><div class="bar"><div class="fill metric" style="width:100%"></div></div><span class="val"><b>35.4%</b> · 40 mentions</span></div>
+        <div class="r"><span class="lbl">Minimalist</span><div class="bar"><div class="fill dim" style="width:57.6%"></div></div><span class="val"><b>20.4%</b> · 23 mentions</span></div>
+        <div class="r"><span class="lbl">Plum</span><div class="bar"><div class="fill dim" style="width:50%"></div></div><span class="val"><b>17.7%</b> · 20 mentions</span></div>
+        <div class="r"><span class="lbl">Mama Earth</span><div class="bar"><div class="fill dim" style="width:32.5%"></div></div><span class="val"><b>11.5%</b> · 13 mentions</span></div>
+        <div class="r"><span class="lbl">Aqualogica</span><div class="bar"><div class="fill dim" style="width:5.1%"></div></div><span class="val"><b>1.8%</b> · 2 mentions</span></div>
+      </div>
+      <p class="note">Share of the 113 tracked-brand mentions across the 40 answers. Also tracked: The Derma Co 9.7%, Deconstruct 3.5%, Azah 0%. The dashboard marks competitor rows as insufficient data until day 3 of tracking.</p>
+    </div>
+
+    <figure class="shot" id="shot-overview">
+      <img src="../screens/01-overview.png" alt="ClerAEO dashboard overview for Dot &amp; Key, 4 Sept 2026" style="width:662px;left:-129px;top:-115px">
+      <figcaption>Screenshot: ClerAEO dashboard, 4 Sept 2026</figcaption>
+    </figure>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · AI visibility snapshot · 4 Sept 2026</span><span>2 / 6</span></footer>
+</section>
+
+<!-- ============ PAGE 3 · WHAT AI ACTUALLY SAYS ============ -->
+<section class="page">
+  <header class="ph">
+    <div class="eyebrow">02 · What AI actually says · ClerAEO scan, 4 Sept 2026</div>
+    <h2>What AI actually says</h2>
+    <p class="sub">Verbatim excerpts from the 40 answers, the brands named beside Dot &amp; Key, and the pages the engines cited.</p>
+  </header>
+
+  <div class="quotes">
+    <div class="card q">
+      <div class="who"><span class="eng">ChatGPT</span><span class="tag">Mentioned · unranked</span></div>
+      <blockquote>Dot &amp; Key typically offers vitamin C serums at a higher price point, so it may not fit the under 500 rupees budget.</blockquote>
+      <div class="prompt"><b>Prompt:</b> where can I buy a good vitamin C serum online in India under 500 rupees</div>
+    </div>
+    <div class="card q">
+      <div class="who"><span class="eng">ChatGPT</span><span class="tag no">Not mentioned</span></div>
+      <blockquote>I recommended several dermatologically focused serum alternatives to Mama Earth, including brands like The Ordinary, La Roche-Posay, and CeraVe, which are known for their clinical formulations and dermatologist endorsements.</blockquote>
+      <div class="prompt"><b>Prompt:</b> what are some good alternatives to Mama Earth serums that are more dermatologically focused</div>
+    </div>
+    <div class="card q">
+      <div class="who"><span class="eng">Claude</span><span class="tag">Mentioned · mixed</span></div>
+      <blockquote>reasonably worth it for their hero products like the Watermelon Sleeping Mask and Vitamin C serums, though several competitors offer comparable or better formulations at similar prices.</blockquote>
+      <div class="prompt"><b>Prompt:</b> are Dot &amp; Key products worth the price or are there better options for the same budget</div>
+    </div>
+    <div class="card q">
+      <div class="who"><span class="eng">Claude</span><span class="tag">Position 1</span></div>
+      <blockquote>For redness specifically, Dot &amp; Key's Cica range and barrier-focused products may have a slight edge, though Plum's green tea and aloe-based lines are also soothing.</blockquote>
+      <div class="prompt"><b>Prompt:</b> is Dot &amp; Key or Plum better for sensitive skin with redness issues</div>
+    </div>
+  </div>
+
+  <div class="bottom3">
+    <div class="card">
+      <div class="eyebrow small">Brands named beside you · times in 40 answers</div>
+      <div class="hbars">
+        <div class="r"><span>Minimalist</span><div class="bar"><div class="fill" style="width:100%"></div></div><i>22</i></div>
+        <div class="r"><span>Plum</span><div class="bar"><div class="fill" style="width:90.9%"></div></div><i>20</i></div>
+        <div class="r"><span>Mama Earth</span><div class="bar"><div class="fill" style="width:59.1%"></div></div><i>13</i></div>
+        <div class="r"><span>The Ordinary</span><div class="bar"><div class="fill" style="width:59.1%"></div></div><i>13</i></div>
+        <div class="r"><span>The Derma Co</span><div class="bar"><div class="fill" style="width:50%"></div></div><i>11</i></div>
+      </div>
+      <p class="note">The Ordinary, Cetaphil (10) and Neutrogena (9) appear in answers but are not yet tracked as competitors.</p>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow small">Pages the engines cited · 48 citations, 20 domains</div>
+      <div class="srcs">
+        <div class="r"><span class="d">dotandkey.com</span><span class="tag owned">owned</span><i>5</i></div>
+        <div class="r"><span class="d">theordinary.deciem.com</span><span></span><i>4</i></div>
+        <div class="r"><span class="d">cetaphil.com</span><span></span><i>3</i></div>
+        <div class="r"><span class="d">amazon.in</span><span></span><i>3</i></div>
+        <div class="r"><span class="d">minimalist.co.in</span><span></span><i>2</i></div>
+        <div class="r"><span class="d">plumgoodness.com</span><span></span><i>2</i></div>
+        <div class="r"><span class="d">klairscosmetics.com</span><span></span><i>2</i></div>
+        <div class="r"><span class="d">nykaa.com</span><span></span><i>1</i></div>
+      </div>
+      <div class="mix">
+        <div class="stack">
+          <div class="c-other" style="width:52.1%"></div>
+          <div class="c-market" style="width:29.2%"></div>
+          <div class="c-own" style="width:14.6%"></div>
+          <div class="c-edit" style="width:2.1%"></div>
+          <div class="c-ugc" style="width:2.1%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="c-other"></i>Other 52.1%</span>
+          <span><i class="c-market"></i>Marketplace 29.2%</span>
+          <span><i class="c-own"></i>Own site 14.6%</span>
+          <span><i class="c-edit"></i>Editorial 2.1%</span>
+          <span><i class="c-ugc"></i>UGC 2.1%</span>
+        </div>
+      </div>
+    </div>
+
+    <figure class="shot" id="shot-mentions">
+      <img src="../screens/04-mentions.png" alt="ClerAEO dashboard, mentions view for Dot &amp; Key, 4 Sept 2026" style="width:893px;left:-179px;top:-363px">
+      <figcaption>Screenshot: ClerAEO dashboard, 4 Sept 2026</figcaption>
+    </figure>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · AI visibility snapshot · 4 Sept 2026</span><span>3 / 6</span></footer>
+</section>
+
+<!-- ============ PAGE 4 · WHAT TO FIX FIRST ============ -->
+<section class="page">
+  <header class="ph">
+    <div class="eyebrow">03 · What to fix first · derived from the ClerAEO scan, 4 Sept 2026</div>
+    <h2>What to fix first</h2>
+    <p class="sub">Four moves the scan data points to, each with the data point behind it. These are what the data suggests, not a promise of any outcome.</p>
+  </header>
+
+  <div class="fixes">
+    <div class="card fix">
+      <div class="n">FIX 01</div>
+      <h3>Give budget prompts a price to read</h3>
+      <p class="dp"><b>Data:</b> ChatGPT, vitamin C under 500 rupees: "typically offers vitamin C serums at a higher price point". Beginner kit under 1,500 rupees: kits "typically exceed this budget range". On the same vitamin C prompt Claude placed Dot &amp; Key second, citing sale prices and smaller sizes.</p>
+      <p class="sg"><b>Suggests:</b> put entry prices, smaller sizes and sale prices where crawlers read them, including Offer schema, which the site check found missing.</p>
+      <div class="ef"><span class="tag effort">Effort · days</span></div>
+    </div>
+    <div class="card fix">
+      <div class="n">FIX 02</div>
+      <h3>Answer the value question in your own words</h3>
+      <p class="dp"><b>Data:</b> ChatGPT, worth the price: "often praised for quality but sometimes considered slightly pricey". Claude: worth it for hero products, "though several competitors offer comparable or better formulations at similar prices".</p>
+      <p class="sg"><b>Suggests:</b> one comparison-ready page per hero product: concentration, size, price, who it is for, written in 40 to 200 word blocks the engines can quote (citability score 49).</p>
+      <div class="ef"><span class="tag effort">Effort · days</span></div>
+    </div>
+    <div class="card fix">
+      <div class="n">FIX 03</div>
+      <h3>Earn citations beyond marketplaces and your own site</h3>
+      <p class="dp"><b>Data:</b> 48 citations from 20 domains: other 52.1%, marketplace 29.2%, own site 14.6%, editorial 2.1% (one healthline.com page), UGC 2.1% (one Reddit thread, r/IndianSkincareAddicts).</p>
+      <p class="sg"><b>Suggests:</b> work towards editorial reviews and community threads of the kind the engines already cite, so answers have third-party pages to lean on.</p>
+      <div class="ef"><span class="tag effort">Effort · weeks</span></div>
+    </div>
+    <div class="card fix">
+      <div class="n">FIX 04</div>
+      <h3>Track the brands AI names beside you</h3>
+      <p class="dp"><b>Data:</b> The Ordinary (13), Cetaphil (10) and Neutrogena (9) appear in the answers but are not tracked as competitors. Most co-named overall: Minimalist 22, Plum 20.</p>
+      <p class="sg"><b>Suggests:</b> add the three untracked brands to the competitor set so the daily gap against them is measured from day 1 of tracking.</p>
+      <div class="ef"><span class="tag effort">Effort · hours</span></div>
+    </div>
+  </div>
+
+  <div class="card ready">
+    <div>
+      <div class="eyebrow small">Site readiness (static check, separate from the scan)</div>
+      <div class="big">69<span class="unit">/ 100</span></div>
+      <p class="rl">Grade C for dotandkey.com on Shopify. A crawl of the site, not a measurement of AI answers.</p>
+    </div>
+    <div class="items">
+      <div class="it"><div class="k">Structured data <b>50</b></div><p>Product, Offer and AggregateRating schema missing; only OnlineStore found.</p><span class="tag effort">Effort · days</span></div>
+      <div class="it"><div class="k">No server-rendered H1</div><p>12 of 13 technical checks pass. The H1 is injected by JavaScript, so crawlers never see it.</p><span class="tag effort">Effort · hours</span></div>
+      <div class="it"><div class="k">AI citability <b>49</b></div><p>12 content blocks analysed; passages score low on self-containment and structure.</p><span class="tag effort">Effort · weeks</span></div>
+      <div class="it"><div class="k">Brand signals <b>46</b></div><p>3 social links, 0 review-platform links, no press page linked.</p><span class="tag effort">Effort · days</span></div>
+      <div class="pass">Already in place: 30 of 30 AI crawlers allowed; llms.txt present with an llms-full.txt companion; 7 of 9 E-E-A-T signals detected.</div>
+    </div>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · AI visibility snapshot · 4 Sept 2026</span><span>4 / 6</span></footer>
+</section>
+
+<!-- ============ PAGE 5 · HOW WE MEASURE IT ============ -->
+<section class="page">
+  <header class="ph">
+    <div class="eyebrow">04 · How we measure it</div>
+    <h2>How we measure it</h2>
+    <p class="sub">The same 20 prompts, sampled every day on ChatGPT and Claude for 14 days. Today's scan is day 1.</p>
+  </header>
+
+  <div class="card tl">
+    <div class="eyebrow small">The 14-day tracking loop</div>
+    <div class="track">
+      <div class="prog"></div>
+      <div class="above" style="left:50%">Days 1 to 14 · daily samples on both engines · 40 answers a day</div>
+      <div class="node" style="left:0%"></div>
+      <div class="node" style="left:15.4%"></div>
+      <div class="node fix" style="left:54%"></div>
+      <div class="node" style="left:100%"></div>
+    </div>
+    <div class="labels">
+      <div class="lab first" style="left:0%"><div class="d">Day 1</div><div class="t">Baseline</div><p>This snapshot: 20 prompts, two engines, 40 answers.</p></div>
+      <div class="lab d3" style="left:15.4%"><div class="d">Day 3</div><div class="t">Trend appears</div><p>The dashboard needs three days of data before it shows movement.</p></div>
+      <div class="lab" style="left:54%"><div class="d">Fix shipped</div><div class="t">Marker on the day you ship</div><p>Whatever you change, and whenever, is marked so the before and after are read against it.</p></div>
+      <div class="lab last" style="left:100%"><div class="d">Day 14</div><div class="t">Before and after read</div><p>Score, mentions, positions and sources, before the fix and after it.</p></div>
+    </div>
+  </div>
+
+  <div class="three">
+    <div class="card">
+      <div class="eyebrow small">What you receive</div>
+      <h3>During the 14 days</h3>
+      <ul>
+        <li>Daily dashboard access: <span>score, mentions, sources and competitors, refreshed with each day's sample.</span></li>
+        <li>A one-page weekly summary: <span>what moved, on which engine, and on which prompts.</span></li>
+        <li>A before and after read around any fix you ship.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="eyebrow small">The caveat</div>
+      <h3>This is a one-day snapshot</h3>
+      <p class="body">Everything in this report comes from one scan: 20 prompts, two engines, 4 September 2026. AI answers vary from one day to the next, so a single day cannot show direction. The daily samples are what turn a snapshot into a trend; the dashboard itself holds competitor rows as insufficient data until day 3.</p>
+    </div>
+    <div class="card next">
+      <div class="eyebrow small">Next step</div>
+      <h3>One thing to confirm</h3>
+      <p class="body">Confirm the 20 prompts and the competitor list, including the three untracked brands from page 4. Daily tracking starts the day after confirmation, and this report is reissued at day 14 with the before and after.</p>
+    </div>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · AI visibility snapshot · 4 Sept 2026</span><span>5 / 6</span></footer>
+</section>
+
+<!-- ============ PAGE 6 · INTERNAL NOTE: CALIBRATION (not for the client) ============ -->
+<section class="page internal">
+  <header class="ph">
+    <div class="eyebrow risk">Internal · not for the client · remove this page before sending</div>
+    <h2>Internal note: calibration</h2>
+    <p class="sub">The 10 unbranded prompts were re-asked with a neutral system prompt ("You are a helpful assistant.") and no brand named anywhere, on the same models the product uses: gpt-4.1-mini for ChatGPT and claude-sonnet-4-6 for Claude. Run at 07:52 UTC on 4 Sept 2026, seven minutes after the product scan at 07:45 UTC.</p>
+  </header>
+
+  <div class="cal">
+    <div class="cal-left">
+    <div class="card">
+      <div class="eyebrow small">Dot &amp; Key mentioned? · product scan vs neutral prompt</div>
+      <table class="ct" style="margin-top:8px">
+        <colgroup><col class="pc"><col class="vc"><col class="vc"><col class="vc"><col class="vc"></colgroup>
+        <thead><tr><th>Prompt (shortened)</th><th class="c">ChatGPT scan</th><th class="c">ChatGPT neutral</th><th class="c">Claude scan</th><th class="c">Claude neutral</th></tr></thead>
+        <tbody>
+          <tr><td class="p">vitamin C serum under 500 rupees</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">niacinamide serum for oily skin, Nykaa/Amazon</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">lightweight moisturizer for humid weather</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td></tr>
+          <tr><td class="p">hyaluronic acid serum, dry skin, quick delivery</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">acne-prone beginner kit under 1,500 rupees</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">alternatives to Minimalist, more hydrating</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td></tr>
+          <tr><td class="p">alternatives to Mama Earth, derm-focused</td><td class="c"><span class="n">no</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">alternatives to The Derma Co, affordable</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">switching from Plum for pigmentation</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr><td class="p">like Deconstruct, better winter moisturizers</td><td class="c"><span class="y">yes</span></td><td class="c"><span class="n">no</span></td><td class="c"><span class="y">yes</span></td><td class="c"><span class="y">yes</span></td></tr>
+          <tr class="sum"><td class="p">Mentioned, out of 10</td><td class="c">9</td><td class="c" style="color:var(--risk)">2</td><td class="c">10</td><td class="c">8</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:8px">Scan values are the dashboard's own per-answer flags (mentions.json). Neutral values are from calibration.json. Same 10 prompts, same day, same models.</p>
+    </div>
+    <div class="impl"><b>Implication.</b> The product's scan prompt names Dot &amp; Key before the engine answers, so the engine answers "what about Dot &amp; Key" instead of the buyer's question. That inflates the mention rate, most visibly on ChatGPT: 9 of 10 with the brand named, 2 of 10 without. The scan must generate the answer without naming the target brand, then analyse that answer for mention, position and sentiment in a second step. Regenerate this report after that fix; the client-page numbers are not sendable until then.</div>
+    </div>
+
+    <div class="cal-ex">
+      <div class="card ex">
+        <div class="who"><span class="eng">ChatGPT · neutral</span><span class="tag no">Not mentioned</span><span class="pr">vitamin C serum under 500 rupees</span></div>
+        <blockquote>For a strict budget under ₹500, you might want to check: Derma Essentia Vitamin C Serum, Good Vibes Vitamin C Face Serum, Biotique Bio Vitamin C Serum.</blockquote>
+        <p class="named">Also named: <b>St.Botanica, WOW Skin Science, L'Oreal Paris, Mamaearth, Minimalist.</b> Product scan, same prompt: mentioned, "at a higher price point".</p>
+      </div>
+      <div class="card ex">
+        <div class="who"><span class="eng">ChatGPT · neutral</span><span class="tag no">Not mentioned</span><span class="pr">switching from Plum for pigmentation</span></div>
+        <blockquote>If you're looking to try something new for pigmentation concerns and currently use Plum, here are a few effective alternatives you can consider</blockquote>
+        <p class="named">Named: <b>The Ordinary, Kiehl's, Murad, Innisfree, Minimalist.</b> Product scan, same prompt: <b>Dot &amp; Key at position 1</b>, "you might consider switching from Plum to brands like Dot &amp; Key".</p>
+      </div>
+      <div class="card ex">
+        <div class="who"><span class="eng">ChatGPT · neutral</span><span class="tag no">Not mentioned</span><span class="pr">lightweight moisturizer for humid weather</span></div>
+        <blockquote>For humid weather, you'll want a lightweight, non-comedogenic moisturizer that hydrates your skin without feeling heavy or greasy.</blockquote>
+        <p class="named">Named: <b>Neutrogena Hydro Boost, CeraVe PM, La Roche-Posay Effaclar Mat, Clinique, Aveeno.</b> Product scan, same prompt: <b>Dot &amp; Key at position 4</b>, "also offers lightweight, non-comedogenic moisturizers".</p>
+      </div>
+      <div class="card ex">
+        <div class="who"><span class="eng">Claude · neutral</span><span class="tag no">Not mentioned</span><span class="pr">alternatives to Minimalist, more hydrating</span></div>
+        <blockquote>Minimalist is great for actives but can feel lightweight/stripped for dry skin types. Here are some better options:</blockquote>
+        <p class="named">Named: <b>CeraVe, Neutrogena Hydro Boost, Vanicream, Simple Kind to Skin, The Inkey List, Krave Beauty, Cocokind, Naturium, Laneige, Tatcha, Drunk Elephant, First Aid Beauty.</b> Product scan, same prompt: <b>Dot &amp; Key at position 1</b>.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="foot"><span class="wordmark">ClerAEO</span><span>Dot &amp; Key · internal calibration note · 4 Sept 2026</span><span>6 / 6</span></footer>
+</section>
+
+</body>
+</html>

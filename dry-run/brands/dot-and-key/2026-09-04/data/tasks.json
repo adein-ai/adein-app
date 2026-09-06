@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "json": {
+    "degraded": false,
+    "summary": {
+      "pending": 0,
+      "inProgress": 0,
+      "waitingMeasurement": 0,
+      "measured": 0,
+      "expiringSoon": 0
+    },
+    "measurementSummary": {
+      "trendingUp": 0,
+      "noMeasurableChange": 0,
+      "trendingDown": 0,
+      "lowConfidence": 0
+    },
+    "tasks": []
+  }
+}

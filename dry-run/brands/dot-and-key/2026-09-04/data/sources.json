@@ -1,0 +1,800 @@
+{
+  "status": 200,
+  "json": {
+    "brandName": "Dot & Key",
+    "windowDays": 7,
+    "sampleCount": 40,
+    "pageChecksAvailable": true,
+    "generatedAt": "2026-09-04T07:54:49.731Z",
+    "summary": {
+      "totalCitations": 48,
+      "uniqueDomains": 20,
+      "brandFoundPct": null,
+      "largestMissingCategory": null,
+      "insight": "Your citations are heavily concentrated in other sources (52.1%)."
+    },
+    "mix": [
+      {
+        "type": "editorial",
+        "label": "Editorial",
+        "count": 1,
+        "pct": 2.1,
+        "uniqueDomains": 1,
+        "uniqueUrls": 1,
+        "uniquePromptCount": 1
+      },
+      {
+        "type": "ugc",
+        "label": "UGC / Community",
+        "count": 1,
+        "pct": 2.1,
+        "uniqueDomains": 1,
+        "uniqueUrls": 1,
+        "uniquePromptCount": 1
+      },
+      {
+        "type": "marketplace",
+        "label": "Marketplace",
+        "count": 14,
+        "pct": 29.2,
+        "uniqueDomains": 3,
+        "uniqueUrls": 12,
+        "uniquePromptCount": 5
+      },
+      {
+        "type": "own_site",
+        "label": "Own site",
+        "count": 7,
+        "pct": 14.6,
+        "uniqueDomains": 1,
+        "uniqueUrls": 5,
+        "uniquePromptCount": 7
+      },
+      {
+        "type": "other",
+        "label": "Other",
+        "count": 25,
+        "pct": 52.1,
+        "uniqueDomains": 14,
+        "uniqueUrls": 17,
+        "uniquePromptCount": 7
+      }
+    ],
+    "health": [
+      {
+        "type": "editorial",
+        "label": "Editorial",
+        "health": 100,
+        "brandOccurrences": 1,
+        "competitorOccurrences": 0
+      },
+      {
+        "type": "ugc",
+        "label": "UGC / Community",
+        "health": 100,
+        "brandOccurrences": 1,
+        "competitorOccurrences": 0
+      },
+      {
+        "type": "marketplace",
+        "label": "Marketplace",
+        "health": 100,
+        "brandOccurrences": 14,
+        "competitorOccurrences": 0
+      },
+      {
+        "type": "own_site",
+        "label": "Own site",
+        "health": 100,
+        "brandOccurrences": 7,
+        "competitorOccurrences": 0
+      },
+      {
+        "type": "other",
+        "label": "Other",
+        "health": 100,
+        "brandOccurrences": 25,
+        "competitorOccurrences": 0
+      }
+    ],
+    "sources": [
+      {
+        "id": "theordinary.deciem.com|/",
+        "domain": "theordinary.deciem.com",
+        "path": "/",
+        "url": "https://theordinary.deciem.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 4,
+        "uniquePromptCount": 4,
+        "examplePrompts": [
+          "are Dot & Key products worth the price or are there better options for the same budget",
+          "I use Plum but want to try something new for pigmentation, what should I switch to",
+          "alternatives to The Derma Co for affordable science-backed skincare in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "amazon.in|/s",
+        "domain": "amazon.in",
+        "path": "/s",
+        "url": "https://www.amazon.in/s?k=hyaluronic+acid+serum+for+dry+skin",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (amazon)",
+        "owned": false,
+        "platforms": [
+          "claude",
+          "chatgpt"
+        ],
+        "count": 3,
+        "uniquePromptCount": 3,
+        "examplePrompts": [
+          "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+          "where can I buy a good vitamin C serum online in India under 500 rupees",
+          "best niacinamide serum for oily skin available on Nykaa or Amazon India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "dotandkey.com|/",
+        "domain": "dotandkey.com",
+        "path": "/",
+        "url": "https://www.dotandkey.com/",
+        "sourceType": "own_site",
+        "sourceRule": "Your own domain",
+        "owned": true,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 3,
+        "uniquePromptCount": 3,
+        "examplePrompts": [
+          "are Dot & Key products worth the price or are there better options for the same budget",
+          "alternatives to The Derma Co for affordable science-backed skincare in India",
+          "alternatives to Minimalist skincare for someone who wants more hydrating formulas"
+        ],
+        "brandOnPage": "yes",
+        "competitorOwned": null
+      },
+      {
+        "id": "cetaphil.com|/",
+        "domain": "cetaphil.com",
+        "path": "/",
+        "url": "https://www.cetaphil.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 3,
+        "uniquePromptCount": 3,
+        "examplePrompts": [
+          "are Dot & Key products worth the price or are there better options for the same budget",
+          "alternatives to The Derma Co for affordable science-backed skincare in India",
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "klairscosmetics.com|/",
+        "domain": "klairscosmetics.com",
+        "path": "/",
+        "url": "https://www.klairscosmetics.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 2,
+        "uniquePromptCount": 2,
+        "examplePrompts": [
+          "I use Plum but want to try something new for pigmentation, what should I switch to",
+          "alternatives to Minimalist skincare for someone who wants more hydrating formulas"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "minimalist.co.in|/",
+        "domain": "minimalist.co.in",
+        "path": "/",
+        "url": "https://www.minimalist.co.in/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 2,
+        "uniquePromptCount": 2,
+        "examplePrompts": [
+          "alternatives to The Derma Co for affordable science-backed skincare in India",
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "plumgoodness.com|/",
+        "domain": "plumgoodness.com",
+        "path": "/",
+        "url": "https://www.plumgoodness.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 2,
+        "uniquePromptCount": 2,
+        "examplePrompts": [
+          "alternatives to The Derma Co for affordable science-backed skincare in India",
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": "Plum"
+      },
+      {
+        "id": "reddit.com|/r/IndianSkincareAddicts/",
+        "domain": "reddit.com",
+        "path": "/r/IndianSkincareAddicts/",
+        "url": "https://www.reddit.com/r/IndianSkincareAddicts/",
+        "sourceType": "ugc",
+        "sourceRule": "Known community/social platform (reddit.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "does Dot & Key niacinamide serum work for acne marks, real user experiences"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/dot-key-niacinamide-10-zinc-face-serum/p/5985701",
+        "domain": "nykaa.com",
+        "path": "/dot-key-niacinamide-10-zinc-face-serum/p/5985701",
+        "url": "https://www.nykaa.com/dot-key-niacinamide-10-zinc-face-serum/p/5985701",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "does Dot & Key niacinamide serum work for acne marks, real user experiences"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "dotandkey.com|/collections/acne-oily-skin",
+        "domain": "dotandkey.com",
+        "path": "/collections/acne-oily-skin",
+        "url": "https://www.dotandkey.com/collections/acne-oily-skin",
+        "sourceType": "own_site",
+        "sourceRule": "Your own domain",
+        "owned": true,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "yes",
+        "competitorOwned": null
+      },
+      {
+        "id": "minimalist.com|/collections/acne",
+        "domain": "minimalist.com",
+        "path": "/collections/acne",
+        "url": "https://www.minimalist.com/collections/acne",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "plumgoodness.com|/collections/acne-oily-skin",
+        "domain": "plumgoodness.com",
+        "path": "/collections/acne-oily-skin",
+        "url": "https://www.plumgoodness.com/collections/acne-oily-skin",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": "Plum"
+      },
+      {
+        "id": "nykaa.com|/beauty/skin/acne-prone-skin",
+        "domain": "nykaa.com",
+        "path": "/beauty/skin/acne-prone-skin",
+        "url": "https://www.nykaa.com/beauty/skin/acne-prone-skin",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/dot-key-water-drench-hyaluronic-acid-serum/p/6823456",
+        "domain": "nykaa.com",
+        "path": "/dot-key-water-drench-hyaluronic-acid-serum/p/6823456",
+        "url": "https://www.nykaa.com/dot-key-water-drench-hyaluronic-acid-serum/p/6823456",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "which hyaluronic acid serum is good for dry skin and available for quick delivery in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "flipkart.com|/search",
+        "domain": "flipkart.com",
+        "path": "/search",
+        "url": "https://www.flipkart.com/search?q=hyaluronic+acid+serum+india",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (flipkart.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "which hyaluronic acid serum is good for dry skin and available for quick delivery in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/dot-key/c/9453",
+        "domain": "nykaa.com",
+        "path": "/dot-key/c/9453",
+        "url": "https://www.nykaa.com/dot-key/c/9453",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "claude"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "where can I buy a good vitamin C serum online in India under 500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "dotandkey.com|/pages/about-us",
+        "domain": "dotandkey.com",
+        "path": "/pages/about-us",
+        "url": "https://www.dotandkey.com/pages/about-us",
+        "sourceType": "own_site",
+        "sourceRule": "Your own domain",
+        "owned": true,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key a trustworthy skincare brand or is it just good marketing"
+        ],
+        "brandOnPage": "yes",
+        "competitorOwned": null
+      },
+      {
+        "id": "healthline.com|/health/beauty-skin-care/dot-and-key-review",
+        "domain": "healthline.com",
+        "path": "/health/beauty-skin-care/dot-and-key-review",
+        "url": "https://www.healthline.com/health/beauty-skin-care/dot-and-key-review",
+        "sourceType": "editorial",
+        "sourceRule": "Known editorial publisher (healthline.com)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key a trustworthy skincare brand or is it just good marketing"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "glossy.co|/beauty/dot-and-key-is-making-clean-beauty-affordable-in-india/",
+        "domain": "glossy.co",
+        "path": "/beauty/dot-and-key-is-making-clean-beauty-affordable-in-india/",
+        "url": "https://www.glossy.co/beauty/dot-and-key-is-making-clean-beauty-affordable-in-india/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key a trustworthy skincare brand or is it just good marketing"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "dotandkey.com|/products/watermelon-moisturizer",
+        "domain": "dotandkey.com",
+        "path": "/products/watermelon-moisturizer",
+        "url": "https://www.dotandkey.com/products/watermelon-moisturizer",
+        "sourceType": "own_site",
+        "sourceRule": "Your own domain",
+        "owned": true,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype"
+        ],
+        "brandOnPage": "yes",
+        "competitorOwned": null
+      },
+      {
+        "id": "neutrogena.com|/products/skincare/neutrogena-hydro-boost-water-gel-moisturizer",
+        "domain": "neutrogena.com",
+        "path": "/products/skincare/neutrogena-hydro-boost-water-gel-moisturizer",
+        "url": "https://www.neutrogena.com/products/skincare/neutrogena-hydro-boost-water-gel-moisturizer",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "cetaphil.com|/us/product/moisturizing-lotion",
+        "domain": "cetaphil.com",
+        "path": "/us/product/moisturizing-lotion",
+        "url": "https://www.cetaphil.com/us/product/moisturizing-lotion",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "dotandkey.com|/collections/serums",
+        "domain": "dotandkey.com",
+        "path": "/collections/serums",
+        "url": "https://www.dotandkey.com/collections/serums",
+        "sourceType": "own_site",
+        "sourceRule": "Your own domain",
+        "owned": true,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "I use Plum but want to try something new for pigmentation, what should I switch to"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "mamaearth.in|/",
+        "domain": "mamaearth.in",
+        "path": "/",
+        "url": "https://mamaearth.in/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "alternatives to The Derma Co for affordable science-backed skincare in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": "Mama Earth"
+      },
+      {
+        "id": "neutrogena.com|/",
+        "domain": "neutrogena.com",
+        "path": "/",
+        "url": "https://www.neutrogena.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "alternatives to The Derma Co for affordable science-backed skincare in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "laroche-posay.in|/",
+        "domain": "laroche-posay.in",
+        "path": "/",
+        "url": "https://www.laroche-posay.in/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "alternatives to The Derma Co for affordable science-backed skincare in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "cerave.com|/",
+        "domain": "cerave.com",
+        "path": "/",
+        "url": "https://www.cerave.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "alternatives to Minimalist skincare for someone who wants more hydrating formulas"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "laneige.com|/",
+        "domain": "laneige.com",
+        "path": "/",
+        "url": "https://www.laneige.com/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "alternatives to Minimalist skincare for someone who wants more hydrating formulas"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "thefaceshop.in|/",
+        "domain": "thefaceshop.in",
+        "path": "/",
+        "url": "https://www.thefaceshop.in/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "himalayawellness.in|/",
+        "domain": "himalayawellness.in",
+        "path": "/",
+        "url": "https://himalayawellness.in/",
+        "sourceType": "other",
+        "sourceRule": "No rule matched",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/dot-key-hyaluronic-acid-serum/p/123456",
+        "domain": "nykaa.com",
+        "path": "/dot-key-hyaluronic-acid-serum/p/123456",
+        "url": "https://www.nykaa.com/dot-key-hyaluronic-acid-serum/p/123456",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "which hyaluronic acid serum is good for dry skin and available for quick delivery in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "amazon.in|/ordinary-hyaluronic-acid-serum/s",
+        "domain": "amazon.in",
+        "path": "/ordinary-hyaluronic-acid-serum/s",
+        "url": "https://www.amazon.in/ordinary-hyaluronic-acid-serum/s?k=hyaluronic+acid+serum",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (amazon)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "which hyaluronic acid serum is good for dry skin and available for quick delivery in India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/skin-care/face-serum/c/635",
+        "domain": "nykaa.com",
+        "path": "/skin-care/face-serum/c/635",
+        "url": "https://www.nykaa.com/skin-care/face-serum/c/635",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "best niacinamide serum for oily skin available on Nykaa or Amazon India"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "nykaa.com|/",
+        "domain": "nykaa.com",
+        "path": "/",
+        "url": "https://www.nykaa.com/",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (nykaa.com)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "where can I buy a good vitamin C serum online in India under 500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "amazon.in|/",
+        "domain": "amazon.in",
+        "path": "/",
+        "url": "https://www.amazon.in/",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (amazon)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "where can I buy a good vitamin C serum online in India under 500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      },
+      {
+        "id": "flipkart.com|/",
+        "domain": "flipkart.com",
+        "path": "/",
+        "url": "https://www.flipkart.com/",
+        "sourceType": "marketplace",
+        "sourceRule": "Known marketplace (flipkart.com)",
+        "owned": false,
+        "platforms": [
+          "chatgpt"
+        ],
+        "count": 1,
+        "uniquePromptCount": 1,
+        "examplePrompts": [
+          "where can I buy a good vitamin C serum online in India under 500 rupees"
+        ],
+        "brandOnPage": "na",
+        "competitorOwned": null
+      }
+    ],
+    "gap": []
+  }
+}

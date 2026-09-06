@@ -6,6 +6,16 @@ LM/TV-series (matrix and topics), and FR-1…FR-13 (the cross-cutting changes af
 
 This note holds the decisions you'll actually need to recall, plus how to use the log.
 
+
+## 2026-09-07 — Plans, collection architecture and automatic fallback locked
+
+Standard $29 / 30 prompts / weekly / 3 engines + Claude model-only at $9. Pro $99 / 80 prompts /
+every 3 days / 7 engines with Claude grounded (one-search cap, Batch API). Scheduled scans on the
+Bright Data collector for ChatGPT, Gemini, AI Mode, AI Overviews, Copilot; Perplexity and Claude on
+APIs; onboarding and on-demand runs on APIs. Collector failure falls back to the API automatically
+in a separate labelled series, never merged. Model downgrades rejected permanently. Stripe excluded
+from product COGS. Full record: [[Pricing Discussion]] section 9.
+
 ## The FR series — read these first
 
 The FR block came out of a 3-agent adversarial review on 2026-07-08 and **overrides earlier
@@ -37,6 +47,43 @@ decisions**. If an older document disagrees with an FR item, the FR item wins.
 | Real vendor logos for engines | Founder call (nominative use, simple-icons, inlined for CSP) |
 | Demo form off the homepage → `/demo` | Single homepage ask (the free scan); demo path stays one click away via the teal nav button |
 | **Screenshot + explicit go before any push** | Founder rule; push = production deploy |
+
+## Content and Instagram locks (2026-08-22)
+
+| Decision | Rationale |
+|---|---|
+| [[Instagram Creative Director]] governs all Instagram output | One brief above the format guides; only `preferences.md` outranks it |
+| **Neutral foundation + one strategic accent**, colour = hierarchy not decoration | Founder brief. **Supersedes** the 2026-08-05 "vivid = saturated rotating gradients" lock — the gradient system was doing all the design work and shipped measurable contrast failures |
+| Primary brand colour preserved: `#14e3d3` | Verified in `app/dashboard.css`; unchanged by the brief |
+| Hard gate: **≥75/100** on ten axes, else rewrite | Founder brief; replaces "looks fine to me" as the ship test |
+| Feed balance 40 editorial / 30 character / 20 culture / 10 product | Founder brief — the product must not dominate the feed |
+| **Video generation paused; scripts and specs only** | Founder call 2026-08-22, pending a separate video-director brief. **The brief arrived 2026-08-25** (see Video locks below). Rendering stays paused; only the format was settled |
+| **Cler the mascot stays; the cast changes** | Founder call 2026-08-22. **REVISITED 2026-08-25 → Cler speaks, sparingly** (see Video locks below); everything else stands. Cler = sphere, aperture, three orbiting dots, level ring, never speaks — drawn as deterministic SVG extending the existing `.om-*` mark, so it costs nothing and never goes off-model. No artwork exists on disk and none is needed. The Orbi-derived cast (Sandra, Marc, Megan, Brian) must **not** be reused — the brief bans copying characters |
+| **Instagram cadence: 1 carousel (3–8 slides) + 3 stories per week** | Founder call 2026-08-22. Was 8–10 slides and 2–3 stories. Stories expire, so the carousel is the only grid tile — one per week |
+| Carousel ships only at **zero measured render defects** | `assets/audit.mjs` gate; character counting was a guess and shipped a 2.97:1 hero stat |
+
+## Video locks (2026-08-25)
+
+The founder's video series plan, installed as `~/.claude/skills/cleraeo-video/SKILL.md`.
+Full record: [[Video Series]].
+
+| Decision | Rationale |
+|---|---|
+| **Format: 30-90s story world, default 45-60s.** Wednesday teaser 7-15s | Founder plan 2026-08-25. **Supersedes** the animated fake group chat at 90-180s that was reverse-engineered from the Orbi reels and held from 2026-08-22 |
+| **Cler speaks, sparingly** | Founder plan 2026-08-25. **Reverses** the 2026-08-22 "never speaks" lock. Cler delivers the investigation trigger, the reveal or the final insight, and never dominates dialogue |
+| Ordering is fixed: **story, then insight, then Cler, then CTA** | Founder plan §3 and §28. The single most repeated rule in the document |
+| **One video teaches exactly one idea** | Founder plan §12. Prevents the AEO-plus-GEO-plus-citations explainer that reads as a SaaS explainer |
+| Core cast of seven for month one; seven more held until 10-15 videos in | Founder plan §6.1 and §7. Recurring characters build the world; too many at once builds none |
+| **The SEO Person is never made to look stupid** | Founder plan §6.3. The conflict is traditional search logic against AI-search reality. Our audience includes SEO professionals |
+| **AI Answer is never goofy; the Competitor never speaks** | Founder plan §6.6 and §6.7. Humour comes from humans reacting to neutral output, not from a silly AI |
+| Workflow gate: **5 scored story directions first, reject under 75**, founder selects, then script | Founder plan §14 and §15. Replaces writing a script straight from a topic |
+| Package quality gate **80/100 minimum** | Founder plan §26 |
+| Product claims come from `content/brand/product-truth.md` or are marked `[VERIFY PRODUCT CLAIM]` | Founder plan §22. Never invent features, integrations, customers, metrics or outcomes |
+| **Rendering stays paused** | Unchanged from 2026-08-22. The plan produces scripts, shot lists and direction; no MP4s |
+
+**Open, needs a founder call:** four scripts written on 2026-08-25 before the plan arrived (two
+episodes, two teasers, for `the-76-8-split` and `the-purchase-coin-flip`) are in the retired
+chat-thread format. Rewrite to the new format or retire them. Logged in [[Open Questions]].
 
 ## Project-level locks (P-series)
 
@@ -74,3 +121,11 @@ now captured in this vault:
 
 ---
 *Curated 2026-08-05 from `product-docs/docs/DECISION_LOG.md` + `docs/UI_Fixes.md`.*
+
+## 2026-09-04 · Scan methodology, cadence and pricing (from dry run 1)
+- **Scan becomes two-stage**: brand-blind generation, verbatim raw answer stored first, separate analysis. Old scan rows get a legacy score version and leave active dashboards. Rationale: calibration showed the primed prompt inflated ChatGPT mention rate 9/10 vs 2/10. ([[Dry Run 1 and Scan Redesign]])
+- **Shared neutral answer bank + canonical prompt library per vertical** is the primary cost mechanism; custom prompts never enter the bank.
+- **Discovery Visibility vs Brand Battle** are separate metrics; branded prompts never feed the main score.
+- **Cadence**: Standard weekly full scan; Pro every 3 days + daily watchlist pulse + implementation mode. Marketing copy must say "daily monitoring, full scan every 3 days".
+- **Plans**: Standard $30 / 30 prompts, Pro $60 / 60 prompts, 4 engines both, Pro = recommendations + actionability. Prices locked only after the pilot measures real token usage.
+- **Grounding**: ChatGPT, Perplexity, Gemini grounded; Claude model-only, labelled. Invented URLs are never shown as citations.

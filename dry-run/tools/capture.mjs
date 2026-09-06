@@ -1,0 +1,101 @@
+// Daily capture: log in through the app's own auth API, dump the dashboard
+// JSON the product serves, and screenshot the dashboard sections.
+// Env: BASE_URL, EMAIL, PASSWORD, OUT_DIR, WAIT_FOR_SCAN=1 (optional), CHROME (optional)
+import puppeteer from "puppeteer-core";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const BASE = process.env.BASE_URL || "http://localhost:3000";
+const EMAIL = process.env.EMAIL;
+const PASSWORD = process.env.PASSWORD;
+const OUT = process.env.OUT_DIR;
+const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+if (!EMAIL || !PASSWORD || !OUT) { console.error("EMAIL, PASSWORD, OUT_DIR required"); process.exit(1); }
+mkdirSync(join(OUT, "data"), { recursive: true });
+mkdirSync(join(OUT, "screens"), { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--no-sandbox", "--window-size=1440,900"] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+
+try {
+  await page.goto(`${BASE}/auth`, { waitUntil: "networkidle2" });
+  const login = await page.evaluate(async (email, password) => {
+    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+    return { status: r.status, body: await r.text() };
+  }, EMAIL, PASSWORD);
+  log("login", login.status);
+  if (login.status !== 200) throw new Error(`login failed: ${login.body}`);
+
+  const getJson = async (path) => page.evaluate(async (p) => {
+    const r = await fetch(p);
+    const t = await r.text();
+    try { return { status: r.status, json: JSON.parse(t) }; } catch { return { status: r.status, raw: t.slice(0, 500) }; }
+  }, path);
+
+  const me = await getJson("/api/workspace/me");
+  writeFileSync(join(OUT, "data", "me.json"), JSON.stringify(me, null, 2));
+  const slug = me.json?.workspaceSlug;
+  log("workspace", slug, "onboardingCompleted", me.json?.onboardingCompleted);
+  if (!slug) throw new Error("no workspace slug; onboarding not complete");
+
+  if (process.env.WAIT_FOR_SCAN === "1") {
+    const deadline = Date.now() + 15 * 60 * 1000;
+    for (;;) {
+      const d = await getJson(`/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`);
+      const sc = d.json?.scanCount ?? 0;
+      const score = d.json?.score;
+      log("waiting for scan… scanCount", sc, "score", score);
+      if (sc > 0 && d.json?.lastScanAt) break;
+      if (Date.now() > deadline) throw new Error("timed out waiting for scan");
+      await sleep(10000);
+    }
+  }
+
+  const endpoints = {
+    dashboard: `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`,
+    mentions: "/api/workspace/mentions",
+    sources: "/api/workspace/sources",
+    competitors_analysis: "/api/workspace/competitors-analysis",
+    competitors: "/api/workspace/competitors",
+    opportunities: "/api/workspace/opportunities",
+    prompts: "/api/workspace/prompts",
+    prompts_portfolio: "/api/workspace/prompts/portfolio",
+    tasks: "/api/workspace/tasks",
+    insights: "/api/workspace/insights",
+    brand_profile: "/api/workspace/brand-profile",
+    scan_live: "/api/workspace/scan-live",
+  };
+  for (const [name, path] of Object.entries(endpoints)) {
+    const r = await getJson(path);
+    writeFileSync(join(OUT, "data", `${name}.json`), JSON.stringify(r, null, 2));
+    log("data", name, r.status);
+  }
+
+  const shots = [
+    ["01-overview", "/app?section=overview"],
+    ["02-visibility", "/app?section=insights&tab=visibility"],
+    ["03-competitors", "/app?section=insights&tab=competitors"],
+    ["04-mentions", "/app?section=insights&tab=mentions"],
+    ["05-sources", "/app?section=insights&tab=sources"],
+    ["06-recommendations", "/app?section=actions&tab=recommendations"],
+    ["07-prompts", "/app?section=actions&tab=prompts"],
+  ];
+  for (const [name, path] of shots) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2", timeout: 60000 });
+    // Panels lazy-load after mount; wait until no "Loading …" placeholder remains.
+    try {
+      await page.waitForFunction(() => !/Loading (dashboard|answers|sources|analysis|opportunities|prompts|tasks)/i.test(document.body.innerText), { timeout: 45000, polling: 500 });
+    } catch { log("warn: loading text still present on", name); }
+    await sleep(Number(process.env.SETTLE_MS || 2500));
+    await page.screenshot({ path: join(OUT, "screens", `${name}.png`), fullPage: true });
+    log("shot", name);
+  }
+  writeFileSync(join(OUT, "capture-meta.json"), JSON.stringify({ capturedAt: new Date().toISOString(), base: BASE, email: EMAIL, slug }, null, 2));
+  log("done");
+} finally {
+  await browser.close();
+}

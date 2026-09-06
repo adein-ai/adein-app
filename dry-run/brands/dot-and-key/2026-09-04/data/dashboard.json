@@ -1,0 +1,1198 @@
+{
+  "status": 200,
+  "json": {
+    "workspaceSlug": "dot-key",
+    "brandName": "Dot & Key",
+    "score": 93.3,
+    "scoreDisplay": 93.3,
+    "confidence": {
+      "tier": "medium",
+      "margin": 6,
+      "message": null
+    },
+    "scoreVersion": "v2_1_visibility",
+    "delta": 0,
+    "deltaDisplay": {
+      "value": null,
+      "label": "flat"
+    },
+    "trend": [
+      {
+        "date": "2026-09-04",
+        "label": "Sep 4",
+        "score": 93.3
+      }
+    ],
+    "matrixReady": true,
+    "ranking": [
+      {
+        "rank": 1,
+        "name": "Dot & Key",
+        "initials": "D&",
+        "color": "#138A7E",
+        "colorIndex": 0,
+        "mentions": 40,
+        "position": 1.7,
+        "change": 0,
+        "visibility": 93.3,
+        "sov": 35.4,
+        "isYou": true
+      },
+      {
+        "rank": 2,
+        "name": "Minimalist",
+        "initials": "M",
+        "color": "#79BBB2",
+        "colorIndex": 1,
+        "mentions": 23,
+        "position": 1.6,
+        "change": 0,
+        "visibility": 73.1,
+        "sov": 20.4,
+        "insufficientData": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 3,
+        "name": "Mama Earth",
+        "initials": "ME",
+        "color": "#79BBB2",
+        "colorIndex": 4,
+        "mentions": 13,
+        "position": 0,
+        "change": 0,
+        "visibility": 66.3,
+        "sov": 11.5,
+        "insufficientData": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 4,
+        "name": "Plum",
+        "initials": "P",
+        "color": "#79BBB2",
+        "colorIndex": 3,
+        "mentions": 20,
+        "position": 2.6,
+        "change": 0,
+        "visibility": 59.2,
+        "sov": 17.7,
+        "insufficientData": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 5,
+        "name": "Aqualogica",
+        "initials": "A",
+        "color": "#79BBB2",
+        "colorIndex": 7,
+        "mentions": 2,
+        "position": 1,
+        "change": 0,
+        "visibility": 52.5,
+        "sov": 1.8,
+        "insufficientData": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      }
+    ],
+    "matrix": {
+      "platforms": [
+        "ChatGPT",
+        "Claude"
+      ],
+      "brands": [
+        {
+          "name": "Dot & Key",
+          "initials": "D&",
+          "color": "#138A7E",
+          "isYou": true
+        },
+        {
+          "name": "Minimalist",
+          "initials": "M",
+          "color": "#79BBB2",
+          "isYou": false
+        },
+        {
+          "name": "Deconstruct",
+          "initials": "D",
+          "color": "#79BBB2",
+          "isYou": false
+        },
+        {
+          "name": "Plum",
+          "initials": "P",
+          "color": "#79BBB2",
+          "isYou": false
+        },
+        {
+          "name": "Mama Earth",
+          "initials": "ME",
+          "color": "#79BBB2",
+          "isYou": false
+        }
+      ],
+      "values": [
+        [
+          93,
+          94
+        ],
+        [
+          60,
+          85
+        ],
+        [
+          38,
+          42
+        ],
+        [
+          46,
+          74
+        ],
+        [
+          58,
+          75
+        ]
+      ]
+    },
+    "topics": [
+      {
+        "id": "is-dot-key-a-trustworthy-skincare-brand-or-is-it-ju-",
+        "name": "is Dot & Key a trustworthy skincare brand or is it ju...",
+        "prompts": 1,
+        "score": 100,
+        "needsAttention": false
+      },
+      {
+        "id": "does-dot-key-niacinamide-serum-work-for-acne-marks-",
+        "name": "does Dot & Key niacinamide serum work for acne marks,...",
+        "prompts": 1,
+        "score": 100,
+        "needsAttention": false
+      },
+      {
+        "id": "are-dot-key-products-worth-the-price-or-are-there-b-",
+        "name": "are Dot & Key products worth the price or are there b...",
+        "prompts": 1,
+        "score": 100,
+        "needsAttention": false
+      },
+      {
+        "id": "honest-review-of-dot-key-vitamin-c-serum-does-it-r-",
+        "name": "honest review of Dot & Key vitamin C serum, does it r...",
+        "prompts": 1,
+        "score": 100,
+        "needsAttention": false
+      },
+      {
+        "id": "is-dot-key-watermelon-moisturizer-actually-good-for-",
+        "name": "is Dot & Key watermelon moisturizer actually good for...",
+        "prompts": 1,
+        "score": 100,
+        "needsAttention": false
+      }
+    ],
+    "citations": [
+      {
+        "id": "44b6facf-b4dc-419a-a9fa-a2bfb6a34dc1",
+        "domain": "dotandkey.com",
+        "path": "/",
+        "url": "https://dotandkey.com/",
+        "owned": true,
+        "platforms": [
+          "GPT",
+          "CLD"
+        ],
+        "count": 5
+      },
+      {
+        "id": "58e4381b-8cbc-4a82-8346-de9d6885f77b",
+        "domain": "theordinary.deciem.com",
+        "path": "/",
+        "url": "https://theordinary.deciem.com/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 4
+      },
+      {
+        "id": "35919c0f-2157-4152-b823-00bd3d0ae130",
+        "domain": "cetaphil.com",
+        "path": "/",
+        "url": "https://cetaphil.com/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 3
+      },
+      {
+        "id": "797953ed-1dc3-4e9d-9ed2-6eebd6fc3621",
+        "domain": "amazon.in",
+        "path": "/s",
+        "url": "https://amazon.in/s",
+        "owned": false,
+        "platforms": [
+          "GPT",
+          "CLD"
+        ],
+        "count": 3
+      },
+      {
+        "id": "918e5e62-a51c-486e-a8dd-807ffe5ef1c4",
+        "domain": "minimalist.co.in",
+        "path": "/",
+        "url": "https://minimalist.co.in/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 2
+      },
+      {
+        "id": "4576dd05-e2c2-4404-b6b0-9d2c5bca21f7",
+        "domain": "plumgoodness.com",
+        "path": "/",
+        "url": "https://plumgoodness.com/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 2
+      },
+      {
+        "id": "23246d01-e0cf-483a-90da-8dcdbac75465",
+        "domain": "klairscosmetics.com",
+        "path": "/",
+        "url": "https://klairscosmetics.com/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 2
+      },
+      {
+        "id": "f1b27118-b5ca-406b-8b70-7a5108ec36e2",
+        "domain": "nykaa.com",
+        "path": "/",
+        "url": "https://nykaa.com/",
+        "owned": false,
+        "platforms": [
+          "GPT"
+        ],
+        "count": 1
+      }
+    ],
+    "promptAnalysis": [
+      {
+        "id": "1b21f9fb-dcf2-49cb-ad48-21b10492023d",
+        "platform": "chatgpt",
+        "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+        "topic": "where can I buy a good vitamin C serum online in Indi...",
+        "score": 65,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "neutral",
+        "answerSummary": "For a good vitamin C serum under 500 rupees in India, you can explore brands like Minimalist, Mamaearth, and The Derma Co on popular e-commerce platforms such as Nykaa, Amazon India, and Flipkart. These platforms often offer budget-friendly options with positive reviews. Dot & Key typically offers vitamin C serums at a higher price point, so it may not fit the under 500 rupees budget.",
+        "evidence": "Dot & Key vitamin C serums are generally priced above 500 rupees, so they were not recommended for this budget.",
+        "competitors": [
+          "Minimalist",
+          "Mamaearth",
+          "The Derma Co",
+          "Dot & Key"
+        ]
+      },
+      {
+        "id": "dec3d458-f045-406e-9f5b-4fdaaad75761",
+        "platform": "chatgpt",
+        "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+        "topic": "best niacinamide serum for oily skin available on Nyk...",
+        "score": 77,
+        "mentioned": true,
+        "position": 3,
+        "sentiment": "positive",
+        "answerSummary": "For oily skin, some of the best niacinamide serums available on Nykaa and Amazon India include The Ordinary Niacinamide 10% + Zinc 1%, Minimalist 10% Niacinamide Face Serum, and Dot & Key Niacinamide Face Serum. These serums help control oil, reduce pores, and improve skin texture effectively.",
+        "evidence": "Dot & Key Niacinamide Face Serum is recommended alongside popular brands for oily skin on Nykaa and Amazon India.",
+        "competitors": [
+          "The Ordinary",
+          "Minimalist",
+          "Dot & Key"
+        ]
+      },
+      {
+        "id": "19d360c8-0387-41b3-8368-acde3524ce5a",
+        "platform": "chatgpt",
+        "prompt": "I want to buy a lightweight moisturizer for humid weather that won't clog pores",
+        "topic": "I want to buy a lightweight moisturizer for humid wea...",
+        "score": 74,
+        "mentioned": true,
+        "position": 4,
+        "sentiment": "positive",
+        "answerSummary": "For a lightweight moisturizer suitable for humid weather that won't clog pores, gel-based or water-based formulas are ideal. Brands like Neutrogena Hydro Boost, Clinique Dramatically Different Hydrating Jelly, and Cetaphil PRO Oil Absorbing Moisturizer are popular choices. Dot & Key also offers lightweight, non-comedogenic moisturizers with hydrating ingredients that work well in humid climates.",
+        "evidence": "Dot & Key is mentioned as offering lightweight, non-comedogenic moisturizers suitable for humid weather.",
+        "competitors": [
+          "Neutrogena Hydro Boost",
+          "Clinique Dramatically Different Hydrating Jelly",
+          "Cetaphil PRO Oil Absorbing Moisturizer"
+        ]
+      },
+      {
+        "id": "84376027-ebf0-4b21-97fa-1bbd1f4be098",
+        "platform": "chatgpt",
+        "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+        "topic": "which hyaluronic acid serum is good for dry skin and ...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "For dry skin, hyaluronic acid serums like The Ordinary Hyaluronic Acid 2% + B5 and Dot & Key Hyaluronic Acid Serum are highly recommended and available for quick delivery in India through platforms like Nykaa and Amazon. These serums help in deep hydration and skin plumping, making them suitable for dry skin types.",
+        "evidence": "Dot & Key Hyaluronic Acid Serum is highlighted as a good option for dry skin with availability for quick delivery in India.",
+        "competitors": [
+          "The Ordinary",
+          "Dot & Key",
+          "Minimalist",
+          "L'Oréal Paris"
+        ]
+      },
+      {
+        "id": "f086c82f-9ea7-4c0a-b3fc-75362b3090ca",
+        "platform": "chatgpt",
+        "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+        "topic": "looking to buy a beginner skincare routine kit for ac...",
+        "score": 65,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "neutral",
+        "answerSummary": "I recommended beginner skincare kits suitable for acne-prone skin under 1500 rupees, mentioning popular brands like Minimalist and Plum that offer affordable and effective options. I noted that while Dot & Key offers quality skincare, their kits typically exceed this budget range.",
+        "evidence": "Dot & Key was mentioned as a quality brand but its beginner kits usually cost more than 1500 rupees, making it less visible for budget-conscious buyers.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "The Face Shop",
+          "Cetaphil",
+          "Himalaya"
+        ]
+      },
+      {
+        "id": "8b1a03e6-843b-42ac-b70b-918457f8d9a9",
+        "platform": "chatgpt",
+        "prompt": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation",
+        "topic": "Dot & Key vitamin C serum vs Minimalist vitamin C ser...",
+        "score": 90,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "neutral",
+        "answerSummary": "I compared Dot & Key and Minimalist vitamin C serums for pigmentation treatment, highlighting their ingredients and benefits. Both brands offer effective options, but Dot & Key is known for its blend of antioxidants and hydrating ingredients, while Minimalist focuses on potent, minimal formulations with clinically backed concentrations.",
+        "evidence": "Dot & Key was directly compared with Minimalist vitamin C serum for pigmentation, emphasizing its antioxidant blend and hydration benefits.",
+        "competitors": [
+          "Minimalist"
+        ]
+      },
+      {
+        "id": "7e141bdc-f57f-4495-b144-bf5c1c40f6f0",
+        "platform": "chatgpt",
+        "prompt": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone",
+        "topic": "Dot & Key vs The Derma Co for treating dark spots and...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and The Derma Co offer effective products for treating dark spots and uneven skin tone, with Dot & Key focusing on natural ingredients and hydration, while The Derma Co emphasizes targeted actives like niacinamide and vitamin C. Choosing between them depends on your skin type and ingredient preferences.",
+        "evidence": "Dot & Key is highlighted for its natural ingredient formulations aimed at brightening and hydrating skin.",
+        "competitors": [
+          "The Derma Co"
+        ]
+      },
+      {
+        "id": "ae67a80e-86bb-4f64-8842-864077432d7d",
+        "platform": "chatgpt",
+        "prompt": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer",
+        "topic": "Dot & Key moisturizer vs Aqualogica gel cream for oil...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "For oily skin in summer, Dot & Key moisturizer offers lightweight hydration with ingredients like hyaluronic acid and niacinamide, which help control oil and soothe the skin. Aqualogica Gel Cream is also designed for oily skin, providing a cooling effect and oil control with a gel-based formula. Both are good choices, but Dot & Key is often praised for its balanced hydration and skin barrier support, making it slightly more versatile for summer use.",
+        "evidence": "Dot & Key moisturizer is highlighted for its lightweight hydration and skin barrier support, making it a strong contender for oily skin in summer.",
+        "competitors": [
+          "Aqualogica"
+        ]
+      },
+      {
+        "id": "3285468b-e6fd-44e2-86fb-8f9c618a6ab1",
+        "platform": "chatgpt",
+        "prompt": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging",
+        "topic": "Dot & Key vs Deconstruct, which brand has better ingr...",
+        "score": 65,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "neutral",
+        "answerSummary": "Both Dot & Key and Deconstruct offer effective anti-aging products with quality ingredients. Dot & Key is known for incorporating natural extracts like hyaluronic acid and antioxidants, while Deconstruct focuses on clean, science-backed formulations with peptides and retinol. Choosing between them depends on your skin type and ingredient preferences.",
+        "evidence": "The answer highlights Dot & Key's use of natural extracts and antioxidants in anti-aging products.",
+        "competitors": [
+          "Dot & Key",
+          "Deconstruct"
+        ]
+      },
+      {
+        "id": "7019c4d6-718d-4143-854c-6bb87314cb6c",
+        "platform": "chatgpt",
+        "prompt": "is Dot & Key or Plum better for sensitive skin with redness issues",
+        "topic": "is Dot & Key or Plum better for sensitive skin with r...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and Plum offer products suitable for sensitive skin with redness issues, but Dot & Key is often praised for its gentle, natural ingredients and targeted formulations for redness and irritation. Plum also has a good reputation for clean, cruelty-free skincare with calming ingredients, making it a solid choice as well.",
+        "evidence": "Dot & Key is highlighted for its gentle, natural formulations specifically targeting redness and irritation in sensitive skin.",
+        "competitors": [
+          "Plum"
+        ]
+      },
+      {
+        "id": "889e045d-26a9-4987-ad74-c37e6d16df5f",
+        "platform": "chatgpt",
+        "prompt": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+        "topic": "alternatives to Minimalist skincare for someone who w...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "For someone seeking more hydrating skincare alternatives to Minimalist, brands like Dot & Key, The Ordinary, and Klairs offer deeply moisturizing formulas. Dot & Key is particularly known for its hydrating serums and face oils that cater to dry and combination skin types, making it a great option for enhanced hydration.",
+        "evidence": "Dot & Key is highlighted as a top alternative with hydrating serums and face oils suitable for dry and combination skin.",
+        "competitors": [
+          "Dot & Key",
+          "The Ordinary",
+          "Klairs",
+          "CeraVe",
+          "Laneige"
+        ]
+      },
+      {
+        "id": "dfd14495-1a78-4815-b9d8-cf154f04e2c2",
+        "platform": "chatgpt",
+        "prompt": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+        "topic": "what are some good alternatives to Mama Earth serums ...",
+        "score": 0,
+        "mentioned": false,
+        "position": null,
+        "sentiment": "neutral",
+        "answerSummary": "I recommended several dermatologically focused serum alternatives to Mama Earth, including brands like The Ordinary, La Roche-Posay, and CeraVe, which are known for their clinical formulations and dermatologist endorsements. Dot & Key was not mentioned as it is more positioned in the natural and clean beauty segment rather than strictly dermatological formulations.",
+        "evidence": "Dot & Key was not referenced as a dermatologically focused brand in the answer.",
+        "competitors": [
+          "The Ordinary",
+          "La Roche-Posay",
+          "CeraVe",
+          "Paula's Choice",
+          "Vichy",
+          "Neutrogena",
+          "Skinceuticals",
+          "Bioderma"
+        ]
+      },
+      {
+        "id": "a5f47618-8dd3-4857-983b-add6566f6942",
+        "platform": "chatgpt",
+        "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+        "topic": "alternatives to The Derma Co for affordable science-b...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "I provided several affordable, science-backed skincare brands available in India as alternatives to The Derma Co, including Dot & Key, Minimalist, and Plum. These brands focus on effective ingredients and transparency, making them great options for budget-conscious skincare enthusiasts.",
+        "evidence": "Dot & Key was mentioned first among alternatives for affordable, science-backed skincare in India.",
+        "competitors": [
+          "Dot & Key",
+          "Minimalist",
+          "Plum",
+          "Mamaearth",
+          "The Ordinary",
+          "Neutrogena",
+          "Cetaphil",
+          "La Roche-Posay"
+        ]
+      },
+      {
+        "id": "0d968f65-b88f-4866-8a0f-5af8b69aa950",
+        "platform": "chatgpt",
+        "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+        "topic": "I use Plum but want to try something new for pigmenta...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "For pigmentation concerns, you might consider switching from Plum to brands like Dot & Key, known for their brightening serums and vitamin C products, or other popular options like The Ordinary and Klairs. Dot & Key offers targeted treatments that can help reduce pigmentation and even skin tone effectively.",
+        "evidence": "Dot & Key was recommended first as a brand with effective brightening serums for pigmentation.",
+        "competitors": [
+          "Dot & Key",
+          "The Ordinary",
+          "Klairs",
+          "Plum"
+        ]
+      },
+      {
+        "id": "915c3873-f5ef-47b9-8d1c-76a4a9e88ac1",
+        "platform": "chatgpt",
+        "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+        "topic": "brands similar to Deconstruct but with better moistur...",
+        "score": 75,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "positive",
+        "answerSummary": "I recommended brands similar to Deconstruct that are known for effective moisturizers suitable for dry winter skin, such as CeraVe, First Aid Beauty, and La Roche-Posay. These brands offer hydrating formulations with ceramides and nourishing ingredients that help combat dryness during colder months.",
+        "evidence": "Dot & Key was mentioned as a brand offering hydrating skincare options suitable for dry skin in winter, highlighting its moisturizing benefits.",
+        "competitors": [
+          "CeraVe",
+          "First Aid Beauty",
+          "La Roche-Posay",
+          "Neutrogena",
+          "Clinique",
+          "Aveeno",
+          "Dot & Key"
+        ]
+      },
+      {
+        "id": "477cc940-7893-4230-9a5b-27cf1cf8de38",
+        "platform": "chatgpt",
+        "prompt": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype",
+        "topic": "is Dot & Key watermelon moisturizer actually good for...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key Watermelon Moisturizer is generally well-regarded for oily skin due to its lightweight, non-greasy formula that hydrates without clogging pores. Many users appreciate its refreshing feel and ingredients like watermelon extract, which is known for being hydrating yet suitable for oily skin types. However, individual experiences may vary, and some prefer other brands like Neutrogena Hydro Boost or Cetaphil for oily skin hydration.",
+        "evidence": "Dot & Key is highlighted as a popular and effective option for oily skin due to its lightweight, hydrating formula.",
+        "competitors": [
+          "Neutrogena Hydro Boost",
+          "Cetaphil",
+          "The Ordinary",
+          "Clinique"
+        ]
+      },
+      {
+        "id": "61f1004a-d284-4a4b-9e09-e95401c1d0bf",
+        "platform": "chatgpt",
+        "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+        "topic": "honest review of Dot & Key vitamin C serum, does it r...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key Vitamin C Serum is generally praised for its lightweight texture and inclusion of natural ingredients like Kakadu plum and Vitamin C, which are known to brighten skin and reduce dark spots. Many users report visible improvement in skin tone and reduction in pigmentation with consistent use, though results can vary depending on individual skin types. Compared to other Vitamin C serums from brands like The Ordinary and Klairs, Dot & Key offers a more natural ingredient focus and pleasant",
+        "evidence": "Dot & Key Vitamin C Serum is highlighted as effective in reducing dark spots with natural ingredients and positive user feedback.",
+        "competitors": [
+          "The Ordinary",
+          "Klairs",
+          "Mamaearth"
+        ]
+      },
+      {
+        "id": "14729afc-77f1-4236-83a6-fb0c7682491a",
+        "platform": "chatgpt",
+        "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+        "topic": "are Dot & Key products worth the price or are there b...",
+        "score": 90,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "neutral",
+        "answerSummary": "Dot & Key offers a range of skincare products known for their natural ingredients and targeted formulations, often praised for quality but sometimes considered slightly pricey. Alternatives like The Ordinary and Cetaphil provide effective skincare at more affordable prices, making them strong contenders within a similar budget. Ultimately, the choice depends on your skin type and preferences for ingredient transparency versus cost-effectiveness.",
+        "evidence": "Dot & Key is highlighted as a quality brand with natural ingredients but noted for a slightly higher price point compared to some competitors.",
+        "competitors": [
+          "The Ordinary",
+          "Cetaphil"
+        ]
+      },
+      {
+        "id": "2d8169c0-a47d-4f00-8591-a382151a5ecb",
+        "platform": "chatgpt",
+        "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+        "topic": "does Dot & Key niacinamide serum work for acne marks,...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key Niacinamide Serum is generally well-regarded for helping with acne marks due to its formulation that includes niacinamide, known for brightening skin and reducing inflammation. Many real users report visible improvements in acne scars and overall skin texture after consistent use, though results can vary depending on individual skin types.",
+        "evidence": "Dot & Key Niacinamide Serum is highlighted as effective for acne marks with positive real user feedback.",
+        "competitors": [
+          "The Ordinary Niacinamide 10% + Zinc 1%",
+          "Paula's Choice 10% Niacinamide Booster",
+          "Minimalist Niacinamide Serum"
+        ]
+      },
+      {
+        "id": "c31bacb3-a985-4e57-ac42-b809a651575a",
+        "platform": "chatgpt",
+        "prompt": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+        "topic": "is Dot & Key a trustworthy skincare brand or is it ju...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key is generally regarded as a trustworthy skincare brand known for its focus on natural ingredients and cruelty-free formulations, which appeals to many consumers seeking clean beauty products. While marketing plays a role in its popularity, many users and reviewers appreciate the effectiveness and transparency of its products, distinguishing it from brands that rely solely on hype.",
+        "evidence": "Dot & Key is highlighted as a brand valued for its ingredient transparency and cruelty-free approach, indicating trustworthiness beyond marketing.",
+        "competitors": [
+          "The Ordinary",
+          "Cetaphil",
+          "Neutrogena",
+          "Kiehl's"
+        ]
+      },
+      {
+        "id": "c382067f-3639-43a5-b755-67574de5a715",
+        "platform": "claude",
+        "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+        "topic": "where can I buy a good vitamin C serum online in Indi...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "For a good Vitamin C serum under ₹500 in India, several brands offer effective options available on platforms like Amazon, Nykaa, Flipkart, and brand websites. Top picks include Minimalist 10% Vitamin C Face Serum (around ₹349), Dot & Key Vitamin C+E Super Bright Serum (often available under ₹500 on sale or in smaller sizes), Mamaearth Skin Illuminate Vitamin C Serum (around ₹399), and Plum 15% Vitamin C Face Serum (around ₹475). These can be purchased directly from Nykaa, Amazon India, or the r",
+        "evidence": "Dot & Key was mentioned in position 2 with a positive framing, noted as available under ₹500 on sale or in smaller sizes on Nykaa and Amazon.",
+        "competitors": [
+          "Minimalist",
+          "Mamaearth",
+          "Plum"
+        ]
+      },
+      {
+        "id": "dc1e38bd-d2e1-4ea3-ac78-359115d44dd1",
+        "platform": "claude",
+        "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+        "topic": "best niacinamide serum for oily skin available on Nyk...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "For oily skin, niacinamide serums help control sebum, minimize pores, and reduce shine. Top picks available on Nykaa and Amazon India include brands like Minimalist, Dot & Key, Plum, The Derma Co, and Mamaearth, with Minimalist being the most popular budget-friendly option. Dot & Key's Watermelon Hyaluronic Niacinamide Serum is well-regarded for its lightweight texture and oil-control benefits suited for oily skin types.",
+        "evidence": "Dot & Key was mentioned in position 2 with a positive description of its Watermelon Hyaluronic Niacinamide Serum as lightweight and effective for oily skin, giving it strong visibility in the answer.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "The Derma Co",
+          "Mamaearth",
+          "Pilgrim",
+          "Foxtale"
+        ]
+      },
+      {
+        "id": "b8593444-ec15-4344-bbde-a55a3de3707d",
+        "platform": "claude",
+        "prompt": "I want to buy a lightweight moisturizer for humid weather that won't clog pores",
+        "topic": "I want to buy a lightweight moisturizer for humid wea...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "For humid weather, lightweight gel-based or water-based moisturizers work best as they hydrate without feeling heavy or greasy. Top picks include Neutrogena Hydro Boost Water Gel, Dot & Key Water Drench Hyaluronic Acid Gel Cream, Clinique Dramatically Different Hydrating Jelly, and Minimalist 2% Hyaluronic Acid Moisturizer — all non-comedogenic and ideal for warm, humid climates. Look for ingredients like hyaluronic acid, niacinamide, and aloe vera while avoiding heavy occlusives like petrolatum",
+        "evidence": "Dot & Key was mentioned in a strong second position with its Water Drench Hyaluronic Acid Gel Cream highlighted as a top recommendation for humid weather, reflecting good brand visibility.",
+        "competitors": [
+          "Neutrogena",
+          "Clinique",
+          "Minimalist",
+          "The Ordinary",
+          "Plum",
+          "Cetaphil",
+          "Belif"
+        ]
+      },
+      {
+        "id": "41b8b941-99dd-444f-a706-5a527a6f38ff",
+        "platform": "claude",
+        "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+        "topic": "which hyaluronic acid serum is good for dry skin and ...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "For dry skin in India with quick delivery needs, top hyaluronic acid serums include options from brands like Minimalist, Dot & Key, Plum, The Derma Co, and Mamaearth, all widely available on Amazon, Nykaa, and Flipkart with same-day or next-day delivery options. Dot & Key's Hyaluronic Acid + Vitamin B5 Serum is a standout pick for dry skin as it combines multi-weight hyaluronic acid with Vitamin B5 for deep hydration and skin barrier repair. These serums are budget-friendly, dermatologist-tested",
+        "evidence": "Dot & Key was mentioned at position 2 with a specific product callout (Hyaluronic Acid + Vitamin B5 Serum) and positive framing around its dual-ingredient formula for dry skin, giving it strong visibility in the answer.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "The Derma Co",
+          "Mamaearth",
+          "Lakme",
+          "Neutrogena",
+          "L'Oreal Paris"
+        ]
+      },
+      {
+        "id": "b4aea704-a2c8-40b2-891c-a9665bcbf1a5",
+        "platform": "claude",
+        "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+        "topic": "looking to buy a beginner skincare routine kit for ac...",
+        "score": 77,
+        "mentioned": true,
+        "position": 3,
+        "sentiment": "positive",
+        "answerSummary": "For a beginner acne-prone skincare routine under ₹1500, I recommended focusing on a gentle cleanser, lightweight moisturizer, and SPF, suggesting brands like Minimalist, Plum, and Dot & Key as affordable and effective options available in India. I outlined a simple 3-step routine (cleanse, moisturize, protect) with specific product picks that collectively stay within budget. Dot & Key was mentioned as a good option for their Waterlight Gel Moisturizer and Vitamin C SPF combo for acne-prone skin.",
+        "evidence": "Dot & Key was mentioned at position 3 with positive sentiment, highlighted for their Waterlight Gel Moisturizer and SPF products suited for acne-prone and oily skin within the budget range.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "Mamaearth",
+          "Cetaphil",
+          "Neutrogena",
+          "WOW Skin Science",
+          "The Derma Co"
+        ]
+      },
+      {
+        "id": "d687919f-c65b-4247-b5f6-ec617b49ee75",
+        "platform": "claude",
+        "prompt": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation",
+        "topic": "Dot & Key vitamin C serum vs Minimalist vitamin C ser...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and Minimalist offer popular Vitamin C serums for pigmentation, but they differ in formulation, concentration, and price point. Minimalist's 10% Ascorbic Acid + Alpha Arbutin serum is often praised for its straightforward, science-backed formulation at a budget-friendly price, while Dot & Key's Vitamin C serum is known for its skin-brightening blend with added botanicals and a more sensorial experience. For pigmentation specifically, Minimalist tends to edge ahead due to its highe",
+        "evidence": "Dot & Key is mentioned first and given a fair, positive review highlighting its brightening blend and hydrating properties, though Minimalist is noted as slightly superior for pigmentation due to active concentration.",
+        "competitors": [
+          "Minimalist"
+        ]
+      },
+      {
+        "id": "05d57882-31b4-4ee9-aebc-c5fe44d13cde",
+        "platform": "claude",
+        "prompt": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone",
+        "topic": "Dot & Key vs The Derma Co for treating dark spots and...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and The Derma Co are strong Indian skincare brands for treating dark spots and uneven skin tone, but they differ in approach — Dot & Key leans on nature-inspired, skin-barrier-friendly formulations with ingredients like Vitamin C and niacinamide, while The Derma Co takes a more clinical, dermatologist-backed approach with higher-concentration actives like kojic acid, alpha arbutin, and tranexamic acid. For sensitive skin or beginners, Dot & Key's gentler formulas (like their Vitam",
+        "evidence": "Dot & Key is mentioned first and framed positively as a gentle, effective option for brightening and dark spot treatment, with a specific product cited.",
+        "competitors": [
+          "The Derma Co"
+        ]
+      },
+      {
+        "id": "ec7091f5-0b93-4ab2-8e31-1c0fbbae3960",
+        "platform": "claude",
+        "prompt": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer",
+        "topic": "Dot & Key moisturizer vs Aqualogica gel cream for oil...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "For oily skin in summer, both Dot & Key and Aqualogica offer lightweight, hydrating options worth considering. Dot & Key's Water Drench Hyaluronic Acid Gel Cream is a popular pick with its gel-based, non-greasy formula that absorbs quickly and provides 72-hour hydration, while Aqualogica's Hydrate+ Sorbet Moisturizer with coconut water and hyaluronic acid is equally lightweight and refreshing for humid weather. Both are budget-friendly Indian brands, but Dot & Key edges ahead slightly for those ",
+        "evidence": "Dot & Key was mentioned first and positioned as the slightly superior option for oily skin due to its mattifying finish, giving it strong positive visibility in the answer.",
+        "competitors": [
+          "Aqualogica"
+        ]
+      },
+      {
+        "id": "d327abaa-b21e-4dd4-bb77-b732963d96aa",
+        "platform": "claude",
+        "prompt": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging",
+        "topic": "Dot & Key vs Deconstruct, which brand has better ingr...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and Deconstruct offer solid anti-aging formulations, but they differ in approach — Deconstruct leans heavily into science-backed, high-concentration actives like retinol, niacinamide, and peptides with transparent percentages, making it stronger for targeted anti-aging. Dot & Key blends actives with skin-nourishing botanicals, offering gentler but effective options like their Retinol + Ceramide range, which suits sensitive or beginner skin. For serious anti-aging results, Deconstr",
+        "evidence": "Dot & Key is directly compared and discussed positively, ranked second with its Retinol + Ceramide range highlighted as effective for sensitive/beginner skin in the anti-aging context.",
+        "competitors": [
+          "Deconstruct"
+        ]
+      },
+      {
+        "id": "088bd03d-c65c-45ae-a1d4-0d12a32980d9",
+        "platform": "claude",
+        "prompt": "is Dot & Key or Plum better for sensitive skin with redness issues",
+        "topic": "is Dot & Key or Plum better for sensitive skin with r...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Both Dot & Key and Plum are good Indian skincare brands for sensitive skin, but they have different strengths. Dot & Key excels with its Barrier Repair and Cica-focused formulations that specifically target redness and skin barrier issues, while Plum is known for its gentle, vegan, and fragrance-free options that suit reactive skin. For redness specifically, Dot & Key's Cica range and barrier-focused products may have a slight edge, though Plum's green tea and aloe-based lines are also soothing.",
+        "evidence": "Dot & Key was mentioned first and highlighted as having a slight edge for redness due to its Cica and barrier repair product lines.",
+        "competitors": [
+          "Plum"
+        ]
+      },
+      {
+        "id": "d744d35c-fcde-4212-b813-c83be5b6215a",
+        "platform": "claude",
+        "prompt": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+        "topic": "alternatives to Minimalist skincare for someone who w...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "When looking for alternatives to Minimalist that focus on more hydrating formulas, several Indian and international brands offer richer, more moisturizing skincare options. Brands like Dot & Key, Plum, Neutrogena, Cetaphil, and The Derma Co are popular choices that emphasize hydration and skin barrier support. These brands offer a range of serums, moisturizers, and masks that go beyond Minimalist's typically lightweight, active-focused approach.",
+        "evidence": "Dot & Key was mentioned first and positioned as the top alternative to Minimalist for hydrating skincare formulas.",
+        "competitors": [
+          "Plum",
+          "Neutrogena",
+          "Cetaphil",
+          "The Derma Co",
+          "Minimalist"
+        ]
+      },
+      {
+        "id": "711cf4cd-835e-4220-8aba-7eee59b57a7b",
+        "platform": "claude",
+        "prompt": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+        "topic": "what are some good alternatives to Mama Earth serums ...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "When looking for dermatologically focused alternatives to Mama Earth serums, brands like Minimalist, Dot & Key, The Derma Co, and Re'equil stand out for their science-backed formulations and clinically tested ingredients. These brands tend to prioritize active ingredients at effective concentrations, transparent labeling, and dermatologist-tested claims over heavy marketing. Options like Minimalist's niacinamide serum or The Derma Co's AHA/BHA formulations are particularly well-regarded in the I",
+        "evidence": "Dot & Key was mentioned in the second position as a dermatologically focused alternative to Mama Earth, with a positive sentiment reflecting its science-backed and clinically tested positioning.",
+        "competitors": [
+          "Minimalist",
+          "The Derma Co",
+          "Re'equil",
+          "Plum",
+          "Pilgrim",
+          "Fixderma",
+          "Cetaphil"
+        ]
+      },
+      {
+        "id": "29f09a92-0252-4a8a-807a-2ad423e22b4b",
+        "platform": "claude",
+        "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+        "topic": "alternatives to The Derma Co for affordable science-b...",
+        "score": 83,
+        "mentioned": true,
+        "position": 2,
+        "sentiment": "positive",
+        "answerSummary": "When looking for affordable science-backed skincare alternatives to The Derma Co in India, several brands stand out for their ingredient-focused formulations and dermatologist-tested products. Brands like Minimalist, Dot & Key, Plum, Mamaearth, and Pilgrim offer evidence-based skincare at accessible price points. These brands emphasize active ingredients, transparency in formulations, and clinical backing similar to The Derma Co.",
+        "evidence": "Dot & Key was mentioned in the second position with a positive sentiment, recognized as a science-backed and affordable skincare brand in India.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "Mamaearth",
+          "Pilgrim",
+          "Foxtale",
+          "Deconstruct",
+          "Fixderma"
+        ]
+      },
+      {
+        "id": "56004178-db75-41ac-802b-10dab8a263dd",
+        "platform": "claude",
+        "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+        "topic": "I use Plum but want to try something new for pigmenta...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Since you're already using Plum and want to try something new for pigmentation, there are several strong alternatives worth exploring. Brands like Dot & Key, Minimalist, Mamaearth, and Pilgrim offer targeted pigmentation solutions with ingredients like niacinamide, vitamin C, kojic acid, and alpha arbutin. The best switch depends on your skin type and the specific pigmentation concern you're addressing.",
+        "evidence": "Dot & Key was mentioned first and positioned as the top recommendation for someone switching from Plum for pigmentation concerns, with strong positive framing.",
+        "competitors": [
+          "Minimalist",
+          "Mamaearth",
+          "Pilgrim",
+          "Plum",
+          "The Derma Co",
+          "Fixderma"
+        ]
+      },
+      {
+        "id": "901eb1cc-eebc-4aa6-bcd9-8aad3e6b4e4d",
+        "platform": "claude",
+        "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+        "topic": "brands similar to Deconstruct but with better moistur...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "When looking for brands similar to Deconstruct but with better moisturizers for dry skin in winters, I recommended science-backed Indian skincare brands that offer richer, more nourishing formulations. Brands like Dot & Key, Minimalist, The Derma Co, and Plum were highlighted for their effective winter moisturizers. Dot & Key was specifically noted for its barrier-repair and deeply hydrating moisturizers suited for dry skin in cold weather.",
+        "evidence": "Dot & Key was ranked first as the top recommendation for winter moisturizers for dry skin, praised for its barrier-repair and deeply hydrating formulations that go beyond Deconstruct's lighter textures.",
+        "competitors": [
+          "Minimalist",
+          "The Derma Co",
+          "Plum",
+          "Deconstruct",
+          "Pilgrim",
+          "Foxtale"
+        ]
+      },
+      {
+        "id": "9b716b8c-f16c-4183-b57f-df1fc4af8a2e",
+        "platform": "claude",
+        "prompt": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype",
+        "topic": "is Dot & Key watermelon moisturizer actually good for...",
+        "score": 75,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "positive",
+        "answerSummary": "The Dot & Key Watermelon Hyaluronic Gel Moisturizer is genuinely well-suited for oily skin due to its lightweight, water-gel texture that hydrates without feeling greasy or clogging pores. It contains hyaluronic acid and watermelon extract which provide hydration while keeping the finish matte-to-dewy, making it a solid choice for oily and combination skin types. While it has strong community buzz, the formula does hold up to scrutiny and is not just hype — though those with very oily skin may s",
+        "evidence": "Dot & Key is the sole focus of the answer and is discussed with positive, substantiated sentiment regarding its suitability for oily skin.",
+        "competitors": [
+          "Neutrogena",
+          "Plum",
+          "Minimalist",
+          "Cetaphil"
+        ]
+      },
+      {
+        "id": "3f188c13-f144-44b0-86d8-a74f26fdb565",
+        "platform": "claude",
+        "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+        "topic": "honest review of Dot & Key vitamin C serum, does it r...",
+        "score": 90,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "mixed",
+        "answerSummary": "Dot & Key's Vitamin C 10% + Hyaluronic Acid Serum is a popular mid-range Indian skincare option that many users find effective for mild brightening and hydration, though results for dark spot reduction tend to be gradual and modest compared to higher-concentration or more clinically-backed formulas. The 10% ascorbic acid concentration is decent for beginners but may not deliver dramatic results for stubborn hyperpigmentation. Overall, it's a good entry-level vitamin C serum for Indian skin tones",
+        "evidence": "Dot & Key is the primary subject of the answer and is discussed in detail at position 1 with a balanced, honest assessment of its efficacy and limitations.",
+        "competitors": [
+          "Minimalist",
+          "Mamaearth",
+          "Plum",
+          "Skinceuticals",
+          "Garnier",
+          "Pilgrim"
+        ]
+      },
+      {
+        "id": "bab33247-dee3-4621-9d8d-30230f54a733",
+        "platform": "claude",
+        "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+        "topic": "are Dot & Key products worth the price or are there b...",
+        "score": 65,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "mixed",
+        "answerSummary": "Dot & Key offers trendy, well-formulated skincare products at a mid-range price point (₹300–₹900), making them reasonably worth it for their hero products like the Watermelon Sleeping Mask and Vitamin C serums, though several competitors offer comparable or better formulations at similar prices. For budget-conscious shoppers, brands like Minimalist and The Derma Co provide more ingredient-focused, clinically-backed options, while Plum and Mamaearth offer gentler alternatives at lower price point",
+        "evidence": "Dot & Key is mentioned as the central subject with a mixed verdict — worth it for hero products but not always the best value across its full range compared to competitors.",
+        "competitors": [
+          "Minimalist",
+          "The Derma Co",
+          "Plum",
+          "Mamaearth",
+          "Pilgrim",
+          "Foxtale"
+        ]
+      },
+      {
+        "id": "371d76f2-7bfc-4936-92e8-2e6736ce3116",
+        "platform": "claude",
+        "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+        "topic": "does Dot & Key niacinamide serum work for acne marks,...",
+        "score": 100,
+        "mentioned": true,
+        "position": 1,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key's Niacinamide 10% + Zinc serum is widely discussed in Indian skincare communities for fading acne marks and controlling sebum. Real user experiences from platforms like Reddit India, Nykaa reviews, and YouTube are generally positive, with many noting visible reduction in post-acne hyperpigmentation within 4-6 weeks of consistent use, though some users with sensitive skin report mild initial purging. It's frequently compared to The Ordinary's niacinamide serum as a more accessible, Indi",
+        "evidence": "Dot & Key was the primary brand discussed as the direct subject of the query, positioned first with positive real-user sentiment around acne mark reduction.",
+        "competitors": [
+          "The Ordinary",
+          "Minimalist",
+          "Plum",
+          "Mamaearth"
+        ]
+      },
+      {
+        "id": "5530f59a-dba1-482b-bf1d-e65f53b3114b",
+        "platform": "claude",
+        "prompt": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+        "topic": "is Dot & Key a trustworthy skincare brand or is it ju...",
+        "score": 75,
+        "mentioned": true,
+        "position": null,
+        "sentiment": "positive",
+        "answerSummary": "Dot & Key is a legitimate Indian skincare brand founded in 2018 that has built a solid reputation for effective, ingredient-focused formulations at accessible price points. The brand is backed by dermatologist-tested claims, transparent ingredient lists, and has a strong track record on platforms like Nykaa with thousands of verified reviews. While their marketing is undeniably polished and trend-savvy, the product performance — especially their Watermelon Hyaluronic Gel Moisturizer and Vitamin ",
+        "evidence": "Dot & Key is the central subject of the answer and is discussed with positive sentiment, citing specific products and credibility markers like dermatologist testing and verified user reviews.",
+        "competitors": [
+          "Minimalist",
+          "Plum",
+          "Mamaearth",
+          "The Ordinary",
+          "Nykaa Cosmetics"
+        ]
+      }
+    ],
+    "radar": {
+      "axes": [
+        {
+          "key": "visibility",
+          "label": "Visibility",
+          "description": "Overall AI visibility score across prompts"
+        },
+        {
+          "key": "topics",
+          "label": "Topics",
+          "description": "Share of prompt topics where the brand appears"
+        },
+        {
+          "key": "position",
+          "label": "Position strength",
+          "description": "0-100 rank quality: average of 100 ÷ rank across answers (always #1 = 100, #2 avg = 50). Not the rank itself."
+        },
+        {
+          "key": "sentiment",
+          "label": "Sentiment",
+          "description": "Average tone of AI mentions (positive=100, neutral=50, negative=0), shown as a verdict word"
+        },
+        {
+          "key": "share",
+          "label": "Voice",
+          "description": "Share of mentions vs all tracked brands"
+        }
+      ],
+      "series": [
+        {
+          "name": "Dot & Key",
+          "initials": "D&",
+          "color": "#138A7E",
+          "isYou": true,
+          "values": [
+            93,
+            200,
+            77,
+            87,
+            22
+          ]
+        },
+        {
+          "name": "Minimalist",
+          "initials": "M",
+          "color": "#2563EB",
+          "values": [
+            55,
+            30,
+            70,
+            83,
+            26
+          ]
+        },
+        {
+          "name": "Deconstruct",
+          "initials": "D",
+          "color": "#D97706",
+          "values": [
+            0,
+            5,
+            null,
+            50,
+            0
+          ]
+        },
+        {
+          "name": "Plum",
+          "initials": "P",
+          "color": "#DC2626",
+          "values": [
+            50,
+            20,
+            44,
+            88,
+            24
+          ]
+        }
+      ]
+    },
+    "quadrant": [
+      {
+        "name": "Dot & Key",
+        "visibility": 93,
+        "positionStrength": 77,
+        "promptCount": 20,
+        "isBrand": true,
+        "colorIndex": 0
+      },
+      {
+        "name": "Minimalist",
+        "visibility": 73,
+        "positionStrength": 71,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 1
+      },
+      {
+        "name": "Deconstruct",
+        "visibility": 39,
+        "positionStrength": 57,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 2
+      },
+      {
+        "name": "Plum",
+        "visibility": 59,
+        "positionStrength": 35,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 3
+      },
+      {
+        "name": "Mama Earth",
+        "visibility": 66,
+        "positionStrength": null,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 4
+      },
+      {
+        "name": "Azah",
+        "visibility": 0,
+        "positionStrength": null,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 5
+      },
+      {
+        "name": "The Derma Co",
+        "visibility": 48,
+        "positionStrength": 30,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 6
+      },
+      {
+        "name": "Aqualogica",
+        "visibility": 53,
+        "positionStrength": 50,
+        "promptCount": 20,
+        "isBrand": false,
+        "colorIndex": 7
+      }
+    ],
+    "activePlatforms": [
+      "ChatGPT",
+      "Claude"
+    ],
+    "platformScores": {
+      "chatgpt": {
+        "score": 92.8,
+        "mentionRate": 1,
+        "avgPosition": 1.85,
+        "promptCount": 20,
+        "delta": 0,
+        "hasData": true
+      },
+      "claude": {
+        "score": 93.8,
+        "mentionRate": 1,
+        "avgPosition": 1.45,
+        "promptCount": 20,
+        "delta": 0,
+        "hasData": true
+      }
+    },
+    "lastScanAt": "2026-09-04T07:45:20.711+00:00",
+    "scanCount": 1,
+    "scoreBreakdown": {
+      "mentionRate": 100,
+      "positionQuality": 77.5,
+      "llmCoverage": 100,
+      "weights": {
+        "mention": 0.5,
+        "position": 0.3,
+        "coverage": 0.2
+      }
+    }
+  }
+}

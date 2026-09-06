@@ -1,0 +1,951 @@
+{
+  "status": 200,
+  "json": {
+    "brandName": "Dot & Key",
+    "windowDays": 7,
+    "leaderboard": [
+      {
+        "rank": 1,
+        "name": "Dot & Key",
+        "entityId": "32a190c6-71a9-490b-a2db-d079de72064d",
+        "entityName": "Dot & Key",
+        "entityType": "brand",
+        "isYou": true,
+        "mentions": 40,
+        "avgPosition": 1.7,
+        "sov": 35.4,
+        "visibility": 93.3,
+        "wwChange": null,
+        "coldStart": false,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 2,
+        "name": "Minimalist",
+        "entityId": "34c4c742-8752-4cb9-b67a-ccfb172982ea",
+        "entityName": "Minimalist",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 23,
+        "avgPosition": 1.6,
+        "sov": 20.4,
+        "visibility": 73.1,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 3,
+        "name": "Plum",
+        "entityId": "adbcd5f5-7d83-4053-92d2-517a694c0a9f",
+        "entityName": "Plum",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 20,
+        "avgPosition": 2.6,
+        "sov": 17.7,
+        "visibility": 59.2,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 4,
+        "name": "Mama Earth",
+        "entityId": "b7040a69-b01e-41fd-82b5-65d1fcb86a66",
+        "entityName": "Mama Earth",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 13,
+        "avgPosition": 1,
+        "sov": 11.5,
+        "visibility": 66.3,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 5,
+        "name": "The Derma Co",
+        "entityId": "33bcf335-3253-46e7-a5b5-80b62a9be16b",
+        "entityName": "The Derma Co",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 11,
+        "avgPosition": 3,
+        "sov": 9.7,
+        "visibility": 47.6,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 6,
+        "name": "Deconstruct",
+        "entityId": "f6b50a4b-3b02-425d-a2e0-c126b423b230",
+        "entityName": "Deconstruct",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 4,
+        "avgPosition": 3.3,
+        "sov": 3.5,
+        "visibility": 39.4,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 7,
+        "name": "Aqualogica",
+        "entityId": "cc928d96-44ad-4649-b539-1f713ccd1c19",
+        "entityName": "Aqualogica",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 2,
+        "avgPosition": 1,
+        "sov": 1.8,
+        "visibility": 52.5,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 1,
+        "requiredDays": 3
+      },
+      {
+        "rank": 8,
+        "name": "Azah",
+        "entityId": "c99295c8-a710-46ee-ad0a-fd5569289465",
+        "entityName": "Azah",
+        "entityType": "competitor",
+        "isYou": false,
+        "mentions": 0,
+        "avgPosition": null,
+        "sov": 0,
+        "visibility": 0,
+        "wwChange": null,
+        "coldStart": true,
+        "dataDays": 0,
+        "requiredDays": 3
+      }
+    ],
+    "mentionTotals": {
+      "totalMentions": 113,
+      "eligibleResponses": 40
+    },
+    "gaps": [],
+    "detected": [
+      {
+        "name": "The Ordinary",
+        "mentions": 13
+      },
+      {
+        "name": "Cetaphil",
+        "mentions": 10
+      },
+      {
+        "name": "Neutrogena",
+        "mentions": 9
+      },
+      {
+        "name": "Pilgrim",
+        "mentions": 7
+      },
+      {
+        "name": "Foxtale",
+        "mentions": 4
+      },
+      {
+        "name": "Fixderma",
+        "mentions": 3
+      },
+      {
+        "name": "Clinique",
+        "mentions": 3
+      },
+      {
+        "name": "Klairs",
+        "mentions": 3
+      },
+      {
+        "name": "CeraVe",
+        "mentions": 3
+      },
+      {
+        "name": "La Roche-Posay",
+        "mentions": 3
+      },
+      {
+        "name": "Skinceuticals",
+        "mentions": 2
+      },
+      {
+        "name": "Neutrogena Hydro Boost",
+        "mentions": 2
+      }
+    ],
+    "sampleCount": 40,
+    "battles": [
+      {
+        "competitor": "Minimalist",
+        "theyWin": 9,
+        "youWin": 11,
+        "contested": 3,
+        "sentimentScore": 91,
+        "avgTheirPosition": 1.8,
+        "entries": [
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+            "platform": "chatgpt",
+            "yourPosition": 3,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "claude",
+            "yourPosition": 3,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+            "platform": "chatgpt",
+            "yourPosition": 2,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I want to buy a lightweight moisturizer for humid weather that won't clog pores",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          }
+        ]
+      },
+      {
+        "competitor": "Plum",
+        "theyWin": 2,
+        "youWin": 15,
+        "contested": 3,
+        "sentimentScore": 90,
+        "avgTheirPosition": 3.3,
+        "entries": [
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "claude",
+            "yourPosition": 3,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "is Dot & Key or Plum better for sensitive skin with redness issues",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I want to buy a lightweight moisturizer for humid weather that won't clog pores",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 6,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "is Dot & Key or Plum better for sensitive skin with redness issues",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 5,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          }
+        ]
+      },
+      {
+        "competitor": "Deconstruct",
+        "theyWin": 1,
+        "youWin": 2,
+        "contested": 1,
+        "sentimentScore": 75,
+        "avgTheirPosition": 4,
+        "entries": [
+          {
+            "prompt": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 1,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 7,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          }
+        ]
+      },
+      {
+        "competitor": "Mama Earth",
+        "theyWin": 1,
+        "youWin": 10,
+        "contested": 2,
+        "sentimentScore": 69,
+        "avgTheirPosition": 3.8,
+        "entries": [
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "is Dot & Key a trustworthy skincare brand or is it just good marketing",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "neutral",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 4,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 5,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 5,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "claude",
+            "yourPosition": 3,
+            "theirPosition": 4,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to The Derma Co for affordable science-backed skincare in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 4,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 3,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "does Dot & Key niacinamide serum work for acne marks, real user experiences",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 5,
+            "theirSentiment": "neutral",
+            "outcome": "you_win"
+          }
+        ]
+      },
+      {
+        "competitor": "The Derma Co",
+        "theyWin": 1,
+        "youWin": 9,
+        "contested": 1,
+        "sentimentScore": 100,
+        "avgTheirPosition": 3.9,
+        "entries": [
+          {
+            "prompt": "where can I buy a good vitamin C serum online in India under 500 rupees",
+            "platform": "chatgpt",
+            "yourPosition": null,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "they_win"
+          },
+          {
+            "prompt": "are Dot & Key products worth the price or are there better options for the same budget",
+            "platform": "claude",
+            "yourPosition": null,
+            "theirPosition": null,
+            "theirSentiment": "positive",
+            "outcome": "contested"
+          },
+          {
+            "prompt": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "best niacinamide serum for oily skin available on Nykaa or Amazon India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 4,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees",
+            "platform": "claude",
+            "yourPosition": 3,
+            "theirPosition": 8,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "alternatives to Minimalist skincare for someone who wants more hydrating formulas",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 5,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "what are some good alternatives to Mama Earth serums that are more dermatologically focused",
+            "platform": "claude",
+            "yourPosition": 2,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "I use Plum but want to try something new for pigmentation, what should I switch to",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 5,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "brands similar to Deconstruct but with better moisturizers for dry skin in winters",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 3,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          }
+        ]
+      },
+      {
+        "competitor": "Azah",
+        "theyWin": 0,
+        "youWin": 0,
+        "contested": 0,
+        "sentimentScore": null,
+        "avgTheirPosition": null,
+        "entries": []
+      },
+      {
+        "competitor": "Aqualogica",
+        "theyWin": 0,
+        "youWin": 2,
+        "contested": 0,
+        "sentimentScore": 100,
+        "avgTheirPosition": 2,
+        "entries": [
+          {
+            "prompt": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer",
+            "platform": "chatgpt",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          },
+          {
+            "prompt": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer",
+            "platform": "claude",
+            "yourPosition": 1,
+            "theirPosition": 2,
+            "theirSentiment": "positive",
+            "outcome": "you_win"
+          }
+        ]
+      }
+    ],
+    "engineEdge": {
+      "Minimalist": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 35
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 80
+        }
+      ],
+      "Plum": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 20
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 80
+        }
+      ],
+      "Deconstruct": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 5
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 15
+        }
+      ],
+      "Mama Earth": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 15
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 50
+        }
+      ],
+      "The Derma Co": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 10
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 45
+        }
+      ],
+      "Azah": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 0
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 0
+        }
+      ],
+      "Aqualogica": [
+        {
+          "platform": "chatgpt",
+          "you": 95,
+          "them": 5
+        },
+        {
+          "platform": "claude",
+          "you": 100,
+          "them": 5
+        }
+      ]
+    },
+    "citationShare": {
+      "you": 9,
+      "competitors": 4,
+      "other": 37,
+      "topCompetitorDomains": [
+        {
+          "domain": "plumgoodness.com",
+          "count": 3,
+          "competitor": "Plum"
+        },
+        {
+          "domain": "mamaearth.in",
+          "count": 1,
+          "competitor": "Mama Earth"
+        }
+      ]
+    }
+  }
+}

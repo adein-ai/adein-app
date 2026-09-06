@@ -32,6 +32,7 @@ one or two notes.
 | Cost | `01-product/Cost Economics.md` + `docs/costing/EXPENDITURES.md` |
 | "Why is it like this?" | `04-decisions/Decision Log.md` |
 | "Should we build X?" | `04-decisions/Deferred - V1.5 and V2.md` — it may already be a no |
+| Starting V1.5 or V2 | **First raise the open item at the top of `04-decisions/Deferred - V1.5 and V2.md`: the Standard→Pro upgrade trigger and recommendation / cross-sell / upsell design. Do not start V1.5 or V2 work until the founder has answered it.** |
 | Security / audits | `03-architecture/Security Posture.md`, `05-operations/Maintenance Runbook.md` |
 
 **The code is the truth.** Notes describe intent — verify against the source before making a

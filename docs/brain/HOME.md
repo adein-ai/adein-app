@@ -5,7 +5,7 @@ browsable in Obsidian. Every claim here links back to a source — see [[Source 
 
 > **Reading this as Claude?** Start at [[START-HERE]], not here.
 
-**Status at a glance:** pre-launch, product feature-complete, final polish + 5-brand dry run pending.
+**Status at a glance:** pre-launch; dry run 1 done (2026-09-04) and it exposed a scan methodology defect; scan redesign in progress, 20-brand run on hold. See [[Dry Run 1 and Scan Redesign]].
 Full picture in [[Current Status]].
 
 ---
@@ -18,7 +18,10 @@ Full picture in [[Current Status]].
 | [[Current Status]] | Where we are today, what's left before launch |
 | [[ICP and Positioning]] | Who we sell to and the wedge |
 | [[Pricing and Plans]] | Tiers, quotas, what each plan unlocks |
+| [[Pricing Discussion]] | 2026-09-06 measured COGS per engine, plan shapes, margins, Claude and Gemini options, open pricing items |
+| [[Competitor Pricing 2026-09]] | Verified competitor plan pricing and like-for-like comparison |
 | [[Cost Economics]] | Per-brand running cost and margin rules |
+| [[Future Evolution Strategy]] | Proposed path from evidence-backed visibility to category intelligence and services |
 | [[Competitive Landscape]] | Profound, Otterly, Peec, Menttion, Searchable, Semrush |
 | [[Launch Plan]] | Narrow design-partner launch strategy |
 
@@ -56,6 +59,7 @@ verification status, code paths and screenshots.
 
 ## Decisions & history
 
+- [[Dry Run 1 and Scan Redesign]] — what the first real run found; two-stage scan, cadence, pricing decisions
 - [[Decision Log]] — every locked decision with its rationale
 - [[Deferred - V1.5 and V2]] — what we consciously did not build
 - [[Change History]] — the running build log, newest first
@@ -66,6 +70,10 @@ verification status, code paths and screenshots.
 - [[Incident Runbook]] — when something is broken in production
 - [[Verification Standard]] — the adversarial-agent rule, zero-bug exit
 - [[Environment and Secrets]] — which env vars exist (never their values)
+- [[Content Agent]] — founder's social content system: one insight → a week of assets, rendered locally
+- [[Video Series]] - the video operating manual: Wednesday teaser + Saturday 30-90s story, the cast, the workflow
+- [[Instagram Creative Director]] — the creative brief governing everything ClerAEO posts on Instagram
+- [[Orbital Abstraction Visual System]] - the 16-family visual system behind every carousel, story and social image; light and dark, gates enforced in code
 
 ## Knowledge hygiene
 

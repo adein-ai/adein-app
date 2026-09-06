@@ -5,6 +5,311 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-09-07 — Upgrade trigger and upsell design parked as the gate for V1.5 / V2
+
+Founder instruction: why a customer upgrades from Standard to Pro, and the recommendation,
+cross-sell and upsell mechanics, are not designed and must be decided before any V1.5 or V2 work.
+Recorded at the top of [[Deferred - V1.5 and V2]] with routing rows in START-HERE and CLAUDE.md so
+it is raised first whenever V1.5 or V2 starts. Copilot / AI Overviews / AI Mode entry marked
+superseded (now in Pro launch scope).
+
+## 2026-09-07 — Pricing and collection decisions finalised
+
+Founder locked Standard $29 and Pro $99 shapes, the collector-first architecture with API fallback
+in a labelled series, grounded Claude on Pro with a one-search cap and Batch API, and removed the
+downgrade options. Recorded in [[Pricing Discussion]] section 9 and [[Decision Log]]. Next: the
+Gemini collector pilot and grounded Claude measurement, then the production rebuild (feature plan
+PDF in `docs/Feature Plans/`).
+
+## 2026-09-06 — Pricing Discussion note added; plan shapes recosted on the collector path
+
+New note [[Pricing Discussion]] in 01-product records the day's measured per-engine costs, the
+Stripe fee scenarios, Standard ($29, 30 prompts, weekly, pick 3 engines, 4th at +$19) at 77 to
+82% margin and Pro ($99, 80 prompts, every 3 days) at 67% with all seven engines and Claude
+model-only, or 49% with grounded Claude. Gemini via the Bright Data collector proposed (pending a
+free pilot). Competitor pricing verified and saved as [[Competitor Pricing 2026-09]]: ClerAEO is
+the cheapest like-for-like four-engine offer at both tiers. Open: Pro engine list, grounded
+Claude measurement, Gemini collector pilot, AI Overviews collector price, Stripe account country.
+
+## 2026-09-06 — Bright Data ChatGPT collector pilot: 90/90 fresh answers, $0, India-correct
+
+Verified Bright Data's "ChatGPT Search by Prompt" scraper (docs, license, price $1.50/1k after
+5,000 free/month; notes in `dry-run/cost-probe/VENDORS-collection.md`). Token stored as
+`BRIGHT_DATA_API_TOKEN` via `scripts/set-env-key.sh`. Only uppercase `country` codes work; the
+`geolocation` field returns nothing. Pilot: same 30 prompts x 3 reps, country IN, three separate
+jobs (`dry-run/cost-probe/2026-09-06-brightdata-pilot/`, `bd-run.mjs`). Result: 90/90 records,
+0 errors, 90 distinct send timestamps, jobs took 363/175/255 s for 30 prompts, search ran on 94%,
+shopping cards on 41% (13 prompts), mean 4.9 citations, model field `gpt-5-6` on 14 records and
+null on 76. Cost $0 (free tier), $0.135 at list, plus $0.27 Haiku analysis. Country IN made
+answers Indian on prompts with no India cue (credit cards: HDFC Regalia, Axis Atlas; car insurance:
+ICICI Lombard, HDFC ERGO; protein: MuscleBlaze, Nutrabay) where the API answered for the US.
+Brand-set agreement vs the API baseline is low (recall 51%, top pick 40%) and within-collector
+consistency 0.49 vs API 0.54. Differences and risks catalogued in
+`dry-run/cost-probe/COLLECTOR-vs-API-differences.md`. Decision pending founder review.
+
+## 2026-09-06 — Downgrade test: cheaper ChatGPT and Claude models change the measurement
+
+Same 30 prompts x 3 reps against the benchmark baseline, plus two reviewer agents reading answers
+side by side. gpt-5.4-mini with `search_context_size: low` is a no-op (identical cost). Dropping
+the reasoning parameter halves ChatGPT cost ($0.016 vs $0.036) but halves search too and matches
+the baseline top pick on only 35% of prompts. gpt-4.1-mini (~$0.013 billed) is stale (all queries
+dated 2024) with polluted citations. Claude Haiku ($0.003 vs $0.008) flips India skincare top picks
+to global mega-brands and hallucinates more. Decision: keep gpt-5.4-mini reasoning-low and
+Sonnet 5; downgrades are labelled tradeoffs only. Baseline rep-to-rep brand agreement is ~0.54,
+which justifies multi-sample cadence. Harness gaps found: no market/language in the generation
+request, grounded flag must follow actual search use. Report: `dry-run/cost-probe/DOWNGRADE.md`.
+
+## 2026-09-06 — Four-engine cost benchmark run; Pro cadence unaffordable at $59
+
+All four engine keys are now in `.env.local` (OpenAI key replaced with the founder's own,
+Perplexity and Gemini added via the new `scripts/set-env-key.sh` dialog). A standalone neutral
+harness (`dry-run/cost-probe/run.mjs`) ran 30 mixed-category unbranded prompts x 4 engines x 3
+repetitions (360 answers) plus a separate Haiku analysis pass, for $6.57. Launch configuration
+benchmarked: gpt-5.4-mini + web search, claude-sonnet-5 model-only, sonar, gemini-3.8-flash +
+Google Search (thinking low). Prices verified against official pages the same day.
+
+Result: **$0.073 per prompt across four engines** incl. analysis. Standard (30 prompts, weekly)
+= ~$9.50 LLM/month, ~52% gross margin at $29. Pro (60 prompts, every 3 days) = ~$43.80 LLM/month,
+~15% margin at $59, 35% at $79. ChatGPT is half the cost (search content billed as 13k input
+tokens per answer); Gemini bills grounding per query ($14/1k) and ran no search on 46% of
+answers. Full report: `dry-run/cost-probe/2026-09-06-full/REPORT.md`; machine-readable
+`results.json`. Decisions pending (founder): Pro cadence, ChatGPT search depth or model, prices.
+The product scan path is still the primed single-call pipeline; the harness is the target design.
+
+## 2026-09-05 — Codex connected to the shared vault (via Codex)
+Added root `AGENTS.md` with the shared vault path, entry-point and selective-retrieval rules,
+task-to-note routing, recall/write behavior, contradiction guidance, and secret-handling rules.
+`CLAUDE.md` remains unchanged; Claude Code and Codex now use the same `docs/brain/` knowledge
+vault. Clarified that `/vault` is a conversational trigger here, while native Codex slash-command
+autocomplete is not registered by `AGENTS.md`. Installed the global Codex skill `vault`, invoked
+as `$vault`, for explicit vault loading.
+
+## 2026-09-05 — Future Evolution Strategy saved (via Codex)
+Added [[Future Evolution Strategy]] to the product section and indexed it in [[HOME]]. The note
+captures the proposed evidence-first scan redesign, Standard/Pro cadence, recommendation flow,
+pilot sequence, cost optimisation, category intelligence, and staged services marketplace.
+
+## 2026-08-25, video format replaced; the founder's video plan became the agent
+
+The founder supplied a complete **video series plan** and it was installed as the operating
+manual for all ClerAEO video. Full record: [[Video Series]].
+
+**What changed.** Video moves from the animated fake group chat (90 to 180s, Cler silent, held
+since 2026-08-22) to a **30 to 90s story world**, default 45 to 60s, with speaking characters,
+shot lists, camera and editing direction, thumbnail concepts and a 7 to 15s Wednesday teaser.
+Cler now speaks, sparingly, and delivers the investigation trigger, the reveal or the final
+insight.
+
+**What was installed.**
+- `~/.claude/skills/cleraeo-video/SKILL.md` rebuilt from 1.5KB to 26KB: the founder's 28
+  sections verbatim, plus a §29 carrying forward the house rules that survive the change.
+- New vault note [[Video Series]], indexed in [[HOME]].
+- [[Content Agent]] §"The video series format" marked SUPERSEDED, the chat-thread text kept
+  collapsed for history. Weekly-contract row 8 corrected from "chat-thread, 90 to 180s" to the
+  Saturday 30 to 90s video.
+
+**The cast is now specified in full.** Core seven for month one (Cler, CMO, SEO Person, D2C
+Founder, Agency Account Manager, AI Answer, Competitor) and seven held back until 10 to 15
+videos in. Two rules carry real risk: the SEO Person is never made to look stupid, and AI Answer
+is never goofy. The Competitor never speaks.
+
+**Workflow is now gated.** Five scored story directions first, reject under 75, founder selects,
+only then a full script. Package quality gate is 80/100 minimum.
+
+**Cost fallout.** Four scripts written earlier the same day (two episodes, two teasers, for
+`the-76-8-split` and `the-purchase-coin-flip`) are in the retired chat-thread format. Their
+insights, evidence and captions survive; the scripts need rewriting or retiring. Awaiting the
+founder's call.
+
+**Unchanged.** Rendering is still paused. Nothing has ever been published.
+
+---
+
+## 2026-08-24, Orbital Abstraction visual system built; carousels became generative
+
+The `cleraeo-carousel` skill was rebuilt from a thin router into the full visual system.
+Full record: [[Orbital Abstraction Visual System]].
+
+**The problem.** Direction 3a mapped nine meanings onto one construction, a concentric ring
+series, so every post looked the same and only the bullseye moved. Worse, a contact sheet
+rendered at 160px showed the hairline geometry was **invisible at feed size**: the device
+defining the whole direction did not exist where the scroll decision is made.
+
+**The fix.** 16 construction families, each pinned to a meaning nothing else can express,
+selected by what a frame says rather than at random. Five of them are container families that
+place content on a lifted panel with the orbit geometry cropped behind it. Both light and dark
+ship, using the real `.site-light` tokens.
+
+**Gates now enforced in code, each found by looking at a render:**
+- **Mass rule.** Every frame needs a filled disc 88px+, a stroke 8px+, 20+ elements, or a panel.
+- **Reserved bands.** No filled shape may touch the type block, footer or lockup. Caught five
+  real collisions on the first deck, including a disc on the footer and nodes on two headlines.
+- **Story safe zones** plus a block-height estimate, because checking where a block starts
+  misses overflow into the footer.
+
+**Founder rulings recorded:** no em dashes anywhere (this **reverses** the original 3a spec);
+type stays cornered, settling the conflict with Content Agent section 12; quote cards use Inter
+not Instrument Serif; X and Reddit are text only with no canvas; a family must name a meaning
+nothing else can, or it is cut.
+
+**Deleted at founder instruction:** the third-party `instagram-carousel` skill (420x525px,
+Poppins, silently overrode the ClerAEO system) and the old thin `cleraeo-carousel`.
+
+**Open conflict, needs a ruling.** The dry-run deck names **seven engines** in two places that
+read as measured monitoring, but FR-2 and [[Product Overview]] say **V1 monitors four**, with
+Copilot dropped. Seven is right for the free readiness scan and for category education; anything
+describing repeated measurement must say four until V1.5. Treat a seven-engine measurement claim
+in a carousel as a blocker until ruled. Same class of error as the Copilot tile in
+[[Workspace Hub]].
+
+**Dry run only.** First deck at `content/drafts/ai-answers-are-not-rankings/` in both themes
+plus three stories. Nothing published, section 42 holds.
+
+---
+
+## 2026-08-23 — Content agent gaps closed; first full weekly dry run
+**Four gaps found and filled**, then one complete weekly cycle run end to end through the
+skill stack. Nothing published — §42 holds.
+
+**1 · The renderer could ship a blank slide on a clean exit.** `check()` only guarded
+*over-length* copy, and `audit.mjs` only measures text that **exists** — so a missing or
+misspelled field rendered as an empty string, passed every measured check and exited 0.
+Found by rendering a `cover` with `title`/`sub` instead of `headline`/`kicker`: the slide came
+out with an eyebrow, a footer and a void where the headline belonged. Fixed with a **closed
+schema gate** in `build-carousel.mjs` that runs before Chrome starts (missing/blank required
+field · unknown field name · unknown slide type → exit 2, nothing renders), plus an
+**`empty-element`** check in the auditor as the backstop. Verified: the original bad deck now
+exits 2 and names the fix; a deck exercising all ten slide types exits 0 in both styles.
+
+**2 · The weekly deliverable contract had no home.** It lived in `references/weekly.md`, which
+the workspace rebuild deleted, leaving §34 with a day rhythm but no output floor. Restored into
+**`cleraeo-content-os` §34** as a table, with the video length corrected to §20's 45–60s (the
+old note said 90–180s).
+
+**3 · `drafts/` and `archive/` did not exist** though the skills write to them. Created.
+
+**4 · Advisories printed twice** — the warning list accumulated across the per-slide and PDF
+render passes, inflating the count. Deduped.
+
+**First dry run: "The 76/8 Split"** — `content/drafts/the-76-8-split/`. Flagship scored 91/100
+from a 12-idea round. Spine: AI Overviews take 76% of citations from top-10 pages, standalone
+assistants 12% (Ahrefs, 15,000 queries, July 2025). Delivered the full §34 contract bar the
+blog draft, which was declined under §33. Two ideas were **rejected on sourcing** (§38) — the
+"68% zero-click" and "earned beats owned" figures trace only to vendor blogs, not a primary
+source. Carousel and stories both render **exit 0, zero defects, zero advisories**.
+
+**Note:** `cleraeo-content-os/CONFLICTS.md`, referenced in the 2026-08-22 entry below, no
+longer exists. Its six conflicts were absorbed into the Master as resolutions (7–9 slides,
+80/100 gate, video paused, cast locked, stories lock). The pointer below is stale, not the
+decisions.
+
+## 2026-08-22 — Content Operating System installed; 7 third-party skills added
+Founder issued the **ClerAEO Content Operating System v1.0** and a skill hierarchy:
+**Master Skill = brain · installed skills = tools · platform rules = execution · human approval
+= publishing gate.** Built as `~/.claude/skills/cleraeo-content-os/` plus six sub-skills
+(`cleraeo-brand`, `-carousel`, `-linkedin`, `-x`, `-reddit`, `-video`), with brand truth split
+into `content/brand/{visual-system,voice,characters,product-truth}.md` and content folders
+`ideas/ approved/ published/ archive/`.
+
+**The Master resolves the open cast question** — Marketer · CMO · SEO person · AI · Competitor ·
+Cler. The Orbi-derived names are formally retired.
+
+**Six conflicts logged** rather than silently resolved, in `cleraeo-content-os/CONFLICTS.md`:
+carousel length (Master 7–9 vs the 3–8 cadence lock) · quality gate (80 vs 75) · video (Master
+schedules it, founder paused it) · content mix (different axes, both apply) · cast (resolved) ·
+stories (lock holds, Master silent).
+
+**Seven third-party skills installed** at founder request: `instagram-carousel`,
+`carousel-generator`, `claude-carousel` plugin, `linkedin-marketing`, four Reddit skills,
+`x-thread-writer`. One failed — `kvsdileep/linkedin-writer` has malformed YAML frontmatter.
+**Three breach the publishing gate:** `reddit-post` and `reddit-cultivate` auto-post by driving
+Chrome over AppleScript (both scored High Risk), and `linkedin-marketing` publishes via the
+third-party Publora API (6 Socket alerts). Flagged for disabling; drafting use only.
+`carousel-generator` outputs ChatGPT Image prompts including typography, which breaches the
+no-image-model-typography rule — restricted to story architecture per Master §28.
+
+---
+
+## 2026-08-22 — Instagram Creative Director brief; content-agent defect fixes
+Founder issued a full **Instagram creative brief** — positioning, reference weights (Orbi 25 /
+Duolingo 20 / Mailchimp 20 / Grammarly 15 / Notion 10 / Figma 10), a 40/30/20/10 feed balance,
+five content families (STORY · AI · INSIGHT · CULTURE · PRODUCT), grid and thumbnail rules, a
+banned list, and a hard **≥75/100 ten-axis quality gate**. Recorded in
+[[Instagram Creative Director]]; operational copy at
+`~/.claude/skills/cleraeo-content/references/instagram-director.md` and wired into the skill's
+load order, generation steps and self-check gate.
+
+**Supersedes** the 2026-08-05 `vivid` lock (saturated rotating gradients on Instagram): the
+brief requires a neutral black/off-white/grey foundation, **one** strategic accent, and colour
+carrying hierarchy rather than decoration. `slides.css` has not been rebuilt yet, so the
+renderer still emits the old style — flagged in both notes rather than glossed.
+
+**Two defects fixed in the content agent:**
+1. **Video length contradiction** — six places (`SKILL.md` ×2, `weekly.md` ×3, `channels.md`)
+   still specified a "40–45s office sketch" while `video-series.md` and the *binding*
+   `preferences.md` rule specified the **90–180s chat-thread** format. The self-check gate was
+   actively forcing correct scripts back to the wrong length.
+2. **Carousel overflow protection was a character-count guess** ("will likely clip"). Replaced
+   with `assets/audit.mjs` — measures the rendered DOM for clipped text, a 22px font floor, and
+   WCAG contrast against the true background including gradients and gradient-filled text.
+   Renderer now exits **2** on any defect.
+
+Audit of the 2026-08-15 deck (first run of the new gate) confirmed by measurement what a visual
+review flagged: hero stat `1%` at **2.97:1**, `THEN` label at **1.89:1**, page counter failing
+**8 of 10** slides in both styles; 12 defects vivid, 11 editorial, 2 stories. Two false-positive
+classes were found and eliminated first — the decorative glow at `bottom:-300px` inflating
+`.slide` scrollHeight on every slide, and background-colour being read *under* an opaque
+gradient. **Video generation paused** at founder's request: scripts and specs only, no MP4,
+pending a separate video-director brief.
+
+**Visual system rebuilt to the brief, and Cler wired in.** `slides.css` replaced (old file
+kept as `slides-legacy.css`): neutral near-black ground, **one** accent (`#14e3d3`) marking the
+single most important thing per slide, every composition anchored top-and-base instead of
+centre-floated, a persistent progress rail replacing the counter that was failing contrast on
+8/10 slides, and punch reduced from 1-in-3 rotating gradients to **one accent-ground slide per
+deck** (renderer warns above one). Two new slide types **draw** proportions instead of typing
+them — `dots` (100 cells, N lit) and `bar` — which is the change that makes "1%" legible at
+thumbnail size.
+
+**Cler** arrived from the founder as `ClerAEO/assets/cler-mark.svg` — a full character (off-white
+body, teal halo and orbit dots, black face), not the orbital logo mark. Copied to
+`skills/cleraeo-content/assets/cler/cler-neutral.svg` with fixed width/height stripped and every
+part classed (`cler-body`, `cler-halo`, `cler-dots`, `cler-face`). A per-ground recolour was
+built and then **removed on founder instruction — "only use the white one".** Character
+consistency over per-slide contrast tuning, which is the Duolingo principle in the brief. His
+body fill is 1.4:1 on the teal accent ground, but checked against a render his black face
+carries him and he reads fine; light paper is the one ground he cannot survive (off-white on
+off-white) and the renderer advises against it. Opt in per slide with `"cler": "right" | "left"`. Note this supersedes the 2026-08-04 "sphere with an aperture"
+description — the founder redesigned him.
+
+**Six defects found and fixed during the rebuild**, four of them invisible to the eye:
+`space-between` over flat sibling lists scattered three blocks into a hole mid-frame · the
+orbital mark went teal-on-teal and disappeared on punch · the decorative quote glyph had no
+style and would have rendered at browser-default 16px · a speculative margin rule collapsed the
+bar caption's spacing · `story-tap` was absolutely positioned at a fixed offset and landed on
+the headline · `padding-right` failed to clear the mascot because padding stays inside the
+border box, so the element still measured full width (fixed with `margin-right`).
+
+**New auditor check: `mascot-overlap`.** Stacking order settles which element paints on top; it
+does nothing for legibility. The check caught a story headline running straight through Cler's
+body and then caught the padding-vs-margin bug on the retry. Regression is green across all six
+render paths — carousel vivid and editorial, stories, both with and without Cler, and light
+theme — **zero measured defects**.
+
+**Two founder calls, same day.** (1) **Cler the mascot stays; the cast changes.** Cler —
+sphere, aperture, three orbiting dots, level ring, never speaks — is drawn as **deterministic
+SVG** extending the `.om-ring` / `.om-dot` mark already in `slides.css`. No mascot artwork
+exists anywhere on disk (verified) and none is needed, which is the same reason AI video was
+rejected for it in 2026-08. The Orbi-derived cast (Sandra, Marc, Megan, Brian) must **not** be
+reused — the brief bans copying characters, so an original ClerAEO cast gets proposed once and
+kept consistent. (2) **Instagram cadence: 1 carousel (3–8 slides) + 3 stories per week**, down
+from 8–10 slides and 2–3 stories. Propagated through `weekly.md`, `carousel.md`, `stories.md`,
+`channels.md`, `SKILL.md` and the binding `preferences.md`. Consequence flagged: stories expire,
+so the carousel is the only grid tile — the brief's "first 9–12 posts" grid takes 9–12 weeks
+unless batched.
+
+---
+
 ## 2026-08-20 — New-design marketing site LIVE on cleraeoai.com; old UI retired
 The Claude Design handoff (homepage light+dark, pricing, resources, free scan) was implemented as
 a React/Vite site (`cleraeo-lp-react`) and took over **cleraeoai.com** the same day. Then the

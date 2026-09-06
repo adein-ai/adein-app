@@ -98,3 +98,36 @@ proven manually.
 ---
 *Reconstructed 2026-08-05 from 32 transcripts. Message-level detail stays in the transcripts;
 this is the curated layer.*
+
+## Phase 6 — Content Agent (2026-07-27 → 08-15)
+
+Built the founder's social content system. Full spec in [[Content Agent]].
+
+**Why it happened:** content was ad-hoc, and a 3-month calendar built earlier
+(`~/Cleraeo AI/content-dashboard.html`) had gone unused. The ask: one input — an insight —
+and get every platform's assets back.
+
+Key moments:
+
+- **Skill, not subagent.** Chosen so the founder stays in the conversation and can say "slide 4
+  is weak" mid-flight. A subagent fires once and returns something unsteerable.
+- **Frontier model over a local one.** The founder asked whether a local model could be trained
+  on insights. Answer: running a model locally is easy, but inference never updates weights, and
+  fine-tuning needs hundreds of examples that don't exist yet. Learning was made explicit and
+  file-based instead — `content-log.md`, `preferences.md`, `results.md`.
+- **"This carousel looks more for LinkedIn not for Instagram."** The first design was austere
+  and monochrome. Led to the two-style split — `editorial` for LinkedIn, `vivid` for Instagram —
+  and the `punch` slide mechanic.
+- **The Orbi teardown.** The founder supplied three @orbi_the_alien reels after Instagram's
+  login wall blocked analysis. Frame-by-frame extraction revealed the format was an **animated
+  fake group chat**, not the live-action office sketch that had been assumed and written up.
+  The format guide was rewritten from evidence.
+- **Cler mascot decoupled and parked.** Production research concluded Blender over AI video
+  (a rigid sphere with three orbiting dots is exactly what AI video cannot hold), then the
+  chat-thread discovery removed the dependency entirely.
+- **A ChatGPT-authored rebuild spec was rejected** — SQLite, a web UI, provider interfaces and
+  four visual systems, written as if starting from zero. Four ideas from it were kept; see
+  [[Content Agent]].
+
+**Still open:** angle-approval step before generation, presets, Trend Mode. And the site still
+has no blog — the only surface on the plan that AI engines can actually cite.
