@@ -1,11 +1,12 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { requireEntitlement } from "@/lib/billing/entitlements";
 import { LlmRequestError } from "@/lib/llm/errors";
-import { loadDashboardPayload } from "@/lib/scan-store";
-import { runWorkspaceScan } from "@/lib/run-workspace-scan";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
-import { NextResponse } from "next/server";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { defaultDeps } from "@/lib/visibility/v3/deps";
+import { enqueueOnDemandBatch } from "@/lib/visibility/v3/on-demand";
+import { executeBatchRuns } from "@/lib/visibility/v3/worker";
+import { after, NextResponse } from "next/server";
 import { rateLimitSharedStrict } from "@/lib/rate-limit";
 
 interface RunNowBody {
@@ -15,96 +16,6 @@ interface RunNowBody {
 // Vercel Hobby caps serverless functions at 60s and fails the build above it.
 // Raise this back to 300 (run-now) / 120 (refresh) on Pro.
 export const maxDuration = 60;
-
-/** A 'running' claim older than this is a dead function, not a live scan. */
-const CLAIM_STALE_MS = 10 * 60 * 1000;
-
-/**
- * A workspace's very first scan is free — it is the onboarding demo. Every
- * scan after it is gated as usual. Failed rows do not count: a scan that died
- * gave the workspace nothing, so it must not burn the free run. Unknown
- * history (no storage, read error) gates rather than gives the scan away.
- *
- * The freebie is a CLAIM, not a read: claimFirstScan inserts a 'running' row
- * before any LLM call, then verifies it is the earliest live claim. Two
- * concurrent requests both see the other's row and at most one wins — the
- * plain count-then-run version handed every parallel request a free scan.
- */
-async function claimFirstScan(
-  workspaceId: string,
-  brandName: string
-): Promise<{ claimed: false } | { claimed: true; claimId: string }> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return { claimed: false };
-
-  const staleBefore = new Date(Date.now() - CLAIM_STALE_MS).toISOString();
-
-  const { count: settledCount, error: settledError } = await supabase
-    .from("scans")
-    .select("id", { count: "exact", head: true })
-    .eq("workspace_id", workspaceId)
-    .not("status", "in", "(failed,running)");
-  if (settledError || (settledCount ?? 0) > 0) return { claimed: false };
-
-  const { count: liveClaims, error: liveError } = await supabase
-    .from("scans")
-    .select("id", { count: "exact", head: true })
-    .eq("workspace_id", workspaceId)
-    .eq("status", "running")
-    .gte("created_at", staleBefore);
-  if (liveError || (liveClaims ?? 0) > 0) return { claimed: false };
-
-  const now = new Date().toISOString();
-  const { data: claimRow, error: claimError } = await supabase
-    .from("scans")
-    .insert({
-      workspace_id: workspaceId,
-      source: "run_now",
-      status: "running",
-      model: "unknown",
-      brand_name: brandName,
-      category: "",
-      score: 0,
-      mention_rate: 0,
-      avg_position: null,
-      sentiment: "not mentioned",
-      prompt_count: 0,
-      started_at: now,
-      completed_at: now,
-      metadata: { first_scan_claim: true },
-    })
-    .select("id")
-    .single();
-  if (claimError || !claimRow) return { claimed: false };
-  const claimId = String(claimRow.id);
-
-  // Optimistic lock: if another live claim landed first, back out of ours.
-  const { data: contenders } = await supabase
-    .from("scans")
-    .select("id, created_at")
-    .eq("workspace_id", workspaceId)
-    .eq("status", "running")
-    .gte("created_at", staleBefore)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true })
-    .limit(1);
-  if (!contenders || String(contenders[0]?.id) !== claimId) {
-    await supabase.from("scans").delete().eq("id", claimId);
-    return { claimed: false };
-  }
-
-  return { claimed: true, claimId };
-}
-
-async function releaseClaim(claimId: string): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return;
-  await supabase
-    .from("scans")
-    .delete()
-    .eq("id", claimId)
-    .eq("status", "running");
-}
 
 export async function POST(request: Request) {
   try {
@@ -136,28 +47,45 @@ export async function POST(request: Request) {
       );
     }
 
-    const claim = await claimFirstScan(context.workspaceId, context.brandName);
-    if (!claim.claimed) {
-      const entitlementError = await requireEntitlement(context.workspaceId, "run_scan");
+    // v3: queue the neutral two-stage batch and return at once; execution continues after the
+    // response and the tick picks up anything the function lifetime cuts short.
+    if (isV3EnabledForWorkspace(context.workspaceId)) {
+      // Monthly Run Now cap enforced here, server-side; onboarding batches are a
+      // different run kind and never count against it.
+      const entitlementError = await requireEntitlement(context.workspaceId, "run_on_demand");
       if (entitlementError) {
         return NextResponse.json(entitlementError, { status: 402 });
       }
-    }
-
-    try {
-      await runWorkspaceScan({
-        workspaceId: context.workspaceId,
-        source: "run_now",
-        context,
+      const deps = defaultDeps();
+      const queued = await enqueueOnDemandBatch(
+        { workspaceId: context.workspaceId, kind: "on_demand", requestedBy: user.id },
+        deps
+      );
+      if (!queued.ok) {
+        const status =
+          queued.reason === "quota" ? 402 : queued.reason === "unavailable" ? 503 : 409;
+        return NextResponse.json({ error: queued.message, reason: queued.reason }, { status });
+      }
+      const batchId = queued.batchId;
+      after(async () => {
+        try {
+          await executeBatchRuns(batchId, deps);
+        } catch {
+          // every run row records its own outcome; the tick resumes whatever is still queued
+        }
       });
-    } finally {
-      // The scan's own row (completed or failed) now records the outcome; a
-      // surviving claim would block the retry a failed freebie is entitled to.
-      if (claim.claimed) await releaseClaim(claim.claimId);
+      return NextResponse.json({ ok: true, batchId, queued: true, runs: queued.runs }, { status: 202 });
     }
 
-    const dashboard = await loadDashboardPayload(workspaceSlug, user.id);
-    return NextResponse.json({ ok: true, dashboard });
+    // The primed legacy scan path was deleted; a workspace that is not yet on
+    // v3 cannot scan until it is migrated.
+    return NextResponse.json(
+      {
+        error: "scan_pipeline_disabled",
+        message: "Scanning is being upgraded for this workspace. Please try again later.",
+      },
+      { status: 503 }
+    );
   } catch (err) {
     if (err instanceof LlmRequestError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

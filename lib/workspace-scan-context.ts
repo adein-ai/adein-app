@@ -7,6 +7,63 @@ export interface WorkspaceScanContext {
   websiteUrl: string;
   industry: string;
   promptTexts: string[];
+  /** v3 targeting: primary market (ISO 3166-1 alpha-2), extra markets, language, collector opt-out. */
+  market: string;
+  markets: string[];
+  language: string;
+  collectorOptOut: boolean;
+}
+
+const MARKET_RE = /^[A-Z]{2}$/;
+const LANGUAGE_RE = /^[a-z]{2}$/;
+
+export interface WorkspaceTargeting {
+  market: string;
+  markets: string[];
+  language: string;
+  collectorOptOut: boolean;
+}
+
+export const DEFAULT_TARGETING: WorkspaceTargeting = {
+  market: "US",
+  markets: [],
+  language: "en",
+  collectorOptOut: false,
+};
+
+/** Pure mapping from a brand_profiles row; invalid or missing values fall back to the defaults. */
+export function targetingFromRow(row: {
+  market?: unknown;
+  markets?: unknown;
+  language?: unknown;
+  collector_opt_out?: unknown;
+} | null | undefined): WorkspaceTargeting {
+  if (!row) return { ...DEFAULT_TARGETING };
+  const marketRaw = String(row.market ?? "").toUpperCase();
+  const market = MARKET_RE.test(marketRaw) ? marketRaw : DEFAULT_TARGETING.market;
+  const languageRaw = String(row.language ?? "").toLowerCase();
+  const language = LANGUAGE_RE.test(languageRaw) ? languageRaw : DEFAULT_TARGETING.language;
+  const markets = Array.isArray(row.markets)
+    ? [...new Set(row.markets.map((m) => String(m ?? "").toUpperCase()).filter((m) => MARKET_RE.test(m) && m !== market))]
+    : [];
+  return { market, markets, language, collectorOptOut: Boolean(row.collector_opt_out) };
+}
+
+/** Separate read so a pre-migration database (no v3 columns) degrades to defaults instead of failing the scan. */
+async function loadTargeting(workspaceId: string): Promise<WorkspaceTargeting> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { ...DEFAULT_TARGETING };
+  try {
+    const { data, error } = await supabase
+      .from("brand_profiles")
+      .select("market, markets, language, collector_opt_out")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (error) return { ...DEFAULT_TARGETING };
+    return targetingFromRow(data);
+  } catch {
+    return { ...DEFAULT_TARGETING };
+  }
 }
 
 function uniqByLower(values: string[]): string[] {
@@ -47,6 +104,7 @@ async function loadWorkspaceScanContext(
   const promptTexts = uniqByLower(
     (prompts ?? []).map((row) => String(row.prompt_text ?? ""))
   );
+  const targeting = await loadTargeting(workspaceId);
 
   return {
     workspaceId,
@@ -55,6 +113,7 @@ async function loadWorkspaceScanContext(
     websiteUrl: String(brand.website_url),
     industry: String(brand.primary_industry),
     promptTexts,
+    ...targeting,
   };
 }
 

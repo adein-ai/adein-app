@@ -21,6 +21,8 @@ export async function POST(request: Request) {
       subdomainUrl: String(body.subdomainUrl ?? "").trim() || undefined,
       goal: String(body.goal ?? "").trim() || undefined,
       market: String(body.market ?? "").trim() || undefined,
+      marketCode: String(body.marketCode ?? "").trim() || undefined,
+      language: String(body.language ?? "").trim() || undefined,
       description: String(body.description ?? "").trim() || undefined,
       brandAliases: Array.isArray(body.brandAliases)
         ? body.brandAliases.map((item) => String(item))
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
     const message =
       err instanceof Error ? err.message : "Failed to complete onboarding";
     const status =
-      message.includes("Prompt limit") || message.includes("required")
+      /prompt limit/i.test(message) || message.includes("required")
         ? 400
         : 500;
     return NextResponse.json({ error: message }, { status });

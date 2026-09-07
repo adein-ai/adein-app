@@ -1,7 +1,12 @@
 import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
-import { promptQuotaForPlan, DEFAULT_PLAN } from "@/lib/plan";
+import { DEFAULT_PLAN, PLAN_BRANDED_QUOTA, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import {
+  isBrandedPrompt,
+  resolveLanguageCode,
+  resolveMarketCode,
+} from "@/lib/visibility/v3/prompt-classifier";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -157,6 +162,12 @@ export async function getWorkspaceIdForUser(
 
   const workspaceId = membership?.workspace_id;
   return workspaceId ? String(workspaceId) : null;
+}
+
+/** Postgres 42703 (undefined_column), or PostgREST's schema-cache phrasing of the same thing. */
+function isUndefinedColumn(error: { code?: string; message?: string }, column: string): boolean {
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  return (error.message ?? "").toLowerCase().includes(column);
 }
 
 function uniqByLower(values: string[]): string[] {
@@ -341,6 +352,20 @@ export async function persistOnboarding(
     throw new Error("Failed to save brand profile");
   }
 
+  // v3 targeting columns live outside the upsert above so a database without
+  // the v3 migration still completes onboarding (metadata.market keeps the
+  // free-text value either way).
+  const marketCode = resolveMarketCode(input.marketCode ?? input.market);
+  const language = resolveLanguageCode(input.language);
+  try {
+    await supabase
+      .from("brand_profiles")
+      .update({ market: marketCode, language })
+      .eq("workspace_id", workspaceId);
+  } catch {
+    // pre-migration: columns absent
+  }
+
   const socials = sanitizeSocials(input.socials);
   const competitors = sanitizeCompetitors(input.competitors);
   const prompts = sanitizePrompts(input.prompts);
@@ -354,9 +379,26 @@ export async function persistOnboarding(
     .select("plan")
     .eq("id", workspaceId)
     .maybeSingle();
-  const quota = promptQuotaForPlan(String(workspacePlanRow?.plan ?? DEFAULT_PLAN));
+  const planKey = String(workspacePlanRow?.plan ?? DEFAULT_PLAN);
+  const plan: WorkspacePlan = planKey === "pro" ? "pro" : "standard";
+  const quota = promptQuotaForPlan(planKey);
   if (prompts.length > quota) {
     throw new Error(`Prompt limit is ${quota} on your current plan`);
+  }
+
+  // Branded prompts never enter Discovery Visibility; decide once here and store it.
+  const brandedContext = {
+    brandName,
+    aliases: uniqByLower(input.brandAliases ?? []),
+    competitorNames: competitors.map((item) => item.companyName),
+  };
+  const brandedFlags = prompts.map((prompt) => isBrandedPrompt(prompt.text, brandedContext));
+  const brandedCount = brandedFlags.filter(Boolean).length;
+  const brandedQuota = PLAN_BRANDED_QUOTA[plan];
+  if (brandedCount > brandedQuota) {
+    throw new Error(
+      `Branded prompt limit is ${brandedQuota} on your current plan (${brandedCount} prompts name your brand or compare competitors)`
+    );
   }
 
   await supabase.from("social_profiles").delete().eq("workspace_id", workspaceId);
@@ -420,14 +462,21 @@ export async function persistOnboarding(
   );
   const fallbackNodeId = String(kbNodes[0].id);
 
-  const { error: promptError } = await supabase.from("kb_prompts").insert(
-    prompts.map((prompt) => ({
-      workspace_id: workspaceId,
-      kb_node_id: nodeIdByTopic.get(prompt.topic) ?? fallbackNodeId,
-      prompt_text: prompt.text,
-      source: "manual",
-    }))
-  );
+  const promptRows = prompts.map((prompt, index) => ({
+    workspace_id: workspaceId,
+    kb_node_id: nodeIdByTopic.get(prompt.topic) ?? fallbackNodeId,
+    prompt_text: prompt.text,
+    source: "manual",
+    is_branded: brandedFlags[index],
+  }));
+  let { error: promptError } = await supabase.from("kb_prompts").insert(promptRows);
+  if (promptError && isUndefinedColumn(promptError, "is_branded")) {
+    // Pre-migration database: store the prompts without the flag rather than
+    // failing onboarding; the v3 scheduler treats a missing flag as unbranded.
+    ({ error: promptError } = await supabase
+      .from("kb_prompts")
+      .insert(promptRows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== "is_branded")))));
+  }
   if (promptError) {
     throw new Error("Failed to save onboarding prompts");
   }

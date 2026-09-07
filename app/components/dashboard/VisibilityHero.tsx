@@ -3,6 +3,12 @@
 import { apiFetch } from "@/lib/auth-client";
 import type { DashboardPayload } from "@/lib/types";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
+import {
+  COVERAGE_DENOMINATOR_NOTE,
+  formatCoverage,
+  missingEnginesCopy,
+  sampleSentence,
+} from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useState } from "react";
 
 interface VisibilityHeroProps {
@@ -147,6 +153,11 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   ).size;
 
   const arc = (Math.max(0, Math.min(100, score)) / 100) * GAUGE_ARC_FULL;
+
+  // v3 read model: the headline carries its denominator, and coverage names
+  // the engines that did not report rather than folding them into a zero.
+  const v3 = viewData.v3 ?? null;
+  const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
 
   // The loop, from real signals only, cards without data are hidden.
   const loop: LoopCard[] = [];
@@ -333,6 +344,22 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
           {promptCount > 0 ? ` · ${promptCount} prompt${promptCount === 1 ? "" : "s"}` : ""}
         </span>
       </div>
+
+      {v3 ? (
+        <div className="vhero-v3" aria-label="Sample and coverage">
+          <span className="vhero-v3-sample">
+            {sampleSentence(v3.sampleCount, v3.roster.filter((t) => t.status === "active").length, v3.windowDays)}
+          </span>
+          <span className="vhero-v3-coverage" title={COVERAGE_DENOMINATOR_NOTE}>
+            {formatCoverage(v3.coverage)}
+            <i className="ti ti-info-circle" aria-hidden="true" />
+          </span>
+          {v3.coverage.ratio !== null && v3.coverage.ratio < 1 && missingEngines ? (
+            <span className="vhero-v3-missing">{missingEngines}</span>
+          ) : null}
+          <span className="vhero-v3-cadence">{v3.cadenceCopy}</span>
+        </div>
+      ) : null}
 
       {viewData.scoreBreakdown ? (
         <div className="vhero-breakdown" aria-label="How the score is calculated">

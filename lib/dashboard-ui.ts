@@ -1,11 +1,8 @@
+import { ENGINE_IDS, ENGINE_LABELS, type EngineId } from "@/lib/visibility/v3/constants";
+
 export type DateRange = "7d" | "30d" | "90d";
-export type PlatformFilter =
-  | "all"
-  | "chatgpt"
-  | "perplexity"
-  | "gemini"
-  | "claude"
-  | "copilot";
+/** "all" plus every v3 engine id (the legacy five are a subset). */
+export type PlatformFilter = "all" | EngineId;
 export type TopicFilter = "all" | string;
 
 export const DATE_RANGE_OPTIONS: { value: DateRange; label: string }[] = [
@@ -29,13 +26,19 @@ export function normalizeWindowDays(value: number): number {
   return 7;
 }
 
+/** Legacy order first (existing UI expectations), then the collector-only engines. */
+const PLATFORM_ORDER: EngineId[] = [
+  "chatgpt",
+  "perplexity",
+  "gemini",
+  "claude",
+  "copilot",
+  ...ENGINE_IDS.filter((id) => !["chatgpt", "perplexity", "gemini", "claude", "copilot"].includes(id)),
+];
+
 export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
   { value: "all", label: "All Platforms" },
-  { value: "chatgpt", label: "ChatGPT" },
-  { value: "perplexity", label: "Perplexity" },
-  { value: "gemini", label: "Gemini" },
-  { value: "claude", label: "Claude" },
-  { value: "copilot", label: "Copilot" },
+  ...PLATFORM_ORDER.map((id) => ({ value: id, label: ENGINE_LABELS[id] })),
 ];
 
 // ── Navigation (V1, 5 top-level items, see PRD §0.8) ─────────────
@@ -78,6 +81,8 @@ export const HUB_TABS: Record<string, readonly NavItem[]> = {
     { id: "team", label: "Team", icon: "ti-users-group" },
     { id: "billing", label: "Billing", icon: "ti-credit-card" },
     { id: "integrations", label: "Integrations", icon: "ti-plug" },
+    { id: "alerts", label: "Alerts", icon: "ti-bell" },
+    { id: "methodology", label: "Methodology", icon: "ti-book" },
   ],
 };
 
@@ -149,13 +154,9 @@ export function buildTopicsFromPromptRows(
     .sort((a, b) => b.prompts - a.prompts || b.score - a.score);
 }
 
-const PLATFORM_FILTER_KEYS: Record<Exclude<PlatformFilter, "all">, string> = {
-  chatgpt: "chatgpt",
-  perplexity: "perplexity",
-  gemini: "gemini",
-  claude: "claude",
-  copilot: "copilot",
-};
+const PLATFORM_FILTER_KEYS: Record<Exclude<PlatformFilter, "all">, string> = Object.fromEntries(
+  ENGINE_IDS.map((id) => [id, id])
+) as Record<Exclude<PlatformFilter, "all">, string>;
 
 export function isPlatformConnected(
   filter: PlatformFilter,
@@ -172,9 +173,14 @@ export function isPlatformConnected(
  *  but they are not selectable and the suffix says why. Same state
  *  IntegrationsPanel writes as "Coming soon". */
 export function buildPlatformFilterOptions(
-  activePlatforms: string[]
+  activePlatforms: string[],
+  /** v3 roster: when given, only entitled engines are listed (add-ons and kill-switched engines are tiles, not filters). */
+  roster?: { entitledEngines: readonly string[] }
 ): { value: PlatformFilter; label: string; disabled?: boolean }[] {
-  return PLATFORM_OPTIONS.map((option) =>
+  const entitled = roster ? new Set(roster.entitledEngines) : null;
+  return PLATFORM_OPTIONS.filter(
+    (option) => option.value === "all" || !entitled || entitled.has(option.value)
+  ).map((option) =>
     isPlatformConnected(option.value, activePlatforms)
       ? option
       : { ...option, label: `${option.label} · not connected`, disabled: true }

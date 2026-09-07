@@ -68,21 +68,33 @@ export interface BuiltTopicRow {
   needsAttention: boolean;
 }
 
-function sliceOptions(windowDays: number, platforms: ReturnType<typeof getTrackedPlatforms>) {
+type PlatformList = Array<string>;
+
+function sliceOptions(windowDays: number, platforms: PlatformList, now?: Date) {
   return {
     windowDays,
     trackedPlatforms: platforms,
     allowSliceScore: true as const,
+    now,
   };
 }
 
+/**
+ * Optional roster + clock on every builder: the v3 read model scores against
+ * the workspace's ENTITLED engines (expected observations, never "engines that
+ * ran") and rebuilds previous-window figures with a shifted `now`. Defaults
+ * keep the legacy wired-engine roster and the wall clock.
+ */
 export function buildVisibilityHeadline(
   samples: VisibilitySampleInput[],
-  windowDays = 7
+  windowDays = 7,
+  trackedPlatforms?: PlatformList,
+  now?: Date
 ): VisibilityAggregateResult {
   return aggregateVisibility(samples, {
     windowDays,
-    trackedPlatforms: getTrackedPlatforms(),
+    trackedPlatforms: trackedPlatforms ?? getTrackedPlatforms(),
+    now,
   });
 }
 
@@ -91,11 +103,15 @@ export function buildRankingFromSamples(input: {
   samples: VisibilitySampleInput[];
   competitors: { name: string; count: number }[];
   windowDays?: number;
+  trackedPlatforms?: PlatformList;
+  now?: Date;
 }): BuiltRankingRow[] {
   const windowDays = input.windowDays ?? 7;
+  const tracked = input.trackedPlatforms ?? getTrackedPlatforms();
   const brandAggregate = aggregateVisibility(input.samples, {
     windowDays,
-    trackedPlatforms: getTrackedPlatforms(),
+    trackedPlatforms: tracked,
+    now: input.now,
   });
 
   const brandMentions = input.samples.filter(
@@ -150,7 +166,7 @@ export function buildRankingFromSamples(input: {
       input.samples,
       item.name,
       false,
-      { windowDays, trackedPlatforms: getTrackedPlatforms() }
+      { windowDays, trackedPlatforms: tracked, now: input.now }
     );
     // Show the figure with a "day N of M" marker instead of blanking the row —
     // see the same reasoning in lib/competitor-analysis.ts.
@@ -201,13 +217,16 @@ export function buildRankingFromSamples(input: {
 
 export function buildTopicsFromSamples(
   samples: VisibilitySampleInput[],
-  windowDays = 7
+  windowDays = 7,
+  trackedPlatforms?: PlatformList,
+  now?: Date
 ): BuiltTopicRow[] {
   const topics = new Set(samples.map((s) => s.topic.trim() || "General"));
+  const tracked = trackedPlatforms ?? getTrackedPlatforms();
 
   return [...topics]
     .map((name) => {
-      const aggregate = aggregateByTopic(samples, name, sliceOptions(windowDays, getTrackedPlatforms()));
+      const aggregate = aggregateByTopic(samples, name, sliceOptions(windowDays, tracked, now));
       const promptCount = new Set(
         samples.filter((s) => (s.topic.trim() || "General") === name).map((s) => s.prompt)
       ).size;
@@ -229,13 +248,16 @@ export function buildMatrixValues(input: {
   samples: VisibilitySampleInput[];
   competitors: { name: string; count: number }[];
   windowDays?: number;
+  /** Column order; defaults to the wired legacy engines. */
+  platforms?: PlatformList;
+  now?: Date;
 }): {
   brands: Array<{ name: string; initials: string; color: string; isYou?: boolean }>;
   values: Array<Array<number | null>>;
 } {
   const windowDays = input.windowDays ?? 7;
-  const platforms = getEnabledScanPlatforms();
-  const slice = sliceOptions(windowDays, platforms);
+  const platforms: PlatformList = input.platforms ?? getEnabledScanPlatforms();
+  const slice = sliceOptions(windowDays, platforms, input.now);
 
   const entities = [
     { name: input.brandName, isYou: true, color: "#138A7E" },
@@ -281,7 +303,9 @@ export function buildMatrixValues(input: {
 export function buildPlatformScoresFromSamples(
   samples: VisibilitySampleInput[],
   previousScores: Record<string, number>,
-  windowDays = 7
+  windowDays = 7,
+  platformList?: PlatformList,
+  now?: Date
 ): Record<
   string,
   {
@@ -293,8 +317,8 @@ export function buildPlatformScoresFromSamples(
     hasData: boolean;
   }
 > {
-  const platforms = getEnabledScanPlatforms();
-  const slice = sliceOptions(windowDays, platforms);
+  const platforms: PlatformList = platformList ?? getEnabledScanPlatforms();
+  const slice = sliceOptions(windowDays, platforms, now);
   // hasData is stated on every entry, so an absent flag can never be read as
   // "the engine ran" and rendered as a zero.
   const output: Record<

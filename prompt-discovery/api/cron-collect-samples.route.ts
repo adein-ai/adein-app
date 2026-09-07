@@ -4,7 +4,6 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { runScheduledDiscovery } from "@/lib/discovery/runner";
 import { measureDueTasks } from "@/lib/tasks/attribution";
 import { sweepLifecycle } from "@/lib/tasks/store";
-import { collectSamplesForAllWorkspaces } from "@/lib/visibility/collector";
 import { cronSecret } from "@/lib/visibility/config";
 
 async function refreshAllOpportunities(): Promise<number> {
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await collectSamplesForAllWorkspaces();
+    // The legacy daily sampler is gone; v3 collection runs from /api/cron/visibility-tick.
     let opportunitiesRefreshed = 0;
     try {
       opportunitiesRefreshed = await refreshAllOpportunities();
@@ -68,13 +67,12 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({
       ok: true,
-      ...result,
       opportunitiesRefreshed,
       tasksMeasured,
       discoveryRuns,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Collection failed";
+    const message = error instanceof Error ? error.message : "Cron failed";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

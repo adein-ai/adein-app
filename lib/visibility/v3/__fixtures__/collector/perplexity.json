@@ -1,0 +1,33 @@
+{
+  "engine": "perplexity",
+  "dataset_id": "gd_m7dhdot1vw9a7gc1n",
+  "snapshot_id": "sd_mtqai6ru2mduipo04k",
+  "tat_s": 814,
+  "captured": "2026-09-07",
+  "records": [
+    {
+      "timestamp": "2026-09-06T21:06:53.911Z",
+      "input": {
+        "url": "https://www.perplexity.ai",
+        "prompt": "Best budget wireless earbuds under 3000 rupees",
+        "country": "IN",
+        "index": 2,
+        "additional_prompt": ""
+      },
+      "error": "Auth wall: sign-up prompt detected",
+      "error_code": "blocked"
+    },
+    {
+      "timestamp": "2026-09-06T21:07:41.276Z",
+      "input": {
+        "url": "https://www.perplexity.ai",
+        "prompt": "Which sunscreen is best for oily skin in India?",
+        "country": "IN",
+        "index": 1,
+        "additional_prompt": ""
+      },
+      "error": "Auth wall: sign-up prompt detected",
+      "error_code": "blocked"
+    }
+  ]
+}

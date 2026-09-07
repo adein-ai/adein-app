@@ -26,7 +26,33 @@ interface Profile {
   brandAliases: string[];
   domainVariations: string[];
   domainVerified: boolean;
+  /** v3 collection settings; absent on a server without the v3 migration. */
+  market?: string;
+  markets?: string[];
+  language?: string;
+  collectorOptOut?: boolean;
+  collectionSettingsAvailable?: boolean;
 }
+
+/* Common markets, uppercase ISO 3166-1 alpha-2. The select is deliberately
+   short; a workspace outside this list picks the closest and tells us. */
+const MARKET_OPTIONS: { code: string; label: string }[] = [
+  { code: "IN", label: "India (IN)" },
+  { code: "US", label: "United States (US)" },
+  { code: "GB", label: "United Kingdom (GB)" },
+  { code: "CA", label: "Canada (CA)" },
+  { code: "AU", label: "Australia (AU)" },
+  { code: "DE", label: "Germany (DE)" },
+  { code: "FR", label: "France (FR)" },
+  { code: "NL", label: "Netherlands (NL)" },
+  { code: "SG", label: "Singapore (SG)" },
+  { code: "AE", label: "United Arab Emirates (AE)" },
+  { code: "JP", label: "Japan (JP)" },
+  { code: "BR", label: "Brazil (BR)" },
+];
+
+const COLLECTOR_PRIVACY_SENTENCE =
+  "Your tracked prompts are sent to third-party collection vendors and AI providers to be answered, and those vendors may retain them. Opting out keeps prompts on official APIs only; engines with no API are then marked missing.";
 
 interface Verification {
   websiteUrl: string;
@@ -72,7 +98,12 @@ function ChipList({
   );
 }
 
-export function BrandPanel() {
+interface BrandPanelProps {
+  /** "standard" | "pro"; Standard tracks one market, Pro up to five. */
+  plan?: string;
+}
+
+export function BrandPanel({ plan = "standard" }: BrandPanelProps) {
   const [kit, setKit] = useState<Record<string, string>>({});
   const [profile, setProfile] = useState<Profile | null>(null);
   const [verification, setVerification] = useState<Verification | null>(null);
@@ -373,6 +404,14 @@ export function BrandPanel() {
             </div>
           </div>
 
+          <CollectionCard
+            profile={profile}
+            plan={plan}
+            saving={savingProfile}
+            message={profileMsg}
+            onSave={(patch) => void saveProfile(patch)}
+          />
+
           <div className="dash-card">
             <div className="dash-card-header">
               <div>
@@ -593,6 +632,142 @@ export function BrandPanel() {
             )}
           </div>
         </>
+      ) : null}
+    </div>
+  );
+}
+
+/* Collection settings: which market the answers are located in, the language,
+   and whether the browser collector may be used. Saved through the same
+   brand-profile PATCH as everything else on this page. */
+function CollectionCard({
+  profile,
+  plan,
+  saving,
+  message,
+  onSave,
+}: {
+  profile: Profile;
+  plan: string;
+  saving: boolean;
+  message: string | null;
+  onSave: (patch: Partial<Profile>) => void;
+}) {
+  const available = profile.collectionSettingsAvailable !== false;
+  const isPro = plan === "pro";
+  const markets = profile.markets && profile.markets.length > 0 ? profile.markets : [profile.market ?? "US"];
+  const primary = markets[0];
+  const collectorOn = !(profile.collectorOptOut ?? false);
+  const [draftMarket, setDraftMarket] = useState("");
+  const optionsFor = (current: string) =>
+    MARKET_OPTIONS.some((o) => o.code === current)
+      ? MARKET_OPTIONS
+      : [{ code: current, label: current }, ...MARKET_OPTIONS];
+
+  return (
+    <div className="dash-card">
+      <div className="dash-card-header">
+        <div>
+          <div className="dash-card-title">Collection</div>
+          <div className="dash-card-sub">
+            Where answers are located, which language is asked, and which collection paths may be used.
+          </div>
+        </div>
+      </div>
+      {!available ? (
+        <p className="dash-trend-note">
+          Collection settings are not available on this server yet. Answers use the defaults: market US, English.
+        </p>
+      ) : null}
+      <div className="br-grid">
+        <label className="dash-brand-field">
+          <span className="dash-brand-label">{isPro ? "Primary market" : "Market"}</span>
+          <select
+            className="dash-opp-search"
+            value={primary}
+            disabled={saving || !available}
+            onChange={(e) => onSave({ markets: [e.target.value.toUpperCase(), ...markets.slice(1)] })}
+          >
+            {optionsFor(primary).map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <span className="dash-trend-note">
+            {isPro
+              ? "Pro tracks up to 5 markets; each is collected as its own series."
+              : "Standard tracks one market. Upgrade to Pro to track more than one."}
+          </span>
+        </label>
+        <label className="dash-brand-field">
+          <span className="dash-brand-label">Language</span>
+          <input className="dash-opp-search" value="English only at launch" readOnly aria-readonly="true" />
+          <span className="dash-trend-note">Prompts are asked in English (en) in every market for now.</span>
+        </label>
+      </div>
+      {isPro ? (
+        <>
+          <div className="dash-card-sub" style={{ marginTop: 12 }}>
+            Additional markets ({Math.max(0, markets.length - 1)} of 4)
+          </div>
+          <ChipList
+            items={markets.slice(1)}
+            onRemove={(code) => onSave({ markets: markets.filter((m) => m !== code) })}
+            emptyLabel="No additional markets."
+            disabled={saving || !available}
+          />
+          <div className="dash-task-actions">
+            <select
+              className="dash-opp-search"
+              value={draftMarket}
+              aria-label="Add a market"
+              disabled={saving || !available || markets.length >= 5}
+              onChange={(e) => setDraftMarket(e.target.value)}
+            >
+              <option value="">Add a market…</option>
+              {MARKET_OPTIONS.filter((o) => !markets.includes(o.code)).map((o) => (
+                <option key={o.code} value={o.code}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="dash-btn"
+              disabled={saving || !available || !draftMarket || markets.length >= 5}
+              onClick={() => {
+                onSave({ markets: [...markets, draftMarket] });
+                setDraftMarket("");
+              }}
+            >
+              Add market
+            </button>
+          </div>
+        </>
+      ) : null}
+
+      <div className="br-divider" />
+
+      <label className="br-toggle">
+        <input
+          type="checkbox"
+          checked={collectorOn}
+          disabled={saving || !available}
+          onChange={(e) => onSave({ collectorOptOut: !e.target.checked })}
+        />
+        <span>
+          <b>Use browser collector</b>
+          <span className="dash-trend-note" style={{ display: "block" }}>
+            Collects answers from the consumer interfaces (ChatGPT, Gemini, Google AI Overviews, AI Mode, Copilot) the
+            way a person in your market would see them. {COLLECTOR_PRIVACY_SENTENCE}
+          </span>
+        </span>
+      </label>
+      {message ? (
+        <p className="dash-trend-note" role="status">
+          {message}
+        </p>
       ) : null}
     </div>
   );

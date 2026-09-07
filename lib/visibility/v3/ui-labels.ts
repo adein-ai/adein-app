@@ -1,0 +1,213 @@
+// Copy helpers for the v3 dashboard surfaces. Pure functions only, so the exact strings the
+// status pills and captions print can be unit-tested and reviewed in one place.
+// Honesty rules: a null is "not measured yet", never a zero; every score carries its sample
+// count; nothing here ever says "daily scan".
+import { COLLECTION_METHOD_LABELS, ENGINE_LABELS } from "./constants";
+import type {
+  DashboardTrendPoint,
+  V3Coverage,
+  V3EngineTile,
+  V3EngineTileStatus,
+} from "../../types";
+
+export type TileTone = "on" | "wait" | "warn" | "off" | "addon" | "muted";
+
+export interface TileStatusCopy {
+  /** Pill text. */
+  label: string;
+  /** Second line under the pill, null when the pill says it all. */
+  detail: string | null;
+  tone: TileTone;
+  /** Add-on and coming-soon tiles carry no numbers, they must not look like data. */
+  showsData: boolean;
+}
+
+/** Status pill copy per engine tile status. The engine only matters for the "no surface" wording. */
+export function tileStatusCopy(status: V3EngineTileStatus, engine?: string): TileStatusCopy {
+  switch (status) {
+    case "active":
+      return { label: "Active", detail: null, tone: "on", showsData: true };
+    case "queued":
+      return { label: "Queued", detail: "results on the way", tone: "wait", showsData: true };
+    case "pending":
+      return { label: "Pending", detail: "results in a few hours", tone: "wait", showsData: true };
+    case "missing":
+      return { label: "Missing", detail: "no observation in this window", tone: "warn", showsData: true };
+    case "no_surface":
+      return {
+        label: "No surface",
+        detail: engine === "ai_overview" ? "no AI Overview shown" : "no answer surface shown",
+        tone: "muted",
+        showsData: true,
+      };
+    case "coming_soon":
+      return { label: "Coming soon", detail: "not collected yet", tone: "off", showsData: false };
+    case "addon":
+      return { label: "Add-on", detail: "not in your plan yet", tone: "addon", showsData: false };
+    case "not_configured":
+      return { label: "Not configured", detail: "no collection path set up on the server", tone: "off", showsData: true };
+    default:
+      return { label: "Unknown", detail: null, tone: "muted", showsData: false };
+  }
+}
+
+/** "12 of 30 samples"; "no samples yet" when nothing was expected or observed. */
+export function formatSampleCount(sampleCount: number, expectedCount: number): string {
+  const n = Math.max(0, Math.round(sampleCount));
+  const total = Math.max(0, Math.round(expectedCount));
+  if (n === 0 && total === 0) return "no samples yet";
+  if (total === 0) return `${n} sample${n === 1 ? "" : "s"}`;
+  return `${n} of ${total} samples`;
+}
+
+/** A score is a number or "not measured yet". Never a zero for a null. */
+export function formatScore(score: number | null | undefined): string {
+  if (typeof score !== "number" || !Number.isFinite(score)) return "not measured yet";
+  return String(Math.round(score));
+}
+
+/** Mention rate is stored 0..1 (or already a percentage above 1); null is "not measured yet". */
+export function formatMentionRate(rate: number | null | undefined): string {
+  if (typeof rate !== "number" || !Number.isFinite(rate)) return "not measured yet";
+  const pct = rate <= 1 ? rate * 100 : rate;
+  return `${Math.round(pct)}% of answers`;
+}
+
+/** "coverage 87% of expected observations"; "coverage not measured yet" before anything was expected. */
+export function formatCoverage(coverage: V3Coverage | null | undefined): string {
+  if (!coverage || coverage.ratio === null || coverage.expected <= 0) return "coverage not measured yet";
+  const pct = Math.round(Math.max(0, Math.min(1, coverage.ratio)) * 100);
+  return `coverage ${pct}% of expected observations`;
+}
+
+export const COVERAGE_DENOMINATOR_NOTE =
+  "Expected observations = tracked prompts x entitled engines x scheduled runs in the window. Observed = answers actually stored, so an outage or a missing surface lowers coverage instead of counting as a zero.";
+
+/** "based on 412 answers across 3 engines, last 28 days" */
+export function sampleSentence(sampleCount: number, engineCount: number, windowDays: number): string {
+  const n = Math.max(0, Math.round(sampleCount));
+  const e = Math.max(0, Math.round(engineCount));
+  const d = Math.max(1, Math.round(windowDays));
+  if (n === 0) return `no answers stored yet for the last ${d} days`;
+  return `based on ${n} answer${n === 1 ? "" : "s"} across ${e} engine${e === 1 ? "" : "s"}, last ${d} days`;
+}
+
+/** Engines with no observation in the window, as a sentence; null when every engine reported. */
+export function missingEnginesCopy(roster: readonly V3EngineTile[]): string | null {
+  const gaps = roster.filter((t) => t.status === "missing" || t.status === "pending" || t.status === "queued");
+  if (gaps.length === 0) return null;
+  const names = gaps.map((t) => t.label);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${list} ${gaps.length === 1 ? "has" : "have"} no observation in this window yet`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "1 Oct" from an ISO date, UTC, or "" when unparseable. */
+export function shortDate(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+export interface OnDemandCopy {
+  /** "2 of 4 runs left this month, resets 1 Oct" */
+  text: string;
+  remaining: number;
+  exhausted: boolean;
+}
+
+export function onDemandCopy(onDemand: { used: number; limit: number; resetsOn: string } | null | undefined): OnDemandCopy | null {
+  if (!onDemand || !Number.isFinite(onDemand.limit) || onDemand.limit <= 0) return null;
+  const remaining = Math.max(0, onDemand.limit - Math.max(0, onDemand.used));
+  const reset = shortDate(onDemand.resetsOn);
+  const resetPart = reset ? `, resets ${reset}` : "";
+  if (remaining === 0) {
+    return { text: `No on-demand runs left this month${resetPart}`, remaining, exhausted: true };
+  }
+  return {
+    text: `${remaining} of ${onDemand.limit} run${onDemand.limit === 1 ? "" : "s"} left this month${resetPart}`,
+    remaining,
+    exhausted: false,
+  };
+}
+
+function methodLabel(method: string): string {
+  return (COLLECTION_METHOD_LABELS as Record<string, string>)[method] ?? method;
+}
+
+function engineLabel(engine: string): string {
+  return (ENGINE_LABELS as Record<string, string>)[engine] ?? engine;
+}
+
+/** Marker title: "collection method changed: consumer interface to API (ChatGPT)" */
+export function methodChangeTitle(change: { engine: string; from: string; to: string }): string {
+  return `collection method changed: ${methodLabel(change.from)} to ${methodLabel(change.to)} (${engineLabel(change.engine)})`;
+}
+
+/**
+ * Where a method change sits on a trend chart, as a fraction 0..1 of the x axis. The trend's first
+ * and last dates bound the axis; changes outside the window are dropped rather than pinned to an edge.
+ */
+export function methodChangeMarkers(
+  trend: readonly DashboardTrendPoint[],
+  changes: readonly { date: string; engine: string; from: string; to: string }[]
+): Array<{ x: number; title: string; date: string }> {
+  if (trend.length < 2 || changes.length === 0) return [];
+  const start = Date.parse(trend[0].date);
+  const end = Date.parse(trend[trend.length - 1].date);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+  const out: Array<{ x: number; title: string; date: string }> = [];
+  for (const change of changes) {
+    const t = Date.parse(change.date);
+    if (!Number.isFinite(t) || t < start || t > end) continue;
+    out.push({ x: (t - start) / (end - start), title: methodChangeTitle(change), date: change.date });
+  }
+  return out;
+}
+
+/** Run status copy for the live progress strip. */
+export function runStatusCopy(status: string): { label: string; tone: TileTone } {
+  switch (status) {
+    case "queued":
+      return { label: "queued", tone: "wait" };
+    case "submitted":
+      return { label: "submitted to vendor", tone: "wait" };
+    case "running":
+      return { label: "collecting", tone: "wait" };
+    case "analysing":
+      return { label: "analysing", tone: "wait" };
+    case "completed":
+      return { label: "done", tone: "on" };
+    case "partial":
+      return { label: "partial", tone: "warn" };
+    case "failed":
+      return { label: "failed", tone: "warn" };
+    case "cancelled":
+      return { label: "cancelled", tone: "off" };
+    case "expired":
+      return { label: "expired", tone: "warn" };
+    default:
+      return { label: status, tone: "muted" };
+  }
+}
+
+/** Preview rows are analysed after they land, so "brand hit" has a third state. */
+export function brandHitCopy(mentioned: boolean | null | undefined): string {
+  if (mentioned === true) return "brand hit: yes";
+  if (mentioned === false) return "brand hit: no";
+  return "brand hit: analysing";
+}
+
+/** EngineLogo ids differ from engine ids for the two Google surfaces. */
+export function engineLogoId(engine: string): string {
+  if (engine === "ai_overview") return "google-ai-overviews";
+  if (engine === "ai_mode") return "google-ai-mode";
+  return engine;
+}
+
+/** Roster tiles that are real columns: entitled engines only, never an upsell or a roadmap slot. */
+export function entitledTiles(roster: readonly V3EngineTile[]): V3EngineTile[] {
+  return roster.filter((t) => t.status !== "addon" && t.status !== "coming_soon");
+}

@@ -1,0 +1,191 @@
+// Env getters for visibility v3. Keys are read here and nowhere else; values never appear in errors or logs.
+import { ENGINE_IDS, type EngineId } from "./constants";
+import {
+  getAnthropicApiKey as getAnthropicApiKeyChecked,
+  getOpenAIApiKey as getOpenAIApiKeyChecked,
+} from "@/lib/config";
+
+function trimmed(name: string): string {
+  return process.env[name]?.trim() ?? "";
+}
+
+function required(name: string, label: string): string {
+  const value = trimmed(name);
+  if (!value) throw new Error(`${label} is not configured on the server`);
+  return value;
+}
+
+function parseNumber(name: string, fallback: number, min = 0): number {
+  const parsed = Number.parseFloat(trimmed(name));
+  return Number.isFinite(parsed) && parsed >= min ? parsed : fallback;
+}
+
+function parseBool(name: string, fallback: boolean): boolean {
+  const raw = trimmed(name).toLowerCase();
+  if (raw === "true" || raw === "1") return true;
+  if (raw === "false" || raw === "0") return false;
+  return fallback;
+}
+
+/** Master flag. Off = legacy scan path; on = v3 pipeline. Per-workspace canary via VISIBILITY_V3_WORKSPACES. */
+export function isVisibilityV3Enabled(): boolean {
+  return parseBool("VISIBILITY_V3_ENABLED", false);
+}
+
+/** Comma-separated workspace ids allowed on v3 while the global flag is off (canary rollout). */
+export function v3CanaryWorkspaceIds(): string[] {
+  return trimmed("VISIBILITY_V3_WORKSPACES").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+export function isV3EnabledForWorkspace(workspaceId: string): boolean {
+  if (isVisibilityV3Enabled()) return true;
+  return v3CanaryWorkspaceIds().includes(workspaceId);
+}
+
+/** System workspace that owns the daily canary batches. Unset = canary skipped (reported, never fatal). */
+export function canaryWorkspaceId(): string | null {
+  const value = trimmed("VISIBILITY_CANARY_WORKSPACE_ID");
+  return value || null;
+}
+
+/** Market the canary prompts are asked in; the five fixed prompts are written for IN. */
+export function canaryMarket(): string {
+  const value = trimmed("CANARY_MARKET").toUpperCase();
+  return /^[A-Z]{2}$/.test(value) ? value : "IN";
+}
+
+/** Per-engine kill switch: VISIBILITY_ENGINE_DISABLED=copilot,ai_mode */
+export function disabledEngines(): EngineId[] {
+  const set = new Set<string>(ENGINE_IDS);
+  return trimmed("VISIBILITY_ENGINE_DISABLED")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s): s is EngineId => set.has(s));
+}
+
+export function isCollectorEnabled(): boolean {
+  return parseBool("VISIBILITY_COLLECTOR_ENABLED", true) && trimmed("BRIGHT_DATA_API_TOKEN").length > 0;
+}
+
+export function getBrightDataToken(): string {
+  return required("BRIGHT_DATA_API_TOKEN", "Bright Data API token");
+}
+
+/** Dataset ids per collector engine. Captured from the Bright Data marketplace 2026-09-07. */
+export const DEFAULT_COLLECTOR_DATASETS: Record<string, string> = {
+  chatgpt: "gd_m7aof0k82r803d5bjm",
+  perplexity: "gd_m7dhdot1vw9a7gc1n",
+  gemini: "gd_mbz66arm2mf9cu856y",
+  copilot: "gd_m7di5jy6s9geokz8w",
+  ai_mode: "gd_mcswdt6z2elth3zqr2",
+};
+
+export function collectorDatasetId(engine: EngineId): string | null {
+  const override = trimmed(`BRIGHT_DATA_DATASET_${engine.toUpperCase()}`);
+  if (override) return override;
+  return DEFAULT_COLLECTOR_DATASETS[engine] ?? null;
+}
+
+/** Google AI Overviews ride on the SERP API and need a zone name; without it the engine is "not configured". */
+export function brightDataSerpZone(): string | null {
+  const zone = trimmed("BRIGHT_DATA_SERP_ZONE");
+  return zone || null;
+}
+
+export function getBrightDataWebhookSecret(): string {
+  return required("BRIGHT_DATA_WEBHOOK_SECRET", "Bright Data webhook secret");
+}
+
+export function hasBrightDataWebhookSecret(): boolean {
+  return trimmed("BRIGHT_DATA_WEBHOOK_SECRET").length >= 16;
+}
+
+/** Public base URL used to build the webhook callback. */
+export function appBaseUrl(): string | null {
+  const raw = trimmed("NEXT_PUBLIC_APP_URL");
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function getGeminiApiKey(): string {
+  return required("GEMINI_API_KEY", "Gemini API key");
+}
+export function getPerplexityApiKey(): string {
+  return required("PERPLEXITY_API_KEY", "Perplexity API key");
+}
+export function hasGeminiApiKey(): boolean {
+  return trimmed("GEMINI_API_KEY").length > 0;
+}
+export function hasPerplexityApiKey(): boolean {
+  return trimmed("PERPLEXITY_API_KEY").length > 0;
+}
+export function hasOpenAIApiKey(): boolean {
+  return trimmed("OPENAI_API_KEY").length > 0;
+}
+export function hasAnthropicApiKey(): boolean {
+  return trimmed("ANTHROPIC_API_KEY").length > 0;
+}
+/** OpenAI / Anthropic keys delegate to lib/config so the format checks live in one place. */
+export function getOpenAIApiKey(): string {
+  return getOpenAIApiKeyChecked();
+}
+export function getAnthropicApiKey(): string {
+  return getAnthropicApiKeyChecked();
+}
+
+/** Model ids are configuration, never literals in adapters. Defaults = benchmark set of 2026-09-06. */
+export function openAIVisibilityModel(): string {
+  return trimmed("VISIBILITY_OPENAI_MODEL") || "gpt-5.4-mini";
+}
+export function anthropicVisibilityModel(): string {
+  return trimmed("VISIBILITY_ANTHROPIC_MODEL") || "claude-sonnet-5";
+}
+export function geminiVisibilityModel(): string {
+  return trimmed("VISIBILITY_GEMINI_MODEL") || "gemini-3.8-flash";
+}
+export function perplexityVisibilityModel(): string {
+  return trimmed("VISIBILITY_PERPLEXITY_MODEL") || "sonar";
+}
+export function analysisModel(): string {
+  return trimmed("VISIBILITY_ANALYSIS_MODEL") || "claude-haiku-4-5";
+}
+
+export function generationConcurrency(): number {
+  return Math.max(1, Math.floor(parseNumber("VISIBILITY_GENERATION_CONCURRENCY", 4, 1)));
+}
+export function analysisConcurrency(): number {
+  return Math.max(1, Math.floor(parseNumber("VISIBILITY_ANALYSIS_CONCURRENCY", 6, 1)));
+}
+
+/** Fallback spend guards (USD, UTC month). */
+export function fallbackBudgetPerWorkspaceUsd(): number {
+  return parseNumber("VISIBILITY_FALLBACK_BUDGET_WORKSPACE_USD", 20);
+}
+export function fallbackBudgetGlobalUsd(): number {
+  return parseNumber("VISIBILITY_FALLBACK_BUDGET_GLOBAL_USD", 300);
+}
+/** Hard monthly guard on all v3 generation + analysis spend (USD). */
+export function globalMonthlySpendGuardUsd(): number {
+  return parseNumber("VISIBILITY_MONTHLY_SPEND_GUARD_USD", 1500);
+}
+
+export function alertWebhookUrl(): string | null {
+  const raw = trimmed("ALERT_WEBHOOK_URL");
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function cronSecret(): string {
+  return trimmed("VISIBILITY_CRON_SECRET") || trimmed("CRON_SECRET");
+}

@@ -12,6 +12,12 @@ export interface VisibilitySampleInput {
   sampledAt: string;
   citedUrls?: string[];
   competitorNames?: string[];
+  /** v3 only: api | browser_collector | api_fallback. Series with different methods never mix. */
+  collectionMethod?: string;
+  /** v3 only: visibility_raw_answers.id, so a sample can be traced to its verbatim answer. */
+  sourceId?: string;
+  /** v3 only: analysis sentiment when the brand was mentioned. */
+  sentiment?: string | null;
 }
 
 export interface VisibilityComponents {
@@ -44,7 +50,8 @@ export interface VisibilityAggregateFilters {
 
 export interface VisibilityAggregateOptions {
   windowDays?: number;
-  trackedPlatforms?: TrackedPlatformId[];
+  /** Legacy roster ids or v3 engine ids; the coverage denominator is its length. */
+  trackedPlatforms?: Array<TrackedPlatformId | string>;
   filters?: VisibilityAggregateFilters;
   now?: Date;
   allowSliceScore?: boolean;

@@ -1,7 +1,10 @@
 "use client";
 
 import type { DashboardTrendPoint, VisibilityConfidence, VisibilityDelta } from "@/lib/types";
+import { methodChangeMarkers } from "@/lib/visibility/v3/ui-labels";
 import { useState } from "react";
+
+type MethodChange = { date: string; engine: string; from: string; to: string };
 
 interface VisibilityScoreCardProps {
   score: number;
@@ -12,6 +15,8 @@ interface VisibilityScoreCardProps {
   trend: DashboardTrendPoint[];
   dateRangeLabel: string;
   scoreVersion?: string;
+  /** v3: dates where an engine's collection method changed, drawn as markers. */
+  methodChanges?: MethodChange[];
 }
 
 export function VisibilityScoreCard({
@@ -23,6 +28,7 @@ export function VisibilityScoreCard({
   trend,
   dateRangeLabel,
   scoreVersion,
+  methodChanges = [],
 }: VisibilityScoreCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const displayScore = scoreDisplay ?? score;
@@ -72,7 +78,14 @@ export function VisibilityScoreCard({
             trend={trend}
             hoveredIndex={hoveredIndex}
             onHover={setHoveredIndex}
+            methodChanges={methodChanges}
           />
+          {methodChanges.length > 0 && trend.length >= 2 ? (
+            <p className="dash-trend-note">
+              Diamond markers: collection method changed on that day. Scores across the two paths are not directly
+              comparable.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -83,10 +96,12 @@ function ScoreChart({
   trend,
   hoveredIndex,
   onHover,
+  methodChanges,
 }: {
   trend: DashboardTrendPoint[];
   hoveredIndex: number | null;
   onHover: (index: number | null) => void;
+  methodChanges: MethodChange[];
 }) {
   const width = 520;
   const height = 170;
@@ -110,6 +125,7 @@ function ScoreChart({
   const areaPath = `${linePath} L${points[points.length - 1].x},${height - padY} L${points[0].x},${height - padY} Z`;
 
   const yTicks = [100, 75, 50, 25].filter((t) => t >= min && t <= max);
+  const markers = methodChangeMarkers(trend, methodChanges).map((m) => ({ ...m, px: padX + m.x * chartW }));
 
   return (
     <svg
@@ -145,6 +161,13 @@ function ScoreChart({
 
       <path d={areaPath} className="dash-chart-area" fill="url(#visTrendFill)" />
       <path d={linePath} className="dash-chart-line" />
+      {markers.map((m) => (
+        <g key={`${m.date}-${m.title}`} className="v3-method-marker">
+          <title>{m.title}</title>
+          <line x1={m.px} y1={padY} x2={m.px} y2={height - padY} strokeDasharray="3 4" />
+          <path d={`M${m.px},${padY - 10} l5,5 l-5,5 l-5,-5 z`} />
+        </g>
+      ))}
       {points.length > 0 ? (
         <g className="dash-chart-endpoint" aria-hidden>
           <circle

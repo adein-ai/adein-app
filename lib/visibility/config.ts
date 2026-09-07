@@ -34,8 +34,8 @@ export function activeScoreVersion(): string {
 }
 
 export function resolveTrackedPlatforms(
-  configured?: TrackedPlatformId[]
-): TrackedPlatformId[] {
+  configured?: Array<TrackedPlatformId | string>
+): Array<TrackedPlatformId | string> {
   if (configured && configured.length > 0) return configured;
   // Never fall back to the raw roster: an omitted option would score coverage
   // against engines we never scan (only ChatGPT + Claude are wired), which

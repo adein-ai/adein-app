@@ -47,45 +47,6 @@ export interface VisibilityDelta {
   label: "up" | "down" | "flat";
 }
 
-export interface PlatformScanResult {
-  platform: "chatgpt" | "claude" | "perplexity" | "gemini" | "copilot";
-  model: string;
-  promptCount: number;
-  score: number;
-  breakdown: ScoreBreakdown;
-  mentionRate: number;
-  avgPosition: number | null;
-  sentiment: string;
-  topCompetitors: { name: string; count: number }[];
-  missingTopics: string[];
-  whyThisScore: string[];
-  promptResults: PromptResult[];
-}
-
-export interface ScanResult {
-  brandName: string;
-  category: string;
-  model: string;
-  promptCount: number;
-  score: number;
-  breakdown: ScoreBreakdown;
-  mentionRate: number;
-  avgPosition: number | null;
-  sentiment: string;
-  topCompetitors: { name: string; count: number }[];
-  missingTopics: string[];
-  whyThisScore: string[];
-  promptResults: PromptResult[];
-  platformResults: PlatformScanResult[];
-  disclaimer: string;
-}
-
-export interface ScanRequestBody {
-  brandInput: string;
-  brandName?: string;
-  category: string;
-}
-
 export interface OnboardingCompetitorInput {
   companyName: string;
   websiteUrl: string;
@@ -110,6 +71,11 @@ export interface OnboardingInput {
   /** Primary market ("India", "United States"…), stored in brand_profiles.metadata,
    *  shapes competitor/prompt suggestions. See ClayHog teardown 2026-08-09 §4.2. */
   market?: string;
+  /** v3 targeting: primary market as uppercase ISO 3166-1 alpha-2 ("IN"); derived from
+   *  `market` when absent, "US" when neither resolves. */
+  marketCode?: string;
+  /** v3 targeting: ISO 639-1 language for prompts ("en" default). */
+  language?: string;
   description?: string;
   brandAliases?: string[];
   includeSubdomains?: boolean;
@@ -264,4 +230,105 @@ export interface DashboardPayload {
     llmCoverage: number;
     weights: { mention: number; position: number; coverage: number };
   } | null;
+  /** Present when the workspace reads the v3 neutral pipeline. */
+  v3?: V3DashboardExtras;
+}
+
+// ---------------------------------------------------------------------------
+// Visibility v3 (neutral two-stage pipeline) dashboard extension. Present only
+// when the workspace reads v3 data. Every number carries its sample count;
+// null means "not measured", never zero.
+// ---------------------------------------------------------------------------
+export type V3EngineTileStatus =
+  | "active" // has observations in the window
+  | "queued" // batch created, results not yet in
+  | "pending" // vendor job submitted (collector or Claude batch), waiting
+  | "missing" // entitled and configured, but no observation in the window (outage / fallback exhausted)
+  | "no_surface" // engine ran, surface absent for every prompt (e.g. no AI Overview shown)
+  | "coming_soon" // kill-switched by VISIBILITY_ENGINE_DISABLED
+  | "addon" // sold as an add-on, not purchased
+  | "not_configured"; // entitled, but the server has no key / dataset / zone for it
+
+export interface V3EngineTile {
+  engine: string;
+  label: string;
+  status: V3EngineTileStatus;
+  /** api | browser_collector | api_fallback | null when nothing ran */
+  method: string | null;
+  /** "consumer interface, IN", "API, IN", "collected via API, IN", "vendor default location" */
+  methodLabel: string;
+  locationLabel: string;
+  /** "preview, API-based" for onboarding/on-demand rows shown before the first collector run */
+  previewLabel: string | null;
+  score: number | null;
+  mentionRate: number | null;
+  sampleCount: number;
+  expectedCount: number;
+  lastObservedAt: string | null;
+  /** Model id when the vendor disclosed it; "model not disclosed by interface" otherwise */
+  modelLabel: string | null;
+  note: string | null;
+}
+
+export interface V3Coverage {
+  observed: number;
+  /** prompts x entitled engines x scheduled runs in the window */
+  expected: number;
+  ratio: number | null;
+  windowDays: number;
+}
+
+export interface V3BrandBattle {
+  promptCount: number;
+  sampleCount: number;
+  mentionRate: number | null;
+  score: number | null;
+  rows: Array<{ prompt: string; engine: string; mentioned: boolean; position: number | null; sampledAt: string }>;
+}
+
+export interface V3ActiveBatch {
+  batchId: string;
+  kind: string;
+  createdAt: string;
+  runs: Array<{ engine: string; status: string; method: string; okCount: number; expectedCount: number; deliveredCount: number }>;
+  /** true when every run is in a terminal state */
+  settled: boolean;
+}
+
+export interface V3VerbatimAnswer {
+  rawAnswerId: string;
+  engine: string;
+  method: string;
+  methodLabel: string;
+  prompt: string;
+  answerText: string;
+  citations: Array<{ url: string; domain: string; verified: boolean }>;
+  brandMentioned: boolean;
+  brandPosition: number | null;
+  cardPresence: boolean;
+  citationPresence: boolean;
+  sentiment: string | null;
+  generatedAt: string;
+}
+
+export interface V3DashboardExtras {
+  pipeline: "v3";
+  market: string;
+  language: string;
+  plan: "standard" | "pro";
+  /** "monitored daily, every prompt refreshed weekly" etc. Never "daily scan". */
+  cadenceCopy: string;
+  windowDays: number;
+  sampleCount: number;
+  coverage: V3Coverage;
+  roster: V3EngineTile[];
+  brandBattle: V3BrandBattle | null;
+  activeBatch: V3ActiveBatch | null;
+  /** Timeline markers where an engine's collection method changed within the window */
+  methodChanges: Array<{ date: string; engine: string; from: string; to: string }>;
+  /** Most recent verbatim answers for the Mentions page (never summaries) */
+  verbatim: V3VerbatimAnswer[];
+  onDemand: { used: number; limit: number; resetsOn: string };
+  /** Shown while only preview (onboarding / on-demand API) rows exist */
+  previewNotice: string | null;
 }

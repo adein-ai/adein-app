@@ -13,6 +13,12 @@ import { TasksPanel } from "@/app/components/dashboard/TasksPanel";
 import { PromptResearchPanel } from "@/app/components/dashboard/PromptResearchPanel";
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
+import {
+  BatchProgressStrip,
+  type BatchProgressPayload,
+} from "@/app/components/dashboard/BatchProgressStrip";
+import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
+import { MethodologyPanel } from "@/app/components/dashboard/MethodologyPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
 import { VisibilityQuadrant } from "@/app/components/dashboard/VisibilityQuadrant";
 import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
@@ -22,6 +28,7 @@ import { OverviewPanel } from "@/app/components/dashboard/OverviewPanel";
 import { BrandPanel } from "@/app/components/dashboard/BrandPanel";
 import { TeamPanel } from "@/app/components/dashboard/TeamPanel";
 import { IntegrationsPanel } from "@/app/components/dashboard/IntegrationsPanel";
+import { AlertsPanel } from "@/app/components/dashboard/AlertsPanel";
 import { TabStrip } from "@/app/components/dashboard/TabStrip";
 import { Sidebar } from "@/app/components/dashboard/Sidebar";
 import { Topbar } from "@/app/components/dashboard/Topbar";
@@ -53,10 +60,16 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
+import { onDemandCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { promptQuotaForPlan } from "@/lib/plan";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type AppScreen = "launch" | "leaving" | "dash";
+
+/** v3 batch polling: every 4 s, give up after 20 minutes. */
+const BATCH_POLL_MS = 4_000;
+const BATCH_POLL_MAX_MS = 20 * 60_000;
 
 interface WorkspaceAccessSummary {
   active: boolean;
@@ -129,6 +142,15 @@ export default function DashboardPageInner() {
   const [plan, setPlan] = useState("standard");
   const [activePlatforms, setActivePlatforms] = useState<string[]>([]);
   const [sideCollapsed, setSideCollapsed] = useState(false);
+  // v3 queued batch (Run Now answered 202, or the payload carries an open
+  // onboarding batch): polled until it settles, shown as a progress strip.
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const [batchProgress, setBatchProgress] = useState<BatchProgressPayload | null>(null);
+  const [batchError, setBatchError] = useState<string | null>(null);
+  const [batchStripHidden, setBatchStripHidden] = useState(false);
+  // Batches this tab already watched to the end; never re-adopt one from a
+  // refetched payload that still lists it.
+  const settledBatchIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     try {
@@ -324,6 +346,72 @@ export default function DashboardPageInner() {
     void loadDashboard(workspaceSlug);
   }, [workspaceSlug, dateRange, platform, topic]);
 
+  // Adopt an open batch the read model reports (the onboarding first scan is
+  // queued before this page ever mounts), unless this tab already saw it end.
+  useEffect(() => {
+    const open = data?.v3?.activeBatch;
+    if (!open || open.settled || activeBatchId) return;
+    if (settledBatchIds.current.has(open.batchId)) return;
+    setBatchStripHidden(false);
+    setActiveBatchId(open.batchId);
+  }, [data, activeBatchId]);
+
+  // Poll GET /api/scans/progress?batchId= while a batch is open. Stops when the
+  // batch settles, on any 4xx (gone, not ours, bad id) or after 20 minutes;
+  // a settled batch refetches the dashboard so the cards pick up the answers.
+  useEffect(() => {
+    if (!activeBatchId || !workspaceSlug) return;
+    const batchId = activeBatchId;
+    let stopped = false;
+    const startedAt = Date.now();
+    // `timer` is assigned below before the first poll runs; finish() only
+    // fires from inside a poll, so it never reads it early.
+    const finish = (refetch: boolean) => {
+      if (stopped) return;
+      stopped = true;
+      window.clearInterval(timer);
+      settledBatchIds.current.add(batchId);
+      setActiveBatchId(null);
+      setScanning(false);
+      if (refetch) void loadDashboard(workspaceSlug, { quiet: true });
+    };
+    const poll = async () => {
+      if (stopped) return;
+      if (Date.now() - startedAt > BATCH_POLL_MAX_MS) {
+        setBatchError("Still collecting after 20 minutes. The run keeps going on the server; refresh later to see the answers.");
+        finish(true);
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/scans/progress?batchId=${encodeURIComponent(batchId)}`);
+        if (stopped) return;
+        if (res.status === 401) {
+          redirectToAuth();
+          return;
+        }
+        if (res.status >= 400 && res.status < 500) {
+          const json = (await res.json().catch(() => null)) as { error?: string } | null;
+          setBatchError(json?.error ?? "Progress for this run is no longer available.");
+          finish(false);
+          return;
+        }
+        if (!res.ok) return; // 5xx: transient, try again next tick
+        const json = (await res.json()) as BatchProgressPayload & { settled?: boolean };
+        setBatchProgress(json);
+        if (json.done || json.settled) finish(true);
+      } catch {
+        // network blip: keep polling
+      }
+    };
+    const timer = window.setInterval(() => void poll(), BATCH_POLL_MS);
+    void poll();
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBatchId, workspaceSlug]);
+
   // /api/workspace/me answers first, the dashboard payload repeats the same
   // roster once it lands: either is a fine source for "which engines are real".
   const engineRoster = useMemo(
@@ -386,6 +474,9 @@ export default function DashboardPageInner() {
     !loading &&
     !data &&
     !kickoffTimedOut &&
+    // A v3 batch has its own progress strip; the legacy narration would
+    // describe stages that pipeline never runs.
+    !activeBatchId &&
     (kickoffHint || scanning);
   // …but narrate only on evidence: a run started from this tab, or live
   // events actually arriving from /api/workspace/scan-live.
@@ -582,20 +673,31 @@ export default function DashboardPageInner() {
       // A gateway timeout answers with HTML, and parsing it first turned a
       // real 504 into "Unexpected token <", which nobody can act on.
       const json = (await res.json().catch(() => null)) as
-        | { error?: string; dashboard?: unknown }
+        | { error?: string; dashboard?: unknown; batchId?: string; queued?: boolean }
         | null;
       if (!res.ok) {
         if (res.status === 401) {
           redirectToAuth();
           return;
         }
+        // 402 (quota / entitlement) and 409 (a batch is already open) carry
+        // the server's own sentence; it is the most specific thing we have.
         throw new Error(json?.error ?? `Scan failed (HTTP ${res.status})`);
+      }
+      // v3: 202 + batchId means the run is queued; the polling effect takes
+      // over and clears `scanning` when the batch settles.
+      if (res.status === 202 && typeof json?.batchId === "string" && json.batchId) {
+        setBatchProgress(null);
+        setBatchError(null);
+        setBatchStripHidden(false);
+        setActiveBatchId(json.batchId);
+        return;
       }
       if (json?.dashboard) setData(json.dashboard as DashboardPayload);
       else await loadDashboard(workspaceSlug);
+      setScanning(false);
     } catch (err) {
       setScanError(err instanceof Error ? err.message : "Failed to run scan");
-    } finally {
       setScanning(false);
     }
   }
@@ -611,6 +713,9 @@ export default function DashboardPageInner() {
   }
 
   const greetingBrand = greetingName(brandName || viewData?.brandName || workspaceLabel);
+  // v3 on-demand quota: the Run Now button says how many runs are left and is
+  // disabled with that reason at zero. Legacy workspaces have no quota line.
+  const onDemand = onDemandCopy(data?.v3?.onDemand ?? null);
   const launchState: LaunchScreenState =
     appScreen === "launch" ? "launch" : appScreen === "leaving" ? "leaving" : "hidden";
 
@@ -637,7 +742,13 @@ export default function DashboardPageInner() {
           {scanError ? (
             <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p>
           ) : null}
-          {viewData.lastScanAt ? (
+          {viewData.v3 ? (
+            <p className="dash-scan-note">
+              {viewData.v3.cadenceCopy}
+              {viewData.lastScanAt ? ` · latest answer ${new Date(viewData.lastScanAt).toLocaleString()}` : ""}
+              {onDemand ? ` · ${onDemand.text}` : ""}
+            </p>
+          ) : viewData.lastScanAt ? (
             <p className="dash-scan-note">
               Latest scan: {new Date(viewData.lastScanAt).toLocaleString()} · scan #{viewData.scanCount}. Run now again to refresh all cards.
             </p>
@@ -658,6 +769,7 @@ export default function DashboardPageInner() {
             trend={viewData.trend}
             dateRangeLabel={dateRangeLabel}
             scoreVersion={viewData.scoreVersion}
+            methodChanges={viewData.v3?.methodChanges ?? []}
           />
           <IndustryRankingCard rows={viewData.ranking} onViewAll={() => openHubTab("insights", "competitors")} />
         </div>
@@ -670,6 +782,8 @@ export default function DashboardPageInner() {
           brands={viewData.matrix.brands}
           values={viewData.matrix.values}
           matrixReady={viewData.matrixReady}
+          roster={viewData.v3?.roster ?? null}
+          windowDays={viewData.v3?.windowDays ?? null}
         />
         <VisibilityQuadrant quadrant={viewData.quadrant} />
         <div className="dash-row-2">
@@ -785,7 +899,7 @@ export default function DashboardPageInner() {
           <TabStrip tabs={HUB_TABS.insights} active={activeTab} onChange={handleTabChange} />
           {activeTab === "visibility" ? visibilityBlock
             : activeTab === "competitors" ? <CompetitorsPanel />
-            : activeTab === "mentions" ? <MentionsPanel />
+            : activeTab === "mentions" ? <MentionsPanel v3={data?.v3 ?? null} brandName={data?.brandName ?? brandName} />
             : activeTab === "sources" ? <SourcesPanel />
             : activeTab === "traffic" ? <InsightsPanel onOpenOpportunities={() => openHubTab("actions", "recommendations")} />
             : null}
@@ -803,9 +917,14 @@ export default function DashboardPageInner() {
               <>
                 <TabStrip size="sub" tabs={PROMPT_SUBTABS} active={promptsSub} onChange={setPromptsSub} />
                 {promptsSub === "tracked" ? (
-                  <YourPromptsPanel
-                    onOpenRecommendations={() => openHubTab("actions", "recommendations")}
-                  />
+                  <>
+                    <YourPromptsPanel
+                      onOpenRecommendations={() => openHubTab("actions", "recommendations")}
+                    />
+                    {data?.v3 ? (
+                      <BrandBattleCard battle={data.v3.brandBattle} brandName={data.brandName} />
+                    ) : null}
+                  </>
                 ) : (
                   <PromptResearchPanel />
                 )}
@@ -824,10 +943,24 @@ export default function DashboardPageInner() {
       return (
         <>
           <TabStrip tabs={HUB_TABS.workspace} active={activeTab} onChange={handleTabChange} />
-          {activeTab === "brand" ? <BrandPanel />
+          {activeTab === "brand" ? <BrandPanel plan={plan} />
             : activeTab === "team" ? <TeamPanel />
             : activeTab === "billing" ? <BillingPanel />
-            : activeTab === "integrations" ? <IntegrationsPanel />
+            : activeTab === "integrations" ? (
+              <IntegrationsPanel
+                roster={data?.v3?.roster ?? null}
+                cadenceCopy={data?.v3?.cadenceCopy ?? null}
+                onOpenBilling={() => openHubTab("workspace", "billing")}
+              />
+            )
+            : activeTab === "alerts" ? <AlertsPanel />
+            : activeTab === "methodology" ? (
+              <MethodologyPanel
+                v3={data?.v3 ?? null}
+                plan={plan}
+                onOpenBrandSettings={() => openHubTab("workspace", "brand")}
+              />
+            )
             : null}
         </>
       );
@@ -874,7 +1007,7 @@ export default function DashboardPageInner() {
                   ? new Set(viewData.promptAnalysis.map((p) => p.prompt)).size
                   : null
               }
-              promptsQuota={plan === "pro" ? 40 : 20}
+              promptsQuota={promptQuotaForPlan(plan)}
               onUpgrade={() => openHubTab("workspace", "billing")}
             />
             <div className="dash-content">
@@ -885,6 +1018,8 @@ export default function DashboardPageInner() {
                 topic={topic}
                 topicOptions={topicOptions}
                 scanning={scanning}
+                runNowHint={onDemand?.text ?? null}
+                runNowDisabledReason={onDemand?.exhausted ? onDemand.text : null}
                 onDateRangeChange={setDateRange}
                 onPlatformChange={setPlatform}
                 onTopicChange={setTopic}
@@ -896,6 +1031,23 @@ export default function DashboardPageInner() {
                 workspaceKey={workspaceSlug}
               />
               <main className="dash-main">
+                {activeBatchId || (batchProgress && !batchStripHidden) || batchError ? (
+                  !batchStripHidden ? (
+                    <BatchProgressStrip
+                      batchId={activeBatchId ?? batchProgress?.batchId ?? ""}
+                      progress={batchProgress}
+                      error={batchError}
+                      onDismiss={
+                        activeBatchId
+                          ? undefined
+                          : () => {
+                              setBatchStripHidden(true);
+                              setBatchError(null);
+                            }
+                      }
+                    />
+                  ) : null
+                ) : null}
                 {scanError && !visibilityBlockOnScreen ? (
                   <div className="dash-goalbar" role="alert">
                     <span className="dash-goalbar-icon" aria-hidden>
@@ -939,6 +1091,7 @@ export default function DashboardPageInner() {
                   </div>
                 ) : null}
                 {data &&
+                !data.v3 &&
                 data.lastScanAt &&
                 Date.now() - new Date(data.lastScanAt).getTime() >
                   7 * 86_400_000 ? (

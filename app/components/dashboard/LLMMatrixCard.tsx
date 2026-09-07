@@ -1,6 +1,8 @@
 "use client";
 
-import type { DashboardMatrixBrandRow } from "@/lib/types";
+import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
+import type { DashboardMatrixBrandRow, V3EngineTile } from "@/lib/types";
+import { engineLogoId, entitledTiles, formatSampleCount } from "@/lib/visibility/v3/ui-labels";
 
 interface LLMMatrixCardProps {
   /** Only the engines the scan actually queried. The matrix has one column
@@ -9,6 +11,29 @@ interface LLMMatrixCardProps {
   brands: DashboardMatrixBrandRow[];
   values: Array<Array<number | null>>;
   matrixReady?: boolean;
+  /** v3 roster: columns become the entitled engines (add-ons and coming-soon
+   *  engines are tiles, not columns) and each header carries its method. */
+  roster?: V3EngineTile[] | null;
+  windowDays?: number | null;
+}
+
+interface MatrixColumn {
+  key: string;
+  label: string;
+  /** Index into `values[row]`, null when the read model has no column for it. */
+  valueIndex: number | null;
+  tile: V3EngineTile | null;
+}
+
+function buildColumns(activePlatforms: string[], roster: V3EngineTile[] | null | undefined): MatrixColumn[] {
+  if (!roster) {
+    return activePlatforms.map((p, i) => ({ key: p, label: p, valueIndex: i, tile: null }));
+  }
+  const lower = activePlatforms.map((p) => p.toLowerCase());
+  return entitledTiles(roster).map((tile) => {
+    const idx = lower.findIndex((p) => p === tile.label.toLowerCase() || p === tile.engine.toLowerCase());
+    return { key: tile.engine, label: tile.label, valueIndex: idx >= 0 ? idx : null, tile };
+  });
 }
 
 /* Engine icon tiles, same signs as the 8a presence bars. Keyed by label
@@ -40,35 +65,53 @@ export function LLMMatrixCard({
   brands,
   values,
   matrixReady = true,
+  roster = null,
+  windowDays = null,
 }: LLMMatrixCardProps) {
+  const columns = buildColumns(activePlatforms, roster);
+  const windowLabel = roster && windowDays ? `last ${windowDays} days` : "last 7 days";
   return (
     <div className="dash-card">
       <div className="dash-card-header">
         <div className="dash-card-title">Visibility matrix</div>
-        <div className="dash-card-sub">Score per brand across AI engines · last 7 days</div>
+        <div className="dash-card-sub">
+          Score per brand across AI engines · {windowLabel}
+          {roster ? " · entitled engines only, each column names its collection method" : ""}
+        </div>
       </div>
 
       {!matrixReady ? (
         <p className="dash-empty-copy">
           Run a scan to populate the visibility matrix for your connected platforms.
         </p>
+      ) : columns.length === 0 ? (
+        <p className="dash-empty-copy">No entitled engines on the roster yet.</p>
       ) : (
         <div className="mx12-wrap">
           <div
             className="mx12-grid"
             style={{
-              gridTemplateColumns: `170px repeat(${activePlatforms.length}, minmax(120px, 1fr))`,
+              gridTemplateColumns: `170px repeat(${columns.length}, minmax(120px, 1fr))`,
             }}
           >
             <div />
-            {activePlatforms.map((p) => {
-              const sign = engineSign(p);
+            {columns.map((col) => {
+              const sign = engineSign(col.label);
               return (
-                <div key={p} className="mx12-engine">
-                  <span className="mx12-engine-tile" style={{ color: sign.color }}>
-                    <i className={`ti ${sign.icon}`} aria-hidden="true" />
+                <div key={col.key} className="mx12-engine">
+                  <span className="mx12-engine-tile" style={{ color: col.tile ? "var(--ink-700)" : sign.color }}>
+                    {col.tile ? (
+                      <EngineLogo id={engineLogoId(col.key)} size={14} tone="mono" />
+                    ) : (
+                      <i className={`ti ${sign.icon}`} aria-hidden="true" />
+                    )}
                   </span>
-                  <span className="mx12-engine-name">{p}</span>
+                  <span className="mx12-engine-name">{col.label}</span>
+                  {col.tile ? (
+                    <span className="mx12-engine-method" title={formatSampleCount(col.tile.sampleCount, col.tile.expectedCount)}>
+                      {col.tile.methodLabel}
+                    </span>
+                  ) : null}
                 </div>
               );
             })}
@@ -79,26 +122,31 @@ export function LLMMatrixCard({
                   <span className="mx12-brand-name">{brand.name}</span>
                   {brand.isYou ? <span className="mx12-you">YOU</span> : null}
                 </div>
-                {values[rowIdx]?.map((value, colIdx) => (
-                  <div
-                    key={`${brand.name}-${activePlatforms[colIdx]}`}
-                    className="mx12-cell"
-                    role="img"
-                    aria-label={`${brand.name} on ${activePlatforms[colIdx]}: ${value ?? "no data"}`}
-                  >
-                    {value === null ? (
-                      <span className="mx12-cell-empty">—</span>
-                    ) : (
-                      <>
-                        <div
-                          className="mx12-cell-bar"
-                          style={{ width: `${value}%`, background: cellFill(value) }}
-                        />
-                        <span className="mx12-cell-score">{value}</span>
-                      </>
-                    )}
-                  </div>
-                ))}
+                {columns.map((col) => {
+                  const value = col.valueIndex === null ? null : (values[rowIdx]?.[col.valueIndex] ?? null);
+                  return (
+                    <div
+                      key={`${brand.name}-${col.key}`}
+                      className="mx12-cell"
+                      role="img"
+                      aria-label={`${brand.name} on ${col.label}: ${value ?? "not measured yet"}`}
+                    >
+                      {value === null ? (
+                        <span className="mx12-cell-empty" title="not measured yet">
+                          {col.tile ? "not measured" : "·"}
+                        </span>
+                      ) : (
+                        <>
+                          <div
+                            className="mx12-cell-bar"
+                            style={{ width: `${value}%`, background: cellFill(value) }}
+                          />
+                          <span className="mx12-cell-score">{value}</span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>

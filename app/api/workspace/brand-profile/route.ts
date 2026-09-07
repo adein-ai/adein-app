@@ -2,8 +2,38 @@ import { getRequestUser } from "@/lib/auth-server";
 import { domainOf } from "@/lib/domain-verification";
 import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
+import { getWorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { V3_PLAN_LIMITS } from "@/lib/visibility/v3/plans";
 import { NextResponse } from "next/server";
+
+/* v3 collection settings (market, language, collector opt-out) live on the
+   same row but arrive with the v3 migration. They are read in a second query
+   so a database without that migration still serves the identity fields. */
+const MARKET_RE = /^[A-Z]{2}$/;
+const DEFAULT_MARKET = "US";
+const DEFAULT_LANGUAGE = "en";
+
+interface CollectionSettings {
+  market: string;
+  markets: string[];
+  language: string;
+  collectorOptOut: boolean;
+  /** false when the columns are missing (v3 migration not applied). */
+  available: boolean;
+}
+
+function cleanMarkets(input: unknown): string[] | null {
+  if (!Array.isArray(input)) return null;
+  const out: string[] = [];
+  for (const raw of input) {
+    if (typeof raw !== "string") return null;
+    const code = raw.trim().toUpperCase();
+    if (!MARKET_RE.test(code)) return null;
+    if (!out.includes(code)) out.push(code);
+  }
+  return out;
+}
 
 /* Brand identity: the facts every scan, audit and brief is built on.
    Aliases are load-bearing — a missing alias means a real mention is
@@ -57,6 +87,30 @@ async function requireWorkspace(request: Request) {
   return { workspace, supabase };
 }
 
+async function readCollectionSettings(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  workspaceId: string
+): Promise<CollectionSettings> {
+  const { data, error } = await supabase
+    .from("brand_profiles")
+    .select("market, markets, language, collector_opt_out")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error || !data) {
+    return { market: DEFAULT_MARKET, markets: [], language: DEFAULT_LANGUAGE, collectorOptOut: false, available: false };
+  }
+  const marketRaw = String(data.market ?? DEFAULT_MARKET).toUpperCase();
+  const market = MARKET_RE.test(marketRaw) ? marketRaw : DEFAULT_MARKET;
+  const extra = (cleanMarkets(data.markets) ?? []).filter((m) => m !== market);
+  return {
+    market,
+    markets: [market, ...extra],
+    language: String(data.language ?? DEFAULT_LANGUAGE),
+    collectorOptOut: Boolean(data.collector_opt_out),
+    available: true,
+  };
+}
+
 export async function GET(request: Request) {
   const ctx = await requireWorkspace(request);
   if ("error" in ctx) return ctx.error;
@@ -78,8 +132,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Brand profile not found" }, { status: 404 });
   }
 
+  const collection = await readCollectionSettings(ctx.supabase, ctx.workspace.workspaceId);
+
   return NextResponse.json({
     profile: {
+      market: collection.market,
+      markets: collection.markets,
+      language: collection.language,
+      collectorOptOut: collection.collectorOptOut,
+      collectionSettingsAvailable: collection.available,
       brandName: String(data?.brand_name ?? ""),
       websiteUrl: String(data?.website_url ?? ""),
       primaryIndustry: String(data?.primary_industry ?? ""),
@@ -112,6 +173,8 @@ export async function PATCH(request: Request) {
       description?: string;
       brandAliases?: unknown;
       domainVariations?: unknown;
+      markets?: unknown;
+      collectorOptOut?: unknown;
     };
 
     const { data: current } = await ctx.supabase
@@ -188,6 +251,40 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // v3 collection settings. Markets arrive as one list; the first entry is
+    // the primary market column, the rest go to the jsonb list. Standard sells
+    // one market, so a longer list is refused rather than silently trimmed.
+    if (body.markets !== undefined) {
+      const markets = cleanMarkets(body.markets);
+      if (!markets || markets.length === 0) {
+        return NextResponse.json(
+          { error: "markets must be a list of two-letter country codes" },
+          { status: 400 }
+        );
+      }
+      const plan = await getWorkspacePlan(ctx.workspace.workspaceId);
+      const cap = V3_PLAN_LIMITS[plan].markets;
+      if (markets.length > cap) {
+        return NextResponse.json(
+          {
+            error:
+              cap === 1
+                ? "Standard tracks one market. Upgrade to Pro to add more."
+                : `Your plan tracks up to ${cap} markets.`,
+          },
+          { status: 400 }
+        );
+      }
+      update.market = markets[0];
+      update.markets = markets.slice(1);
+    }
+    if (body.collectorOptOut !== undefined) {
+      if (typeof body.collectorOptOut !== "boolean") {
+        return NextResponse.json({ error: "collectorOptOut must be true or false" }, { status: 400 });
+      }
+      update.collector_opt_out = body.collectorOptOut;
+    }
+
     if (Object.keys(update).length === 0) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
@@ -198,7 +295,17 @@ export async function PATCH(request: Request) {
       .eq("workspace_id", ctx.workspace.workspaceId)
       .select("workspace_id");
     if (error) {
-      return NextResponse.json({ error: "Could not save brand profile" }, { status: 500 });
+      // The collection columns arrive with the v3 migration; a database without
+      // it rejects the update and must say so instead of a generic failure.
+      const touchedCollection = "market" in update || "collector_opt_out" in update;
+      return NextResponse.json(
+        {
+          error: touchedCollection
+            ? "Collection settings are not available on this server yet"
+            : "Could not save brand profile",
+        },
+        { status: touchedCollection ? 503 : 500 }
+      );
     }
     // An update matching no row is not a success — never report "Saved".
     if (!written || written.length === 0) {

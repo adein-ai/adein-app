@@ -1,8 +1,19 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
+import type { V3EngineTile } from "@/lib/types";
+import { engineLogoId, tileStatusCopy } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useState } from "react";
+
+interface IntegrationsPanelProps {
+  /** v3 roster: engine tiles read their state from here (active, add-on,
+   *  coming soon, not configured) instead of the hardcoded legacy list. */
+  roster?: V3EngineTile[] | null;
+  cadenceCopy?: string | null;
+  onOpenBilling?: () => void;
+}
 
 /* `wired` means ClerAEO has a scan integration for that engine today. Only
    those two exist, so an engine without a key reads "Not connected" (fixable)
@@ -20,7 +31,7 @@ const ENGINE_TILES: Array<{
   { key: "copilot", chip: "COP", label: "Copilot", wired: false },
 ];
 
-export function IntegrationsPanel() {
+export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBilling }: IntegrationsPanelProps) {
   const [state, setState] = useState<string>("loading");
   const [activeEngines, setActiveEngines] = useState<string[]>([]);
   const [enginesLoaded, setEnginesLoaded] = useState(false);
@@ -85,7 +96,11 @@ export function IntegrationsPanel() {
 
   const connected = state === "connected";
 
-  const engineCount = activeEngines.length;
+  // With the v3 roster, "scanning" means an entitled, configured engine; the
+  // legacy count comes from the key-based /api/workspace/me answer.
+  const engineCount = roster
+    ? roster.filter((t) => t.status !== "addon" && t.status !== "coming_soon" && t.status !== "not_configured").length
+    : activeEngines.length;
 
   return (
     <div className="dash-prompts-page">
@@ -109,7 +124,7 @@ export function IntegrationsPanel() {
                 <span className="cb-verdict-copy">
                   {`data source${total === 1 ? "" : "s"} connected`}
                   {engineCount > 0
-                    ? `, ${engineCount} AI engine${engineCount === 1 ? "" : "s"} scanning`
+                    ? `, ${engineCount} AI engine${engineCount === 1 ? "" : "s"} ${roster ? "collecting" : "scanning"}`
                     : ""}
                   {connected
                     ? " and GA4 attributing real traffic."
@@ -127,11 +142,41 @@ export function IntegrationsPanel() {
         <div className="dash-card-header">
           <div>
             <div className="dash-card-title">AI engines</div>
-            <div className="dash-card-sub">Which answer engines your scans cover.</div>
+            <div className="dash-card-sub">
+              {roster
+                ? `Which answer engines your workspace collects from${cadenceCopy ? `, ${cadenceCopy}` : ""}.`
+                : "Which answer engines your scans cover."}
+            </div>
           </div>
         </div>
         <div className="int-tiles">
-          {ENGINE_TILES.map((engine) => {
+          {roster
+            ? roster.map((tile) => {
+                const copy = tileStatusCopy(tile.status, tile.engine);
+                const on = copy.tone === "on" || copy.tone === "wait";
+                return (
+                  <div
+                    key={tile.engine}
+                    className={`int-tile${on ? " is-on" : copy.showsData ? "" : " is-roadmap"}`}
+                  >
+                    <span className="int-tile-logo">
+                      <EngineLogo id={engineLogoId(tile.engine)} size={14} tone="mono" />
+                    </span>
+                    <span>
+                      <b>{tile.label}</b>
+                      <span className="int-tile-why">{copy.showsData ? tile.methodLabel : copy.detail}</span>
+                    </span>
+                    {tile.status === "addon" && onOpenBilling ? (
+                      <button type="button" className="dash-btn int-tile-add" onClick={onOpenBilling}>
+                        Add
+                      </button>
+                    ) : (
+                      <span className="int-tile-state">{copy.label}</span>
+                    )}
+                  </div>
+                );
+              })
+            : ENGINE_TILES.map((engine) => {
             // Three states, never two: an engine we query and it is running,
             // an engine we query that this server has no key for, and one that
             // is not built yet. Collapsing the last two into "Coming soon"

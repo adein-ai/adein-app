@@ -1,3 +1,4 @@
 accounts.local.csv
 *.local.*
 tools/node_modules/
+step0/*.json

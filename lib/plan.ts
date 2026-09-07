@@ -1,10 +1,31 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { V3_PLAN_LIMITS } from "@/lib/visibility/v3/plans";
 
 export type WorkspacePlan = "standard" | "pro";
 
+// One source of truth for plan numbers: lib/visibility/v3/plans.ts. These maps
+// are derived views kept for the many legacy consumers of the old names.
 export const PLAN_PROMPT_QUOTA: Record<WorkspacePlan, number> = {
-  standard: 20,
-  pro: 40,
+  standard: V3_PLAN_LIMITS.standard.prompts,
+  pro: V3_PLAN_LIMITS.pro.prompts,
+};
+
+/** Branded prompts ("is X good", "X vs Y") never enter Discovery Visibility; capped separately. */
+export const PLAN_BRANDED_QUOTA: Record<WorkspacePlan, number> = {
+  standard: V3_PLAN_LIMITS.standard.brandedPrompts,
+  pro: V3_PLAN_LIMITS.pro.brandedPrompts,
+};
+
+/** Run Now batches per UTC month. */
+export const PLAN_ON_DEMAND_RUNS: Record<WorkspacePlan, number> = {
+  standard: V3_PLAN_LIMITS.standard.onDemandRunsPerMonth,
+  pro: V3_PLAN_LIMITS.pro.onDemandRunsPerMonth,
+};
+
+/** Countries a workspace may monitor (primary market included). */
+export const PLAN_MARKETS: Record<WorkspacePlan, number> = {
+  standard: V3_PLAN_LIMITS.standard.markets,
+  pro: V3_PLAN_LIMITS.pro.markets,
 };
 
 export const DEFAULT_PLAN: WorkspacePlan = "standard";

@@ -5,16 +5,12 @@ import {
   WEIGHT_POSITION,
 } from "@/lib/visibility/constants";
 import { matchesTrackedName } from "@/lib/competitor-analysis";
-import {
-  buildCitationUrl,
-  collectCitationsFromPromptResults,
-  isOwnedDomain,
-} from "@/lib/citations";
+import { buildCitationUrl, isOwnedDomain } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
-import { mergePlatformSamples, promptResultToSample } from "@/lib/visibility/adapters";
+import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
 import {
   buildPlatformScoresFromSamples,
@@ -26,15 +22,26 @@ import {
   getMatrixPlatformLabels,
   isMatrixReady,
 } from "@/lib/visibility/dashboard-builder";
-import {
-  loadBrandAliases,
-  loadVisibilitySamples,
-  persistVisibilitySamples,
-  sampleInputToPersistRow,
-} from "@/lib/visibility/sample-store";
-import { activeScoreVersion, isVisibilityV2Enabled } from "@/lib/visibility/config";
+import { loadBrandAliases, loadVisibilitySamples } from "@/lib/visibility/sample-store";
+import { isVisibilityV2Enabled } from "@/lib/visibility/config";
 import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
+import { onDemandRunsUsed } from "@/lib/visibility/v3/budgets";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { ENGINE_LABELS, SCORE_VERSION_V3, type EngineId } from "@/lib/visibility/v3/constants";
+import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
+import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
+import {
+  buildTrendPoints,
+  buildV3Extras,
+  evidenceExcerpt,
+  isObservedRow,
+  loadActiveBatch,
+  loadV3Samples,
+  windowStartFor,
+  type V3ReadRow,
+} from "@/lib/visibility/v3/read-model";
+import { loadWorkspaceRoster } from "@/lib/visibility/v3/roster";
 import type {
   DashboardPayload,
   DashboardPlatformScore,
@@ -45,8 +52,8 @@ import type {
   DashboardRankingRow,
   DashboardTopicRow,
   PromptResult,
-  ScanResult,
   ScoreBreakdown,
+  Sentiment,
 } from "@/lib/types";
 
 const PLATFORM_CHIP: Record<string, string> = {
@@ -87,249 +94,6 @@ function primaryPlatformPromptRows<T extends { platform?: string | null }>(
   if (claudeRows.length > 0) return claudeRows;
 
   return rows;
-}
-
-/** Thrown when a scan's children failed to persist AND the scans row was
- *  already flipped to 'failed' — callers must not record a second failure. */
-export class PersistedScanFailureError extends Error {}
-
-export async function persistScanResult(input: {
-  workspaceId: string;
-  source: "run_now" | "scheduled" | "onboarding";
-  model: string;
-  brandWebsiteUrl?: string;
-  result: ScanResult;
-}): Promise<{ scanId: string }> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    throw new Error("Supabase service is not configured");
-  }
-
-  const now = new Date().toISOString();
-  const scoreVersion = activeScoreVersion();
-  const { data: scanRow, error: scanError } = await supabase
-    .from("scans")
-    .insert({
-      workspace_id: input.workspaceId,
-      source: input.source,
-      // 'running' until every child table is written — inserting 'completed'
-      // first let a failed child insert leave a visible empty scan behind.
-      status: "running",
-      model: input.model,
-      brand_name: input.result.brandName,
-      category: input.result.category,
-      score: input.result.score,
-      mention_rate: input.result.mentionRate,
-      avg_position: input.result.avgPosition,
-      sentiment: input.result.sentiment,
-      prompt_count: input.result.promptCount,
-      breakdown: input.result.breakdown,
-      top_competitors: input.result.topCompetitors,
-      missing_topics: input.result.missingTopics,
-      why_this_score: input.result.whyThisScore,
-      score_version: scoreVersion,
-      started_at: now,
-      completed_at: now,
-      metadata: {},
-    })
-    .select("id")
-    .single();
-
-  if (scanError || !scanRow) {
-    throw new Error("Failed to persist scan");
-  }
-
-  const scanId = scanRow.id as string;
-
-  try {
-  const promptInsertRows = input.result.platformResults.flatMap((platformResult) =>
-    platformResult.promptResults.map((item) => ({
-      scan_id: scanId,
-      workspace_id: input.workspaceId,
-      platform: platformResult.platform,
-      prompt: item.prompt,
-      topic: item.topic,
-      mentioned: item.mentioned,
-      position: item.position,
-      sentiment: item.sentiment,
-      competitors: item.competitors,
-      competitor_details: item.competitorDetails ?? null,
-      answer_summary: item.answerSummary,
-      evidence: item.evidence,
-    }))
-  );
-
-  const { error: promptError } = await supabase
-    .from("scan_prompt_results")
-    .insert(promptInsertRows);
-  if (promptError) {
-    throw new Error("Failed to persist scan prompt results");
-  }
-
-  // One row per engine that actually ran. Writing a row for every known
-  // platform stored 0.00 for engines we never called, which the dashboard then
-  // read back as "scored zero on Perplexity" for a scan that never touched it.
-  const { error: platformScoreError } = await supabase
-    .from("scan_platform_scores")
-    .insert(
-      input.result.platformResults.map((platformResult) => ({
-        scan_id: scanId,
-        workspace_id: input.workspaceId,
-        platform: platformResult.platform,
-        visibility_score: platformResult.score,
-        mention_rate: platformResult.mentionRate,
-        avg_position: platformResult.avgPosition,
-        prompt_count: platformResult.promptCount,
-      }))
-    );
-  if (platformScoreError) {
-    throw new Error("Failed to persist scan platform scores");
-  }
-
-  const citationInsertRows = input.result.platformResults.flatMap((platformResult) => {
-    const citationSources = collectCitationsFromPromptResults(
-      platformResult.promptResults,
-      input.brandWebsiteUrl
-    );
-    return citationSources.map((citation) => ({
-      scan_id: scanId,
-      workspace_id: input.workspaceId,
-      domain: citation.domain,
-      url_path: citation.path,
-      platform: platformResult.platform,
-      citation_count: citation.count,
-      is_owned: isOwnedDomain(citation.domain, input.brandWebsiteUrl),
-    }));
-  });
-
-  if (citationInsertRows.length > 0) {
-    const { error: citationError } = await supabase
-      .from("scan_citations")
-      .insert(citationInsertRows);
-    if (citationError) {
-      throw new Error("Failed to persist scan citations");
-    }
-  }
-  } catch (err) {
-    // Children are incomplete — flip the parent to 'failed' so no dashboard
-    // read (they filter status='completed') ever picks up an empty scan, and
-    // so the freebie check does not count it.
-    const message = err instanceof Error ? err.message : "Failed to persist scan";
-    await supabase
-      .from("scans")
-      .update({ status: "failed", metadata: { last_error: message.slice(0, 500) } })
-      .eq("id", scanId);
-    throw new PersistedScanFailureError(message);
-  }
-
-  // Every child row is in — the scan is now safe to surface.
-  const { error: completeError } = await supabase
-    .from("scans")
-    .update({ status: "completed" })
-    .eq("id", scanId);
-  if (completeError) {
-    const message = "Failed to finalize scan";
-    const { error: failedUpdateError } = await supabase
-      .from("scans")
-      .update({ status: "failed", metadata: { last_error: message } })
-      .eq("id", scanId);
-    if (failedUpdateError) {
-      console.error(JSON.stringify({
-        event: "scan_finalize_recovery_failed",
-        scanId,
-        message: failedUpdateError.message,
-      }));
-    }
-    throw new PersistedScanFailureError(message);
-  }
-
-  await supabase.from("daily_visibility_snapshots").upsert(
-    {
-      workspace_id: input.workspaceId,
-      snapshot_date: now.slice(0, 10),
-      platform: "all",
-      score: input.result.score,
-      mention_rate: input.result.mentionRate,
-      avg_position: input.result.avgPosition,
-      score_version: scoreVersion,
-    },
-    { onConflict: "workspace_id,snapshot_date,platform" }
-  );
-
-  // B4: daily KPI history (rank / SoV / citations), powers the KPI sparklines.
-  {
-    const brandMentions = input.result.platformResults.reduce(
-      (sum, platformResult) =>
-        sum + platformResult.promptResults.filter((r) => r.mentioned).length,
-      0
-    );
-    const competitorMentions = input.result.topCompetitors.reduce(
-      (sum, c) => sum + c.count,
-      0
-    );
-    const totalMentions = brandMentions + competitorMentions;
-    const sov =
-      totalMentions > 0
-        ? Number(((brandMentions / totalMentions) * 100).toFixed(2))
-        : null;
-    // Rank among tracked entities by mention count (1 + competitors ahead of us).
-    const rank =
-      1 + input.result.topCompetitors.filter((c) => c.count > brandMentions).length;
-    const citations = input.result.platformResults.reduce(
-      (sum, platformResult) =>
-        sum +
-        platformResult.promptResults.reduce(
-          (inner, r) => inner + (Array.isArray(r.citedUrls) ? r.citedUrls.length : 0),
-          0
-        ),
-      0
-    );
-    const { error: kpiError } = await supabase.from("daily_kpi_snapshots").upsert(
-      {
-        workspace_id: input.workspaceId,
-        snapshot_date: now.slice(0, 10),
-        rank,
-        sov,
-        citations,
-        brand_mentions: brandMentions,
-        score_version: scoreVersion,
-      },
-      { onConflict: "workspace_id,snapshot_date" }
-    );
-    if (kpiError) {
-      // best-effort: table may predate the migration; never fail the scan
-      console.warn("daily_kpi_snapshots upsert skipped:", kpiError.message);
-    }
-  }
-
-  if (isVisibilityV2Enabled()) {
-    const aliases = buildAliasList(
-      input.result.brandName,
-      await loadBrandAliases(input.workspaceId)
-    );
-    const samples = mergePlatformSamples(
-      input.result.platformResults.map((row) => ({
-        platform: row.platform,
-        promptResults: row.promptResults,
-      })),
-      now,
-      aliases
-    );
-    const sampleDate = now.slice(0, 10);
-    const sampleSlot = new Date(now).getUTCHours() < 12 ? "morning" : "evening";
-    await persistVisibilitySamples(
-      samples.map((sample) =>
-        sampleInputToPersistRow(
-          input.workspaceId,
-          sample,
-          sampleDate,
-          sampleSlot as "morning" | "evening"
-        )
-      )
-    );
-  }
-
-  return { scanId };
 }
 
 function buildRankingRows(params: {
@@ -858,6 +622,11 @@ export async function loadDashboardPayload(
     .maybeSingle();
   if (!member) return null;
 
+  // v3 workspaces read the neutral pipeline tables; the legacy path below is untouched.
+  if (isV3EnabledForWorkspace(workspaceId)) {
+    return loadV3DashboardPayload(supabase, workspaceId, String(workspace.slug), windowDays);
+  }
+
   const activeVersion = isVisibilityV2Enabled() ? SCORE_VERSION_V2 : "v1_legacy";
 
   let { data: latestScan } = await supabase
@@ -1274,5 +1043,257 @@ export async function loadDashboardPayload(
             },
           }
         : null,
+  };
+}
+
+/**
+ * v3 dashboard. The window is the plan's rolling window (Standard 28 d, Pro 14 d) unless the
+ * caller asked for a LARGER explicit range from the date selector; the route's 7-day default is
+ * shorter than one cadence and would read as "missing" for prompts not yet due, so it is never
+ * honoured here. Zero rows still return a payload (score 0, scoreDisplay null, low confidence,
+ * queued tiles) so the dashboard can render the queued state; null only when the workspace or
+ * membership is missing, which the caller already checked.
+ */
+async function loadV3DashboardPayload(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  workspaceId: string,
+  workspaceSlug: string,
+  requestedWindowDays: number
+): Promise<DashboardPayload> {
+  const now = new Date();
+  const deps = v3DefaultDeps({ now: () => now });
+  const roster = await loadWorkspaceRoster(workspaceId, deps);
+  const plan = roster.plan;
+  const planWindow = v3LimitsForPlan(plan).windowDays;
+  const windowDays = requestedWindowDays > planWindow ? requestedWindowDays : planWindow;
+  const windowStart = windowStartFor(now, windowDays);
+  const tracked: string[] = [...roster.entitledEngines];
+
+  const [{ data: brand }, { data: trackedCompetitorRows }] = await Promise.all([
+    supabase
+      .from("brand_profiles")
+      .select("brand_name, website_url, brand_aliases")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    supabase.from("competitors").select("company_name").eq("workspace_id", workspaceId),
+  ]);
+  const brandName = String(brand?.brand_name ?? "Brand");
+  const brandWebsiteUrl = String(brand?.website_url ?? "");
+  const competitors = (trackedCompetitorRows ?? []).map((row) => ({
+    name: String(row.company_name),
+    count: 0,
+  }));
+
+  // Twice the window so the previous period's headline gives an honest delta.
+  const loaded = await loadV3Samples(workspaceId, windowDays * 2, { supabase, now: () => now });
+  const inWindow = (sampledAt: string) => new Date(sampledAt).getTime() >= windowStart.getTime();
+  const samples = loaded.samples.filter((s) => inWindow(s.sampledAt));
+  const previousSamples = loaded.samples.filter((s) => !inWindow(s.sampledAt));
+  const brandBattle = loaded.brandBattle.filter((s) => inWindow(s.sampledAt));
+  const rows = loaded.rows.filter((row) => inWindow(row.raw.generated_at));
+  const series = {
+    ...loaded.series,
+    primary: loaded.series.primary.filter((row) => inWindow(row.raw.generated_at)),
+    secondary: loaded.series.secondary.filter((row) => inWindow(row.raw.generated_at)),
+  };
+
+  const headline = buildVisibilityHeadline(samples, windowDays, tracked, now);
+  const previousHeadline = buildVisibilityHeadline(previousSamples, windowDays, tracked, windowStart);
+  const score = headline.score ?? 0;
+  const scoreDisplay = headline.score;
+  const rawDelta =
+    headline.score !== null && previousHeadline.score !== null
+      ? Number((headline.score - previousHeadline.score).toFixed(1))
+      : 0;
+
+  const trend = buildTrendPoints(samples, windowDays, tracked, now);
+  const ranking = buildRankingFromSamples({ brandName, samples, competitors, windowDays, trackedPlatforms: tracked, now });
+  const topics = buildTopicsFromSamples(samples, windowDays, tracked, now);
+  const previousPlatformScores = buildPlatformScoresFromSamples(previousSamples, {}, windowDays, tracked, windowStart);
+  const previousPlatformMap = Object.fromEntries(
+    Object.entries(previousPlatformScores)
+      .filter(([, value]) => typeof value.score === "number")
+      .map(([platform, value]) => [platform, value.score as number])
+  );
+  const platformScores = buildPlatformScoresFromSamples(samples, previousPlatformMap, windowDays, tracked, now);
+  const matrixBuilt = buildMatrixValues({ brandName, samples, competitors, windowDays, platforms: tracked, now });
+
+  // Discovery rows only (unbranded, primary series, observed) drive the legacy prompt tables.
+  const primaryIds = new Set(series.primary.map((row) => row.raw.id));
+  const discoveryRows: V3ReadRow[] = rows.filter(
+    (row) => primaryIds.has(row.raw.id) && !row.raw.is_branded && isObservedRow(row)
+  );
+  const promptResultOf = (row: V3ReadRow): PromptResult => ({
+    prompt: row.raw.prompt_text,
+    topic: (row.raw.prompt_id && loaded.topicByPromptId.get(row.raw.prompt_id)) || "General",
+    mentioned: Boolean(row.analysis?.brand_mentioned),
+    position: row.analysis?.brand_mentioned ? row.analysis.brand_position : null,
+    sentiment: (row.analysis?.brand_sentiment ?? "neutral") as PromptResult["sentiment"],
+    competitors: row.analysis?.competitor_names ?? [],
+    competitorDetails: (row.analysis?.brands ?? [])
+      .filter((b) => !b.isTarget)
+      .map((b) => ({ name: b.name, position: b.position, sentiment: (b.sentiment ?? "neutral") as Sentiment })),
+    answerSummary: "",
+    evidence: evidenceExcerpt(row),
+    citedUrls: (row.raw.citations ?? []).map((c) => c.url),
+  });
+  const promptResults = discoveryRows.map((row) => ({ row, result: promptResultOf(row) }));
+
+  const promptAnalysis: DashboardPromptAnalysisRow[] = promptResults.map(({ row, result }) => ({
+    id: row.raw.id,
+    platform: row.raw.engine,
+    prompt: result.prompt,
+    topic: result.topic,
+    score: computePromptScore(result),
+    mentioned: result.mentioned,
+    position: result.position,
+    sentiment: result.sentiment,
+    answerSummary: result.answerSummary,
+    evidence: result.evidence,
+    competitors: result.competitors,
+  }));
+
+  const mentionedPositions = samples
+    .filter((s) => s.brandMentioned && !s.indeterminate)
+    .map((s) => s.position)
+    .filter((p): p is number => p !== null && p > 0);
+  const avgPosition =
+    mentionedPositions.length > 0
+      ? mentionedPositions.reduce((a, b) => a + b, 0) / mentionedPositions.length
+      : null;
+
+  const radarPromptRows = promptResults.map(({ result }) => ({
+    topic: result.topic,
+    mentioned: result.mentioned,
+    sentiment: result.sentiment,
+    competitors: result.competitors,
+    competitorDetails: result.competitorDetails ?? [],
+  }));
+  const radar = buildCompetitorRadar({
+    brandName,
+    score,
+    promptMentionCount: promptResults.filter(({ result }) => result.mentioned).length,
+    avgPosition,
+    totalPrompts: promptResults.length,
+    competitors,
+    breakdown: null,
+    promptRows: radarPromptRows,
+  });
+  const quadrant = buildQuadrantRows({
+    brandName,
+    score: scoreDisplay,
+    brandPositionStrength: avgPosition === null ? null : positionStrengthFromAvg(avgPosition),
+    promptCount: new Set(discoveryRows.map((row) => row.raw.prompt_hash)).size,
+    competitors,
+    samples,
+    promptRows: radarPromptRows.map((row) => ({ competitorDetails: row.competitorDetails })),
+    windowDays,
+  });
+
+  // Citations straight from the stored canonical URLs; no invented sources.
+  const citationMap = new Map<string, DashboardPayload["citations"][number]>();
+  for (const row of discoveryRows) {
+    for (const citation of row.raw.citations ?? []) {
+      const domain = String(citation.domain ?? "").trim();
+      if (!domain) continue;
+      let path = "/";
+      try {
+        path = new URL(citation.url).pathname || "/";
+      } catch {
+        // keep "/"
+      }
+      const key = `${domain}|${path}`;
+      const chip = PLATFORM_CHIP[row.raw.engine] ?? ENGINE_LABELS[row.raw.engine as EngineId] ?? row.raw.engine;
+      const existing = citationMap.get(key) ?? {
+        id: `${row.raw.id}:${citationMap.size}`,
+        domain,
+        path,
+        url: buildCitationUrl(domain, path),
+        owned: isOwnedDomain(domain, brandWebsiteUrl),
+        platforms: [],
+        count: 0,
+      };
+      if (!existing.platforms.includes(chip)) existing.platforms.push(chip);
+      existing.count += 1;
+      citationMap.set(key, existing);
+    }
+  }
+  const citationRows = [...citationMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+
+  const observedEngines = new Set(rows.filter(isObservedRow).map((row) => row.raw.engine));
+  const activePlatforms = roster.entitledEngines.filter((e) => observedEngines.has(e)).map((e) => ENGINE_LABELS[e]);
+  const lastScanAt = rows.reduce<string | null>(
+    (latest, row) => (latest === null || row.raw.generated_at > latest ? row.raw.generated_at : latest),
+    null
+  );
+  const scanCount = new Set(rows.map((row) => row.run.batch_id)).size;
+
+  const [activeBatch, onDemandUsed] = await Promise.all([
+    loadActiveBatch(workspaceId, { supabase, now: () => now }),
+    onDemandRunsUsed(workspaceId, now, { supabase, now: () => now }),
+  ]);
+  const onDemandLimit = v3LimitsForPlan(plan).onDemandRunsPerMonth;
+
+  const v3 = buildV3Extras({
+    workspaceId,
+    roster,
+    plan,
+    windowDays,
+    rows,
+    runs: loaded.runs,
+    samples,
+    brandBattle,
+    series,
+    prompts: loaded.prompts,
+    activeBatch,
+    // An unreadable counter reads as exhausted upstream (fail closed); show the cap, not MAX_SAFE_INTEGER.
+    onDemand: { used: Math.min(onDemandUsed, onDemandLimit), limit: onDemandLimit },
+    now,
+  });
+
+  return {
+    workspaceSlug,
+    brandName,
+    score,
+    scoreDisplay,
+    confidence: {
+      tier: headline.confidence,
+      margin: headline.confidenceMargin,
+      message: headline.message,
+    },
+    scoreVersion: SCORE_VERSION_V3,
+    delta: rawDelta,
+    deltaDisplay: formatScoreDelta(rawDelta),
+    trend,
+    matrixReady: isMatrixReady(samples),
+    ranking,
+    matrix: {
+      platforms: roster.entitledEngines.map((e) => ENGINE_LABELS[e]),
+      brands: matrixBuilt.brands,
+      values: matrixBuilt.values,
+    },
+    topics,
+    citations: citationRows,
+    promptAnalysis,
+    radar,
+    quadrant,
+    activePlatforms,
+    platformScores,
+    lastScanAt,
+    scanCount,
+    scoreBreakdown:
+      headline.score !== null
+        ? {
+            mentionRate: Math.round(headline.components.mentionRate * 10) / 10,
+            positionQuality: Math.round(headline.components.positionQuality * 10) / 10,
+            llmCoverage: Math.round(headline.components.llmCoverage * 10) / 10,
+            weights: {
+              mention: WEIGHT_MENTION,
+              position: WEIGHT_POSITION,
+              coverage: WEIGHT_LLM_COVERAGE,
+            },
+          }
+        : null,
+    v3,
   };
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
+import { EngineRoster } from "@/app/components/dashboard/EngineRoster";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type {
   DashboardPayload,
   DashboardRankingRow,
   DashboardTrendPoint,
 } from "@/lib/types";
+import { methodChangeMarkers, sampleSentence } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useMemo, useState } from "react";
 
 /*
@@ -219,6 +222,12 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   const greeting = greetingForNow();
   const spark = sparklinePaths(viewData.trend);
   const hasSpark = viewData.trend.length >= 2;
+  const v3 = viewData.v3 ?? null;
+  // Method-change markers sit on the sparkline's own x range (6..314).
+  const sparkMarkers = v3
+    ? methodChangeMarkers(viewData.trend, v3.methodChanges).map((m) => ({ ...m, px: 6 + m.x * 308 }))
+    : [];
+  const v3EngineCount = v3 ? v3.roster.filter((t) => t.status === "active").length : 0;
   const trendLabels =
     viewData.trend.length >= 2
       ? [
@@ -322,6 +331,13 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                           />
                         </>
                       ) : null}
+                      {sparkMarkers.map((m) => (
+                        <g key={`${m.date}-${m.title}`} className="v3-method-marker">
+                          <title>{m.title}</title>
+                          <line x1={m.px} y1="4" x2={m.px} y2="98" strokeDasharray="2 3" />
+                          <path d={`M${m.px},2 l4,4 l-4,4 l-4,-4 z`} />
+                        </g>
+                      ))}
                     </svg>
                   </div>
                   <div className="ov8-spark-xaxis">
@@ -339,7 +355,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </div>
           <div className="ov8-kpi-footer">
             <span className="ov8-tier-chip">{presenceTier}</span>
-            {topEngines.length > 0 ? (
+            {v3 ? (
+              <span className="ov8-kpi-footnote">
+                {sampleSentence(v3.sampleCount, v3EngineCount, v3.windowDays)}
+              </span>
+            ) : topEngines.length > 0 ? (
               <span className="ov8-kpi-footnote">
                 Top engines: {topEngines.map((e) => `${e.label} ${e.value}`).join(" · ")}
               </span>
@@ -553,7 +573,23 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
         </div>
       </div>
 
-      {/* PRESENCE BY ENGINE */}
+      {/* v3: the engine roster replaces the legacy presence list, every tile
+          carries its method, location and sample count. Brand Battle sits
+          under it, measured separately and never in the headline. */}
+      {v3 ? (
+        <>
+          <EngineRoster
+            roster={v3.roster}
+            cadenceCopy={v3.cadenceCopy}
+            previewNotice={v3.previewNotice}
+            onOpenBilling={() => onOpen("workspace", "billing")}
+          />
+          <BrandBattleCard battle={v3.brandBattle} brandName={viewData.brandName} />
+        </>
+      ) : null}
+
+      {/* PRESENCE BY ENGINE (legacy pipeline only) */}
+      {v3 ? null : (
       <div className="ov8-card">
         <div className="ov8-card-head">
           <div className="ov8-eyebrow">
@@ -608,6 +644,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </>
         )}
       </div>
+      )}
 
       {/* WHERE WE STAND */}
       <div className="ov8-card">

@@ -1,5 +1,7 @@
-import { PLAN_PROMPT_QUOTA, SCORECARD_WEEKLY_OPENS, type WorkspacePlan } from "@/lib/plan";
+import { PLAN_MARKETS, PLAN_PROMPT_QUOTA, SCORECARD_WEEKLY_OPENS, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { canRunOnDemand } from "@/lib/visibility/v3/budgets";
+import { nextUtcMonthStart } from "@/lib/visibility/v3/hash";
 import {
   planForPriceId,
   retrieveSubscription,
@@ -24,7 +26,11 @@ export type Capability =
   | "open_scorecard"
   | "add_prompt"
   | "use_ga4"
-  | "run_collection";
+  | "run_collection"
+  /** v3 Run Now batch; capped per UTC month by plan (counted per batch in visibility_runs). */
+  | "run_on_demand"
+  /** Adding a monitored country beyond the primary market. */
+  | "add_market";
 
 export interface CapabilitySnapshot {
   trackedPromptsLimit: number;
@@ -48,6 +54,38 @@ export interface WorkspaceAccess {
   cancelAtPeriodEnd: boolean;
   enforcementAvailable: boolean;
   stripeCustomerId: string | null;
+  /** Purchased engine add-ons (entitlements.addons jsonb string[]); [] when none or pre-migration. */
+  addons: string[];
+}
+
+/** entitlements.addons is jsonb; anything but a list of non-empty strings reads as no add-ons. */
+export function parseAddons(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const key = item.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
+export function onDemandQuotaError(
+  used: number,
+  limit: number,
+  access: Pick<WorkspaceAccess, "accessState" | "graceEndsAt">,
+  now: Date = new Date()
+): EntitlementError {
+  return {
+    error: "quota_exhausted",
+    message: `You've used all ${limit} Run Now scans on your plan this month (${used} of ${limit}). The counter resets on ${nextUtcMonthStart(now)}.`,
+    accessState: access.accessState,
+    graceEndsAt: access.graceEndsAt,
+    upgradeUrl: "/app?section=billing",
+  };
 }
 
 const GRACE_DAYS = 7;
@@ -115,6 +153,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     cancelAtPeriodEnd: false,
     enforcementAvailable: false,
     stripeCustomerId: null,
+    addons: [],
   };
   const supabase = getSupabaseAdmin();
   if (!supabase) return failOpen;
@@ -150,6 +189,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
     enforcementAvailable: true,
     stripeCustomerId: data.stripe_customer_id ? String(data.stripe_customer_id) : null,
+    addons: parseAddons(data.addons),
   };
 }
 
@@ -200,6 +240,20 @@ export async function requireEntitlement(
     };
   }
 
+  if (capability === "run_on_demand") {
+    // Counted per batch in visibility_runs (UTC month) by the same function the
+    // dashboard meter uses, so the gate and the meter can never disagree.
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return null;
+    const now = new Date();
+    const quota = await canRunOnDemand(workspaceId, access.plan, { supabase, now: () => now });
+    return quota.allowed ? null : onDemandQuotaError(quota.used, quota.limit, access, now);
+  }
+
+  if (capability === "add_market") {
+    return addMarketError(workspaceId, access);
+  }
+
   const cap = MONTHLY_CAPS[capability];
   if (!cap) return null;
 
@@ -224,6 +278,44 @@ export async function requireEntitlement(
   return {
     error: "quota_exhausted",
     message: `You've used all ${limit} ${cap.label} on your plan this month. The counter resets on the 1st.`,
+    accessState: access.accessState,
+    graceEndsAt: access.graceEndsAt,
+    upgradeUrl: "/app?section=billing",
+  };
+}
+
+/** Markets currently monitored: the primary plus brand_profiles.markets extras. */
+async function countMarkets(workspaceId: string): Promise<number> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return 1;
+  try {
+    const { data, error } = await supabase
+      .from("brand_profiles")
+      .select("market, markets")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (error || !data) return 1;
+    const primary = String(data.market ?? "US").toUpperCase();
+    const extras = parseAddons(data.markets).map((m) => m.toUpperCase()).filter((m) => m !== primary);
+    return 1 + new Set(extras).size;
+  } catch {
+    return 1; // column missing pre-migration: only the primary market exists
+  }
+}
+
+async function addMarketError(
+  workspaceId: string,
+  access: Pick<WorkspaceAccess, "plan" | "accessState" | "graceEndsAt">
+): Promise<EntitlementError | null> {
+  const limit = PLAN_MARKETS[access.plan];
+  const current = await countMarkets(workspaceId);
+  if (current < limit) return null;
+  return {
+    error: "quota_exhausted",
+    message:
+      access.plan === "standard"
+        ? "Standard includes one market. Upgrade to Pro to monitor up to 5 countries."
+        : `Your plan monitors up to ${limit} markets.`,
     accessState: access.accessState,
     graceEndsAt: access.graceEndsAt,
     upgradeUrl: "/app?section=billing",

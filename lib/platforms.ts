@@ -1,4 +1,4 @@
-import { getAnthropicApiKey, getOpenAIApiKey } from "@/lib/config";
+import { isApiEngineConfigured } from "@/lib/visibility/v3/engines";
 import type { ScanPlatformId } from "@/lib/llm/types";
 import { TRACKED_PLATFORMS, type TrackedPlatformId } from "@/lib/visibility/constants";
 
@@ -19,20 +19,9 @@ export const SCAN_PLATFORM_LABELS: Record<ScanPlatformId, string> = {
 };
 
 export function isScanPlatformConfigured(platform: ScanPlatformId): boolean {
-  try {
-    if (platform === "chatgpt") {
-      getOpenAIApiKey();
-      return true;
-    }
-    if (platform === "claude") {
-      getAnthropicApiKey();
-      return true;
-    }
-    // Perplexity, Gemini, Copilot integrations pending API wiring
-    return false;
-  } catch {
-    return false;
-  }
+  // The legacy generators are gone; "configured" now means the v3 API engine
+  // for this platform has a key. Copilot has no API engine and reads false.
+  return isApiEngineConfigured(platform);
 }
 
 export function getEnabledScanPlatforms(): ScanPlatformId[] {

@@ -1,8 +1,18 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
+import type { V3DashboardExtras, V3VerbatimAnswer } from "@/lib/types";
+import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
+import { engineLogoId } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+
+interface MentionsPanelProps {
+  /** v3 read model: verbatim answers replace the legacy summary feed entirely. */
+  v3?: V3DashboardExtras | null;
+  brandName?: string;
+}
 
 /* Mentions redesign (2026-07-27, full design authority):
    tone-split verdict header → filter rail (engine · tone · mentioned/absent)
@@ -82,13 +92,14 @@ function highlight(
 
 type PresenceFilter = "all" | "mentioned" | "absent";
 
-export function MentionsPanel() {
+export function MentionsPanel({ v3 = null, brandName = "" }: MentionsPanelProps) {
   const [data, setData] = useState<MentionsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [platform, setPlatform] = useState<string>("all");
   const [sentiment, setSentiment] = useState<string>("all");
   const [presence, setPresence] = useState<PresenceFilter>("all");
+  const isV3 = v3 !== null;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,8 +117,11 @@ export function MentionsPanel() {
   }, []);
 
   useEffect(() => {
+    // The legacy feed summarises answers from the old pipeline; a v3 workspace
+    // shows stored verbatim answers instead and never fetches the summaries.
+    if (isV3) return;
     void load();
-  }, [load]);
+  }, [load, isV3]);
 
   const stats = useMemo(() => {
     const rows = data?.mentions ?? [];
@@ -165,6 +179,10 @@ export function MentionsPanel() {
             : g.allMentioned
       );
   }, [data, platform, sentiment, presence]);
+
+  if (v3) {
+    return <VerbatimMentions v3={v3} brandName={brandName} />;
+  }
 
   return (
     <div className="dash-prompts-page">
@@ -390,5 +408,164 @@ export function MentionsPanel() {
         </>
       ) : null}
     </div>
+  );
+}
+
+/* v3 Mentions: the stored answer text itself, never a summary of it. Each row
+   says which engine, through which collection path, on which day, with the
+   analysis flags beside it and every citation the engine returned. */
+
+const VERBATIM_COLLAPSED_CHARS = 420;
+
+function engineLabelFor(engine: string): string {
+  return (ENGINE_LABELS as Record<string, string>)[engine] ?? engine;
+}
+
+function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName: string }) {
+  const [engine, setEngine] = useState<string>("all");
+  const [presence, setPresence] = useState<PresenceFilter>("all");
+  const rows = v3.verbatim;
+  const engines = useMemo(() => [...new Set(rows.map((r) => r.engine))], [rows]);
+  const filtered = rows.filter(
+    (r) =>
+      (engine === "all" || r.engine === engine) &&
+      (presence === "all" || (presence === "mentioned" ? r.brandMentioned : !r.brandMentioned))
+  );
+  const mentioned = rows.filter((r) => r.brandMentioned).length;
+  const you = brandName.trim() || "you";
+
+  return (
+    <div className="dash-prompts-page">
+      <header className="dash-page-header">
+        <h1 className="dash-page-title">Mentions</h1>
+        <p className="dash-page-sub">
+          The stored answers themselves, word for word, with the engine, the collection path and the day each one was
+          observed. {v3.cadenceCopy}; showing the {rows.length} most recent of {v3.sampleCount} answers in the last{" "}
+          {v3.windowDays} days.
+        </p>
+        {v3.previewNotice ? <p className="dash-scan-note">{v3.previewNotice}</p> : null}
+      </header>
+
+      {rows.length === 0 ? (
+        <p className="dash-page-sub">No answers stored yet. They appear here as each engine returns them.</p>
+      ) : (
+        <>
+          <div className="mn-verdict">
+            <div className="mn-verdict-main">
+              <span className="mn-verdict-num">{mentioned}</span>
+              <span className="mn-verdict-copy">
+                of {rows.length} stored answers mention {you}
+                {rows.length - mentioned > 0 ? ` · ${rows.length - mentioned} without ${you}` : " · none without you"}
+              </span>
+            </div>
+          </div>
+
+          <div className="dash-card">
+            <div className="mn-filters">
+              <div className="dash-opp-filters" role="group" aria-label="Presence">
+                {(
+                  [
+                    ["all", `All answers (${rows.length})`],
+                    ["mentioned", `Mentioned (${mentioned})`],
+                    ["absent", `Without you (${rows.length - mentioned})`],
+                  ] as Array<[PresenceFilter, string]>
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`dash-btn ${presence === value ? "dash-btn-primary" : ""}`}
+                    onClick={() => setPresence(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="dash-opp-filters" role="group" aria-label="Engine">
+                <button
+                  type="button"
+                  className={`dash-btn ${engine === "all" ? "dash-btn-primary" : ""}`}
+                  onClick={() => setEngine("all")}
+                >
+                  All engines
+                </button>
+                {engines.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    className={`dash-btn ${engine === e ? "dash-btn-primary" : ""}`}
+                    onClick={() => setEngine(e)}
+                  >
+                    {engineLabelFor(e)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filtered.length === 0 ? <p className="dash-page-sub">No answers match these filters.</p> : null}
+
+            <div className="mv-list">
+              {filtered.map((row) => (
+                <VerbatimRow key={row.rawAnswerId} row={row} brandName={brandName} />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: string }) {
+  const [open, setOpen] = useState(false);
+  const long = row.answerText.length > VERBATIM_COLLAPSED_CHARS;
+  const text = open || !long ? row.answerText : `${row.answerText.slice(0, VERBATIM_COLLAPSED_CHARS)}…`;
+  const verified = row.citations.filter((c) => c.verified).length;
+  return (
+    <article className={`mv-row${row.brandMentioned ? " is-hit" : " is-miss"}`}>
+      <div className="mv-head">
+        <span className="mv-engine">
+          <EngineLogo id={engineLogoId(row.engine)} size={14} tone="mono" />
+          <b>{engineLabelFor(row.engine)}</b>
+        </span>
+        <span className="mv-method">{row.methodLabel}</span>
+        <span className="mv-date">{new Date(row.generatedAt).toLocaleDateString()}</span>
+        <span className="mv-flags">
+          <span className={`mn-chip ${row.brandMentioned ? "mn-chip-rank" : "mn-chip-absent"}`}>
+            {row.brandMentioned ? "brand hit" : "no brand hit"}
+          </span>
+          {row.brandMentioned && row.brandPosition ? <span className="mn-chip mn-chip-rank">position {row.brandPosition}</span> : null}
+          <span className={`mn-chip ${row.cardPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
+            {row.cardPresence ? "card shown" : "no card"}
+          </span>
+          <span className={`mn-chip ${row.citationPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
+            {row.citationPresence ? "cited" : "no citation"}
+          </span>
+          {row.brandMentioned && row.sentiment ? <span className={`mn-chip mn-chip-${row.sentiment}`}>{row.sentiment}</span> : null}
+        </span>
+      </div>
+      <p className="mv-prompt">&ldquo;{row.prompt}&rdquo;</p>
+      <div className="mv-answer-wrap">
+        <p className="mv-answer">{highlight(text, brandName || null, [])}</p>
+        {long ? (
+          <button type="button" className="sh-rule-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            {open ? "− Show less" : "+ Show the full answer"}
+          </button>
+        ) : null}
+      </div>
+      {row.citations.length > 0 ? (
+        <div className="mv-cites">
+          <span className="mv-cites-label">
+            {row.citations.length} citation{row.citations.length === 1 ? "" : "s"}
+            {verified > 0 ? `, ${verified} verified` : ""}
+          </span>
+          {row.citations.map((c, i) => (
+            <span key={`${c.url}-${i}`} className="mv-cite" title={c.url}>
+              {c.domain}
+              <span className={`mv-cite-kind${c.verified ? " is-verified" : ""}`}>{c.verified ? "verified" : "extracted"}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </article>
   );
 }

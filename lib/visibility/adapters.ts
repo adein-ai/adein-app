@@ -3,6 +3,10 @@ import type { TrackedPlatformId } from "./constants";
 import { parseBrandMention } from "./parser";
 import type { VisibilitySampleInput } from "./types";
 
+// Legacy read bridge; no writer exists. The primed generation path that once
+// produced PromptResult rows was deleted with the v3 pipeline; this adapter
+// only re-reads historical scan_prompt_results rows so old dashboards can
+// still aggregate them. Nothing may call it with a freshly generated answer.
 export function promptResultToSample(
   result: PromptResult,
   platform: TrackedPlatformId | string,
@@ -30,28 +34,4 @@ export function promptResultToSample(
     citedUrls: result.citedUrls ?? [],
     competitorNames: result.competitors,
   };
-}
-
-export function promptResultsToSamples(
-  results: PromptResult[],
-  platform: TrackedPlatformId | string,
-  sampledAt: string,
-  aliases: string[] = []
-): VisibilitySampleInput[] {
-  return results.map((result) =>
-    promptResultToSample(result, platform, sampledAt, aliases)
-  );
-}
-
-export function mergePlatformSamples(
-  platformResults: Array<{
-    platform: string;
-    promptResults: PromptResult[];
-  }>,
-  sampledAt: string,
-  aliases: string[] = []
-): VisibilitySampleInput[] {
-  return platformResults.flatMap((row) =>
-    promptResultsToSamples(row.promptResults, row.platform, sampledAt, aliases)
-  );
 }

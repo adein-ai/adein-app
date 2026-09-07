@@ -1,0 +1,28 @@
+[2026-09-06T20:54:23.156Z] copilot trigger 200 {"snapshot_id":"sd_mtqai6lt283hdlsxpn"}
+[2026-09-06T20:54:23.334Z] perplexity trigger 200 {"snapshot_id":"sd_mtqai6ru2mduipo04k"}
+[2026-09-06T20:54:23.514Z] ai_mode trigger 200 {"snapshot_id":"sd_mtqai6wk2l9ahvh46w"}
+[2026-09-06T20:54:23.887Z] gemini trigger 200 {"snapshot_id":"sd_mtqai733lpd5cy5l2"}
+[2026-09-06T20:54:39.654Z] copilot progress {"status":"running","snapshot_id":"sd_mtqai6lt283hdlsxpn","dataset_id":"gd_m7di5jy6s9geokz8w","running_time":16593}
+[2026-09-06T20:54:39.952Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":16666}
+[2026-09-06T20:54:39.957Z] ai_mode progress {"status":"running","snapshot_id":"sd_mtqai6wk2l9ahvh46w","dataset_id":"gd_mcswdt6z2elth3zqr2","running_time":16503}
+[2026-09-06T20:54:39.959Z] gemini progress {"status":"running","snapshot_id":"sd_mtqai733lpd5cy5l2","dataset_id":"gd_mbz66arm2mf9cu856y","running_time":16268}
+[2026-09-06T20:54:53.116Z] claude 200 searches {"web_search_requests":1,"web_fetch_requests":0} in/out 10609 1379 cites 7 stop end_turn 
+[2026-09-06T20:54:59.002Z] ai_mode done ready tat 33s records 2 keys: url,prompt,answer_html,answer_text,links_attached,citations,index,country,answer_text_markdown,shopping,answer_text_raw,ads,timestamp,input
+[2026-09-06T20:55:21.110Z] claude 200 searches {"web_search_requests":1,"web_fetch_requests":0} in/out 11356 1420 cites 4 stop end_turn 
+[2026-09-06T20:55:30.100Z] copilot done ready tat 64s records 2 keys: url,prompt,answer_text,answer_text_markdown,sources,index,response_raw,answer_section_html,answer_html,products,timestamp,input
+[2026-09-06T20:55:36.718Z] gemini done ready tat 48s records 2 keys: url,prompt,answer_html,answer_text,links_attached,citations,country,index,answer_text_markdown,response_raw,answer_section_html,model,answer_text_raw,timestamp,input
+[2026-09-06T20:55:38.014Z] claude 200 searches {"web_search_requests":1,"web_fetch_requests":0} in/out 11509 734 cites 5 stop end_turn 
+[2026-09-06T20:55:43.570Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":80284}
+[2026-09-06T20:56:47.813Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":144529}
+[2026-09-06T20:57:51.519Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":208233}
+[2026-09-06T20:58:54.620Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":271337}
+[2026-09-06T20:59:57.926Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":334642}
+[2026-09-06T21:01:01.797Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":398510}
+[2026-09-06T21:02:06.086Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":462804}
+[2026-09-06T21:03:10.321Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":527045}
+[2026-09-06T21:04:14.303Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":591028}
+[2026-09-06T21:05:17.989Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":654714}
+[2026-09-06T21:06:21.525Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":718248}
+[2026-09-06T21:07:24.878Z] perplexity progress {"status":"running","snapshot_id":"sd_mtqai6ru2mduipo04k","dataset_id":"gd_m7dhdot1vw9a7gc1n","running_time":781593}
+[2026-09-06T21:07:58.201Z] perplexity done ready tat 814s records 2 keys: timestamp,input,error,error_code
+[2026-09-06T21:07:58.201Z] ALL DONE

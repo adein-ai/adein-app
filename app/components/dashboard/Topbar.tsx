@@ -22,6 +22,10 @@ interface TopbarProps {
   topic: TopicFilter;
   topicOptions: { value: TopicFilter; label: string }[];
   scanning: boolean;
+  /** v3 on-demand quota, e.g. "2 of 4 runs left this month, resets 1 Oct". */
+  runNowHint?: string | null;
+  /** Set when the quota is exhausted; the button is disabled and says why. */
+  runNowDisabledReason?: string | null;
   userLabel: string;
   brandName: string;
   plan: string;
@@ -40,6 +44,8 @@ export function Topbar({
   topic,
   topicOptions,
   scanning,
+  runNowHint = null,
+  runNowDisabledReason = null,
   userLabel,
   brandName,
   plan,
@@ -75,27 +81,36 @@ export function Topbar({
         onChange={(v) => onTopicChange(v as TopicFilter)}
       />
 
-      <button
-        type="button"
-        className="dash-btn dash-btn-primary"
-        onClick={onRunNow}
-        disabled={scanning}
-      >
-        {scanning ? (
-          <NarratedLine
-            steps={[
-              "Queuing engines…",
-              "Sampling answers…",
-              "Reading mentions…",
-              "Scoring visibility…",
-              "Finishing up…",
-            ]}
-            intervalMs={3200}
-          />
-        ) : (
-          "Run now"
-        )}
-      </button>
+      <span className="dash-runnow">
+        <button
+          type="button"
+          className="dash-btn dash-btn-primary"
+          onClick={onRunNow}
+          disabled={scanning || Boolean(runNowDisabledReason)}
+          title={runNowDisabledReason ?? runNowHint ?? undefined}
+          aria-describedby={runNowHint || runNowDisabledReason ? "dash-runnow-hint" : undefined}
+        >
+          {scanning ? (
+            <NarratedLine
+              steps={[
+                "Queuing engines…",
+                "Sampling answers…",
+                "Reading mentions…",
+                "Scoring visibility…",
+                "Finishing up…",
+              ]}
+              intervalMs={3200}
+            />
+          ) : (
+            "Run now"
+          )}
+        </button>
+        {runNowDisabledReason || runNowHint ? (
+          <span id="dash-runnow-hint" className={`dash-runnow-hint${runNowDisabledReason ? " is-off" : ""}`}>
+            {runNowDisabledReason ?? runNowHint}
+          </span>
+        ) : null}
+      </span>
 
       <ThemeToggle />
 

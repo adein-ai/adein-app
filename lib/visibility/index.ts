@@ -1,5 +1,5 @@
 export { aggregateByPlatform, aggregateByTopic, aggregateVisibility, aggregateVisibilityForEntity, hasMatrixData } from "./aggregator";
-export { promptResultToSample, promptResultsToSamples, mergePlatformSamples } from "./adapters";
+export { promptResultToSample } from "./adapters";
 export { computeCompositeScore, computeLlmCoverage, computeMentionRate, computePositionQuality, harmonicPositionScore, acmeWorkedExample } from "./scoring";
 export { buildAliasList, isIndeterminateResponse, parseBrandMention, competitorMentionedInSample, competitorDaysOfData, isCompetitorColdStart } from "./parser";
 export { computeConfidence, countDistinctDays, formatDeltaDisplay } from "./confidence";
