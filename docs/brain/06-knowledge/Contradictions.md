@@ -1,5 +1,10 @@
 # Contradictions
 
+## 2026-09-07 — Verification scope supersedes earlier plan
+
+The earlier 80-prompt/seven-engine/Pro stress plan and separate three-day canary observation are superseded by the founder's two-account Standard-plus-Claude test and subsequent 14-day dry run. Local Supabase was used because a chargeable hosted branch was not authorized. Full fake-vendor concurrency covers 30 prompts per engine; live tests use seven configured prompts and accelerated scheduled slices to minimize spending. These are different evidence levels and must not be described as a completed hosted full-volume stress test.
+
+
 Conflicts found between sources during the 2026-08-05 vault build. **Flagged for human review,
 not silently resolved.** Resolve one, and record the resolution in [[Decision Log]] before
 deleting its entry here.

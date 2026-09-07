@@ -32,7 +32,7 @@ import { ENGINE_LABELS, SCORE_VERSION_V3 } from "@/lib/visibility/v3/constants";
 import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
 import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
 import {
-  buildCitationRows,
+  buildCitationSummary,
   buildTrendPoints,
   buildV3Extras,
   evidenceExcerpt,
@@ -1208,12 +1208,14 @@ async function loadV3DashboardPayload(
   // Citations come from the OBSERVED set, not from discoveryRows: a citation is a fact about the
   // answer, not about the analysis, so an answer whose analysis came back parse_error still cited
   // the domains it cited. Narrowing this to verdict rows undercounted the Citations KPI (R4-U1).
-  const citationRows = buildCitationRows({
+  const citationSummary = buildCitationSummary({
     rows,
     primaryIds,
     brandWebsiteUrl,
     chipFor: (engine) => PLATFORM_CHIP[engine] ?? ENGINE_LABELS[engine] ?? engine,
   });
+
+  const citationRows = citationSummary.rows;
 
   // The engines this workspace runs, from the roster (entitlement minus kill switch minus
   // unconfigured), not from what happened to answer in the window: an entitled engine with no
@@ -1248,6 +1250,7 @@ async function loadV3DashboardPayload(
     onDemand: { used: Math.min(onDemandUsed, onDemandLimit), limit: onDemandLimit },
     now,
   });
+  v3.citationSummary = { totalCount: citationSummary.totalCount, sourceCount: citationSummary.sourceCount, ownedSourceCount: citationSummary.ownedSourceCount };
 
   return {
     workspaceSlug,

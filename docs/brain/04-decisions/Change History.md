@@ -5,6 +5,22 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-09-08 — Full API/hybrid comparison and streaming collector recovery
+
+Founder requested one API baseline plus two full seven-prompt hybrid rounds for both Dot & Key and Minimalist, India, four engines, unchanged models/prompts. Large Gemini snapshots (36 MB and 49 MB) exceeded the old whole-JSON limit. Snapshot downloads now use NDJSON and discard unused transport fields per record; limits remain 32 MB per wire record, 1 MB per retained record, 32 MB total retained, 256 MB wire, 500 records and a 60-second read deadline. Recovered the already-paid snapshots with 7/7 answers each. 35 collector tests and all 274 automated tests pass; TypeScript passes. Comparison and pricing evidence: `dry-run/scan-v3-verification/COMPARISON.md` and `COMPARISON-PRICING.md`. No model downgrade or prompt reduction; no production deployment.
+
+## 2026-09-08 — V3 Sources integration and visual checks
+
+Overview captured for two brands in light/dark at 1440 and 2560 widths. Sources exposed a legacy-table loader; enabled v3 workspaces now use the v3 primary-series samples, without legacy fallback. Both local account data checks and TypeScript/build passed; US Sources verified populated in browser. Evidence: `dry-run/scan-v3-verification/context-results.json` and `Reviews/scan-v3-live-ui/`.
+
+## 2026-09-07 — Real local database and four-engine vendor verification
+
+Applied all 29 migrations to free local Supabase and passed 10 real database/Auth/PostgREST isolation, concurrency, budget and recovery scenarios. Real IN/US tests found oversized browser payloads discarding paid answers; projection fix passes 33 collector tests and replays all four paid snapshots. Corrected v3 prompt counts, citation totals, null-comparison wording, period labels and Top-3 denominator wording. Full suite: 272 passed; TypeScript/build passed; lint 0 errors/55 existing warnings; production dependency audit 0 known vulnerabilities. Live results and limitations are in `dry-run/scan-v3-verification/`. No hosted migration or deployment; no additional agents.
+
+## 2026-09-07 — Scan v3 targeted fixes and local verification via Codex
+
+Implemented the five round-5 findings and seven additional review findings on `scan-rebuilt` above `6b6d982`: paid-result recovery, truthful completion/coverage, atomic batches, durable accounting and reservations, safe submission replay, worker lock draining and fail-closed entitlements. 269 tests, TypeScript, production build and local SQL checks pass. No agents or real scans; Supabase migration, live integration, UI and rollout gates remain pending. See [[Visibility v3 Pipeline]] and `dry-run/scan-v3-handoff/codex-fix-verification.md` for evidence and limits. Changes remain local.
+
 ## 2026-09-07 — Scan v3 built end to end on `feature/scan-v3`; round-1 reviews recorded, fixes pending
 
 Executed the approved scan rebuild plan through step 12 round 1. Step 0 pilots: Bright Data dataset

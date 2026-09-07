@@ -1,6 +1,6 @@
 # Visibility v3 Pipeline (scan rebuild)
 
-*Created 2026-09-07. Status: BUILT, round-1 reviewed, fixes NOT yet applied. Branch `feature/scan-v3`, checkpoint commit `8ac0b3c`, not pushed. Migration NOT applied. See [[Scan v3 Review Round 1]] for the open findings and [[Dry Run 1 and Scan Redesign]] for why this exists.*
+*Updated 2026-09-07 via Codex. Local fixes above `6b6d982`; 272 tests pass. All 29 migrations applied to local Supabase only. Real IN/US tests and remaining gates are in `dry-run/scan-v3-verification/`; production migration and rollout remain pending.*
 
 ## What it is
 
@@ -42,8 +42,14 @@ Store before analyse; request neutrality asserted before every paid call and pin
 
 ## Verification status
 
-Gates at `8ac0b3c`: `tsc` clean, `npm test` 171/171 (all fake fetch / fake Supabase, no spend), `next build` green. Round 1 adversarial reviews done (logic, UI + honesty, security): findings recorded in [[Scan v3 Review Round 1]]. Round 2, stress test and the ChatGPT security pass have NOT happened. Nothing has run against a live database.
+2026-09-07 via Codex: 269/269 tests, TypeScript and production build pass; lint has 0 errors / 55 pre-existing warnings. Local PGlite verifies migration SQL, reservations, ledger recovery, atomic insertion and service-role privileges against a minimal baseline. Supabase, real vendor spend and UI checks remain pending. Details: `dry-run/scan-v3-handoff/codex-fix-verification.md`.
+
+Paid work now uses `visibility_paid_operations`, with atomic budget reservations and idempotent spend export. Storage attempts are separate from generation attempts; bounded recovery reuses retained answers. Missing prompts prevent false completion, and onboarding eligibility requires usable analysis. Unknown vendor outcomes retain budget holds and require reconciliation; reservations are not a verified vendor billing cap.
 
 ## Founder setup surfaced by the build
 
 `BRIGHT_DATA_SERP_ZONE` (create a SERP zone for AI Overviews), `BRIGHT_DATA_WEBHOOK_SECRET` (16+ chars), `VISIBILITY_CANARY_WORKSPACE_ID` (system workspace with a placeholder brand profile), `NEXT_PUBLIC_APP_URL` https, Vercel Pro (5-minute cron, 300 s tick), Supabase Pro, OpenAI / Anthropic rate tiers, Stripe add-on prices. Measured: grounded Claude about $0.045 direct / $0.027 batch per answer (plan assumed $0.015 to $0.02).
+
+## 2026-09-08 full-batch verification
+
+The collector download path now streams NDJSON with bounded per-record and total retained data, so large browser transport fields no longer require whole-snapshot JSON buffering. Real 36 MB and 49 MB seven-prompt Gemini snapshots were recovered without replacement generation. Tests: 274 passing. See the explicit API/hybrid comparison for scores and pricing; earlier tiny scheduled slices are not substituted.

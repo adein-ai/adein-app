@@ -1,3 +1,4 @@
+import { fakePaidJournal } from "./test-support/paid-journal";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -87,6 +88,7 @@ function harness(overrides: Partial<PipelineDeps> = {}): Harness {
   const calls: string[] = [];
   const spend: SpendEvent[] = [];
   const deps: PipelineDeps = {
+    paidJournal: fakePaidJournal(() => deps),
     generateAnswer: async (request) => {
       calls.push(`generate:${request.engine}`);
       // Stage 1 must never see the brand outside a branded prompt.
@@ -474,9 +476,9 @@ test("fallback is blocked and an alert raised when the fallback budget is exhaus
   assert.equal(done?.status, "failed");
   assert.equal(fallbackOf(h, run.id), undefined);
   const alerts = h.db.rows("visibility_alerts");
-  assert.equal(alerts.length, 1);
-  assert.equal(alerts[0].kind, "fallback_budget_exhausted");
-  assert.equal(alerts[0].severity, "critical");
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts.find((alert) => alert.kind === "fallback_budget_exhausted")?.severity, "critical");
+  assert.equal(alerts.find((alert) => alert.kind === "vendor_job_reconciliation")?.severity, "warning");
 });
 
 // ---- Claude batch ----------------------------------------------------------------------------
@@ -570,7 +572,7 @@ test("on-demand quota counts every batch created this month, in-flight and faile
   if (!retry.ok) return;
   const retryRuns = await listBatchRuns(retry.batchId, h.deps);
   assert.ok(retryRuns.every((r) => r.run_key.startsWith("onboarding:v3:a2:")));
-  for (const run of retryRuns) await markRun(run.id, { status: "completed", ok_count: 1 }, h.deps);
+  for (const run of retryRuns) await executeRun(run.id, h.deps);
   const done = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
   assert.equal(done.ok, false);
   if (!done.ok) assert.equal(done.reason, "duplicate");

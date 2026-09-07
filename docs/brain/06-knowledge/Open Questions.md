@@ -1,5 +1,13 @@
 # Open Questions
 
+## 2026-09-07 — Scan v3 verification follow-up
+
+- The stale `recommendations/` mirror and topic-filter indeterminate asymmetry remain decisions from `dry-run/scan-v3-handoff/vault-open-items.md`.
+- Standard plus Claude is now tested with real APIs and Claude Batch in two countries. AI Overviews, AI Mode and Copilot remain outside this scope.
+- Actual vendor billing reconciliation against the 20% gate remains unavailable from the current credentials; token-based ledger estimates are not invoices.
+- Hosted webhook delivery and the final two-theme/two-viewport screenshots remain unverified. The Mac locked during browser verification.
+
+
 Decisions that are genuinely not made. Move an item to [[Decision Log]] when it's answered —
 don't leave it here as a ghost.
 

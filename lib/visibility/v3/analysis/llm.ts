@@ -3,7 +3,7 @@
 // Transport (timeout, backoff, 429/529/5xx retries) is shared with the engine adapters via engines/base fetchWithRetry.
 import { getAnthropicApiKey } from "@/lib/config";
 import { analysisModel } from "../config";
-import { EngineHttpError, fetchWithRetry } from "../engines/base";
+import { EngineHttpError, fetchWithRetry, readJson } from "../engines/base";
 import { estimateApiCostUsd } from "../pricing";
 import type { Sentiment } from "../constants";
 
@@ -136,7 +136,7 @@ export async function extractBrandsWithLlm(
 
   let data: Record<string, unknown>;
   try {
-    data = (await res.json()) as Record<string, unknown>;
+    data = await readJson(res);
   } catch {
     return { ...base, status: "parse_error", error: "invalid_json_envelope" };
   }

@@ -247,7 +247,7 @@ export function recordToAnswer(
   answer.costUsd = collectorRecordCostUsd();
   answer.model = asString(record.model) ?? null;
   answer.latencyMs = latencyOf(record);
-  answer.pageBuildId = extractPageBuildId(asString(record.answer_html)) ?? extractPageBuildId(asString(record.answer_section_html));
+  answer.pageBuildId = asString(record.page_build_id) ?? extractPageBuildId(asString(record.answer_html)) ?? extractPageBuildId(asString(record.answer_section_html));
 
   const vendorError = vendorErrorOf(record);
   if (vendorError) {
@@ -262,6 +262,11 @@ export function recordToAnswer(
     return answer;
   }
   const text = cleanAnswerText(asString(record.answer_text) ?? asString(record.answer_text_raw));
+  if (text && /^unable to connect(?:\s+retry)?[.!]?$/i.test(text.trim())) {
+    answer.status = "error";
+    answer.error = "vendor_interface_error: unable_to_connect";
+    return answer;
+  }
   if (!text) {
     if (SURFACE_OPTIONAL_ENGINES.includes(engine)) {
       answer.status = "no_surface";

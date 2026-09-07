@@ -9,7 +9,7 @@ import { utcDay } from "./hash";
 import { fetchAllByIdKeyset, listInFlightRuns, listQueuedRuns } from "./runs-store";
 import { runScheduledBatches } from "./scheduler";
 import type { RunRow } from "./types";
-import { completeRun, executeRun, expireRun } from "./worker";
+import { completeRun, executeRun, expireRun, recoverClosedRuns } from "./worker";
 
 export const TICK_BUDGET_MS = 40_000;
 export const TICK_OPEN_RUN_LIMIT = 25;
@@ -133,6 +133,8 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
   const startedAt = Date.now();
   const outOfTime = () => Date.now() - startedAt > TICK_BUDGET_MS;
 
+  try { await deps.paidJournal.flush(); } catch { report.errors += 1; }
+
   // 1) Daily schedule from 06:00 UTC onwards (L11): the scheduler skips every workspace that already
   // has today's batch, so a late cron or a crash halfway through the fleet costs nothing but a query.
   if (now.getUTCHours() >= SCHEDULE_HOUR_UTC) {
@@ -198,6 +200,11 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     } catch {
       report.errors += 1;
     }
+  }
+
+  if (!outOfTime()) {
+    try { report.completed += await recoverClosedRuns(deps, startedAt + TICK_BUDGET_MS); }
+    catch { report.errors += 1; }
   }
 
   // 3) + 4) Fleet-level alerts.

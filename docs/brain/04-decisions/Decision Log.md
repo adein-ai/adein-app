@@ -1,5 +1,10 @@
 # Decision Log
 
+## 2026-09-07 — Founder verification scope and rollout sequence
+
+The founder superseded the separate three-day canary observation. Verify two separate Standard accounts, Dot & Key (IN/en) and CeraVe (US/en), with the Claude add-on on both, then report readiness before a founder-structured 14-day dry run. Existing vendor credits may be used sparingly; no paid Supabase branch, upgrade or purchase. Production migration, merge and global activation remain separate. Accelerated scheduled test dates do not establish 14-day reliability.
+
+
 **The full log lives at `product-docs/docs/DECISION_LOG.md`** — 318 lines, every decision with
 its rationale, organised as P-series (project), V-series (visibility), M-series (metrics),
 LM/TV-series (matrix and topics), and FR-1…FR-13 (the cross-cutting changes after final review).

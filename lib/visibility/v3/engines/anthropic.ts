@@ -163,7 +163,7 @@ export async function submitBatch(requests: BatchRequestItem[], deps: EngineDeps
   const response = await fetchWithRetry(
     ANTHROPIC_BATCHES_URL,
     { method: "POST", headers: headers(apiKey), body: JSON.stringify({ requests }) },
-    { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
+    { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl, maxRetries: 0 }
   );
   const body = await readJson(response);
   const batchId = asString(body.id);

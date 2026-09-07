@@ -2,6 +2,7 @@
 // datasets/v3 trigger -> snapshot id, progress poll, snapshot download; Google AI Overviews ride on the
 // synchronous SERP API instead. Tokens are read through config getters and never appear in errors.
 import {
+  ANSWER_SECTION_HTML_MAX_BYTES,
   COLLECTOR_MAX_RECORD_BYTES,
   COLLECTOR_MAX_RECORDS_PER_JOB,
   COLLECTOR_MAX_SNAPSHOT_BYTES,
@@ -10,7 +11,7 @@ import {
 import { canonicalizeCitations } from "../citations";
 import { brightDataSerpZone, collectorDatasetId, getBrightDataToken } from "../config";
 import { serpRequestCostUsd } from "../pricing";
-import { cleanAnswerText } from "../text-clean";
+import { capHtml, cleanAnswerText, extractPageBuildId } from "../text-clean";
 import type {
   CollectorJobRecord,
   CollectorProgress,
@@ -154,6 +155,27 @@ export function buildCollectorInputs(input: CollectorTriggerInput): Array<Record
   });
 }
 
+// Keep the answer and attribution fields; full browser pages and transport dumps are not scan data.
+const SNAPSHOT_FIELDS = [
+  "index", "input", "country", "error", "timestamp", "prompt_sent_at", "model",
+  "answer_text", "answer_text_raw", "answer_text_markdown", "answer_section_html",
+  "citations", "links_attached", "sources", "search_sources", "ads", "shopping", "products",
+  "web_search_triggered", "web_search_query",
+] as const;
+
+function projectSnapshotRecord(record: Record<string, unknown>): Record<string, unknown> {
+  const projected: Record<string, unknown> = {};
+  for (const field of SNAPSHOT_FIELDS) {
+    if (Object.hasOwn(record, field)) projected[field] = record[field];
+  }
+  projected.page_build_id = extractPageBuildId(asString(record.answer_html))
+    ?? extractPageBuildId(asString(record.answer_section_html));
+  if (typeof record.answer_section_html === "string") {
+    projected.answer_section_html = capHtml(record.answer_section_html, ANSWER_SECTION_HTML_MAX_BYTES);
+  }
+  return projected;
+}
+
 export function buildTriggerUrl(datasetId: string, webhook?: { url: string; authHeader: string }): string {
   const url = new URL(BRIGHT_DATA_TRIGGER_URL);
   url.searchParams.set("dataset_id", datasetId);
@@ -201,7 +223,7 @@ export async function triggerCollectorJob(
   const response = await fetchWithRetry(
     buildTriggerUrl(datasetId, input.webhook),
     { method: "POST", headers: authHeaders(), body: JSON.stringify(inputs) },
-    { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
+    { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl, maxRetries: 0 }
   );
   const body = await readJson(response);
   const snapshotId = body.snapshot_id;
@@ -249,44 +271,76 @@ export async function fetchCollectorSnapshot(
 ): Promise<CollectorJobRecord[] | null> {
   const id = assertSnapshotId(vendorJobId);
   const response = await fetchWithRetry(
-    `${BRIGHT_DATA_SNAPSHOT_URL}/${id}?format=json`,
+    `${BRIGHT_DATA_SNAPSHOT_URL}/${id}?format=ndjson`,
     { method: "GET", headers: authHeaders() },
     { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
   );
   if (response.status === 202) return null;
+  return readSnapshotRecords(response);
+}
+
+// Bound wire volume separately from retained data. NDJSON lets us discard browser transport
+// fields one record at a time instead of buffering a whole multi-prompt browser snapshot.
+export const COLLECTOR_MAX_WIRE_BYTES = 256_000_000;
+export async function readSnapshotRecords(response: Response, timeoutMs = BODY_READ_TIMEOUT_MS): Promise<CollectorJobRecord[] | null> {
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
-  if (Number.isFinite(declared) && declared > COLLECTOR_MAX_SNAPSHOT_BYTES) {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // nothing to cancel
-    }
-    throw new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
+  const fail = () => new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
+  if (Number.isFinite(declared) && declared > COLLECTOR_MAX_WIRE_BYTES) {
+    await response.body?.cancel();
+    throw fail();
   }
-  const text = await readBodyCapped(response, COLLECTOR_MAX_SNAPSHOT_BYTES);
-  // A 200 with an empty body is a still-warming snapshot (R2-L7): re-poll like a 202. Only a body
-  // that has content and is not JSON is a genuine parse failure.
-  if (!text.trim()) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new EngineHttpError("parse", response.status, false, "non-JSON snapshot body");
-  }
-  // The vendor returns a bare object for a one-input job.
-  const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? [parsed] : [];
   const out: CollectorJobRecord[] = [];
-  for (const item of list) {
-    const record = asRecord(item);
-    const index = recordIndex(record);
-    const bytes = Buffer.byteLength(JSON.stringify(record), "utf8");
-    if (bytes > COLLECTOR_MAX_RECORD_BYTES) {
-      out.push({ index, raw: { index, error: "record_too_large", record_bytes: bytes } });
-      continue;
+  let retained = 0;
+  const consume = (line: string) => {
+    if (!line.trim()) return;
+    let parsed: unknown;
+    try { parsed = JSON.parse(line); }
+    catch { throw new EngineHttpError("parse", response.status, false, "non-JSON snapshot body"); }
+    // Accept the JSON object/array format too for older responses and fixtures.
+    for (const item of Array.isArray(parsed) ? parsed : [parsed]) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new EngineHttpError("parse", response.status, false, "invalid snapshot record");
+      if (out.length >= COLLECTOR_MAX_RECORDS_PER_JOB) throw fail();
+      const record = projectSnapshotRecord(asRecord(item));
+      const index = recordIndex(record);
+      const bytes = Buffer.byteLength(JSON.stringify(record), "utf8");
+      const raw = bytes > COLLECTOR_MAX_RECORD_BYTES ? { index, error: "record_too_large", record_bytes: bytes } : record;
+      retained += Buffer.byteLength(JSON.stringify(raw), "utf8");
+      if (retained > COLLECTOR_MAX_SNAPSHOT_BYTES) throw fail();
+      out.push({ index, raw });
     }
-    out.push({ index, raw: record });
+  };
+  if (!response.body?.getReader) {
+    consume(await readBodyCapped(response, COLLECTOR_MAX_SNAPSHOT_BYTES, timeoutMs));
+    return out.length ? out : null;
   }
-  return out;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "", wire = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new EngineHttpError("timeout", response.status, true, "body read timed out")), timeoutMs); });
+  deadline.catch(() => undefined);
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), deadline]);
+      if (done) break;
+      wire += value.byteLength;
+      if (wire > COLLECTOR_MAX_WIRE_BYTES) throw fail();
+      pending += decoder.decode(value, { stream: true });
+      let newline: number;
+      while ((newline = pending.indexOf("\n")) !== -1) {
+        const line = pending.slice(0, newline);
+        if (Buffer.byteLength(line, "utf8") > COLLECTOR_MAX_SNAPSHOT_BYTES) throw fail();
+        consume(line); pending = pending.slice(newline + 1);
+      }
+      if (Buffer.byteLength(pending, "utf8") > COLLECTOR_MAX_SNAPSHOT_BYTES) throw fail();
+    }
+    pending += decoder.decode();
+    consume(pending);
+    return out.length ? out : null;
+  } catch (err) {
+    try { await reader.cancel(); } catch { /* already closed */ }
+    throw err;
+  } finally { if (timer) clearTimeout(timer); }
 }
 
 export interface SerpAiOverviewInput {

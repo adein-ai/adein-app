@@ -91,6 +91,10 @@ export interface RunRow {
   locked_at: string | null;
   locked_by: string | null;
   attempt: number;
+  storage_attempt?: number;
+  recovery_attempt?: number;
+  recovery_after?: string | null;
+  submission_uncertain?: boolean;
   fallback_of: string | null;
   fallback_reason: string | null;
   prompt_ids: string[];

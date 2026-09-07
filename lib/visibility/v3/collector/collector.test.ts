@@ -6,6 +6,8 @@ import { COLLECTOR_MAX_RECORD_BYTES, COLLECTOR_MAX_RECORDS_PER_JOB, COLLECTOR_MA
 import type { EngineId } from "../constants.ts";
 import type { CollectorJobRecord, PromptJob } from "../types.ts";
 import {
+  COLLECTOR_MAX_WIRE_BYTES,
+  readSnapshotRecords,
   CollectorInputError,
   CollectorNotConfiguredError,
   fetchCollectorProgress,
@@ -323,12 +325,11 @@ test("triggerCollectorJob rejects a malformed snapshot id from the vendor", asyn
   await assert.rejects(triggerCollectorJob({ engine: "gemini", jobs: [job(1)], market: "IN", language: "en" }, { fetchImpl }), /snapshot_id/);
 });
 
-test("triggerCollectorJob retries a 503 and honours the stub sleep", async () => {
+test("triggerCollectorJob does not repeat a non-idempotent purchase after an ambiguous 503", async () => {
   let calls = 0;
   const { fetchImpl } = stubFetch(() => (calls++ === 0 ? new Response("busy", { status: 503 }) : jsonResponse({ snapshot_id: "sd_abc123def456" })));
-  const result = await triggerCollectorJob({ engine: "gemini", jobs: [job(1)], market: "IN", language: "en" }, { fetchImpl, sleepImpl: noSleep });
-  assert.equal(result.vendorJobId, "sd_abc123def456");
-  assert.equal(calls, 2);
+  await assert.rejects(triggerCollectorJob({ engine: "gemini", jobs: [job(1)], market: "IN", language: "en" }, { fetchImpl, sleepImpl: noSleep }));
+  assert.equal(calls, 1, "a retry could buy the same vendor job twice");
 });
 
 // ---------- client: progress + snapshot ----------
@@ -354,7 +355,7 @@ test("fetchCollectorSnapshot returns null on 202 and records otherwise", async (
     ])
   );
   const records = await fetchCollectorSnapshot("sd_abc123def456", { fetchImpl });
-  assert.equal(captured[0].url, "https://api.brightdata.com/datasets/v3/snapshot/sd_abc123def456?format=json");
+  assert.equal(captured[0].url, "https://api.brightdata.com/datasets/v3/snapshot/sd_abc123def456?format=ndjson");
   assert.deepEqual(records?.map((r) => r.index), [2, 1, -1]);
 
   const { fetchImpl: single } = stubFetch(() => jsonResponse({ index: 1, answer_text: "one" }));
@@ -369,6 +370,25 @@ test("fetchCollectorSnapshot replaces an oversized record with an error stub", a
   assert.equal(records?.[0].raw.error, "record_too_large");
   assert.ok(!("answer_text" in (records?.[0].raw ?? {})));
   assert.equal(records?.[1].raw.answer_text, "fine");
+});
+
+test("large browser transport fields do not discard a valid paid answer", async () => {
+  const { fetchImpl } = stubFetch(() => jsonResponse({
+    index: 1, country: "IN", answer_text: "A valid answer", citations: [], web_search_triggered: true,
+    answer_html: '<html data-build="prod-test">' + "x".repeat(2_000_000),
+    response_raw: "x".repeat(3_000_000), answer_section_html: "x".repeat(90_000),
+  }));
+  const records = await fetchCollectorSnapshot("sd_abc123def456", { fetchImpl });
+  const raw = records![0].raw;
+  assert.equal(records![0].index, 1);
+  assert.equal(raw.country, "IN");
+  assert.equal(raw.answer_text, "A valid answer");
+  assert.ok(!("answer_html" in raw));
+  assert.ok(!("response_raw" in raw));
+  assert.ok(Buffer.byteLength(String(raw.answer_section_html)) <= 65_536);
+  const answer = recordToAnswer("chatgpt", raw, CONTEXT);
+  assert.equal(answer.status, "ok");
+  assert.equal(answer.pageBuildId, "prod-test");
 });
 
 test("S4: a chunked snapshot over the ceiling is rejected while streaming, without buffering the whole body", async () => {
@@ -390,7 +410,7 @@ test("S4: a chunked snapshot over the ceiling is rejected while streaming, witho
   const { fetchImpl } = stubFetch(() => new Response(endless(), { status: 200 }));
   await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl }), (err: Error) => /size ceiling/.test(err.message));
 
-  const declared = stubFetch(() => new Response("[]", { status: 200, headers: { "content-length": String(COLLECTOR_MAX_SNAPSHOT_BYTES + 1) } }));
+  const declared = stubFetch(() => new Response("[]", { status: 200, headers: { "content-length": String(COLLECTOR_MAX_WIRE_BYTES + 1) } }));
   await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl: declared.fetchImpl }), (err: Error) => /size ceiling/.test(err.message));
 
   const small = await readBodyCapped(new Response("[1,2]", { status: 200 }), 100);
@@ -529,4 +549,31 @@ test("R2-L7: a 200 snapshot with an empty or whitespace body is a still-warming 
   await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl: broken }), (err: Error & { retryable?: boolean }) => {
     return /parse/.test(err.message) && err.retryable === false;
   });
+});
+
+
+test("NDJSON projects multiple large browser records without buffering the whole snapshot", async () => {
+  const record = JSON.stringify({index:1,country:"IN",answer_text:"valid",response_raw:"x".repeat(17_000_000)});
+  const body = new ReadableStream({start(controller) {
+    controller.enqueue(new TextEncoder().encode(record + "\n"));
+    controller.enqueue(new TextEncoder().encode(record.replace('"index":1','"index":2') + "\n"));
+    controller.close();
+  }});
+  const records = await readSnapshotRecords(new Response(body));
+  assert.deepEqual(records?.map(r=>r.index),[1,2]);
+  assert.ok(records?.every(r=>r.raw.answer_text === "valid" && !("response_raw" in r.raw)));
+});
+
+test("NDJSON stalls are cancelled at the body deadline", async () => {
+  let cancelled=false;
+  const body=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('{"index":1}\n'));},cancel(){cancelled=true;}});
+  await assert.rejects(readSnapshotRecords(new Response(body),20),/timed out/);
+  assert.equal(cancelled,true);
+});
+
+
+test("browser connection-error text is a vendor failure, not an AI answer", () => {
+  const answer=recordToAnswer("chatgpt",{answer_text:"Unable to connect Retry",country:"IN",citations:[],web_search_triggered:true},CONTEXT);
+  assert.equal(answer.status,"error");
+  assert.equal(answer.error,"vendor_interface_error: unable_to_connect");
 });

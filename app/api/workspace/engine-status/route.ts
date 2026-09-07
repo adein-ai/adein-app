@@ -38,6 +38,6 @@ export async function GET(request: Request) {
       },
     });
   } catch {
-    return NextResponse.json({ error: "Failed to load engine status" }, { status: 500 });
+    return NextResponse.json({ error: "Engine status temporarily unavailable" }, { status: 503 });
   }
 }

@@ -7,6 +7,7 @@ import { useDashTheme } from "@/app/components/dashboard/ThemeProvider";
 import {
   buildPlatformFilterOptions,
   DATE_RANGE_OPTIONS,
+  dateRangeToWindowDays,
   type DateRange,
   type PlatformFilter,
   type TopicFilter,
@@ -14,6 +15,7 @@ import {
 
 interface TopbarProps {
   dateRange: DateRange;
+  minimumWindowDays?: number;
   platform: PlatformFilter;
   /** Engine labels the server will actually contact, from /api/workspace/me.
    *  The filter greys out everything else instead of offering a scan that
@@ -44,6 +46,7 @@ interface TopbarProps {
 
 export function Topbar({
   dateRange,
+  minimumWindowDays,
   platform,
   activePlatforms,
   topic,
@@ -72,7 +75,7 @@ export function Topbar({
       <FilterSelect
         icon="calendar"
         value={dateRange}
-        options={DATE_RANGE_OPTIONS}
+        options={minimumWindowDays ? DATE_RANGE_OPTIONS.map(option => ({ ...option, label: `Last ${Math.max(minimumWindowDays, dateRangeToWindowDays(option.value))} days` })) : DATE_RANGE_OPTIONS}
         onChange={(v) => onDateRangeChange(v as DateRange)}
       />
       <FilterSelect

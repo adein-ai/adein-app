@@ -1,3 +1,5 @@
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { loadV3Samples } from "@/lib/visibility/v3/read-model";
 import { extractUrlsFromText } from "@/lib/citations";
 import type { TrackedCompetitor } from "@/lib/competitor-analysis";
 import { PLAN_PROMPT_QUOTA, promptQuotaForPlan } from "@/lib/plan";
@@ -102,6 +104,8 @@ export async function loadWorkspaceContext(
   const includeAnswerText = options.includeAnswerText ?? false;
   const minWindowDays = options.minWindowDays ?? 14;
 
+  const useV3 = isV3EnabledForWorkspace(workspaceId);
+
   // The sample read does not depend on the profile or the competitor list, so
   // it rides the same round trip instead of queueing behind them.
   const [{ data: brandProfile }, { data: competitorRows }, storedSamples] =
@@ -116,10 +120,12 @@ export async function loadWorkspaceContext(
         .select("id, company_name, created_at")
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: true }),
-      loadVisibilitySamples({
-        workspaceId,
-        windowDays: Math.max(windowDays, minWindowDays),
-      }),
+      useV3
+        ? loadV3Samples(workspaceId, Math.max(windowDays, minWindowDays), { supabase, now: () => new Date() }).then((result) => result.samples)
+        : loadVisibilitySamples({
+            workspaceId,
+            windowDays: Math.max(windowDays, minWindowDays),
+          }),
     ]);
 
   const brandName = String(brandProfile?.brand_name ?? "").trim();
@@ -137,7 +143,7 @@ export async function loadWorkspaceContext(
   );
 
   let samples = storedSamples;
-  if (samples.length === 0) {
+  if (!useV3 && samples.length === 0) {
     samples = await loadFallbackSamples(
       workspaceId,
       [brandName, ...aliases],

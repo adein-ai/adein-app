@@ -124,14 +124,14 @@ export class FakeQuery {
       for (const p of list) {
         for (const key of UNIQUE_KEYS[this.table] ?? []) {
           if (key.some((k) => p[k] == null)) continue;
-          if (rows.some((r) => key.every((k) => r[k] === p[k]))) {
+          if ([...rows, ...inserted].some((r) => key.every((k) => r[k] === p[k]))) {
             return { data: null, error: { code: "23505", message: "duplicate key value" } };
           }
         }
         const row: Row = { id: randomUUID(), created_at: nowIso, updated_at: nowIso, ...clone(p) };
-        rows.push(row);
         inserted.push(row);
       }
+      rows.push(...inserted);
       return this.finish(inserted);
     }
     let matched = rows.filter((r) => this.filters.every((f) => f(r)));

@@ -144,9 +144,9 @@ function isActive(state: AccessState): boolean {
 }
 
 export async function getWorkspaceAccess(workspaceId: string): Promise<WorkspaceAccess> {
-  const failOpen: WorkspaceAccess = {
-    active: true,
-    accessState: "active",
+  const unavailable: WorkspaceAccess = {
+    active: false,
+    accessState: "locked",
     plan: "standard",
     source: "none",
     stripeStatus: null,
@@ -160,18 +160,18 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     addons: [],
   };
   const supabase = getSupabaseAdmin();
-  if (!supabase) return failOpen;
+  if (!supabase) return unavailable;
 
   const { data, error } = await supabase
     .from("entitlements")
     .select("*")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  if (error) return failOpen; // table missing pre-migration, deployment-safe
+  if (error) return unavailable; // unreadable entitlement state cannot authorize paid work
 
   if (!data) {
     return {
-      ...failOpen,
+      ...unavailable,
       active: false,
       accessState: "locked",
       enforcementAvailable: true,
@@ -233,7 +233,7 @@ export async function requireEntitlement(
   capability: Capability
 ): Promise<EntitlementError | null> {
   const access = await getWorkspaceAccess(workspaceId);
-  if (!access.enforcementAvailable) return null; // fail-open pre-migration
+  // Unavailable entitlement storage never permits paid work.
   if (!access.active) {
     return {
       error: "subscription_required",

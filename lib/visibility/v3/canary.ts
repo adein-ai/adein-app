@@ -1,3 +1,4 @@
+import { paidOperation, analysisCeiling } from "./paid-work";
 // Daily canary: the same five fixed prompts go to ChatGPT through BOTH paths (API and browser
 // collector) inside a system workspace, and the brand sets named by the two answers are compared.
 // A sudden drop in overlap, or a collector page build change, is the earliest signal that one
@@ -306,24 +307,13 @@ async function extractCell(run: RunRow, row: RawAnswerRow | undefined, hash: str
     model: row.model,
   };
   if (row.status !== "ok" || !row.answer_text || !deps.extractBrands) return cell;
-  const extraction = await deps.extractBrands({ promptText: row.prompt_text, answerText: row.answer_text });
-  if (extraction.costUsd > 0 || (extraction.inputTokens ?? 0) > 0) {
-    await deps.recordSpend({
-      workspaceId: run.workspace_id,
-      feature: "visibility_v3",
-      stage: "canary",
-      engine: "analysis",
-      model: extraction.model,
-      vendor: "anthropic",
-      collectionMethod: method,
-      runId: run.id,
-      inputTokens: extraction.inputTokens ?? 0,
-      outputTokens: extraction.outputTokens ?? 0,
-      cacheReadTokens: 0,
-      searchUnits: 0,
-      costUsd: extraction.costUsd,
-    });
-  }
+  const extract = deps.extractBrands;
+  const extraction = await paidOperation(run, `canary-analysis:${row.id}`, analysisCeiling(row.answer_text), null,
+    () => extract({ promptText: row.prompt_text, answerText: row.answer_text! }),
+    result => ({ workspaceId: run.workspace_id, feature: "visibility_v3", stage: "canary", engine: "analysis",
+      model: result.model, vendor: "anthropic", collectionMethod: null, runId: run.id,
+      inputTokens: result.inputTokens ?? 0, outputTokens: result.outputTokens ?? 0,
+      cacheReadTokens: 0, searchUnits: 0, costUsd: result.costUsd }), deps);
   if (extraction.status !== "ok") {
     cell.status = "error";
     return cell;

@@ -330,6 +330,10 @@ export interface V3VerbatimAnswer {
 
 export interface V3DashboardExtras {
   pipeline: "v3";
+  /** All configured prompts, including branded prompts and those without answers. */
+  configuredPromptCount?: number;
+  /** Totals before the displayed source list is capped. */
+  citationSummary?: { totalCount: number; sourceCount: number; ownedSourceCount: number };
   market: string;
   language: string;
   plan: "standard" | "pro";

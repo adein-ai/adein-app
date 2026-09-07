@@ -1,6 +1,7 @@
 // Orchestration dependencies. This is the ONLY orchestration file that imports the sibling
 // stage modules (engines/, collector/, analysis/) and the shared app services, so a missing
 // or renamed sibling breaks one file and every other module stays unit-testable with fakes.
+import { createPaidJournal, type PaidJournal } from "./paid-work";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getWorkspacePlan, type WorkspacePlan } from "@/lib/plan";
@@ -76,6 +77,7 @@ export interface WorkspaceAccessLite {
 }
 
 export interface PipelineDeps {
+  paidJournal: PaidJournal;
   // Stage 1: API engines (Agent A)
   generateAnswer: (request: NeutralRequest) => Promise<EngineAnswer>;
   isApiEngineConfigured: (engine: EngineId) => boolean;
@@ -116,6 +118,7 @@ export interface PipelineDeps {
 /** Production wiring. Every sibling call drops its optional per-call deps so adapters use real fetch. */
 export function defaultDeps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
   const deps: PipelineDeps = {
+    paidJournal: createPaidJournal(() => deps.supabase),
     generateAnswer: (request) => generateAnswer(request),
     isApiEngineConfigured,
     buildBatchRequest,

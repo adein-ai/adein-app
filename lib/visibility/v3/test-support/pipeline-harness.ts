@@ -1,3 +1,4 @@
+import { fakePaidJournal } from "./paid-journal";
 // Fake PipelineDeps for the operations tests (canary, shadow, alerts). Nothing here touches the
 // network or Supabase: every stage function is an in-memory stub and the store is FakeDb.
 import { randomUUID } from "node:crypto";
@@ -89,6 +90,7 @@ export function makeHarness(options: HarnessOptions = {}): Harness {
   const collectorText = options.collectorText ?? "Brands: Beta, Gamma, Delta";
   const pageBuildId = options.collectorPageBuildId === undefined ? "build-a" : options.collectorPageBuildId;
   const deps: PipelineDeps = {
+    paidJournal: fakePaidJournal(() => deps),
     generateAnswer: async (request) => {
       calls.push(`generate:${request.engine}`);
       return okAnswer(apiText, clock.now);

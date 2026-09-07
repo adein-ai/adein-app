@@ -1,5 +1,12 @@
 # Risks
 
+## 2026-09-07 — Scan v3 live verification limits
+
+The real collector test exposed valid answers rejected because unused full-page HTML/transport fields exceeded the per-record ceiling. The fix projects required answer fields before enforcing the retained-record ceiling; all four existing snapshots replay successfully. The whole-snapshot 32 MB streaming cap remains, so large real collector jobs still require verification before rollout. A source-side output-field optimization was removed after uncertain submissions; their reservations are retained pending reconciliation, rather than silently repurchased.
+
+V3 citation totals now include all sources, independent of the eight-row display cap. Entitlement lookup failures now fail closed. Legacy accessibility contrast findings and the legacy citation display behaviour remain outside these v3 corrections. No claim of zero possible defects or production readiness is made.
+
+
 Active risks and technical debt. Review weekly per [[Maintenance Runbook]].
 
 ---

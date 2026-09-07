@@ -15,6 +15,7 @@ import {
   answerTextLoaded,
   buildBrandBattle,
   buildCitationRows,
+  buildCitationSummary,
   buildCoverage,
   buildEngineTiles,
   buildV3Extras,
@@ -383,7 +384,7 @@ test("tile status matrix covers every enum value", () => {
   assert.equal(typeof chatgpt.score, "number");
   const copilot = tiles.find((t) => t.engine === "copilot")!;
   assert.equal(copilot.locationLabel, VENDOR_DEFAULT_LOCATION);
-  assert.equal(copilot.expectedCount, 0);
+  assert.equal(copilot.expectedCount, 5 * Math.floor(14 / 3));
 });
 
 test("missing tile when entitled and configured but nothing observed and nothing queued", () => {
@@ -920,4 +921,18 @@ test("R4-U3: a topic with no scoreable answer is null, never a zero that 'needs 
   const options = buildTopicFilterOptions(topics);
   assert.equal(options.find((o) => o.label.startsWith("Pending"))?.label, "Pending");
   assert.match(options.find((o) => o.value === measured.id)?.label ?? "", /Measured · \d+%/);
+});
+
+// Counts must describe configured prompts and all sources, not only rows visible in capped lists.
+test("configured prompt usage includes branded and unanswered prompts", () => {
+  assert.equal(extras([], {prompts:{unbranded:6,branded:1}}).configuredPromptCount,7);
+});
+
+test("citation totals survive the eight-source display cap", () => {
+  const r=row({mentioned:true});
+  r.raw.citations=Array.from({length:12},(_,i)=>({url:`https://source${i}.example/page`,domain:`source${i}.example`,title:null}));
+  const out=buildCitationSummary({rows:[r],primaryIds:new Set([r.raw.id])});
+  assert.equal(out.rows.length,8);
+  assert.equal(out.sourceCount,12);
+  assert.equal(out.totalCount,12);
 });

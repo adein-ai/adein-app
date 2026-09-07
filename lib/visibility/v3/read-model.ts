@@ -351,6 +351,11 @@ export function collectableEngines(
   return roster.entitledEngines.filter((engine) => missingReasonFor(engine, roster) === null);
 }
 
+/** Purchased engines stay in coverage when an operator disables or unconfigures them. */
+export function coverageEngines(roster: WorkspaceRoster): EngineId[] {
+  return [...new Set([...collectableEngines(roster), ...roster.disabledEngines, ...roster.unconfiguredEngines])];
+}
+
 /** "preview, API-based" / "preview, consumer interface": the label names the method the rows really used. */
 export function previewLabelFor(method: CollectionMethod | null): string {
   if (method === "browser_collector") return "preview, consumer interface";
@@ -386,7 +391,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
   const limits = v3LimitsForPlan(roster.plan);
   const counts = cappedPromptCounts(input.prompts, roster.plan);
   const expectedPerEngine = counts.unbranded * scheduledRunsInWindow(input.windowDays, limits.cadenceDays);
-  const collectable = new Set<EngineId>(collectableEngines(roster));
+  const collectable = new Set<EngineId>(coverageEngines(roster));
   // Engines the roster dropped from entitlement for a stated reason (collector opt-out) still get
   // a tile, shown as missing with that reason; the tile is the explanation.
   const reasoned = Object.keys(roster.missingReasons ?? {}).filter((engine): engine is EngineId =>
@@ -538,7 +543,7 @@ export const CITATION_ROWS_LIMIT = 8;
  * silently undercounted the Citations KPI and could drop whole domains with nothing on the card to
  * explain the gap (R4-U1).
  */
-export function buildCitationRows(input: {
+export function buildCitationSummary(input: {
   rows: readonly V3ReadRow[];
   /** Ids of the primary-series rows; secondary series are drawn separately and never merged. */
   primaryIds: ReadonlySet<string>;
@@ -546,7 +551,7 @@ export function buildCitationRows(input: {
   /** Engine label for the platform chip; defaults to the engine's display label. */
   chipFor?: (engine: EngineId) => string;
   limit?: number;
-}): DashboardCitationRow[] {
+}): { rows: DashboardCitationRow[]; totalCount: number; sourceCount: number; ownedSourceCount: number } {
   const chipFor = input.chipFor ?? ((engine: EngineId) => ENGINE_LABELS[engine] ?? engine);
   const citationMap = new Map<string, DashboardCitationRow>();
 
@@ -578,9 +583,13 @@ export function buildCitationRows(input: {
     }
   }
 
-  return [...citationMap.values()]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, input.limit ?? CITATION_ROWS_LIMIT);
+  const all = [...citationMap.values()].sort((a, b) => b.count - a.count);
+  return { rows: all.slice(0, input.limit ?? CITATION_ROWS_LIMIT),
+    totalCount: all.reduce((sum, row) => sum + row.count, 0), sourceCount: all.length, ownedSourceCount: all.filter(row => row.owned).length };
+}
+
+export function buildCitationRows(input: Parameters<typeof buildCitationSummary>[0]): DashboardCitationRow[] {
+  return buildCitationSummary(input).rows;
 }
 
 /** Analysis flag as the UI must read it: null while pending or unusable, never coerced to false. */
@@ -721,6 +730,7 @@ export function buildV3Extras(input: BuildExtrasInput): V3DashboardExtras {
   const { roster, plan, windowDays, now } = input;
   return {
     pipeline: "v3",
+    configuredPromptCount: input.prompts.unbranded + input.prompts.branded,
     market: roster.market,
     language: roster.language,
     plan,
@@ -731,7 +741,7 @@ export function buildV3Extras(input: BuildExtrasInput): V3DashboardExtras {
       rows: input.rows,
       // An opted-out workspace cannot collect the collector-only engines, so they never inflate the
       // denominator; their tiles still show as missing with the reason.
-      entitledEngines: collectableEngines(roster),
+      entitledEngines: coverageEngines(roster),
       prompts: input.prompts,
       plan,
       windowDays,

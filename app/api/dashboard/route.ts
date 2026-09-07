@@ -21,7 +21,9 @@ export async function GET(request: Request) {
     );
   }
 
-  const payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays);
+  let payload;
+  try { payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays); }
+  catch { return NextResponse.json({ error: "Dashboard temporarily unavailable" }, { status: 503 }); }
   if (!payload) {
     return NextResponse.json({ error: "Dashboard not found" }, { status: 404 });
   }

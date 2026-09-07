@@ -60,6 +60,7 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
+import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
 import { engineFilterNoScoreMessage, onDemandCopy, tileReasonCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { promptQuotaForPlan } from "@/lib/plan";
@@ -606,7 +607,7 @@ export default function DashboardPageInner() {
     return () => window.clearInterval(timer);
   }, [kickoffWaiting, workspaceSlug]);
 
-  const dateRangeLabel =
+  const dateRangeLabel = data?.v3 ? `Last ${data.v3.windowDays} days` :
     DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
 
   const topicOptions = useMemo(
@@ -1110,9 +1111,9 @@ export default function DashboardPageInner() {
               onBackToOrbit={backToOrbit}
               plan={plan}
               promptsUsed={
-                viewData
+                viewData?.v3?.configuredPromptCount ?? (viewData
                   ? new Set(viewData.promptAnalysis.map((p) => p.prompt)).size
-                  : null
+                  : null)
               }
               promptsQuota={promptQuotaForPlan(plan)}
               onUpgrade={() => openHubTab("workspace", "billing")}
@@ -1120,6 +1121,7 @@ export default function DashboardPageInner() {
             <div className="dash-content">
               <Topbar
                 dateRange={dateRange}
+                minimumWindowDays={data?.v3 ? v3LimitsForPlan(plan).windowDays : undefined}
                 platform={platform}
                 activePlatforms={engineRoster}
                 topic={topic}

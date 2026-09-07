@@ -1,5 +1,10 @@
 # Current Status
 
+## 2026-09-07 — Scan v3 verification update (local, not deployed)
+
+`scan-rebuilt` at `6b6d982` plus local fixes: 272 automated tests pass, TypeScript and production build pass, production dependency audit reports zero known vulnerabilities. All 29 migrations apply on free local Supabase; all 10 database/security/recovery scenarios pass. Real four-engine IN/US tests are recorded in `dry-run/scan-v3-verification/`. Final UI screenshots, billing reconciliation and hosted configuration remain gates. Production migration is unapplied. See that folder's report for the latest live results.
+
+
 *As of 2026-08-16. Update this note whenever the answer to "where are we?" changes.*
 
 ## Update 2026-09-04 (supersedes the lines below where they conflict)

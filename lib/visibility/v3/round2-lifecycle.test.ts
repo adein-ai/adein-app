@@ -302,7 +302,7 @@ test("R2-L5: a transient storage fault mid inline run leaves it running with the
     assert.equal(done?.status, "completed");
     assert.equal(done?.attempt, 2);
     assert.equal(rawRowsOf(h, run.id).length, 3);
-    assert.equal(h.calls.filter((c) => c.startsWith("generate")).length, 4, "only the two missing prompts were asked again");
+    assert.equal(h.calls.filter((c) => c.startsWith("generate")).length, 3, "the paid answer whose raw insert failed is replayed from the journal");
   } finally {
     delete process.env.VISIBILITY_GENERATION_CONCURRENCY;
   }
@@ -353,7 +353,7 @@ test("R2-L8: onboarding is capped at MAX_RUN_ATTEMPTS; the next click is a quota
   await markRun(failed.id, { status: "failed", error: "low_delivery" }, h.deps);
   const job = jobsFor(h, other)[0];
   await storeRawAnswers([{ run: failed, job, request: buildNeutralRequest({ engine: failed.engine, promptText: job.promptText, market: "IN", language: "en" }), answer: okAnswer("partial", h.clock.now) }], h.deps);
-  assert.equal(await resolveRunNowKind(other, h.deps), "on_demand");
+  assert.equal(await resolveRunNowKind(other, h.deps), "onboarding", "unanalysed text does not consume the free scan");
   const retry = await enqueueOnDemandBatch({ workspaceId: other, kind: "onboarding", requestedBy: "u1" }, h.deps);
   assert.equal(retry.ok, false);
   if (!retry.ok) assert.equal(retry.reason, "duplicate");
@@ -694,13 +694,14 @@ test("R4-L1: a storage fault that never clears terminates the run instead of re-
     // Days past the deadline: without a bound the run would sit here for as long as the tick runs.
     h.clock.now = new Date(h.clock.now.getTime() + minutes(60 * 24));
     const after = i === 0 ? await completeRun(run.id, h.deps) : await expireRun(run.id, h.deps);
-    states.push(`${after?.status}/${after?.attempt}`);
+    states.push(`${after?.status}/${after?.storage_attempt}`);
+    assert.equal(after?.attempt, 1, "storage faults never consume generation attempts");
     if (after?.status === "failed" && !closedAt) closedAt = h.clock.now.toISOString();
   }
   restore();
   assert.deepEqual(
     states,
-    ["analysing/2", "analysing/3", "failed/3", "failed/3", "failed/3", "failed/3"],
+    ["analysing/1", "analysing/2", "failed/3", "failed/3", "failed/3", "failed/3"],
     "two bounded retries, then the run closes and stays closed"
   );
 
@@ -732,7 +733,8 @@ test("R4-L2: a failed raw-answers read inside finishRun never closes a delivered
   assert.equal(hurt?.error, null);
   assert.equal(hurt?.completed_at, null);
   assert.equal(hurt?.delivered_count, 0, "no counts are written from a read that failed");
-  assert.equal(hurt?.attempt, 2, "the storage retry is counted (R4-L1)");
+  assert.equal(hurt?.attempt, 1, "generation attempt is unchanged");
+  assert.equal(hurt?.storage_attempt, 1, "storage retry uses its own counter");
   assert.equal(hurt?.locked_at, null);
   assert.equal(rawRowsOf(h, run.id).filter((r) => r.status === "ok").length, 3, "three paid ok rows are still in the table");
   assert.equal(await hasCompletedV3Batch(ws, h.deps), false, "nothing is claimed as delivered while the run is open");

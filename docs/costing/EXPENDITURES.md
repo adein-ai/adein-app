@@ -148,6 +148,14 @@ feature's subtotal AND the grand total at the bottom.
 
 ---
 
+## Scan v3 reliability fixes — 2026-09-07 via Codex
+
+| Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|
+| Recovery, paid-operation journal, atomic budget admission, security fixes and local verification | Not measured | $0 real scan spend; Codex usage not measured | Journal storage and recovery analysis overhead unmeasured; reconcile in Supabase branch test |
+
+**Fix-phase subtotal:** $0 real scan spend; effort and Codex credits unmeasured. Conservative reservations control admission; they are not actual billed costs. No change to customer prices. The proposed ~$6.50 paid test budget has not been spent in this phase.
+
 ## Grand total (recalculate after every feature)
 
 | | Build effort | One-time cost | Running cost |
@@ -162,7 +170,8 @@ feature's subtotal AND the grand total at the bottom.
 | Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
 | Tasks + Visibility Trend ⭐ | ~17 h | $0 | $0 |
 | Prompt Intelligence (Discovery) | ~20.5 h | ~$0.02 | ≈$0.05–0.08 / brand / month |
-| **TOTAL** | **155–165 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Scan v3 reliability fixes | Not measured | $0 real scans; Codex usage unmeasured | Incremental storage/recovery cost pending measurement |
+| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **155–165 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
@@ -281,3 +290,12 @@ stale margin table above; Stripe fee for an India account on foreign cards is ~5
 | 2026-09-07 | Scan v3 round-1 adversarial reviews (logic, UI + honesty, security), findings recorded in the vault, fixes pending | ~1 h wall (3 review agents) | $0 | $0 |
 
 **Scan v3 subtotal so far: ~11 h wall · ~$0.15 one-time · running cost per plan to be reconciled in the stress test (step 13) against the COGS model ($4.21 Standard, $32.94 Pro).**
+
+
+## Scan v3 verification — 2026-09-07 (Codex)
+
+Free local Supabase: all 29 migrations and 10 database/security/recovery scenarios passed; no hosted branch, upgrade or production migration. Infrastructure cost: $0. No agents. Real tests use two Standard-plus-Claude accounts (IN and US), seven prompts each and accelerated scheduled slices.
+
+Estimated vendor spend as of 2026-09-07T18:16:25.953Z: **$2.4405** from the operation/token ledger, across 107 stored answer rows. This is not an invoice or confirmed cash charge. Existing vendor credits used. Four uncertain collector submissions retain a combined $0.006 reservation; the current Bright Data token cannot read billing (403). The 20% actual-billing reconciliation gate is still pending. See `dry-run/scan-v3-verification/REPORT.md` for final results.
+
+| 2026-09-08 | Founder-requested Minimalist India quick test: seven prompts × four APIs, 28/28 completed, no errors | not separately timed | $0.7121 estimated vendor usage | $0 local infrastructure |

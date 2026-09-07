@@ -1,3 +1,5 @@
+import { paidOperation, generationCeiling, analysisCeiling, SpendBlockedError } from "./paid-work";
+import { collectorRecordCostUsd } from "./pricing";
 // Run execution. Order of operations is the product guarantee: generate -> store raw -> analyse.
 // A run is all-collector or all-API; a fallback is a NEW run with its own method, never a merge.
 import { raiseAlert } from "./alerts";
@@ -67,14 +69,19 @@ export async function pool<T, R>(items: T[], concurrency: number, fn: (item: T, 
   const results: R[] = new Array(items.length);
   let next = 0;
   const width = Math.max(1, Math.min(concurrency, items.length));
+  let failure: unknown;
+  let failed = false;
   const workers = Array.from({ length: width }, async () => {
     for (;;) {
+      if (failed) return;
       const i = next++;
       if (i >= items.length) return;
-      results[i] = await fn(items[i], i);
+      try { results[i] = await fn(items[i], i); }
+      catch (err) { if (!failed) failure = err; failed = true; return; }
     }
   });
   await Promise.all(workers);
+  if (failed) throw failure;
   return results;
 }
 
@@ -135,34 +142,36 @@ function stageFor(kind: RunRow["kind"]): SpendEvent["stage"] {
   return "generation";
 }
 
-/**
- * Store raw rows, then record generation spend for the rows actually inserted (L7). A row the
- * (run_id, prompt_hash) index rejected was paid for and recorded by an earlier attempt.
- */
-async function storeAndRecord(run: RunRow, inputs: RawAnswerInput[], deps: PipelineDeps): Promise<StoreRawResult> {
-  const stored = await storeRawAnswers(inputs, deps);
-  const inserted = new Set(stored.rows.map((row) => row.prompt_hash));
-  for (const { job, answer } of inputs) {
-    if (!inserted.has(job.promptHash)) continue;
-    const hasUsage = (answer.inputTokens ?? 0) > 0 || (answer.outputTokens ?? 0) > 0 || (answer.searchUnits ?? 0) > 0;
-    if (answer.costUsd <= 0 && !hasUsage) continue;
-    await deps.recordSpend({
-      workspaceId: run.workspace_id,
-      feature: "visibility_v3",
-      stage: stageFor(run.kind),
-      engine: run.engine,
-      model: answer.model,
-      vendor: run.vendor,
-      collectionMethod: run.collection_method,
-      runId: run.id,
-      inputTokens: answer.inputTokens ?? 0,
-      outputTokens: answer.outputTokens ?? 0,
-      cacheReadTokens: answer.cachedInputTokens ?? 0,
-      searchUnits: answer.searchUnits ?? 0,
-      costUsd: answer.costUsd,
-    });
-  }
-  return stored;
+/** Accounting is journalled before raw persistence, so storage retries never re-buy answers. */
+async function storeAndRecord(_run: RunRow, inputs: RawAnswerInput[], deps: PipelineDeps): Promise<StoreRawResult> {
+  return storeRawAnswers(inputs, deps);
+}
+
+function generationEvent(run: RunRow, answers: EngineAnswer[]): SpendEvent {
+  return { workspaceId: run.workspace_id, feature: "visibility_v3", stage: stageFor(run.kind),
+    engine: run.engine, model: answers[0]?.model ?? null, vendor: run.vendor,
+    collectionMethod: run.collection_method, runId: run.id,
+    inputTokens: answers.reduce((s,a) => s + (a.inputTokens ?? 0), 0),
+    outputTokens: answers.reduce((s,a) => s + (a.outputTokens ?? 0), 0),
+    cacheReadTokens: answers.reduce((s,a) => s + (a.cachedInputTokens ?? 0), 0),
+    searchUnits: answers.reduce((s,a) => s + (a.searchUnits ?? 0), 0),
+    costUsd: answers.reduce((s,a) => s + a.costUsd, 0) };
+}
+
+async function accountSubmission(run: RunRow, answers: EngineAnswer[], deps: PipelineDeps): Promise<void> {
+  // Rows created before paid journalling (including fixtures) may have no journal. New submissions
+  // always have submitted_jobs and a reservation; their accounting is mandatory.
+  if (!run.submission_uncertain) return;
+  await deps.paidJournal.save(`${run.id}:submission`, null, generationEvent(run, answers));
+  try { await deps.paidJournal.flush(); }
+  catch { await raiseAlert({ workspaceId: run.workspace_id, kind: "spend_accounting_pending", severity: "critical",
+    message: "Vendor results retained; spend export awaits reconciliation.", context: { runId: run.id },
+    dedupeKey: `spend_pending:${run.id}` }, deps); }
+}
+
+async function persistSubmission(run: RunRow, patch: Parameters<typeof releaseRun>[1], deps: PipelineDeps): Promise<void> {
+  try { await releaseRun(run.id, patch, deps); }
+  catch { await releaseRun(run.id, patch, deps); }
 }
 
 /**
@@ -214,33 +223,25 @@ async function current(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
   return (await getRun(run.id, deps)) ?? run;
 }
 
-/**
- * Bounded retry for OUR OWN storage faults (R4-L1). A failed insert or read never buys a fallback and
- * never discards a paid answer, so the run is left open with the lock dropped, deadline or not; but the
- * retry has to terminate. Each release burns one attempt, and a run already at MAX_RUN_ATTEMPTS is
- * closed as failed with error "storage" and an alert instead of being re-polled forever. Its raw rows
- * stay in the table: no counts are written here, because the read that would produce them is the thing
- * that is failing.
- */
+/** Storage retries never consume the generation retry budget. */
 async function releaseAfterStorageFault(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
-  if (run.attempt < MAX_RUN_ATTEMPTS) {
-    await releaseRun(run.id, { attempt: run.attempt + 1 }, deps).catch(() => undefined);
+  const attempts = (run.storage_attempt ?? 0) + 1;
+  if (attempts < MAX_RUN_ATTEMPTS) {
+    await releaseRun(run.id, { storage_attempt: attempts }, deps).catch(() => undefined);
     return current(run, deps);
   }
-  await raiseAlert(
-    {
-      workspaceId: run.workspace_id,
-      kind: "run_storage_failed",
-      severity: "critical",
-      message: `Run ${run.id} (${run.engine}, ${run.collection_method}) hit a storage fault on all ${run.attempt} attempts; closed as failed. Its raw answers are kept.`,
-      context: { runId: run.id, engine: run.engine, status: run.status, attempt: run.attempt },
-      dedupeKey: `run_storage:${run.id}`,
-    },
-    deps
-  );
-  await releaseRun(run.id, { status: "failed", error: "storage", completed_at: deps.now().toISOString() }, deps).catch(
-    () => undefined
-  );
+  // Counts are best-effort only here: an analyses-table fault can leave raw storage readable.
+  let counts: Partial<RunRow> = {};
+  try {
+    const c = countRows(await loadRawAnswersForRun(run.id, deps));
+    counts = { delivered_count: c.delivered, ok_count: c.ok, no_surface_count: c.noSurface, error_count: c.errors };
+  } catch { /* retain last known counts */ }
+  await raiseAlert({ workspaceId: run.workspace_id, kind: "run_storage_failed", severity: "critical",
+    message: `Run ${run.id} needs storage recovery. Paid answers are retained.`,
+    context: { runId: run.id, attempts }, dedupeKey: `run_storage:${run.id}` }, deps);
+  await releaseRun(run.id, { ...counts, status: "failed", error: "storage", storage_attempt: attempts,
+    recovery_after: new Date(deps.now().getTime() + 300_000).toISOString(),
+    completed_at: deps.now().toISOString() }, deps).catch(() => undefined);
   return current(run, deps);
 }
 
@@ -257,6 +258,7 @@ async function closeWithoutBrand(run: RunRow, deps: PipelineDeps): Promise<RunRo
     {
       status: "failed",
       error: "no_brand_profile",
+      recovery_after: new Date(deps.now().getTime() + 300_000).toISOString(),
       delivered_count: counts.delivered,
       ok_count: counts.ok,
       no_surface_count: counts.noSurface,
@@ -274,8 +276,7 @@ async function closeWithoutBrand(run: RunRow, deps: PipelineDeps): Promise<RunRo
  * (canary.ts already refuses to create runs for a system workspace with no profile, for the same reason).
  */
 async function closeMissingBrand(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
-  await releaseRun(run.id, { status: "failed", error: "no_brand_profile", completed_at: deps.now().toISOString() }, deps);
-  return current(run, deps);
+  return closeWithoutBrand(run, deps);
 }
 
 /**
@@ -353,31 +354,18 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
   await markRun(run.id, { status: "analysing" }, deps);
   const pending = (await loadUnanalysedRawAnswers(run.id, ANALYSIS_VERSION, deps)).filter((row) => row.status !== "error");
   await pool(pending, analysisConcurrency(), async (row) => {
-    let result: AnalysisResult;
-    try {
-      result = await deps.analyseAnswer(row, brand);
-    } catch (err) {
-      result = errorAnalysis(err);
-    }
+    const analyse = async () => {
+      try { return await deps.analyseAnswer(row, brand); }
+      catch (err) { return errorAnalysis(err); }
+    };
+    const result = row.status === "no_surface" ? await analyse() : await paidOperation(
+      run, `analysis:${row.id}:${ANALYSIS_VERSION}:${run.recovery_attempt ?? 0}`,
+      analysisCeiling(row.answer_text ?? ""), null, analyse,
+      result => ({ workspaceId: run.workspace_id, feature: "visibility_v3", stage: "analysis", engine: "analysis",
+        model: result.model, vendor: "anthropic", collectionMethod: null, runId: run.id,
+        inputTokens: result.inputTokens ?? 0, outputTokens: result.outputTokens ?? 0,
+        cacheReadTokens: 0, searchUnits: 0, costUsd: result.costUsd }), deps);
     await storeAnalysis(row.id, run.id, run.workspace_id, result, ANALYSIS_VERSION, deps);
-    if (result.costUsd > 0 || (result.inputTokens ?? 0) > 0) {
-      await deps.recordSpend({
-        workspaceId: run.workspace_id,
-        feature: "visibility_v3",
-        stage: "analysis",
-        engine: "analysis",
-        model: result.model,
-        vendor: "anthropic",
-        // Stage 2 is method-agnostic (L16): Haiku cost must not eat the fallback budget of a fallback run.
-        collectionMethod: null,
-        runId: run.id,
-        inputTokens: result.inputTokens ?? 0,
-        outputTokens: result.outputTokens ?? 0,
-        cacheReadTokens: 0,
-        searchUnits: 0,
-        costUsd: result.costUsd,
-      });
-    }
   });
 
   const rows = await loadRawAnswersForRun(run.id, deps);
@@ -391,7 +379,12 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
   const counts = countRows(rows);
   const analyses = await loadAnalysesForRun(run.id, deps);
   const analysisCost = analyses.reduce((sum, a) => sum + (Number(a.cost_usd) || 0), 0);
-  const status: RunRow["status"] = counts.errors === 0 ? "completed" : counts.delivered > 0 ? "partial" : "failed";
+  const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
+  const storedIds = new Set(rows.map(r => r.prompt_id).filter(Boolean));
+  const storedHashes = new Set(rows.map(r => r.prompt_hash));
+  const missing = jobs.filter(j => !(j.promptId && storedIds.has(j.promptId)) && !storedHashes.has(j.promptHash)).length;
+  const analysisPending = analyses.some(a => a.status !== "ok" || Boolean(a.error));
+  const status: RunRow["status"] = counts.errors + missing === 0 ? "completed" : counts.delivered > 0 ? "partial" : "failed";
   await releaseRun(
     run.id,
     {
@@ -399,7 +392,10 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
       delivered_count: counts.delivered,
       ok_count: counts.ok,
       no_surface_count: counts.noSurface,
-      error_count: counts.errors,
+      error_count: counts.errors + missing,
+      error: missing ? "incomplete" : analysisPending ? "analysis_pending" : null,
+      recovery_after: analysisPending ? new Date(deps.now().getTime() + 300_000).toISOString() : null,
+      storage_attempt: 0,
       cost_usd: Math.round((counts.cost + analysisCost) * 1e6) / 1e6,
       analysis_version: ANALYSIS_VERSION,
       completed_at: deps.now().toISOString(),
@@ -438,19 +434,16 @@ async function runInline(run: RunRow, jobs: PromptJob[], deps: PipelineDeps, gen
   // every paid answer, and nothing brand-aware has run yet.
   const generateOne = async (job: PromptJob): Promise<RawAnswerInput> => {
     const request = requestFor(run, job);
-    let input: RawAnswerInput;
-    try {
-      assertNeutral(request, forbidden, { allowInPrompt: job.isBranded });
-      let answer: EngineAnswer;
-      try {
-        answer = await generate(request, job);
-      } catch (err) {
-        answer = blankAnswer("error", safeErrorMessage(err), deps.now());
-      }
-      input = { run, job, request, answer };
-    } catch {
-      input = { run, job, request, answer: blankAnswer("error", "neutrality_violation", deps.now()) };
-    }
+    let neutral = true;
+    try { assertNeutral(request, forbidden, { allowInPrompt: job.isBranded }); }
+    catch { neutral = false; }
+    const answer = neutral ? await paidOperation(run, `generation:${job.promptHash}`,
+      generationCeiling(job.promptText), run.collection_method, async () => {
+        try { return await generate(request, job); }
+        catch (err) { return blankAnswer("error", safeErrorMessage(err), deps.now()); }
+      }, answer => generationEvent(run, [answer]), deps)
+      : blankAnswer("error", "neutrality_violation", deps.now());
+    const input: RawAnswerInput = { run, job, request, answer };
     await storeAndRecord(run, [input], deps);
     return input;
   };
@@ -522,16 +515,19 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
     base && hasBrightDataWebhookSecret()
       ? { url: `${base}/api/webhooks/brightdata`, authHeader: `Bearer ${getBrightDataWebhookSecret()}` }
       : undefined;
-  const clean = await splitNeutral(run, jobs, brand, deps);
+  const clean = run.submission_uncertain && run.submitted_jobs ? run.submitted_jobs : await splitNeutral(run, jobs, brand, deps);
   if (clean.length === 0) {
     await releaseRun(run.id, { status: "failed", error: "neutrality_violation", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
   }
   try {
-    const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
+    await markRun(run.id, { status: "running", submission_uncertain: true, submitted_jobs: clean }, deps);
+    const trigger = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
+      () => deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook }),
+      () => null, deps);
     const now = deps.now();
-    await releaseRun(
-      run.id,
+    await persistSubmission(
+      run,
       {
         status: "submitted",
         vendor: "brightdata",
@@ -544,7 +540,8 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
       deps
     );
     return current(run, deps);
-  } catch {
+  } catch (err) {
+    if (isStorageError(err) || err instanceof SpendBlockedError) throw err;
     return (await triggerFallback(run, "collector_trigger_failed", deps)).original;
   }
 }
@@ -580,6 +577,7 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
     .filter(({ job }) => keptKeys.has(job.promptHash))
     .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
+  await accountSubmission(run, deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId }).flatMap(r => r.answer ? [r.answer] : []), deps);
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.
   const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => ({
@@ -606,17 +604,19 @@ async function submitClaudeBatch(run: RunRow, jobs: PromptJob[], deps: PipelineD
   // Same rule as the collector path (R4-L3): no profile, no batch bought.
   const brand = await brandOrNull(run.workspace_id, deps);
   if (!brand) return closeMissingBrand(run, deps);
-  const clean = await splitNeutral(run, jobs, brand, deps);
+  const clean = run.submission_uncertain && run.submitted_jobs ? run.submitted_jobs : await splitNeutral(run, jobs, brand, deps);
   const items = clean.map((job) => deps.buildBatchRequest(requestFor(run, job), batchCustomId(run.id, job.promptHash)));
   if (items.length === 0) {
     await releaseRun(run.id, { status: "failed", error: "neutrality_violation", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
   }
   try {
-    const { batchId } = await deps.submitBatch(items);
+    await markRun(run.id, { status: "running", submission_uncertain: true, submitted_jobs: clean }, deps);
+    const { batchId } = await paidOperation(run, "submission", clean.reduce((sum,j) => sum + generationCeiling(j.promptText),0),
+      run.collection_method, () => deps.submitBatch(items), () => null, deps);
     const now = deps.now();
-    await releaseRun(
-      run.id,
+    await persistSubmission(
+      run,
       {
         status: "submitted",
         vendor: "anthropic",
@@ -628,7 +628,8 @@ async function submitClaudeBatch(run: RunRow, jobs: PromptJob[], deps: PipelineD
       deps
     );
     return current(run, deps);
-  } catch {
+  } catch (err) {
+    if (isStorageError(err) || err instanceof SpendBlockedError) throw err;
     return (await triggerFallback(run, "batch_submit_failed", deps)).original;
   }
 }
@@ -645,6 +646,7 @@ async function completeClaudeBatch(run: RunRow, deps: PipelineDeps): Promise<Run
   if (!status.resultsUrl) return (await triggerFallback(run, "batch_no_results", deps)).original;
 
   const results = await deps.fetchBatchResults(status.resultsUrl, batchId);
+  await accountSubmission(run, results.map(r => r.answer), deps);
   const byCustomId = new Map(results.map((item) => [item.customId, item.answer]));
   // A profile deleted between submit and completion (R4-L3): the batch is paid for, so its results are
   // stored below before the run closes.
@@ -672,6 +674,11 @@ async function completeClaudeBatch(run: RunRow, deps: PipelineDeps): Promise<Run
 export async function triggerFallback(run: RunRow, reason: FallbackReason, deps: PipelineDeps): Promise<FallbackOutcome> {
   const now = deps.now();
   const closeOriginal = async (error: string) => {
+    if (run.submission_uncertain) {
+      await raiseAlert({ workspaceId: run.workspace_id, kind: "vendor_job_reconciliation", severity: "warning",
+        message: "A vendor job ended without complete delivery. Check its final vendor charge against the paid-operation journal.",
+        context: { runId: run.id }, dedupeKey: `vendor_reconcile:${run.id}` }, deps);
+    }
     await releaseRun(run.id, { status: "failed", error, fallback_reason: reason, completed_at: now.toISOString() }, deps);
   };
 
@@ -714,7 +721,7 @@ export async function triggerFallback(run: RunRow, reason: FallbackReason, deps:
       runKey: `${run.run_key}:fallback`,
       promptIds: run.prompt_ids,
       expectedCount: run.expected_count,
-      attempt: run.attempt + 1,
+      attempt: 1,
       fallbackOf: run.id,
       fallbackReason: reason,
     }),
@@ -749,7 +756,7 @@ export async function executeRun(runId: string, deps: PipelineDeps): Promise<Run
     // Fleet-wide monthly spend guard (L4 / S6): an unreadable ledger blocks paid work rather than
     // letting it run unmetered. The run is closed, never left queued to retry into the same wall.
     const guard = await globalSpendGuard(deps);
-    if (!guard.allowed) {
+    if (!guard.allowed && run.attempt === 1 && !run.submission_uncertain) {
       await raiseAlert(
         {
           workspaceId: null,
@@ -784,9 +791,19 @@ export async function executeRun(runId: string, deps: PipelineDeps): Promise<Run
     }
     return await runInline(run, jobs, deps, (request) => deps.generateAnswer(request));
   } catch (err) {
+    if (err instanceof SpendBlockedError) {
+      const latest = await current(run, deps);
+      const c = countRows(await loadRawAnswersForRun(run.id, deps));
+      await releaseRun(run.id, { status: c.delivered ? "partial" : "failed", error: "spend_guard",
+        delivered_count: c.delivered, ok_count: c.ok, no_surface_count: c.noSurface,
+        recovery_after: latest.status === "analysing" ? new Date(deps.now().getTime() + 3_600_000).toISOString() : null,
+        completed_at: deps.now().toISOString() }, deps);
+      return current(run, deps);
+    }
     if (isRetryableError(err)) {
       // A transient storage fault (R2-L5) leaves the run where it is (queued or running) with the lock
       // dropped; the tick resumes it from its stored rows. Nothing paid for is discarded.
+      if (isStorageError(err)) return releaseAfterStorageFault(run, deps);
       await releaseRun(run.id, {}, deps).catch(() => undefined);
       return current(run, deps);
     }
@@ -884,8 +901,13 @@ async function resumeRun(run: RunRow, deps: PipelineDeps): Promise<RunRow | null
   const runId = run.id;
   const rows = await loadRawAnswersForRun(run.id, deps);
   const brand = await brandOrNull(run.workspace_id, deps);
+  if (!brand && rows.length > 0) return closeWithoutBrand(run, deps);
 
   if (isAsyncSubmission(run)) {
+    if (!run.vendor_job_id && run.submission_uncertain) {
+      const jobs = run.submitted_jobs ?? await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
+      return run.vendor === "anthropic" ? submitClaudeBatch(run, jobs, deps) : submitCollector(run, jobs, deps);
+    }
     if (rows.length > 0 && brand) return finishRun(run, brand, deps);
     if (run.vendor_job_id) {
       // Analysing with nothing stored: the snapshot / batch was paid for, so poll it again rather than buy it twice.
@@ -929,4 +951,34 @@ export async function executeBatchRuns(batchId: string, deps: PipelineDeps): Pro
     }
   }
   return executed;
+}
+
+/** Bounded analysis-only recovery. Never rebuys generation for a terminal run. */
+export async function recoverClosedRuns(deps: PipelineDeps, deadlineMs = Date.now() + 20_000): Promise<number> {
+  if (!deps.supabase) return 0;
+  const { data, error } = await deps.supabase.from("visibility_runs").select("*")
+    .in("status", ["failed", "expired", "partial", "completed"])
+    .lte("recovery_after", deps.now().toISOString()).lt("recovery_attempt", MAX_RUN_ATTEMPTS)
+    .order("recovery_after", { ascending: true }).limit(3);
+  if (error) throw new Error("Recovery storage unavailable");
+  let recovered = 0;
+  for (const run of (data ?? []) as RunRow[]) {
+    if (Date.now() >= deadlineMs) break;
+    if (!(await claimRun(run.id, deps.runnerId ?? "recovery", deps, ["failed", "expired", "partial", "completed"]))) continue;
+    try {
+      const brand = await brandOrNull(run.workspace_id, deps);
+      if (!brand) {
+        await releaseRun(run.id, { recovery_after: new Date(deps.now().getTime() + 3_600_000).toISOString() }, deps);
+        continue;
+      }
+      const attempts = (run.recovery_attempt ?? 0) + 1;
+      await markRun(run.id, { recovery_attempt: attempts }, deps);
+      await finishRun({ ...run, recovery_attempt: attempts }, brand, deps);
+      recovered++;
+    } catch {
+      await releaseRun(run.id, { status: run.status, error: run.error,
+        recovery_after: new Date(deps.now().getTime() + 3_600_000).toISOString() }, deps).catch(() => undefined);
+    }
+  }
+  return recovered;
 }

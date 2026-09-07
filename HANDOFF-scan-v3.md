@@ -1,5 +1,9 @@
 # HANDOFF: scan v3 rebuild, branch `scan-rebuilt`
 
+> Latest verification: [Codex test report](dry-run/scan-v3-verification/REPORT.md). Local migration and database tests passed; consult the report for live outcomes and unresolved rollout gates.
+
+> **2026-09-07 Codex update:** local fixes on top of `6b6d982` pass 269 tests, TypeScript, production build and local SQL checks. Migration remains unapplied to Supabase. The original checkpoint/history below is preserved; current results and pending gates are in [Codex fix verification](dry-run/scan-v3-handoff/codex-fix-verification.md).
+
 Pushed 2026-09-07 for external review. Base: `feature/scan-v3` at `49c0a10`, itself on the
 pre-review checkpoint `8ac0b3c`. **The migration is NOT applied. Nothing has ever run against a
 real database.** Read this file before reading the diff.

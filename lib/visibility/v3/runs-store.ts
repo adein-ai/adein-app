@@ -2,6 +2,7 @@
 // Run keys make every batch idempotent; the (workspace_id, run_key) unique index is the guard.
 import { randomUUID } from "node:crypto";
 import {
+  ANALYSIS_VERSION,
   CLAUDE_BATCH_DEADLINE_HOURS,
   COLLECTOR_ON_DEMAND_WINDOW_MINUTES,
   COLLECTOR_SCHEDULED_WINDOW_MINUTES,
@@ -173,6 +174,10 @@ export function buildRunRow(spec: NewRunSpec): RunInsert {
     locked_at: null,
     locked_by: null,
     attempt: spec.attempt ?? 1,
+    storage_attempt: 0,
+    recovery_attempt: 0,
+    recovery_after: null,
+    submission_uncertain: false,
     fallback_of: spec.fallbackOf ?? null,
     fallback_reason: spec.fallbackReason ?? null,
     prompt_ids: spec.promptIds,
@@ -210,35 +215,22 @@ export async function createBatch(input: CreateBatchInput, deps: PipelineDeps): 
   // of rows the (run_id, prompt_hash) index can hold, or delivery ratios fire spurious fallbacks.
   const promptJobs = dedupeJobs(input.promptJobs);
   const promptIds = promptJobs.map((job) => job.promptId).filter((id): id is string => Boolean(id));
-  const runs: RunRow[] = [];
-  let duplicates = 0;
-
-  for (const spec of input.engines) {
-    const { run, duplicate } = await insertRun(
-      buildRunRow({
-        workspaceId: input.workspaceId,
-        batchId,
-        kind: input.kind,
-        engine: spec.engine,
-        collectionMethod: spec.collectionMethod,
-        vendor: spec.vendor,
-        market: input.market,
-        language: input.language,
-        scheduledFor: input.scheduledFor,
-        runKey: runKeyFor(input.runKeyPrefix, spec.engine, spec.collectionMethod),
-        promptIds,
-        expectedCount: promptJobs.length,
-      }),
-      deps
-    );
-    if (duplicate || !run) {
-      duplicates += 1;
-      if (input.abortOnDuplicate) break;
-      continue;
-    }
-    runs.push(run);
+  const rows = input.engines.map(spec => buildRunRow({
+    workspaceId: input.workspaceId, batchId, kind: input.kind, engine: spec.engine,
+    collectionMethod: spec.collectionMethod, vendor: spec.vendor, market: input.market,
+    language: input.language, scheduledFor: input.scheduledFor,
+    runKey: runKeyFor(input.runKeyPrefix, spec.engine, spec.collectionMethod),
+    promptIds, expectedCount: promptJobs.length,
+  }));
+  if (!rows.length) return { batchId, runs: [], duplicates: 0 };
+  // A single Postgres INSERT is atomic: a fault/collision cannot leave a partial paid batch.
+  const { data, error } = await requireDb(deps).from("visibility_runs").insert(rows).select("*");
+  if (error) {
+    if (isUniqueViolation(error)) return { batchId, runs: [], duplicates: rows.length };
+    throw new StorageWriteError("visibility_runs", error.code);
   }
-  return { batchId, runs, duplicates };
+  if (!data || data.length !== rows.length) throw new StorageWriteError("visibility_runs", "incomplete_batch");
+  return { batchId, runs: data as RunRow[], duplicates: 0 };
 }
 
 /**
@@ -246,7 +238,7 @@ export async function createBatch(input: CreateBatchInput, deps: PipelineDeps): 
  * (unlocked, then stale) keep the predicate expressible without an OR filter; each pass is
  * a single conditional UPDATE so two runners can never both win.
  */
-export async function claimRun(runId: string, runnerId: string, deps: PipelineDeps): Promise<boolean> {
+export async function claimRun(runId: string, runnerId: string, deps: PipelineDeps, statuses: readonly string[] = OPEN_RUN_STATUSES): Promise<boolean> {
   const supabase = requireDb(deps);
   const now = deps.now();
   const patch = { locked_at: now.toISOString(), locked_by: runnerId };
@@ -255,7 +247,7 @@ export async function claimRun(runId: string, runnerId: string, deps: PipelineDe
     .from("visibility_runs")
     .update(patch)
     .eq("id", runId)
-    .in("status", [...OPEN_RUN_STATUSES])
+    .in("status", [...statuses])
     .is("locked_at", null)
     .select("id");
   if (Array.isArray(fresh) && fresh.length > 0) return true;
@@ -265,7 +257,7 @@ export async function claimRun(runId: string, runnerId: string, deps: PipelineDe
     .from("visibility_runs")
     .update(patch)
     .eq("id", runId)
-    .in("status", [...OPEN_RUN_STATUSES])
+    .in("status", [...statuses])
     .lt("locked_at", staleBefore)
     .select("id");
   return Array.isArray(stale) && stale.length > 0;
@@ -398,14 +390,11 @@ export async function hasScheduledBatchForDay(day: string, deps: PipelineDeps): 
 /** True once the workspace has any v3 batch that delivered (completed or partial); drives the onboarding kind (L9). */
 export async function hasCompletedV3Batch(workspaceId: string, deps: PipelineDeps): Promise<boolean> {
   const supabase = requireDb(deps);
-  const { data } = await supabase
-    .from("visibility_runs")
-    .select("id")
-    .eq("workspace_id", workspaceId)
-    .in("kind", ["scheduled", "on_demand", "onboarding"])
-    .in("status", ["completed", "partial"])
-    .limit(1);
-  return Array.isArray(data) && data.length > 0;
+  const { data, error } = await supabase.from("visibility_runs").select("id")
+    .eq("workspace_id", workspaceId).in("kind", ["scheduled", "on_demand", "onboarding"]).in("status", ["completed", "partial"]);
+  if (error) throw new StorageWriteError("visibility_runs", error.code);
+  return hasUsableAnswers((data ?? []).map(r => String(r.id)), deps);
+
 }
 
 export interface OnboardingState {
@@ -423,18 +412,7 @@ export async function onboardingState(workspaceId: string, deps: PipelineDeps): 
     supabase.from("visibility_runs").select("id, batch_id, status").eq("workspace_id", workspaceId).eq("kind", "onboarding")
   );
   const batches = new Set(rows.map((r) => String(r.batch_id)));
-  let completed = rows.some((r) => r.status === "completed" || r.status === "partial");
-  if (!completed && rows.length > 0) {
-    // A run closed as failed (low delivery, deadline) can still hold delivered rows the customer paid
-    // for (R2-L8): those count as a delivered first scan, so onboarding is not bought again.
-    const { data } = await supabase
-      .from("visibility_raw_answers")
-      .select("id")
-      .in("run_id", rows.map((r) => r.id))
-      .in("status", ["ok", "no_surface"])
-      .limit(1);
-    completed = Array.isArray(data) && data.length > 0;
-  }
+  const completed = await hasUsableAnswers(rows.filter(r => !(OPEN_RUN_STATUSES as readonly string[]).includes(r.status)).map(r => r.id), deps);
   return {
     completed,
     inFlight: rows.some((r) => (OPEN_RUN_STATUSES as readonly string[]).includes(r.status)),
@@ -476,11 +454,12 @@ export async function loadPromptJobs(
 ): Promise<PromptJob[]> {
   if (promptIds.length === 0) return [];
   const supabase = requireDb(deps);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("kb_prompts")
     .select("id, prompt_text, is_branded")
     .eq("workspace_id", workspaceId)
     .in("id", promptIds);
+  if (error) throw new StorageWriteError("kb_prompts", error.code);
   const byId = new Map<string, PromptJob>();
   for (const row of (data ?? []) as Array<{ id: string; prompt_text: string; is_branded: boolean | null }>) {
     const text = String(row.prompt_text ?? "").trim();
@@ -495,4 +474,22 @@ export async function loadPromptJobs(
   // Keep the run's own order; prompts deleted since queueing simply drop out.
   const ordered = promptIds.map((id) => byId.get(id)).filter((job): job is PromptJob => Boolean(job));
   return classifyJobs(dedupeJobs(ordered), brand);
+}
+
+/** Delivery requires a usable observation, not merely paid but unanalysed text. */
+async function hasUsableAnswers(runIds: string[], deps: PipelineDeps): Promise<boolean> {
+  const db = requireDb(deps);
+  for (let i = 0; i < runIds.length; i += 100) {
+    const raw = await fetchAllByIdKeyset<{ id: string; status: string }>(() => db.from("visibility_raw_answers")
+      .select("id, status").in("run_id", runIds.slice(i, i + 100)).in("status", ["ok", "no_surface"]));
+    if (raw.some(r => r.status === "no_surface")) return true;
+    for (let j = 0; j < raw.length; j += 100) {
+      const { data, error } = await db.from("visibility_analyses").select("id")
+        .in("raw_answer_id", raw.slice(j, j + 100).map(r => r.id))
+        .eq("analysis_version", ANALYSIS_VERSION).eq("status", "ok").is("error", null).limit(1);
+      if (error) throw new StorageWriteError("visibility_analyses", error.code);
+      if (data?.length) return true;
+    }
+  }
+  return false;
 }

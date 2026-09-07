@@ -198,9 +198,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   );
 
   const citationsTotal = useMemo(
-    () => (viewData?.citations ?? []).reduce((sum, c) => sum + (c.count || 0), 0),
+    () => viewData?.v3?.citationSummary?.totalCount ?? (viewData?.citations ?? []).reduce((sum, c) => sum + (c.count || 0), 0),
     [viewData]
   );
+
+  const ownedCitationSources = viewData?.v3?.citationSummary?.ownedSourceCount ?? (viewData?.citations ?? []).filter(c => c.owned).length;
 
   const top3Share = useMemo(() => {
     const rows = viewData?.promptAnalysis ?? [];
@@ -300,11 +302,13 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     : `${viewData.scoreDisplay}%`;
   const statusLine = unmeasured && v3
     ? { text: "Visibility not measured yet", cls: "ov8-status-flat" }
+    : viewData.deltaDisplay.value === null
+      ? { text: "Your visibility snapshot", cls: "ov8-status-flat" }
     : viewData.deltaDisplay.label === "up"
-      ? { text: "Visibility is up this week", cls: "ov8-status-up" }
+      ? { text: "Visibility is up", cls: "ov8-status-up" }
       : viewData.deltaDisplay.label === "down"
-        ? { text: "Visibility dipped this week", cls: "ov8-status-down" }
-        : { text: "Visibility is steady this week", cls: "ov8-status-flat" };
+        ? { text: "Visibility has dipped", cls: "ov8-status-down" }
+        : { text: "Visibility is steady", cls: "ov8-status-flat" };
   const topEngines = engines.slice(0, 2);
   const presenceTier = presenceTierCopy(unmeasured && v3 ? null : viewData.scoreDisplay ?? viewData.score).label;
 
@@ -449,7 +453,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             <div className="ov8-kpi-caption">Among tracked brands · {dateRangeLabel.toLowerCase()}</div>
             {top3Share !== null ? (
               <div className="ov8-kpi-stat">
-                Top-3 position in <strong>{top3Share}%</strong> of tracked prompts
+                Top-3 position in <strong>{top3Share}%</strong> of {v3 ? "analysed answers" : "tracked prompts"}
               </div>
             ) : (
               <div className="ov8-kpi-stat ov8-kpi-stat-muted">
@@ -486,11 +490,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
               <div className="ov8-kpi-stat ov8-kpi-stat-muted">No answers stored yet, so no citations to count.</div>
             ) : (
               <div className="ov8-kpi-stat">
-                Across <strong>{viewData.citations.length}</strong> cited sources
-                {viewData.citations.filter((c) => c.owned).length > 0 ? (
+                Across <strong>{v3?.citationSummary?.sourceCount ?? viewData.citations.length}</strong> cited sources
+                {ownedCitationSources > 0 ? (
                   <>
                     {" "}
-                    · <strong>{viewData.citations.filter((c) => c.owned).length}</strong> owned
+                    · <strong>{ownedCitationSources}</strong> owned
                   </>
                 ) : null}
               </div>

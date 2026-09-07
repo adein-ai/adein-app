@@ -122,13 +122,13 @@ export async function loadUnanalysedRawAnswers(
   if (raw.length === 0) return [];
   const { data, error } = await supabase
     .from("visibility_analyses")
-    .select("raw_answer_id")
+    .select("raw_answer_id, status, error")
     .eq("run_id", runId)
     .eq("analysis_version", analysisVersion);
   // An unreadable analyses table must not read as "nothing analysed yet" (R4-L2): every row would be
   // re-analysed and the Haiku call paid for twice. Retryable; the run stays open.
   if (error) throw new StorageWriteError("visibility_analyses", error.code);
-  const done = new Set(((data ?? []) as Array<{ raw_answer_id: string }>).map((r) => String(r.raw_answer_id)));
+  const done = new Set(((data ?? []) as Array<{ raw_answer_id: string; status: string; error: string | null }>).filter(r => r.status === "ok" && !r.error).map((r) => String(r.raw_answer_id)));
   return raw.filter((row) => !done.has(row.id));
 }
 
@@ -168,7 +168,15 @@ export async function storeAnalysis(
   };
   const { data, error } = await supabase.from("visibility_analyses").insert(row).select("*").single();
   if (error || !data) {
-    if (isUniqueViolation(error)) return { inserted: false, row: null };
+    if (isUniqueViolation(error)) {
+      const existing = await supabase.from("visibility_analyses").select("id, status, error")
+        .eq("raw_answer_id", rawAnswerId).eq("analysis_version", analysisVersion).single();
+      if (existing.error) throw new StorageWriteError("visibility_analyses", existing.error.code);
+      if (existing.data.status === "ok" && !existing.data.error) return { inserted: false, row: null };
+      const updated = await supabase.from("visibility_analyses").update(row).eq("id", existing.data.id).select("*").single();
+      if (updated.error) throw new StorageWriteError("visibility_analyses", updated.error.code);
+      return { inserted: false, row: updated.data as AnalysisRow };
+    }
     throw new StorageWriteError("visibility_analyses", error?.code);
   }
   return { inserted: true, row: data as AnalysisRow };

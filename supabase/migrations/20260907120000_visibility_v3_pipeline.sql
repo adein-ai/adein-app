@@ -32,6 +32,10 @@ create table if not exists public.visibility_runs (
   locked_at timestamptz,
   locked_by text,
   attempt smallint not null default 1,
+  storage_attempt smallint not null default 0,
+  recovery_attempt smallint not null default 0,
+  recovery_after timestamptz,
+  submission_uncertain boolean not null default false,
   fallback_of uuid references public.visibility_runs(id) on delete set null,
   fallback_reason text,
   prompt_ids jsonb not null default '[]'::jsonb,
@@ -292,3 +296,120 @@ revoke all on function public.visibility_v3_monthly_spend(timestamptz, uuid) fro
 grant execute on function public.visibility_v3_monthly_spend(timestamptz, uuid) to service_role;
 
 alter table public.entitlements add column if not exists addons jsonb not null default '[]'::jsonb;
+
+-- Paid work is reserved before dispatch. Known outcomes are journalled before raw/run writes;
+-- pending ledger exports and uncertain outcomes continue to consume budget.
+create table if not exists public.visibility_paid_operations (
+  operation_key text primary key,
+  workspace_id uuid not null references public.workspaces(id) on delete cascade,
+  run_id uuid not null references public.visibility_runs(id) on delete cascade,
+  collection_method text,
+  ceiling_usd numeric(14,6) not null check (ceiling_usd >= 0),
+  cost_usd numeric(14,6),
+  result jsonb,
+  event jsonb,
+  state text not null default 'reserved' check (state in ('reserved','ready','published')),
+  created_at timestamptz not null default now()
+);
+alter table public.visibility_paid_operations enable row level security;
+revoke all on public.visibility_paid_operations from anon, authenticated;
+grant all on public.visibility_paid_operations to service_role;
+create index if not exists visibility_paid_operations_pending_idx
+  on public.visibility_paid_operations(created_at) where state <> 'published';
+alter table public.llm_spend_events add column if not exists operation_key text;
+-- Preserve six-decimal per-call estimates through journal publication.
+alter table public.llm_spend_events alter column cost_estimate type numeric(14,6);
+create unique index if not exists llm_spend_events_operation_key_uidx
+  on public.llm_spend_events(operation_key) where operation_key is not null;
+
+create or replace function public.visibility_v3_reserve_operation(
+  p_key text, p_workspace uuid, p_run uuid, p_method text, p_ceiling numeric,
+  p_global_limit numeric, p_fallback_limit numeric, p_workspace_limit numeric
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  existing public.visibility_paid_operations;
+  month_start timestamptz := date_trunc('month', now() at time zone 'UTC') at time zone 'UTC';
+  total numeric; fallback_total numeric; workspace_total numeric;
+begin
+  -- Serializes only admission/accounting transactions, never vendor calls.
+  perform pg_advisory_xact_lock(731900017);
+  select * into existing from public.visibility_paid_operations where operation_key = p_key;
+  if found then
+    if existing.workspace_id <> p_workspace or existing.run_id <> p_run then raise exception 'operation owner mismatch'; end if;
+    return jsonb_build_object('created',false,'ready',existing.state <> 'reserved','result',existing.result);
+  end if;
+  if p_ceiling is null or p_ceiling <= 0 or p_global_limit is null or p_global_limit <= 0 then return null; end if;
+  if not exists (select 1 from public.visibility_runs where id=p_run and workspace_id=p_workspace) then raise exception 'run owner mismatch'; end if;
+  select coalesce(sum(cost),0),
+         coalesce(sum(cost) filter (where method='api_fallback'),0),
+         coalesce(sum(cost) filter (where method='api_fallback' and ws=p_workspace),0)
+  into total, fallback_total, workspace_total
+  from (
+    select cost_estimate as cost, collection_method as method, workspace_id as ws
+      from public.llm_spend_events where feature='visibility_v3' and created_at >= month_start
+    union all
+    select coalesce(cost_usd,ceiling_usd),collection_method,workspace_id
+      from public.visibility_paid_operations where state <> 'published'
+  ) costs;
+  if total + p_ceiling > p_global_limit then return null; end if;
+  if p_method='api_fallback' and
+    (p_fallback_limit is null or p_workspace_limit is null or
+     fallback_total + p_ceiling > p_fallback_limit or workspace_total + p_ceiling > p_workspace_limit)
+    then return null; end if;
+  insert into public.visibility_paid_operations(operation_key,workspace_id,run_id,collection_method,ceiling_usd)
+    values(p_key,p_workspace,p_run,p_method,p_ceiling);
+  return jsonb_build_object('created',true,'ready',false,'result',null);
+end $$;
+
+create or replace function public.visibility_v3_save_operation(p_key text,p_result jsonb,p_event jsonb)
+returns void language plpgsql security definer set search_path=public as $$
+begin
+  perform pg_advisory_xact_lock(731900017);
+  update public.visibility_paid_operations set
+    result=coalesce(nullif(p_result,'null'::jsonb),result),
+    event=coalesce(nullif(p_event,'null'::jsonb),event),
+    cost_usd=case when p_event is not null and p_event <> 'null'::jsonb then greatest(0,(p_event->>'costUsd')::numeric) else cost_usd end,
+    state='ready'
+    where operation_key=p_key and state <> 'published';
+  if not found and not exists(select 1 from public.visibility_paid_operations where operation_key=p_key and state='published')
+    then raise exception 'operation missing'; end if;
+end $$;
+
+create or replace function public.visibility_v3_flush_operations()
+returns void language plpgsql security definer set search_path=public as $$
+declare op public.visibility_paid_operations;
+begin
+  perform pg_advisory_xact_lock(731900017);
+  for op in select * from public.visibility_paid_operations where state='ready' and event is not null
+    order by created_at limit 100 for update skip locked
+  loop
+    insert into public.llm_spend_events(workspace_id,feature,stage,engine,model,vendor,collection_method,run_id,
+      cost_estimate,input_tokens,output_tokens,cache_read_tokens,search_units,operation_key,created_at)
+    values(op.workspace_id,'visibility_v3',op.event->>'stage',op.event->>'engine',op.event->>'model',
+      op.event->>'vendor',op.collection_method,op.run_id,op.cost_usd,
+      coalesce((op.event->>'inputTokens')::integer,0),coalesce((op.event->>'outputTokens')::integer,0),
+      coalesce((op.event->>'cacheReadTokens')::integer,0),coalesce((op.event->>'searchUnits')::integer,0),op.operation_key,op.created_at)
+    on conflict(operation_key) where operation_key is not null do nothing;
+    update public.visibility_paid_operations set state='published' where operation_key=op.operation_key;
+  end loop;
+end $$;
+revoke all on function public.visibility_v3_reserve_operation(text,uuid,uuid,text,numeric,numeric,numeric,numeric) from public,anon,authenticated;
+revoke all on function public.visibility_v3_save_operation(text,jsonb,jsonb) from public,anon,authenticated;
+revoke all on function public.visibility_v3_flush_operations() from public,anon,authenticated;
+grant execute on function public.visibility_v3_reserve_operation(text,uuid,uuid,text,numeric,numeric,numeric,numeric) to service_role;
+grant execute on function public.visibility_v3_save_operation(text,jsonb,jsonb) to service_role;
+grant execute on function public.visibility_v3_flush_operations() to service_role;
+
+-- Admission summaries include unpublished charges and uncertain reservations, not just ledger rows.
+create or replace function public.visibility_v3_monthly_spend(p_month_start timestamptz,p_workspace_id uuid default null)
+returns table(collection_method text,engine text,total_usd numeric,events bigint)
+language sql security definer set search_path=public stable as $$
+  select x.method,x.engine,sum(x.cost)::numeric,count(*)::bigint from (
+    select e.collection_method as method,e.engine,e.cost_estimate as cost,e.workspace_id
+      from public.llm_spend_events e where e.feature='visibility_v3' and e.created_at >= p_month_start
+    union all
+    select o.collection_method,coalesce(o.event->>'engine',r.engine),coalesce(o.cost_usd,o.ceiling_usd),o.workspace_id
+      from public.visibility_paid_operations o join public.visibility_runs r on r.id=o.run_id
+      where o.state <> 'published'
+  ) x where p_workspace_id is null or x.workspace_id=p_workspace_id group by x.method,x.engine;
+$$;
