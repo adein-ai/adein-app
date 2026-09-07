@@ -5,7 +5,7 @@ browsable in Obsidian. Every claim here links back to a source — see [[Source 
 
 > **Reading this as Claude?** Start at [[START-HERE]], not here.
 
-**Status at a glance:** pre-launch; dry run 1 done (2026-09-04) and it exposed a scan methodology defect; scan redesign in progress, 20-brand run on hold. See [[Dry Run 1 and Scan Redesign]].
+**Status at a glance:** pre-launch; dry run 1 done (2026-09-04) and it exposed a scan methodology defect; scan v3 BUILT on `feature/scan-v3` (2026-09-07), review fixes pending, 20-brand run on hold. See [[Visibility v3 Pipeline]] and [[Scan v3 Review Round 1]].
 Full picture in [[Current Status]].
 
 ---
@@ -34,6 +34,7 @@ verification status, code paths and screenshots.
 |---|---|
 | [[Onboarding]] | 3-step AI wizard → first scan → dashboard |
 | [[Visibility Score]] | The core metric — composite, harmonic decay, confidence |
+| [[Visibility v3 Pipeline]] | The neutral two-stage scan rebuild (2026-09-07): engines, collector, fallback, read model; built, review fixes pending |
 | [[Prompt Portfolio]] | 20 tracked slots, A–D grading, Swap Advisor |
 | [[Prompt Intelligence]] | Discovery of new prompts + competitor mining |
 | [[Competitor Analysis]] | Share of Voice, leaderboard, head-to-head |
@@ -60,6 +61,7 @@ verification status, code paths and screenshots.
 ## Decisions & history
 
 - [[Dry Run 1 and Scan Redesign]] — what the first real run found; two-stage scan, cadence, pricing decisions
+- [[Scan v3 Review Round 1]] — the unfixed findings from the 2026-09-07 adversarial reviews, with the fix-pass file ownership
 - [[Decision Log]] — every locked decision with its rationale
 - [[Deferred - V1.5 and V2]] — what we consciously did not build
 - [[Change History]] — the running build log, newest first

@@ -54,3 +54,11 @@ must not be reused. **#18 — Instagram cadence is 1 carousel (3–8 slides) + 3
 
 ---
 *Compiled 2026-08-05.*
+
+
+## Added 2026-09-07 (scan v3 build)
+
+- **Founder setup before v3 can run in production:** `BRIGHT_DATA_SERP_ZONE` (create a SERP zone for AI Overviews), `BRIGHT_DATA_WEBHOOK_SECRET`, `VISIBILITY_CANARY_WORKSPACE_ID` (a system workspace with a placeholder brand profile), https `NEXT_PUBLIC_APP_URL`, Vercel Pro, Supabase Pro, raised OpenAI/Anthropic rate tiers, Stripe add-on prices. Names only; values in `.env.local`.
+- **Grounded Claude cost is 2 to 3x the plan estimate** (about $0.045 direct, $0.027 batch per answer vs $0.015 to $0.02). Standard add-on still clears at about $3.50 a month against $9; Pro COGS rises by a few dollars. Confirm the plan numbers in [[Pricing Discussion]] section 9 before launch.
+- **Copilot collector returns no country field**, so its location is labelled "vendor default location". Decide whether that is acceptable for the Pro add-on copy.
+- **Onboarding first scan:** the legacy first-scan claim was removed with the legacy path; on v3 the first scan currently goes through Run Now and counts against the on-demand quota (review finding L9/S17). The fix pass should make the first batch of a workspace `kind: onboarding` (quota exempt, retryable).

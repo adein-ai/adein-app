@@ -126,3 +126,11 @@ This vault is the mitigation — it only works if it stays current. → [[START-
 
 ---
 *Compiled 2026-08-05.*
+
+
+## Added 2026-09-07 (scan v3)
+
+- **Round-1 review findings are unfixed** on `feature/scan-v3`; the branch must not be deployed before [[Scan v3 Review Round 1]] is closed at zero (critical: webhook path never ingests collector snapshots and doubles spend through API fallback).
+- **No live-database run yet.** All 171 tests use fakes; PostgREST quirks (1000-row cap, numeric strings, `.select()` after `.update()`) were reviewed by reading only. The branch-DB stress test (plan step 13) is the first real proof.
+- **Bright Data dependency:** Perplexity collector auth-walled; Copilot unlocated; AI Overviews needs a separate SERP zone; vendor may retain prompts (privacy line shipped in the methodology panel and brand settings).
+- **Grounded Claude cost** above plan estimate (see Open Questions).

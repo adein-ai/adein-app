@@ -276,3 +276,8 @@ Supersedes the cold-start assumptions in the scan-redesign handoff (~$4.50 Stand
 stale margin table above; Stripe fee for an India account on foreign cards is ~5.9%, not 2.9%.
 | 2026-09-06 | Downgrade test: 4 variant runs (450 answers + analyses), 2 reviewer agents, `DOWNGRADE.md` | 1.5 h | **~$6.50** (incl. ~$0.50 wasted on a mislabelled duplicate Sonnet run) | $0 |
 | 2026-09-06 | Bright Data collector: vendor verification, key dialog, 1-prompt check, 90-answer pilot (`bd-run.mjs`), Haiku analysis, 2 research agents | 2 h | **$0.27** (collector $0 on free tier; $0.135 at list) | $0.0015/record after 5k free/month |
+| 2026-09-07 | Scan v3 step 0: Bright Data dataset ids (Perplexity, Gemini, Copilot, AI Mode) from the marketplace, 2-prompt schema pilots on 4 collector engines (country IN), grounded Claude `max_uses` 1 measurement (3 answers) | 1 h | **~$0.15** (collector $0 on free tier; Claude ~$0.14) | grounded Claude ~$0.045 direct / ~$0.027 batch per answer |
+| 2026-09-07 | Scan v3 build (agent-driven): migration, `lib/visibility/v3/**` (request builder, 4 API adapters + Claude batches, collector + webhook, analysis, stores, worker, scheduler, tick, budgets, canary, shadow, alerts, read model), routes, dashboard UI, legacy scan path deleted, 171 tests, calibration harness | ~9 h wall (8 build agents) | $0 (in-house; no paid calls in tests) | unchanged until rollout |
+| 2026-09-07 | Scan v3 round-1 adversarial reviews (logic, UI + honesty, security), findings recorded in the vault, fixes pending | ~1 h wall (3 review agents) | $0 | $0 |
+
+**Scan v3 subtotal so far: ~11 h wall · ~$0.15 one-time · running cost per plan to be reconciled in the stress test (step 13) against the COGS model ($4.21 Standard, $32.94 Pro).**

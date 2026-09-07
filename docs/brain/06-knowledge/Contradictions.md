@@ -101,3 +101,10 @@ just wrong. Copies now also live in this vault → [[Screenshots]].
 
 ---
 *Found 2026-08-05 during the vault build.*
+
+
+## Added 2026-09-07
+
+- [[Pricing Discussion]] section 9 still says "Claude model-only at +$9 (labelled no search)" on Standard. **Superseded** by the founder correction in the approved scan plan (2026-09-07): Claude is one configuration everywhere, grounded with `max_uses` 1, Batch API on scheduled runs; model-only Claude is removed from the product. The code (`lib/visibility/v3/plans.ts`, `engines/anthropic.ts`) follows the plan.
+- Older notes and `HANDOFF-fix-batch.md` reference `lib/openai.ts`, `lib/anthropic.ts`, `lib/scan.ts`, `lib/llm/run-platform-scan.ts`, `lib/visibility/collector.ts`, `/api/scan`. On `feature/scan-v3` these files are deleted; `lib/visibility/adapters.ts` keeps only the legacy read bridge.
+- `lib/plan.ts` quotas are now 30 / 80 prompts (were 20 / 40); any note quoting 20 / 40 is stale once the branch merges.

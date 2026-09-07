@@ -1,0 +1,49 @@
+# Visibility v3 Pipeline (scan rebuild)
+
+*Created 2026-09-07. Status: BUILT, round-1 reviewed, fixes NOT yet applied. Branch `feature/scan-v3`, checkpoint commit `8ac0b3c`, not pushed. Migration NOT applied. See [[Scan v3 Review Round 1]] for the open findings and [[Dry Run 1 and Scan Redesign]] for why this exists.*
+
+## What it is
+
+The neutral two-stage scan that replaces the primed v2 scan. Stage 1 sends an engine ONLY a neutral system line + market + language + the buyer prompt and stores the raw answer before anything brand-aware runs. Stage 2 (analysis) is the only stage that knows brand, aliases, domains and competitors; it never rewrites the answer. Every row carries `collection_method` (`api`, `browser_collector`, `api_fallback`) and the series never mix. Plan source: `~/.claude/plans/so-based-ont-eh-foamy-meteor.md` and `docs/Feature Plans/2026-09-07 Scan Rebuild and Collector.pdf`.
+
+## Engines and paths
+
+| Engine | On-demand / onboarding | Scheduled | Fallback |
+|---|---|---|---|
+| ChatGPT | OpenAI Responses API, web_search, user_location | Bright Data collector `gd_m7aof0k82r803d5bjm`, country | API, own labelled series |
+| Gemini | generateContent + google_search, market hint in system line | Bright Data collector `gd_mbz66arm2mf9cu856y` | API |
+| Perplexity | sonar API, user_location | API (collector is auth-walled, verified 2026-09-07) | none needed |
+| Claude | Messages API, `web_search_20250305`, `max_uses` 1, user_location | same, via Message Batches (24 h deadline) | direct API |
+| Google AI Overviews | queued to collector | Bright Data SERP API, `brd_ai_overview=2`, needs `BRIGHT_DATA_SERP_ZONE` | mark missing; `no_surface` when no overview shown |
+| Google AI Mode | queued to collector | collector `gd_mcswdt6z2elth3zqr2` | mark missing |
+| Copilot | queued to collector | collector `gd_m7di5jy6s9geokz8w` (returns no country) | mark missing |
+
+Plans (`lib/visibility/v3/plans.ts`): Standard 30 prompts / 6 branded / weekly cadence / 28-day window / 1 market / 4 on-demand runs / ChatGPT + Gemini + Perplexity, Claude grounded as add-on. Pro 80 / 12 / every 3 days / 14-day window / 5 markets / 8 on-demand / the four plus AI Overviews, AI Mode, Copilot as add-ons. Entitlements carry `addons` (jsonb).
+
+## Code map (`lib/visibility/v3/`)
+
+- Contracts: `constants.ts`, `types.ts`, `config.ts` (all env getters, dataset ids, kill switch `VISIBILITY_ENGINE_DISABLED`, flags `VISIBILITY_V3_ENABLED` / `VISIBILITY_V3_WORKSPACES`), `plans.ts`, `hash.ts`, `citations.ts`, `text-clean.ts`, `pricing.ts`, `spend.ts`.
+- Stage 1: `request-builder.ts` (only place a system line is built; `assertNeutral`), `engines/{base,openai,gemini,perplexity,anthropic,index}.ts` (Anthropic batch helpers included).
+- Collector: `collector/{client,ingest,webhook-handler,webhook-store,index}.ts`; fixtures with real vendor records in `__fixtures__/collector/`.
+- Stage 2: `analysis/{deterministic,llm,marketplaces,analyse,index}.ts` (Haiku extraction is brand-agnostic; target matched afterwards; three signals: prose, card, citation; position = mention order).
+- Orchestration: `deps.ts`, `runs-store.ts` (claim lock), `raw-store.ts`, `brand-context.ts`, `roster.ts`, `worker.ts` (execute, complete, fallback, expire), `scheduler.ts` (rolling daily slices + shadow), `budgets.ts`, `alerts.ts`, `alerts-admin.ts`, `tick.ts`, `on-demand.ts`, `canary.ts`, `shadow.ts`, `kill-switch.ts`.
+- Read side: `read-model.ts` (v3 rows to `VisibilitySampleInput`, coverage, roster tiles, Brand Battle, verbatim, method changes), `ui-labels.ts`; `lib/scan-store.ts` `loadDashboardPayload` branches to v3 per workspace flag and fills `DashboardPayload.v3` (`lib/types.ts`).
+- Routes: `app/api/cron/visibility-tick` (every 5 min, `maxDuration` 300, needs Vercel Pro), `app/api/webhooks/brightdata`, `app/api/scans/run-now` (v3: 202 queued, `after()` executes), `app/api/scans/progress`, `app/api/workspace/{alerts,engine-status,brand-profile}`.
+- UI: `EngineRoster`, `BrandBattleCard`, `BatchProgressStrip`, `MethodologyPanel` (Workspace hub tab), `AlertsPanel`, verbatim `MentionsPanel`, `BrandPanel` collection settings, roster-driven `LLMMatrixCard` / `IntegrationsPanel`, sample + coverage line in `VisibilityHero`.
+- Deleted (no primed generation can exist): `lib/openai.ts`, `lib/anthropic.ts`, `lib/llm/analysis.ts`, `lib/llm/run-platform-scan.ts`, `lib/visibility/collector.ts`, `lib/scan.ts`, `lib/run-workspace-scan.ts`, `app/api/scan`, `lib/prompts.ts`, `lib/search-log.ts`. Legacy read bridge kept in `lib/visibility/adapters.ts`.
+
+## Data (migration `20260907120000_visibility_v3_pipeline.sql`, NOT applied)
+
+`visibility_runs` (workspace x engine x run, batch_id, kind, method, market, status, unique run_key, vendor_job_id, deadline, lock, fallback_of, counts, cost), `visibility_raw_answers` (stored before analysis, unique (run_id, prompt_hash), request_hash, citations jsonb, shopping, ads, answer text / markdown / section html capped 64 KB, page_build_id, tokens, cost), `visibility_analyses` (unique (raw_answer_id, analysis_version)), `visibility_webhook_events`, `visibility_canary_daily`, `visibility_alerts`. Columns: `kb_prompts.is_branded`, `brand_profiles.market/language/markets/collector_opt_out`, `llm_spend_events.engine/model/vendor/collection_method/stage/run_id/search_units`, `entitlements.addons`. All new tables service-role only. Score version `v3_neutral_two_stage`; dashboards read v3 only when the workspace flag is on.
+
+## Rules encoded
+
+Store before analyse; request neutrality asserted before every paid call and pinned by `calibration.test.ts`; `no_surface` = surface absent, observed, never a fallback trigger; coverage denominator = prompts x entitled engines x scheduled runs in the window; missing stays null; branded prompts feed Brand Battle only; canary and shadow never reach dashboards; fallback only for API engines, never chained, budget-capped ($20 workspace / $300 global per month), all-or-nothing per engine; UTC everywhere; full page HTML never stored; secrets only via `config.ts`.
+
+## Verification status
+
+Gates at `8ac0b3c`: `tsc` clean, `npm test` 171/171 (all fake fetch / fake Supabase, no spend), `next build` green. Round 1 adversarial reviews done (logic, UI + honesty, security): findings recorded in [[Scan v3 Review Round 1]]. Round 2, stress test and the ChatGPT security pass have NOT happened. Nothing has run against a live database.
+
+## Founder setup surfaced by the build
+
+`BRIGHT_DATA_SERP_ZONE` (create a SERP zone for AI Overviews), `BRIGHT_DATA_WEBHOOK_SECRET` (16+ chars), `VISIBILITY_CANARY_WORKSPACE_ID` (system workspace with a placeholder brand profile), `NEXT_PUBLIC_APP_URL` https, Vercel Pro (5-minute cron, 300 s tick), Supabase Pro, OpenAI / Anthropic rate tiers, Stripe add-on prices. Measured: grounded Claude about $0.045 direct / $0.027 batch per answer (plan assumed $0.015 to $0.02).

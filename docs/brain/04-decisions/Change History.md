@@ -5,6 +5,22 @@ Newest first. The running detail lives in `docs/UI_Fixes.md`; this is the readab
 
 ---
 
+## 2026-09-07 — Scan v3 built end to end on `feature/scan-v3`; round-1 reviews recorded, fixes pending
+
+Executed the approved scan rebuild plan through step 12 round 1. Step 0 pilots: Bright Data dataset
+ids for Perplexity, Gemini, Copilot and AI Mode captured from the marketplace; AI Overviews needs the
+SERP API and a zone; Perplexity's collector is auth-walled (stays on the API); grounded Claude with
+`max_uses` 1 measured at about $0.045 direct / $0.027 batch per answer. Built: migration
+`20260907120000_visibility_v3_pipeline.sql` (NOT applied), `lib/visibility/v3/**` (neutral request
+builder, four API adapters incl. Claude batches, collector client + ingest + webhook, brand-agnostic
+analysis, stores with claim lock, worker with fallback, rolling scheduler + shadow, 5-minute tick,
+budgets, canary, kill switch, alerts, read model), routes, dashboard UI (roster, Brand Battle,
+progress strip, methodology, alerts, verbatim mentions, collection settings), and the legacy primed
+scan path deleted. Gates at checkpoint `8ac0b3c`: tsc clean, 171 tests, next build green. Three
+adversarial reviews produced 1 critical (webhook ingestion), 6 high and many medium/low findings,
+all recorded unfixed in [[Scan v3 Review Round 1]] with file ownership for the fix pass. Not pushed;
+nothing touched the live database. Feature note: [[Visibility v3 Pipeline]].
+
 ## 2026-09-07 — Upgrade trigger and upsell design parked as the gate for V1.5 / V2
 
 Founder instruction: why a customer upgrades from Standard to Pro, and the recommendation,

@@ -4,6 +4,14 @@
 
 ## Update 2026-09-04 (supersedes the lines below where they conflict)
 
+**Update 2026-09-07 (supersedes 09-04 where they conflict):** the scan rebuild is BUILT on branch
+`feature/scan-v3` (checkpoint `8ac0b3c`, not pushed, migration not applied). Round-1 adversarial
+reviews are done and their findings are recorded unfixed in [[Scan v3 Review Round 1]]; the next
+session runs the fix pass, round 2, the branch-DB stress test (ask first), then asks for the push go.
+The legacy primed scan code no longer exists on that branch. Active branch on disk is
+`feature/scan-v3`; `main` is still at `ced03c5` plus the vault commit `6856238` on
+`codex/remove-legacy-marketing`. Detail in [[Visibility v3 Pipeline]].
+
 Dry run 1 (Dot & Key, real customer path, local dev on the live DB) proved the flow end to end, then exposed a critical methodology defect: the scan primes the answer with the target brand, stores no raw answer and invents citations. All answer-derived numbers from the current pipeline are invalid. Redesign, cadence and pricing decisions are in [[Dry Run 1 and Scan Redesign]] and `dry-run/HANDOFF-scan-redesign.md`. Marketing surface removed from the product app (`ced03c5`); branch `main`. The 20-brand dry run is on hold until phases A and C of the redesign ship.
 
 ## One line
