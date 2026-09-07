@@ -41,8 +41,8 @@ function buildColumns(activePlatforms: string[], roster: V3EngineTile[] | null |
    Only the engines we actually query are listed, a sign for an engine we
    never run implies a column that will never exist. */
 const ENGINE_SIGNS: Record<string, { icon: string; color: string }> = {
-  chatgpt: { icon: "ti-message-2", color: "#138A7E" },
-  claude: { icon: "ti-sparkles", color: "#F59E0B" },
+  chatgpt: { icon: "ti-message-2", color: "var(--accent)" },
+  claude: { icon: "ti-sparkles", color: "var(--dv-cit)" },
 };
 
 function engineSign(label: string): { icon: string; color: string } {

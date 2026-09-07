@@ -35,6 +35,9 @@ create table if not exists public.visibility_runs (
   fallback_of uuid references public.visibility_runs(id) on delete set null,
   fallback_reason text,
   prompt_ids jsonb not null default '[]'::jsonb,
+  -- Ordered job list handed to an asynchronous vendor at submit time (R2-L1): completion maps vendor
+  -- records against this list, never against a reload of kb_prompts. Null for inline runs.
+  submitted_jobs jsonb,
   expected_count integer not null default 0,
   delivered_count integer not null default 0,
   ok_count integer not null default 0,
@@ -63,6 +66,12 @@ create index if not exists visibility_runs_open_idx
 create index if not exists visibility_runs_vendor_job_idx
   on public.visibility_runs (vendor, vendor_job_id)
   where vendor_job_id is not null;
+-- Per-workspace "already scheduled today" check (L11 / L19) reads by day and kind, not by a LIKE on run_key.
+create index if not exists visibility_runs_day_kind_idx
+  on public.visibility_runs (scheduled_for, kind, workspace_id);
+-- Quota (L13) and onboarding-state (L9) reads: workspace x kind, by creation time.
+create index if not exists visibility_runs_workspace_kind_created_idx
+  on public.visibility_runs (workspace_id, kind, created_at desc);
 
 drop trigger if exists trg_visibility_runs_set_updated_at on public.visibility_runs;
 create trigger trg_visibility_runs_set_updated_at
@@ -235,6 +244,9 @@ grant all on table public.visibility_alerts to service_role;
 -- ---------------------------------------------------------------------------
 -- 5. Columns on existing tables
 -- ---------------------------------------------------------------------------
+-- Pre-v3 prompts default to unbranded here; the pipeline re-classifies at load time with the brand
+-- profile (lib/visibility/v3/runs-store.ts classifyJobs, L8), so a prompt that names the brand is
+-- never sent as a neutrality violation. The flag is only ever widened, never cleared, by that path.
 alter table public.kb_prompts add column if not exists is_branded boolean not null default false;
 
 alter table public.brand_profiles add column if not exists market text not null default 'US';
@@ -255,5 +267,28 @@ alter table public.llm_spend_events add column if not exists run_id uuid;
 alter table public.llm_spend_events add column if not exists search_units integer not null default 0;
 create index if not exists llm_spend_events_feature_month_idx
   on public.llm_spend_events (feature, created_at desc);
+-- Monthly spend is summed in id-keyset pages (L4): (feature, created_at, id) keeps each page an index range scan.
+create index if not exists llm_spend_events_feature_created_id_idx
+  on public.llm_spend_events (feature, created_at, id);
+
+-- Server-side monthly aggregate for the spend guards (R2-L10): one row per (collection_method, engine)
+-- instead of paging every event of the month before each run. Service role only; the code falls back
+-- to the paged read when this function is missing and fails closed on any other error.
+create or replace function public.visibility_v3_monthly_spend(p_month_start timestamptz, p_workspace_id uuid default null)
+returns table (collection_method text, engine text, total_usd numeric, events bigint)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select e.collection_method, e.engine, coalesce(sum(e.cost_estimate), 0)::numeric as total_usd, count(*)::bigint as events
+  from public.llm_spend_events e
+  where e.feature = 'visibility_v3'
+    and e.created_at >= p_month_start
+    and (p_workspace_id is null or e.workspace_id = p_workspace_id)
+  group by e.collection_method, e.engine;
+$$;
+revoke all on function public.visibility_v3_monthly_spend(timestamptz, uuid) from public, anon, authenticated;
+grant execute on function public.visibility_v3_monthly_spend(timestamptz, uuid) to service_role;
 
 alter table public.entitlements add column if not exists addons jsonb not null default '[]'::jsonb;

@@ -4,7 +4,7 @@ import { LlmRequestError } from "@/lib/llm/errors";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
 import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
 import { defaultDeps } from "@/lib/visibility/v3/deps";
-import { enqueueOnDemandBatch } from "@/lib/visibility/v3/on-demand";
+import { enqueueOnDemandBatch, resolveRunNowKind } from "@/lib/visibility/v3/on-demand";
 import { executeBatchRuns } from "@/lib/visibility/v3/worker";
 import { after, NextResponse } from "next/server";
 import { rateLimitSharedStrict } from "@/lib/rate-limit";
@@ -50,21 +50,39 @@ export async function POST(request: Request) {
     // v3: queue the neutral two-stage batch and return at once; execution continues after the
     // response and the tick picks up anything the function lifetime cuts short.
     if (isV3EnabledForWorkspace(context.workspaceId)) {
-      // Monthly Run Now cap enforced here, server-side; onboarding batches are a
-      // different run kind and never count against it.
-      const entitlementError = await requireEntitlement(context.workspaceId, "run_on_demand");
-      if (entitlementError) {
-        return NextResponse.json(entitlementError, { status: 402 });
-      }
       const deps = defaultDeps();
+      // A workspace with no delivered v3 batch yet gets its first scan as kind "onboarding" (L9 / S17):
+      // quota exempt, never counted as a Run Now, retryable while no onboarding run has delivered and
+      // fewer than MAX_RUN_ATTEMPTS onboarding batches exist (R2-L8). Every later click is an on-demand
+      // run behind the monthly and daily caps.
+      const onboarding = (await resolveRunNowKind(context.workspaceId, deps)) === "onboarding";
+      if (onboarding) {
+        const access = await deps.getWorkspaceAccess(context.workspaceId);
+        if (!access.active) {
+          return NextResponse.json(
+            { error: "subscription_required", message: "An active subscription is required for this action." },
+            { status: 402 }
+          );
+        }
+      } else {
+        // Monthly Run Now cap enforced here, server-side.
+        const entitlementError = await requireEntitlement(context.workspaceId, "run_on_demand");
+        if (entitlementError) {
+          return NextResponse.json(entitlementError, { status: 402 });
+        }
+      }
       const queued = await enqueueOnDemandBatch(
-        { workspaceId: context.workspaceId, kind: "on_demand", requestedBy: user.id },
+        { workspaceId: context.workspaceId, kind: onboarding ? "onboarding" : "on_demand", requestedBy: user.id },
         deps
       );
       if (!queued.ok) {
         const status =
-          queued.reason === "quota" ? 402 : queued.reason === "unavailable" ? 503 : 409;
-        return NextResponse.json({ error: queued.message, reason: queued.reason }, { status });
+          queued.reason === "quota"
+            ? 402
+            : queued.reason === "unavailable" || queued.reason === "spend_guard"
+              ? 503
+              : 409;
+        return NextResponse.json({ error: queued.reason, message: queued.message, reason: queued.reason }, { status });
       }
       const batchId = queued.batchId;
       after(async () => {
@@ -74,7 +92,10 @@ export async function POST(request: Request) {
           // every run row records its own outcome; the tick resumes whatever is still queued
         }
       });
-      return NextResponse.json({ ok: true, batchId, queued: true, runs: queued.runs }, { status: 202 });
+      return NextResponse.json(
+        { ok: true, batchId, queued: true, runs: queued.runs, kind: queued.kind },
+        { status: 202 }
+      );
     }
 
     // The primed legacy scan path was deleted; a workspace that is not yet on
@@ -91,19 +112,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
 
-    const message = err instanceof Error ? err.message : "Failed to run scan";
-    let status = 500;
-    if (message.includes("API key")) {
-      status = message.includes("not configured") ? 503 : 401;
-    }
-    console.error(JSON.stringify({ event: "run_now_error", message }));
-    // Log the detail server-side; never echo raw internal errors to the client.
+    // Fixed codes only (S14): an error message can carry a request body fragment (JSON parse
+    // failures echo the input), so neither the log nor the client ever sees it.
+    const name = err instanceof Error ? err.name : "Error";
+    const status = err instanceof SyntaxError ? 400 : name === "StorageUnavailableError" ? 503 : 500;
+    console.error(JSON.stringify({ event: "run_now_error", name, status }));
     const clientMessage =
-      status === 503
-        ? "Scan service is not configured"
-        : status === 401
-          ? "Scan service authorization failed"
-          : "Failed to run scan";
+      status === 400 ? "Request body must be JSON" : status === 503 ? "Scan service is not available" : "Failed to run scan";
     return NextResponse.json({ error: clientMessage }, { status });
   }
 }

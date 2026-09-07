@@ -1,0 +1,206 @@
+// Round 5 adversarial probes for the round 4 backend fix. Read-only against the repo: nothing here
+// is imported by product code. Run from the repo root: npx tsx --test <this file>
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+import { MAX_RUN_ATTEMPTS } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/constants.ts";
+import { promptHash } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/hash.ts";
+import { storeRawAnswers } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/raw-store.ts";
+import { buildNeutralRequest } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/request-builder.ts";
+import { createBatch, getRun, markRun, onboardingState } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/runs-store.ts";
+import { makeHarness, okAnswer, seedWorkspace, type Harness } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/test-support/pipeline-harness.ts";
+import type { PromptJob, RunRow } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/types.ts";
+import { completeRun, executeRun, expireRun } from "/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/worker.ts";
+
+const minutes = (n: number) => n * 60_000;
+
+function jobsFor(h: Harness, workspaceId: string): PromptJob[] {
+  return h.db
+    .rows("kb_prompts")
+    .filter((r) => r.workspace_id === workspaceId)
+    .map((r) => ({
+      promptId: String(r.id),
+      promptText: String(r.prompt_text),
+      promptHash: promptHash(String(r.prompt_text)),
+      isBranded: false,
+    }));
+}
+
+async function seedRun(
+  h: Harness,
+  workspaceId: string,
+  spec: { engine: RunRow["engine"]; method: RunRow["collection_method"]; kind: RunRow["kind"] }
+): Promise<RunRow> {
+  const created = await createBatch(
+    {
+      workspaceId,
+      kind: spec.kind,
+      engines: [
+        {
+          engine: spec.engine,
+          collectionMethod: spec.method,
+          vendor: spec.method === "browser_collector" ? "brightdata" : "openai",
+        },
+      ],
+      market: "IN",
+      language: "en",
+      scheduledFor: "2026-09-07",
+      promptJobs: jobsFor(h, workspaceId),
+      runKeyPrefix: `r5:${randomUUID()}`,
+    },
+    h.deps
+  );
+  return created.runs[0];
+}
+
+const rawRowsOf = (h: Harness, runId: string) => h.db.rows("visibility_raw_answers").filter((r) => r.run_id === runId);
+const analysesOf = (h: Harness, runId: string) => h.db.rows("visibility_analyses").filter((r) => r.run_id === runId);
+
+function failingRead(h: Harness, table: string, failOn: number) {
+  const real = h.deps.supabase as unknown as { from: (t: string) => unknown };
+  let reads = 0;
+  const failed = { data: null, error: { code: "57P01", message: "terminating connection" } };
+  const broken = {
+    select: () => broken,
+    eq: () => broken,
+    order: () => broken,
+    maybeSingle: async () => failed,
+    single: async () => failed,
+    then: (resolve: (v: unknown) => unknown) => Promise.resolve(failed).then(resolve),
+  };
+  h.deps.supabase = {
+    from: (t: string) => {
+      if (t === table) {
+        reads += 1;
+        if (reads === failOn) return broken;
+      }
+      return real.from(t);
+    },
+  } as never;
+  return () => {
+    h.deps.supabase = real as never;
+  };
+}
+
+const deleteBrandProfile = (h: Harness, ws: string) => {
+  const idx = h.db.rows("brand_profiles").findIndex((r) => r.workspace_id === ws);
+  assert.ok(idx >= 0);
+  h.db.rows("brand_profiles").splice(idx, 1);
+};
+
+/** Put an inline run in the "worker died mid-run" shape with `storedTexts` already paid for. */
+async function deadInlineRun(h: Harness, ws: string, storedTexts: string[], attempt: number): Promise<RunRow> {
+  const run = await seedRun(h, ws, { engine: "gemini", method: "api", kind: "on_demand" });
+  const jobs = jobsFor(h, ws).filter((j) => storedTexts.includes(j.promptText));
+  await storeRawAnswers(
+    jobs.map((job) => ({
+      run,
+      job,
+      request: buildNeutralRequest({ engine: run.engine, promptText: job.promptText, market: run.market, language: run.language }),
+      answer: okAnswer(`ANSWER FOR: ${job.promptText}`, h.clock.now),
+    })),
+    h.deps
+  );
+  await markRun(
+    run.id,
+    {
+      status: "running",
+      attempt,
+      started_at: new Date(h.clock.now.getTime() - minutes(60)).toISOString(),
+      deadline_at: new Date(h.clock.now.getTime() - minutes(30)).toISOString(),
+      locked_at: new Date(h.clock.now.getTime() - minutes(60)).toISOString(),
+      locked_by: "dead",
+    },
+    h.deps
+  );
+  return (await getRun(run.id, h.deps)) as RunRow;
+}
+
+// ---- P1: the attempt counter serves two masters -------------------------------------------------
+
+test("P1: an inline run that spent its attempts on legitimate requeues gets ZERO storage retries", async () => {
+  const prompts = ["p1", "p2", "p3"];
+  const h = makeHarness();
+  const ws = seedWorkspace(h.db, { prompts });
+  const run = await deadInlineRun(h, ws, ["p1"], MAX_RUN_ATTEMPTS);
+
+  const restore = failingRead(h, "visibility_raw_answers", 1);
+  const after = await expireRun(run.id, h.deps);
+  restore();
+
+  console.log("P1 ->", after?.status, after?.error, "attempt", after?.attempt, "delivered", after?.delivered_count);
+  assert.equal(after?.status, "failed", "closed on the FIRST storage fault, no bounded retry at all");
+  assert.equal(after?.error, "storage");
+  assert.equal(rawRowsOf(h, run.id).length, 1, "the paid row is still in the table");
+  assert.equal(after?.delivered_count, 0, "the run row says 0 delivered while a paid row exists");
+  assert.equal(after?.completed_at !== null, true, "terminal: never re-read by the tick");
+  const alerts = h.db.rows("visibility_alerts").filter((a) => a.kind === "run_storage_failed");
+  assert.equal(alerts.length, 1);
+});
+
+test("P2: storage-fault attempts consume the inline requeue budget; prompts never asked, run closes 'completed'", async () => {
+  const prompts = ["q1", "q2", "q3"];
+  const h = makeHarness();
+  const ws = seedWorkspace(h.db, { prompts });
+  const run = await deadInlineRun(h, ws, ["q1"], 1);
+
+  // Two transient raw-answers read faults on two ticks: attempt 1 -> 2 -> 3.
+  for (let i = 0; i < 2; i++) {
+    const restore = failingRead(h, "visibility_raw_answers", 1);
+    const hurt = await expireRun(run.id, h.deps);
+    restore();
+    console.log("P2 tick", i, "->", hurt?.status, "attempt", hurt?.attempt);
+  }
+  const at = await getRun(run.id, h.deps);
+  assert.equal(at?.attempt, MAX_RUN_ATTEMPTS, "the storage faults burned the requeue budget");
+
+  // Storage is healthy again. q2 and q3 were never asked.
+  const after = await expireRun(run.id, h.deps);
+  console.log("P2 final ->", after?.status, after?.error, "delivered", after?.delivered_count, "expected", after?.expected_count);
+  assert.equal(rawRowsOf(h, run.id).length, 1, "q2 and q3 were never generated");
+  assert.equal(after?.status, "completed", "1 of 3 prompts reported as a completed run");
+  assert.equal(after?.delivered_count, 1);
+  assert.equal(after?.expected_count, 3);
+  assert.equal(h.calls.filter((c) => c.startsWith("generate")).length, 0, "no retry ever re-asked the missing prompts");
+});
+
+// ---- P3: the no_brand_profile close leaves paid rows unanalysed forever -------------------------
+
+test("P3: an onboarding run closed no_brand_profile stores paid rows, never analyses them, and still burns the free onboarding", async () => {
+  const prompts = ["r1", "r2", "r3"];
+  const h = makeHarness({
+    overrides: {
+      fetchCollectorSnapshot: async () => prompts.map((p, i) => ({ index: i + 1, raw: { answer_text: `ANSWER FOR: ${p}`, country: "IN" } })),
+    },
+  });
+  const ws = seedWorkspace(h.db, { prompts });
+  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "onboarding" });
+  assert.equal((await executeRun(run.id, h.deps))?.status, "submitted");
+
+  deleteBrandProfile(h, ws);
+  const done = await completeRun(run.id, h.deps);
+  console.log("P3 ->", done?.status, done?.error, "ok", done?.ok_count, "analyses", analysesOf(h, run.id).length);
+  assert.equal(done?.error, "no_brand_profile");
+  assert.equal(rawRowsOf(h, run.id).filter((r) => r.status === "ok").length, 3);
+  assert.equal(analysesOf(h, run.id).length, 0, "three paid ok rows with no analysis, ever");
+
+  const state = await onboardingState(ws, h.deps);
+  console.log("P3 onboardingState ->", JSON.stringify(state));
+  assert.equal(state.completed, true, "the free onboarding is spent on rows that can never be read");
+});
+
+// ---- P4: resumeRun still closes a brand-less run as expired/deadline with no counts --------------
+
+test("P4: resumeRun with a deleted profile closes expired/'deadline' (vendor's fault) with delivered_count 0", async () => {
+  const prompts = ["s1"];
+  const h = makeHarness();
+  const ws = seedWorkspace(h.db, { prompts });
+  const run = await deadInlineRun(h, ws, ["s1"], MAX_RUN_ATTEMPTS);
+  deleteBrandProfile(h, ws);
+  const after = await expireRun(run.id, h.deps);
+  console.log("P4 ->", after?.status, after?.error, "delivered", after?.delivered_count, "rows", rawRowsOf(h, run.id).length);
+  assert.equal(after?.status, "expired");
+  assert.equal(after?.error, "deadline", "blames the deadline for our own missing profile");
+  assert.equal(after?.delivered_count, 0, "no counts, while a paid row sits in the table");
+});

@@ -1,7 +1,9 @@
 // Workspace-facing view of visibility_alerts. Global alerts (workspace_id null) describe fleet
-// health and are only shown to owners and admins; every member sees their own workspace's rows.
+// health and are only shown to operators (VISIBILITY_OPERATOR_USER_IDS, resolved by the route),
+// never to a workspace role; every member sees their own workspace's rows.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AlertSeverity } from "./alerts";
+import { TENANT_CONTEXT_KEYS } from "./alerts";
 
 export const ALERTS_LIST_LIMIT = 50;
 
@@ -18,20 +20,47 @@ export interface AlertRow {
 
 export interface AlertScope {
   workspaceId: string;
-  /** Owners and admins also see global (workspace_id null) alerts. */
+  /** Operators (allowlisted user ids) also see and acknowledge global (workspace_id null) alerts. */
   includeGlobal: boolean;
+}
+
+/** Comma-separated user ids from VISIBILITY_OPERATOR_USER_IDS; blanks dropped, order irrelevant. */
+export function parseOperatorUserIds(raw: string | undefined | null): Set<string> {
+  return new Set(
+    String(raw ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0)
+  );
+}
+
+/** Operator gate: a user id is an operator only when it is on the allowlist. Never a workspace role. */
+export function isOperatorUser(userId: unknown, allowlist: ReadonlySet<string>): boolean {
+  return typeof userId === "string" && userId.length > 0 && allowlist.has(userId);
+}
+
+/** Fleet alerts describe the pipeline, not a customer: strip anything that identifies a tenant. */
+export function sanitizeGlobalContext(context: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(context)) {
+    if (TENANT_CONTEXT_KEYS.has(key)) continue;
+    out[key] = value;
+  }
+  return out;
 }
 
 const COLUMNS = "id, workspace_id, kind, severity, message, context, created_at, acknowledged_at";
 
 function asAlertRow(row: Record<string, unknown>): AlertRow {
+  const isGlobal = row.workspace_id == null;
+  const context = row.context && typeof row.context === "object" ? (row.context as Record<string, unknown>) : {};
   return {
     id: String(row.id),
-    workspace_id: row.workspace_id == null ? null : String(row.workspace_id),
+    workspace_id: isGlobal ? null : String(row.workspace_id),
     kind: String(row.kind ?? ""),
     severity: (["info", "warning", "critical"].includes(String(row.severity)) ? String(row.severity) : "warning") as AlertSeverity,
     message: String(row.message ?? ""),
-    context: row.context && typeof row.context === "object" ? (row.context as Record<string, unknown>) : {},
+    context: isGlobal ? sanitizeGlobalContext(context) : context,
     created_at: String(row.created_at ?? ""),
     acknowledged_at: row.acknowledged_at == null ? null : String(row.acknowledged_at),
   };
@@ -68,7 +97,7 @@ export async function listOpenAlerts(scope: AlertScope, supabase: SupabaseClient
 
 export type AcknowledgeResult = "acknowledged" | "already_acknowledged" | "not_found" | "forbidden";
 
-/** Acknowledge one alert the caller may see; a global alert needs the admin scope. */
+/** Acknowledge one alert the caller may see; a global alert needs the operator scope. */
 export async function acknowledgeAlert(
   input: { alertId: string } & AlertScope,
   now: Date,

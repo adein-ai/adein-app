@@ -11,7 +11,7 @@ import {
   parseBatchResults,
   submitBatch,
 } from "./anthropic.ts";
-import { EngineHttpError, errorCodeOf, fetchWithRetry } from "./base.ts";
+import { EngineHttpError, errorCodeOf, fetchWithRetry, readText } from "./base.ts";
 import { generate as generateGemini } from "./gemini.ts";
 import { API_ENGINE_ADAPTERS, generateAnswer, isApiEngineConfigured } from "./index.ts";
 import { generate as generateChatGPT } from "./openai.ts";
@@ -422,6 +422,57 @@ test("anthropic batch: request build, submit, status and JSONL results incl. err
   // Direct parser handles a canceled row too.
   const canceled = parseBatchResults(JSON.stringify({ custom_id: "x", result: { type: "canceled" } }), () => new Date(0), "b");
   assert.equal(canceled[0].answer.error, "http: batch canceled");
+});
+
+test("S3: fetchBatchResults refuses a results_url that is not https on api.anthropic.com, before any request", async () => {
+  for (const bad of [
+    "http://api.anthropic.com/v1/messages/batches/x/results",
+    "https://evil.example.com/v1/messages/batches/x/results",
+    "https://api.anthropic.com.evil.example/results",
+    "https://user:pw@api.anthropic.com/results",
+    "not a url",
+  ]) {
+    const stub = stubFetch([() => jsonResponse(200, {})]);
+    await assert.rejects(
+      fetchBatchResults(bad, { fetchImpl: stub.fetchImpl, sleepImpl: noSleep }, "msgbatch_x"),
+      (err: unknown) => err instanceof EngineHttpError && err.code === "parse" && !err.retryable
+    );
+    assert.equal(stub.calls.length, 0, `${bad} must not be fetched`);
+  }
+  const ok = stubFetch([() => new Response("", { status: 200 })]);
+  assert.deepEqual(await fetchBatchResults("https://api.anthropic.com/v1/messages/batches/x/results", { fetchImpl: ok.fetchImpl, sleepImpl: noSleep }, "b"), []);
+  assert.equal(ok.calls.length, 1);
+});
+
+test("S8: a 4xx error message carries the status only; the sanitized snippet stays available in memory for adapter decisions", async () => {
+  const stub = stubFetch([() => jsonResponse(400, { error: { message: `user_location rejected ${OPENAI_KEY} <html>body</html>` } })]);
+  await assert.rejects(
+    fetchWithRetry("https://example.test", { method: "POST" }, { fetchImpl: stub.fetchImpl, sleepImpl: noSleep }),
+    (err: unknown) => {
+      assert.ok(err instanceof EngineHttpError);
+      assert.equal(err.message, "http (400)");
+      assert.match(err.bodySnippet, /user_location/);
+      assertNoKey(err.bodySnippet);
+      return true;
+    }
+  );
+  const server = stubFetch([() => jsonResponse(503, { error: "upstream down" })]);
+  await assert.rejects(
+    fetchWithRetry("https://example.test", { method: "POST" }, { fetchImpl: server.fetchImpl, sleepImpl: noSleep, maxRetries: 0 }),
+    (err: unknown) => err instanceof EngineHttpError && /upstream down/.test(err.message)
+  );
+});
+
+test("S9: reading a body that never ends times out with a retryable timeout error instead of hanging", async () => {
+  const stalled = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("{"));
+      // never closes
+    },
+  });
+  const response = new Response(stalled, { status: 200 });
+  await assert.rejects(readText(response, 20), (err: unknown) => err instanceof EngineHttpError && err.code === "timeout" && err.retryable);
+  assert.equal(await readText(new Response("done", { status: 200 }), 1000), "done");
 });
 
 // ---- Shared error and retry behaviour --------------------------------------------------------------

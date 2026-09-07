@@ -200,20 +200,37 @@ function latencyOf(record: Record<string, unknown>): number | null {
   return Math.max(0, Date.parse(done) - Date.parse(sent));
 }
 
+/** Only a vendor `error` is an error; a `warning` (L14) is informational and the record is still read. */
 function vendorErrorOf(record: Record<string, unknown>): string | null {
-  const value = record.error ?? record.warning;
+  const value = record.error;
   if (value === null || value === undefined || value === "" || value === false) return null;
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return `vendor_error: ${sanitizeSnippet(text).slice(0, 160)}`;
 }
 
-/** Country the vendor says it ran with; falls back to the echoed input so a missing top-level field is not a mismatch. */
+const COUNTRY_RE = /^[A-Z]{2}$/;
+
+/**
+ * Country the vendor says it ran with; falls back to the echoed input so a missing top-level field is not a
+ * mismatch. Anything that is not an ISO alpha-2 code is treated as unreported (S8): the raw vendor string
+ * never reaches a stored error.
+ */
 function reportedCountry(record: Record<string, unknown>): string | null {
-  const direct = asString(record.country);
-  if (direct && direct.trim()) return direct.trim().toUpperCase();
-  const echoed = asString(asRecord(record.input).country);
-  return echoed && echoed.trim() ? echoed.trim().toUpperCase() : null;
+  const candidates = [asString(record.country), asString(asRecord(record.input).country)];
+  for (const candidate of candidates) {
+    const value = candidate?.trim().toUpperCase() ?? "";
+    if (!value) continue;
+    return COUNTRY_RE.test(value) ? value : null;
+  }
+  return null;
 }
+
+/**
+ * Surfaces that can legitimately show no AI answer for a query. An empty answer there is an observation
+ * (`no_surface`), never a failure. ChatGPT, Gemini and Perplexity always answer, so an empty record from
+ * those is a collection error and still counts against delivery (a fallback trigger, by design).
+ */
+const SURFACE_OPTIONAL_ENGINES: readonly EngineId[] = ["ai_mode", "copilot", "ai_overview"];
 
 /**
  * One vendor record -> EngineAnswer. Full page HTML (answer_html) is read only for the build id and never
@@ -246,6 +263,12 @@ export function recordToAnswer(
   }
   const text = cleanAnswerText(asString(record.answer_text) ?? asString(record.answer_text_raw));
   if (!text) {
+    if (SURFACE_OPTIONAL_ENGINES.includes(engine)) {
+      answer.status = "no_surface";
+      answer.searchUsed = null;
+      answer.searchMode = "none";
+      return answer;
+    }
     answer.status = "error";
     answer.error = "empty_answer";
     return answer;

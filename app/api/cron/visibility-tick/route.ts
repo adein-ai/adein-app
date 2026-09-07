@@ -1,28 +1,27 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { cronSecret } from "@/lib/visibility/v3/config";
+import { cronSecrets } from "@/lib/visibility/v3/config";
 import { defaultDeps } from "@/lib/visibility/v3/deps";
 import { runTick } from "@/lib/visibility/v3/tick";
 
 // The tick is bounded to ~40 s of new work but a long inline run may overrun; keep headroom.
 export const maxDuration = 300;
 
-function authorized(request: Request, secret: string): boolean {
+function authorized(request: Request, secrets: string[]): boolean {
   const auth = request.headers.get("authorization")?.trim() ?? "";
   const provided = Buffer.from(auth);
   // Vercel's scheduler authenticates with CRON_SECRET; manual callers use VISIBILITY_CRON_SECRET.
-  const accepted = [secret, process.env.CRON_SECRET?.trim() ?? ""]
-    .filter(Boolean)
-    .map((value) => Buffer.from(`Bearer ${value}`));
+  // Both are read through config.ts (S15), never from process.env here.
+  const accepted = secrets.map((value) => Buffer.from(`Bearer ${value}`));
   return accepted.some((expected) => expected.length === provided.length && timingSafeEqual(expected, provided));
 }
 
 export async function POST(request: Request) {
-  const secret = cronSecret();
-  if (!secret) {
+  const secrets = cronSecrets();
+  if (secrets.length === 0) {
     return NextResponse.json({ error: "Cron secret is not configured" }, { status: 503 });
   }
-  if (!authorized(request, secret)) {
+  if (!authorized(request, secrets)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {

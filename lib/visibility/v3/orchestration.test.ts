@@ -242,7 +242,7 @@ test("methodFor keeps collector-only engines on the collector and API engines on
 
 // ---- runs store ------------------------------------------------------------------------------
 
-test("createBatch inserts one run per engine with method-specific deadlines and skips duplicates", async () => {
+test("createBatch inserts one run per engine with no deadline until start, then method-specific deadlines, and skips duplicates", async () => {
   const h = harness();
   const ws = seedWorkspace(h.db);
   const input = {
@@ -264,11 +264,13 @@ test("createBatch inserts one run per engine with method-specific deadlines and 
   assert.equal(first.duplicates, 0);
   const byEngine = Object.fromEntries(first.runs.map((r) => [r.engine, r]));
   const t = h.clock.now.getTime();
-  assert.equal(new Date(byEngine.chatgpt.deadline_at as string).getTime(), t + minutes(COLLECTOR_SCHEDULED_WINDOW_MINUTES));
-  assert.equal(new Date(byEngine.perplexity.deadline_at as string).getTime(), t + minutes(20));
-  assert.equal(new Date(byEngine.claude.deadline_at as string).getTime(), t + minutes(24 * 60));
+  // L2: a queued run has no deadline; it is stamped when the run starts.
+  assert.ok(first.runs.every((r) => r.deadline_at === null));
   assert.equal(byEngine.chatgpt.run_key, "sched:2026-09-07:2:IN:chatgpt:browser_collector");
   assert.equal(byEngine.chatgpt.expected_count, 3);
+  assert.equal(new Date((await executeRun(byEngine.chatgpt.id, h.deps))?.deadline_at as string).getTime(), t + minutes(COLLECTOR_SCHEDULED_WINDOW_MINUTES));
+  assert.equal(new Date((await executeRun(byEngine.perplexity.id, h.deps))?.deadline_at as string).getTime(), t + minutes(20));
+  assert.equal(new Date((await executeRun(byEngine.claude.id, h.deps))?.deadline_at as string).getTime(), t + minutes(24 * 60));
 
   const again = await createBatch(input, h.deps);
   assert.equal(again.runs.length, 0);
@@ -276,7 +278,9 @@ test("createBatch inserts one run per engine with method-specific deadlines and 
 
   const onDemand = await createBatch({ ...input, kind: "on_demand", runKeyPrefix: "ondemand:x" }, h.deps);
   const collector = onDemand.runs.find((r) => r.engine === "chatgpt");
-  assert.equal(new Date(collector?.deadline_at as string).getTime(), t + minutes(COLLECTOR_ON_DEMAND_WINDOW_MINUTES));
+  assert.equal(collector?.deadline_at, null);
+  const started = await executeRun(String(collector?.id), h.deps);
+  assert.equal(new Date(started?.deadline_at as string).getTime(), t + minutes(COLLECTOR_ON_DEMAND_WINDOW_MINUTES));
 });
 
 test("claimRun refuses a second claim and reclaims a stale lock", async () => {
@@ -329,17 +333,35 @@ test("an auth error on the first answer stops the run early", async () => {
   assert.equal(h.calls.filter((c) => c === "analyse").length, 0);
 });
 
-test("a non-branded prompt that names the brand is recorded as a neutrality violation, not sent", async () => {
+test("an unflagged prompt that names the brand is classified branded at load (L8); classifier and neutrality gate share one word-boundary predicate (R2-L9)", async () => {
   const h = harness();
-  const ws = seedWorkspace(h.db, { prompts: ["best crm tools", "acme vs globex crm"] });
-  // Mark the branded one non-branded to force the violation path.
+  // "acme vs globex crm" was written before v3 and never flagged; "acmeware pricing plans" only contains
+  // the brand as a substring: the word-boundary predicate calls neither branded nor a violation, so it
+  // is sent as the neutral discovery prompt it is.
+  const ws = seedWorkspace(h.db, { prompts: ["best crm tools", "acme vs globex crm", "acmeware pricing plans"] });
   for (const row of h.db.rows("kb_prompts")) row.is_branded = false;
   const run = await seedRun(h, ws, { engine: "chatgpt", method: "api", kind: "on_demand" });
   const done = await executeRun(run.id, h.deps);
-  assert.equal(done?.status, "partial");
+  assert.equal(done?.status, "completed");
   const raw = rawRowsOf(h, run.id);
-  assert.equal(raw.filter((r) => r.error === "neutrality_violation").length, 1);
-  assert.equal(h.calls.filter((c) => c.startsWith("generate")).length, 1);
+  assert.equal(raw.filter((r) => r.error === "neutrality_violation").length, 0);
+  assert.equal(raw.find((r) => r.prompt_text === "acme vs globex crm")?.is_branded, true);
+  assert.equal(raw.find((r) => r.prompt_text === "acme vs globex crm")?.status, "ok");
+  assert.equal(raw.find((r) => r.prompt_text === "acmeware pricing plans")?.is_branded, false);
+  assert.equal(h.calls.filter((c) => c.startsWith("generate")).length, 3);
+});
+
+test("duplicate normalised prompt text collapses to one job so delivery ratios stay honest (L10)", async () => {
+  const h = harness({
+    fetchCollectorSnapshot: async () => [1, 2].map((index) => ({ index, raw: { answer_text: "x" } })),
+  });
+  const ws = seedWorkspace(h.db, { prompts: ["best crm for small teams", "Best CRM for small teams", "top project tools 2026"] });
+  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  assert.equal(run.expected_count, 2);
+  await executeRun(run.id, h.deps);
+  const done = await completeRun(run.id, h.deps);
+  assert.equal(done?.status, "completed");
+  assert.equal(fallbackOf(h, run.id), undefined);
 });
 
 // ---- worker: collector path + fallback -------------------------------------------------------
@@ -483,11 +505,11 @@ test("scheduled Claude submits a batch and ingests its results on completion", a
 
 // ---- on-demand quota -------------------------------------------------------------------------
 
-test("on-demand quota counts distinct batches with at least one ok answer; onboarding is exempt and unique", async () => {
+test("on-demand quota counts every batch created this month, in-flight and failed included (L13); onboarding is exempt and retryable (L9)", async () => {
   const h = harness({ getWorkspacePlan: async () => "standard", getWorkspaceAccess: async () => ({ active: true, plan: "standard" }) });
   const ws = seedWorkspace(h.db);
   assert.equal(await onDemandRunsUsed(ws, h.clock.now, h.deps), 0);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     const batch = await createBatch(
       {
         workspaceId: ws,
@@ -504,28 +526,56 @@ test("on-demand quota counts distinct batches with at least one ok answer; onboa
       },
       h.deps
     );
-    // Both engines ok in the same batch still count once; batch 3 delivered nothing.
-    for (const run of batch.runs) await markRun(run.id, { ok_count: i === 3 ? 0 : 2, status: "completed" }, h.deps);
+    // Both engines in the same batch count once. Batch 0 delivered nothing, batch 1 is still queued,
+    // batch 2 failed: all three were paid for and all three count. Spread over past days so the
+    // daily cap does not interfere with the monthly assertion.
+    for (const run of batch.runs) {
+      const row = h.db.rows("visibility_runs").find((r) => r.id === run.id);
+      if (row) row.created_at = new Date(h.clock.now.getTime() - minutes(60 * 24 * (i + 1))).toISOString();
+      if (i === 0) await markRun(run.id, { ok_count: 0, status: "completed" }, h.deps);
+      if (i === 2) await markRun(run.id, { status: "failed", error: "auth" }, h.deps);
+    }
   }
   assert.equal(await onDemandRunsUsed(ws, h.clock.now, h.deps), 3);
-  assert.deepEqual(await canRunOnDemand(ws, "standard", h.deps), { allowed: true, used: 3, limit: 4 });
+  const quota = await canRunOnDemand(ws, "standard", h.deps);
+  assert.deepEqual({ allowed: quota.allowed, used: quota.used, limit: quota.limit, reason: quota.reason }, { allowed: true, used: 3, limit: 4, reason: "ok" });
 
   const fourth = await enqueueOnDemandBatch({ workspaceId: ws, kind: "on_demand", requestedBy: "u1" }, h.deps);
   assert.equal(fourth.ok, true);
   if (fourth.ok) {
+    assert.equal(fourth.kind, "on_demand");
     const runs = await listBatchRuns(fourth.batchId, h.deps);
-    assert.ok(runs.every((r) => r.run_key.startsWith(`ondemand:${fourth.batchId}:`)));
-    for (const run of runs) await markRun(run.id, { ok_count: 1 }, h.deps);
+    // Day-scoped quota slot (R2-S1), not the batch id: the first Run Now of 2026-09-07 is slot 1.
+    assert.ok(runs.every((r) => r.run_key.startsWith("ondemand:2026-09-07:1:")));
   }
+  // Still queued (never delivered) and already counted: the monthly cap is closed.
   const blocked = await enqueueOnDemandBatch({ workspaceId: ws, kind: "on_demand", requestedBy: "u1" }, h.deps);
   assert.equal(blocked.ok, false);
   if (!blocked.ok) assert.equal(blocked.reason, "quota");
+  assert.equal((await canRunOnDemand(ws, "standard", h.deps)).reason, "monthly");
 
+  // Onboarding: exempt from the quota, retryable while nothing delivered, then closed for good.
   const onboarding = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
   assert.equal(onboarding.ok, true);
-  const again = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
-  assert.equal(again.ok, false);
-  if (!again.ok) assert.equal(again.reason, "duplicate");
+  if (!onboarding.ok) return;
+  assert.equal(onboarding.kind, "onboarding");
+  const firstRuns = await listBatchRuns(onboarding.batchId, h.deps);
+  assert.ok(firstRuns.every((r) => r.run_key.startsWith("onboarding:v3:a1:")));
+  const inFlight = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
+  assert.equal(inFlight.ok, false);
+  if (!inFlight.ok) assert.equal(inFlight.reason, "duplicate");
+  for (const run of firstRuns) await markRun(run.id, { status: "expired", error: "deadline" }, h.deps);
+  const retry = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
+  assert.equal(retry.ok, true);
+  if (!retry.ok) return;
+  const retryRuns = await listBatchRuns(retry.batchId, h.deps);
+  assert.ok(retryRuns.every((r) => r.run_key.startsWith("onboarding:v3:a2:")));
+  for (const run of retryRuns) await markRun(run.id, { status: "completed", ok_count: 1 }, h.deps);
+  const done = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
+  assert.equal(done.ok, false);
+  if (!done.ok) assert.equal(done.reason, "duplicate");
+  // None of the onboarding batches touched the on-demand counter.
+  assert.equal(await onDemandRunsUsed(ws, h.clock.now, h.deps), 4);
 });
 
 test("on-demand queues collector-only entitled engines to the collector and API engines to the API", async () => {
@@ -542,12 +592,14 @@ test("on-demand queues collector-only entitled engines to the collector and API 
 
 // ---- tick ------------------------------------------------------------------------------------
 
-test("runTick executes queued runs, polls submitted ones, expires dead ones and schedules the day once", async () => {
+test("runTick executes queued runs, polls submitted ones, requeues dead ones and schedules the day once per workspace", async () => {
   process.env.VISIBILITY_V3_ENABLED = "true";
   try {
     const h = harness({
       fetchCollectorSnapshot: async () => [1, 2, 3].map((index) => ({ index, raw: {} })),
     });
+    // Before 06:00 UTC nothing is scheduled, so the first tick only drives the seeded runs.
+    h.clock.now = new Date("2026-09-07T05:00:00.000Z");
     const ws = seedWorkspace(h.db);
     const queued = await seedRun(h, ws, { engine: "gemini", method: "api", kind: "on_demand" });
     const submitted = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "on_demand" });
@@ -567,15 +619,23 @@ test("runTick executes queued runs, polls submitted ones, expires dead ones and 
     const report = await runTick(h.clock.now, h.deps);
     assert.equal(report.executed, 1);
     assert.equal(report.polled, 1);
-    assert.equal(report.expired, 1);
+    assert.equal(report.expired, 0);
     assert.equal(report.stuck, 1);
     assert.equal((await getRun(queued.id, h.deps))?.status, "completed");
     assert.equal((await getRun(submitted.id, h.deps))?.status, "completed");
-    assert.equal((await getRun(dead.id, h.deps))?.status, "expired");
+    // L5 / L12: a dead inline run with nothing stored is requeued for another attempt, not thrown away.
+    const revived = await getRun(dead.id, h.deps);
+    assert.equal(revived?.status, "queued");
+    assert.equal(revived?.attempt, 2);
+    assert.equal(revived?.deadline_at, null);
     assert.ok(h.db.rows("visibility_alerts").some((a) => a.kind === "run_stuck"));
     assert.equal(report.scheduledRuns, 0);
+    // The next tick picks the requeued run up and finishes it.
+    h.clock.now = new Date("2026-09-07T05:05:00.000Z");
+    await runTick(h.clock.now, h.deps);
+    assert.equal((await getRun(dead.id, h.deps))?.status, "completed");
 
-    // 06:xx UTC schedules the day exactly once.
+    // From 06:00 UTC the day is scheduled; a later tick the same day adds nothing for that workspace (L11).
     h.clock.now = new Date("2026-09-08T06:02:00.000Z");
     const morning = await runTick(h.clock.now, h.deps);
     assert.ok(morning.scheduledRuns > 0);
@@ -585,6 +645,13 @@ test("runTick executes queued runs, polls submitted ones, expires dead ones and 
     h.clock.now = new Date("2026-09-08T06:40:00.000Z");
     const later = await runTick(h.clock.now, h.deps);
     assert.equal(later.scheduledRuns, 0);
+    // A late cron (11:00 UTC) still schedules a workspace that missed the morning (L11).
+    const lateWs = seedWorkspace(h.db);
+    h.clock.now = new Date("2026-09-08T11:00:00.000Z");
+    const late = await runTick(h.clock.now, h.deps);
+    assert.ok(late.scheduledRuns > 0);
+    assert.ok(h.db.rows("visibility_runs").some((r) => r.workspace_id === lateWs && String(r.run_key).startsWith("sched:2026-09-08:")));
+    assert.equal(h.db.rows("visibility_runs").filter((r) => r.workspace_id === ws && String(r.run_key).startsWith("sched:2026-09-08:")).length, scheduledRuns.length);
   } finally {
     delete process.env.VISIBILITY_V3_ENABLED;
   }
@@ -601,9 +668,11 @@ test("runScheduledBatches creates one batch per market for Pro and executes inli
     assert.equal(result.runs.length, 8);
     assert.equal(result.executed, 3);
     assert.equal(result.queued, 5);
+    // Second call the same day: the workspace is skipped before any insert is attempted (L11 / L19).
     const again = await runScheduledBatches(h.clock.now, h.deps, 1);
     assert.equal(again.runs.length, 0);
-    assert.equal(again.duplicates, 8);
+    assert.equal(again.duplicates, 0);
+    assert.equal(again.executed, 0);
   } finally {
     delete process.env.VISIBILITY_V3_ENABLED;
   }

@@ -15,9 +15,12 @@ import {
 } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { promptHash } from "./hash";
-import type { PromptJob, RunRow } from "./types";
+import { isBrandedPrompt } from "./prompt-classifier";
+import type { BrandContext, PromptJob, RunRow } from "./types";
 
 export const API_DEADLINE_MINUTES = 20;
+/** PostgREST returns at most 1000 rows per request; every unbounded read pages by id keyset (L18). */
+export const PAGE_SIZE = 1000;
 
 export interface BatchEngine {
   engine: EngineId;
@@ -37,6 +40,12 @@ export interface CreateBatchInput {
   runKeyPrefix: string;
   /** Provided when the prefix embeds the batch id (on-demand). */
   batchId?: string;
+  /**
+   * Stop at the first run_key collision instead of skipping it (R2-S1): when the prefix is a quota
+   * slot, the first engine's insert is the claim on that slot and the loser must not go on to insert
+   * the engines the winner has not reached yet.
+   */
+  abortOnDuplicate?: boolean;
 }
 
 export interface CreateBatchResult {
@@ -46,10 +55,35 @@ export interface CreateBatchResult {
 }
 
 export class StorageUnavailableError extends Error {
-  constructor() {
-    super("Storage unavailable");
+  /** Duck-typed by the worker: a retryable failure leaves the run open for the next tick instead of closing it. */
+  readonly retryable = true;
+  constructor(message = "Storage unavailable") {
+    super(message);
     this.name = "StorageUnavailableError";
   }
+}
+
+/**
+ * A write the database rejected for a reason other than a unique violation (connection dropped,
+ * statement timeout, failover). Retryable (R2-L5): a paid run is never closed as failed because a
+ * single insert or update hit a transient fault; the stored rows survive and the next tick resumes.
+ */
+export class StorageWriteError extends StorageUnavailableError {
+  constructor(table: string, code: string | undefined) {
+    super(`${table} write failed (${code ?? "unknown"})`);
+    this.name = "StorageWriteError";
+  }
+}
+
+/**
+ * StorageUnavailableError and its subclass StorageWriteError, by class and by name (a duplicate copy
+ * of this module still matches). One predicate for every caller that has to tell "our storage is
+ * unhappy, retry" apart from "this run is genuinely broken, close it".
+ */
+export function isStorageError(err: unknown): boolean {
+  if (err instanceof StorageUnavailableError) return true;
+  if (!(err instanceof Error)) return false;
+  return err.name === "StorageUnavailableError" || err.name === "StorageWriteError";
 }
 
 function requireDb(deps: PipelineDeps) {
@@ -78,7 +112,11 @@ export function vendorFor(engine: EngineId, method: CollectionMethod): string | 
   }
 }
 
-/** Deadline per collection method; a run past it is expired or falls back. */
+/**
+ * Deadline per collection method, measured from the moment the run STARTS (L2): a queued run has no
+ * deadline and is never expired before it ran. The worker stamps this when it marks the run running
+ * or submitted.
+ */
 export function deadlineFor(engine: EngineId, method: CollectionMethod, kind: RunKind, now: Date): string {
   const minutes = (() => {
     if (method === "browser_collector") {
@@ -110,7 +148,8 @@ export interface NewRunSpec {
   runKey: string;
   promptIds: string[];
   expectedCount: number;
-  deadlineAt: string;
+  /** Normally null at creation; the worker sets it at start. */
+  deadlineAt?: string | null;
   attempt?: number;
   fallbackOf?: string | null;
   fallbackReason?: string | null;
@@ -130,13 +169,14 @@ export function buildRunRow(spec: NewRunSpec): RunInsert {
     scheduled_for: spec.scheduledFor,
     vendor: spec.vendor,
     vendor_job_id: null,
-    deadline_at: spec.deadlineAt,
+    deadline_at: spec.deadlineAt ?? null,
     locked_at: null,
     locked_by: null,
     attempt: spec.attempt ?? 1,
     fallback_of: spec.fallbackOf ?? null,
     fallback_reason: spec.fallbackReason ?? null,
     prompt_ids: spec.promptIds,
+    submitted_jobs: null,
     expected_count: spec.expectedCount,
     delivered_count: 0,
     ok_count: 0,
@@ -158,7 +198,7 @@ export async function insertRun(row: RunInsert, deps: PipelineDeps): Promise<{ r
   const { data, error } = await supabase.from("visibility_runs").insert(row).select("*").single();
   if (error || !data) {
     if (isUniqueViolation(error)) return { run: null, duplicate: true };
-    throw new Error(`visibility_runs insert failed (${error?.code ?? "unknown"})`);
+    throw new StorageWriteError("visibility_runs", error?.code);
   }
   return { run: data as RunRow, duplicate: false };
 }
@@ -166,8 +206,10 @@ export async function insertRun(row: RunInsert, deps: PipelineDeps): Promise<{ r
 /** One row per engine; an engine whose run_key already exists is skipped and counted as a duplicate. */
 export async function createBatch(input: CreateBatchInput, deps: PipelineDeps): Promise<CreateBatchResult> {
   const batchId = input.batchId ?? randomUUID();
-  const now = deps.now();
-  const promptIds = input.promptJobs.map((job) => job.promptId).filter((id): id is string => Boolean(id));
+  // Duplicate normalised prompt text collapses to one job (L10): expected_count must equal the number
+  // of rows the (run_id, prompt_hash) index can hold, or delivery ratios fire spurious fallbacks.
+  const promptJobs = dedupeJobs(input.promptJobs);
+  const promptIds = promptJobs.map((job) => job.promptId).filter((id): id is string => Boolean(id));
   const runs: RunRow[] = [];
   let duplicates = 0;
 
@@ -185,13 +227,13 @@ export async function createBatch(input: CreateBatchInput, deps: PipelineDeps): 
         scheduledFor: input.scheduledFor,
         runKey: runKeyFor(input.runKeyPrefix, spec.engine, spec.collectionMethod),
         promptIds,
-        expectedCount: input.promptJobs.length,
-        deadlineAt: deadlineFor(spec.engine, spec.collectionMethod, input.kind, now),
+        expectedCount: promptJobs.length,
       }),
       deps
     );
     if (duplicate || !run) {
       duplicates += 1;
+      if (input.abortOnDuplicate) break;
       continue;
     }
     runs.push(run);
@@ -234,7 +276,7 @@ export type RunPatch = Partial<Omit<RunRow, "id" | "workspace_id" | "created_at"
 export async function markRun(runId: string, patch: RunPatch, deps: PipelineDeps): Promise<void> {
   const supabase = requireDb(deps);
   const { error } = await supabase.from("visibility_runs").update(patch).eq("id", runId);
-  if (error) throw new Error(`visibility_runs update failed (${error.code ?? "unknown"})`);
+  if (error) throw new StorageWriteError("visibility_runs", error.code);
 }
 
 /** Apply a final patch and drop the lock in one update. */
@@ -248,6 +290,34 @@ export async function getRun(runId: string, deps: PipelineDeps): Promise<RunRow 
   return (data as RunRow | null) ?? null;
 }
 
+/**
+ * In-flight runs (submitted / running / analysing), soonest deadline first so a 24 h Claude batch
+ * never crowds out a collector job due in minutes (L2).
+ */
+export async function listInFlightRuns(deps: PipelineDeps, limit = 25): Promise<RunRow[]> {
+  const supabase = requireDb(deps);
+  const { data } = await supabase
+    .from("visibility_runs")
+    .select("*")
+    .in("status", ["submitted", "running", "analysing"])
+    .order("deadline_at", { ascending: true })
+    .limit(limit);
+  return (data as RunRow[] | null) ?? [];
+}
+
+/** Queued runs, oldest first, read separately from the in-flight set so they cannot be starved (L2). */
+export async function listQueuedRuns(deps: PipelineDeps, limit = 50): Promise<RunRow[]> {
+  const supabase = requireDb(deps);
+  const { data } = await supabase
+    .from("visibility_runs")
+    .select("*")
+    .eq("status", "queued")
+    .order("created_at", { ascending: true })
+    .limit(limit);
+  return (data as RunRow[] | null) ?? [];
+}
+
+/** Kept for callers that want every open run in one list; the tick uses the two split readers. */
 export async function listOpenRuns(deps: PipelineDeps, limit = 25): Promise<RunRow[]> {
   const supabase = requireDb(deps);
   const { data } = await supabase
@@ -257,6 +327,37 @@ export async function listOpenRuns(deps: PipelineDeps, limit = 25): Promise<RunR
     .order("created_at", { ascending: true })
     .limit(limit);
   return (data as RunRow[] | null) ?? [];
+}
+
+/**
+ * Page through an arbitrary filtered query by id keyset. `build` must return a fresh builder with the
+ * caller's filters applied and no order or limit; ids are uuids, so ordering by id is total and stable.
+ */
+export async function fetchAllByIdKeyset<T extends { id: string }>(
+  build: () => {
+    gt: (column: string, value: string) => unknown;
+  },
+  pageSize = PAGE_SIZE
+): Promise<T[]> {
+  const out: T[] = [];
+  let lastId = "";
+  for (;;) {
+    // The Supabase builder is fluent; the cast keeps this helper free of the client's generic types.
+    let query = build() as unknown as {
+      gt: (c: string, v: string) => unknown;
+      order: (c: string, o: { ascending: boolean }) => unknown;
+      limit: (n: number) => PromiseLike<{ data: unknown; error: unknown }>;
+    };
+    if (lastId) query = query.gt("id", lastId) as typeof query;
+    const ordered = query.order("id", { ascending: true }) as typeof query;
+    const { data, error } = await ordered.limit(pageSize);
+    if (error) throw new Error("paged read failed");
+    const rows = (data as T[] | null) ?? [];
+    out.push(...rows);
+    if (rows.length < pageSize) break;
+    lastId = rows[rows.length - 1].id;
+  }
+  return out;
 }
 
 export async function listBatchRuns(batchId: string, deps: PipelineDeps): Promise<RunRow[]> {
@@ -269,19 +370,110 @@ export async function listBatchRuns(batchId: string, deps: PipelineDeps): Promis
   return (data as RunRow[] | null) ?? [];
 }
 
-/** True when any workspace already has a scheduled batch for the UTC day. */
+/**
+ * Workspaces that already have a scheduled batch for the UTC day (L11: per workspace, not fleet-wide,
+ * so a crash mid-fleet or a late cron never skips the rest). Uses the indexed scheduled_for column
+ * instead of a LIKE on run_key (L19).
+ */
+export async function workspacesScheduledForDay(day: string, deps: PipelineDeps): Promise<Set<string>> {
+  const supabase = requireDb(deps);
+  const rows = await fetchAllByIdKeyset<{ id: string; workspace_id: string }>(() =>
+    supabase.from("visibility_runs").select("id, workspace_id").eq("kind", "scheduled").eq("scheduled_for", day)
+  );
+  return new Set(rows.map((r) => String(r.workspace_id)));
+}
+
+/** True when any workspace already has a scheduled batch for the UTC day (kept for callers that only need the fleet answer). */
 export async function hasScheduledBatchForDay(day: string, deps: PipelineDeps): Promise<boolean> {
   const supabase = requireDb(deps);
   const { data } = await supabase
     .from("visibility_runs")
     .select("id")
-    .like("run_key", `sched:${day}:%`)
+    .eq("kind", "scheduled")
+    .eq("scheduled_for", day)
     .limit(1);
   return Array.isArray(data) && data.length > 0;
 }
 
-/** Prompt texts are re-read at execution time so an edited prompt is never run from a stale copy. */
-export async function loadPromptJobs(workspaceId: string, promptIds: string[], deps: PipelineDeps): Promise<PromptJob[]> {
+/** True once the workspace has any v3 batch that delivered (completed or partial); drives the onboarding kind (L9). */
+export async function hasCompletedV3Batch(workspaceId: string, deps: PipelineDeps): Promise<boolean> {
+  const supabase = requireDb(deps);
+  const { data } = await supabase
+    .from("visibility_runs")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .in("kind", ["scheduled", "on_demand", "onboarding"])
+    .in("status", ["completed", "partial"])
+    .limit(1);
+  return Array.isArray(data) && data.length > 0;
+}
+
+export interface OnboardingState {
+  /** An onboarding run already delivered: no further onboarding batch is ever created. */
+  completed: boolean;
+  /** An onboarding run is still open: wait for it rather than paying twice. */
+  inFlight: boolean;
+  /** Onboarding batches created so far (failed or expired ones included); the next attempt number is this + 1. */
+  attempts: number;
+}
+
+export async function onboardingState(workspaceId: string, deps: PipelineDeps): Promise<OnboardingState> {
+  const supabase = requireDb(deps);
+  const rows = await fetchAllByIdKeyset<{ id: string; batch_id: string; status: string }>(() =>
+    supabase.from("visibility_runs").select("id, batch_id, status").eq("workspace_id", workspaceId).eq("kind", "onboarding")
+  );
+  const batches = new Set(rows.map((r) => String(r.batch_id)));
+  let completed = rows.some((r) => r.status === "completed" || r.status === "partial");
+  if (!completed && rows.length > 0) {
+    // A run closed as failed (low delivery, deadline) can still hold delivered rows the customer paid
+    // for (R2-L8): those count as a delivered first scan, so onboarding is not bought again.
+    const { data } = await supabase
+      .from("visibility_raw_answers")
+      .select("id")
+      .in("run_id", rows.map((r) => r.id))
+      .in("status", ["ok", "no_surface"])
+      .limit(1);
+    completed = Array.isArray(data) && data.length > 0;
+  }
+  return {
+    completed,
+    inFlight: rows.some((r) => (OPEN_RUN_STATUSES as readonly string[]).includes(r.status)),
+    attempts: batches.size,
+  };
+}
+
+/** One job per prompt hash, first occurrence wins (L10). */
+export function dedupeJobs(jobs: PromptJob[]): PromptJob[] {
+  const seen = new Set<string>();
+  const out: PromptJob[] = [];
+  for (const job of jobs) {
+    if (seen.has(job.promptHash)) continue;
+    seen.add(job.promptHash);
+    out.push(job);
+  }
+  return out;
+}
+
+/**
+ * Stored flag OR classifier (L8): a pre-v3 prompt that names the brand was never flagged at write time
+ * and would otherwise be a permanent neutrality_violation error row. The classifier only widens the flag.
+ */
+export function classifyJobs(jobs: PromptJob[], brand: Pick<BrandContext, "brandName" | "aliases" | "competitors"> | null): PromptJob[] {
+  if (!brand || !brand.brandName) return jobs;
+  const context = { brandName: brand.brandName, aliases: brand.aliases, competitorNames: brand.competitors.map((c) => c.name) };
+  return jobs.map((job) => (job.isBranded ? job : { ...job, isBranded: isBrandedPrompt(job.promptText, context) }));
+}
+
+/**
+ * Prompt texts are re-read at execution time so an edited prompt is never run from a stale copy.
+ * Pass the brand context so unflagged branded prompts are classified (L8); duplicates collapse (L10).
+ */
+export async function loadPromptJobs(
+  workspaceId: string,
+  promptIds: string[],
+  deps: PipelineDeps,
+  brand: Pick<BrandContext, "brandName" | "aliases" | "competitors"> | null = null
+): Promise<PromptJob[]> {
   if (promptIds.length === 0) return [];
   const supabase = requireDb(deps);
   const { data } = await supabase
@@ -301,5 +493,6 @@ export async function loadPromptJobs(workspaceId: string, promptIds: string[], d
     });
   }
   // Keep the run's own order; prompts deleted since queueing simply drop out.
-  return promptIds.map((id) => byId.get(id)).filter((job): job is PromptJob => Boolean(job));
+  const ordered = promptIds.map((id) => byId.get(id)).filter((job): job is PromptJob => Boolean(job));
+  return classifyJobs(dedupeJobs(ordered), brand);
 }

@@ -4,6 +4,7 @@ import { getRequestUser } from "@/lib/auth-server";
 import { promptQuotaForPlan } from "@/lib/plan";
 import { getActivePlatformLabels } from "@/lib/platforms";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
 import { NextResponse } from "next/server";
 
 async function getBrandName(workspaceId: string): Promise<string> {
@@ -48,6 +49,8 @@ export async function GET(request: Request) {
     onboardingCompleted: workspace.onboardingCompleted,
     email: user.email,
     plan: workspace.plan,
+    // Which scan pipeline the dashboard reads; the legacy kickoff narration must never run on v3.
+    pipeline: isV3EnabledForWorkspace(workspace.workspaceId) ? "v3" : "legacy",
     promptQuota: promptQuotaForPlan(workspace.plan),
     activePlatforms: (() => {
       try {

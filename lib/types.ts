@@ -117,7 +117,9 @@ export interface DashboardTopicRow {
   id: string;
   name: string;
   prompts: number;
-  score: number;
+  /** null when nothing in the topic could be scored yet. The card prints "not measured yet";
+   *  never render a zero where data is missing. */
+  score: number | null;
   needsAttention: boolean;
 }
 
@@ -142,6 +144,12 @@ export interface DashboardPromptAnalysisRow {
   sentiment: Sentiment;
   answerSummary: string;
   evidence: string;
+  /** false when the stored answer text was not fetched for this view (only the newest rows carry text),
+   *  so an empty evidence string is "not loaded", never "no evidence". Absent on legacy rows. */
+  textLoaded?: boolean;
+  /** true when the engine showed no answer surface for this prompt: a real absence, not an unloaded
+   *  answer and not a mention miss inside an answer. Absent on legacy rows. */
+  noSurface?: boolean;
   competitors: string[];
 }
 
@@ -154,6 +162,9 @@ export interface DashboardPlatformScore {
   /** Required: every producer must state whether the engine actually ran, so
    *  an absent flag can never be read as "it did" and rendered as a zero. */
   hasData: boolean;
+  /** false when no previous window score exists, so a 0 delta is "no prior window",
+   *  never "steady". Absent on older producers (treated as unknown, shown as a dash). */
+  hasPrevious?: boolean;
 }
 
 /** Quadrant scatter row: Visibility (x) × position strength (y). Sentiment is
@@ -265,9 +276,11 @@ export interface V3EngineTile {
   sampleCount: number;
   expectedCount: number;
   lastObservedAt: string | null;
-  /** Model id when the vendor disclosed it; "model not disclosed by interface" otherwise */
+  /** Model id when the vendor disclosed it; "model not disclosed by interface" for collector rows; null when unknown */
   modelLabel: string | null;
   note: string | null;
+  /** Why a tile is missing when the roster knows: "collector_opt_out" (collector-only engine, workspace opted out). */
+  reason: string | null;
 }
 
 export interface V3Coverage {
@@ -280,6 +293,7 @@ export interface V3Coverage {
 
 export interface V3BrandBattle {
   promptCount: number;
+  /** Analysed (non-indeterminate) branded answers; the rows and the mention rate use the same set. */
   sampleCount: number;
   mentionRate: number | null;
   score: number | null;
@@ -303,11 +317,14 @@ export interface V3VerbatimAnswer {
   prompt: string;
   answerText: string;
   citations: Array<{ url: string; domain: string; verified: boolean }>;
-  brandMentioned: boolean;
+  /** null while the analysis is pending or unusable; never coerced to false */
+  brandMentioned: boolean | null;
   brandPosition: number | null;
-  cardPresence: boolean;
-  citationPresence: boolean;
+  cardPresence: boolean | null;
+  citationPresence: boolean | null;
   sentiment: string | null;
+  /** Branded prompt: shown for reading, excluded from the Mentions verdict (Brand Battle owns it). */
+  isBranded: boolean;
   generatedAt: string;
 }
 
@@ -321,6 +338,9 @@ export interface V3DashboardExtras {
   windowDays: number;
   sampleCount: number;
   coverage: V3Coverage;
+  /** Set client-side when the dashboard is filtered to one engine: the sample line beneath a
+   *  per-engine headline must name that engine's own sample, never the all-engine total. */
+  engineFilter?: { engine: string; label: string; sampleCount: number };
   roster: V3EngineTile[];
   brandBattle: V3BrandBattle | null;
   activeBatch: V3ActiveBatch | null;
@@ -328,6 +348,8 @@ export interface V3DashboardExtras {
   methodChanges: Array<{ date: string; engine: string; from: string; to: string }>;
   /** Most recent verbatim answers for the Mentions page (never summaries) */
   verbatim: V3VerbatimAnswer[];
+  /** Stored answers (status ok) in the window across every series, the denominator behind `verbatim` */
+  verbatimTotal: number;
   onDemand: { used: number; limit: number; resetsOn: string };
   /** Shown while only preview (onboarding / on-demand API) rows exist */
   previewNotice: string | null;

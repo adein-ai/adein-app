@@ -1,4 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
+import { requireBillingAdmin } from "@/lib/billing/authz";
 import { domainOf } from "@/lib/domain-verification";
 import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
@@ -36,7 +37,7 @@ function cleanMarkets(input: unknown): string[] | null {
 }
 
 /* Brand identity: the facts every scan, audit and brief is built on.
-   Aliases are load-bearing — a missing alias means a real mention is
+   Aliases are load-bearing, a missing alias means a real mention is
    never counted, so they are editable here, not frozen at onboarding. */
 
 const MAX_ALIASES = 12;
@@ -44,7 +45,7 @@ const MAX_VARIATIONS = 12;
 const MAX_FIELD = 200;
 const MAX_DESCRIPTION = 1000;
 
-/** Truncate without splitting a surrogate pair — a lone half is invalid JSON
+/** Truncate without splitting a surrogate pair, a lone half is invalid JSON
     text and Postgres rejects it with an opaque 500. */
 function safeTruncate(value: string, max: number): string {
   if (value.length <= max) return value;
@@ -58,7 +59,7 @@ function cleanList(input: unknown, cap: number): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of input) {
-    // Only real strings — coercing objects would store "[object Object]".
+    // Only real strings, coercing objects would store "[object Object]".
     if (typeof raw !== "string") continue;
     const value = safeTruncate(raw.trim(), MAX_FIELD);
     if (!value) continue;
@@ -84,7 +85,7 @@ async function requireWorkspace(request: Request) {
   if (!supabase) {
     return { error: NextResponse.json({ error: "Service not configured" }, { status: 503 }) };
   }
-  return { workspace, supabase };
+  return { workspace, supabase, user };
 }
 
 async function readCollectionSettings(
@@ -123,7 +124,7 @@ export async function GET(request: Request) {
     .eq("workspace_id", ctx.workspace.workspaceId)
     .maybeSingle();
 
-  // A read failure must not render as an empty brand — that would show a blank
+  // A read failure must not render as an empty brand, that would show a blank
   // form and a readiness verdict derived from nothing.
   if (error) {
     return NextResponse.json({ error: "Could not load brand profile" }, { status: 500 });
@@ -151,7 +152,7 @@ export async function GET(request: Request) {
       domainVariations: Array.isArray(data?.domain_variations)
         ? data.domain_variations.filter((a): a is string => typeof a === "string")
         : [],
-      // Host-bound, same rule as the audit gate — never report verified for a
+      // Host-bound, same rule as the audit gate, never report verified for a
       // proof that belongs to a different domain.
       domainVerified:
         Boolean(data?.domain_verified_at) &&
@@ -166,7 +167,7 @@ export async function PATCH(request: Request) {
     const ctx = await requireWorkspace(request);
     if ("error" in ctx) return ctx.error;
 
-    const body = (await request.json()) as {
+    const body = (await request.json().catch(() => null)) as {
       brandName?: string;
       websiteUrl?: string;
       primaryIndustry?: string;
@@ -175,7 +176,20 @@ export async function PATCH(request: Request) {
       domainVariations?: unknown;
       markets?: unknown;
       collectorOptOut?: unknown;
-    };
+    } | null;
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+
+    // SECURITY (S12): markets and the collector opt-out decide what the workspace pays to
+    // collect and which vendors see its prompts; only a billing admin (owner / admin) may
+    // change them. Identity fields stay editable by every member.
+    if (body.markets !== undefined || body.collectorOptOut !== undefined) {
+      const admin = await requireBillingAdmin(ctx.workspace.workspaceId, ctx.user.id);
+      if (!admin) {
+        return NextResponse.json({ error: "Only a workspace owner or admin can change collection settings" }, { status: 403 });
+      }
+    }
 
     const { data: current } = await ctx.supabase
       .from("brand_profiles")
@@ -307,14 +321,15 @@ export async function PATCH(request: Request) {
         { status: touchedCollection ? 503 : 500 }
       );
     }
-    // An update matching no row is not a success — never report "Saved".
+    // An update matching no row is not a success, never report "Saved".
     if (!written || written.length === 0) {
       return NextResponse.json({ error: "Brand profile not found" }, { status: 404 });
     }
 
     return NextResponse.json({ ok: true, domainReset });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not save brand profile";
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch {
+    // Fixed code only (S13): an exception message can carry a fragment of the request body
+    // or an internal detail, neither belongs in a response.
+    return NextResponse.json({ error: "Could not save brand profile" }, { status: 500 });
   }
 }

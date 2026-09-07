@@ -15,13 +15,12 @@ const URL_BASE = "https://app.example.com/api/webhooks/brightdata";
 interface FakeStoreState {
   inserted: Array<{ eventKey: string; payloadBytes: number }>;
   marked: Array<{ eventId: string; status: string; runId?: string | null; error?: string | null }>;
-  runningRuns: string[];
   runs: Record<string, { id: string; status: string }>;
   existingKeys: Set<string>;
 }
 
 function fakeStore(overrides: Partial<FakeStoreState> = {}): { store: WebhookStore; state: FakeStoreState } {
-  const state: FakeStoreState = { inserted: [], marked: [], runningRuns: [], runs: {}, existingKeys: new Set(), ...overrides };
+  const state: FakeStoreState = { inserted: [], marked: [], runs: {}, existingKeys: new Set(), ...overrides };
   const store: WebhookStore = {
     async insertEvent({ eventKey, payloadBytes }) {
       if (state.existingKeys.has(eventKey)) return { eventId: null, duplicate: true };
@@ -34,9 +33,6 @@ function fakeStore(overrides: Partial<FakeStoreState> = {}): { store: WebhookSto
     },
     async markEvent(eventId, patch) {
       state.marked.push({ eventId, ...patch });
-    },
-    async markRunRunning(runId) {
-      state.runningRuns.push(runId);
     },
   };
   return { store, state };
@@ -62,6 +58,8 @@ function deps(store: WebhookStore, extra: Partial<BrightDataWebhookDeps> = {}): 
       scheduled.push(task);
       void task();
     },
+    // Every test reuses one snapshot id; the throttle has its own test below.
+    rateLimit: async () => true,
     ...extra,
   };
 }
@@ -80,7 +78,7 @@ test("webhook: 503 when no secret is configured", async () => {
   assert.equal(res.status, 503);
 });
 
-test("webhook: 401 on a missing or wrong secret, both header forms accepted", async () => {
+test("webhook: 401 on a missing or wrong secret; only the Bearer form is accepted (S10)", async () => {
   const { store, state } = fakeStore({ runs: { [SNAPSHOT]: { id: "run_1", status: "submitted" } } });
   const missing = await handleBrightDataWebhook(request({ headers: { authorization: "" } }), deps(store));
   assert.equal(missing.status, 401);
@@ -88,9 +86,10 @@ test("webhook: 401 on a missing or wrong secret, both header forms accepted", as
   assert.equal(wrong.status, 401);
   const shortWrong = await handleBrightDataWebhook(request({ headers: { authorization: "Bearer a" } }), deps(store));
   assert.equal(shortWrong.status, 401);
-  assert.equal(state.inserted.length, 0);
+  // The alternate header was removed: the secret in x-webhook-secret is not an authorization.
   const direct = await handleBrightDataWebhook(request({ headers: { authorization: "", "x-webhook-secret": SECRET } }), deps(store));
-  assert.equal(direct.status, 200);
+  assert.equal(direct.status, 401);
+  assert.equal(state.inserted.length, 0);
 });
 
 test("webhook: 413 on an oversized body, read through request.text()", async () => {
@@ -114,25 +113,64 @@ test("webhook: 400 on a missing or malformed snapshot id", async () => {
   assert.equal(state.inserted.length, 0);
 });
 
-test("webhook: duplicate event returns 200 duplicate without touching the run", async () => {
+test("webhook: duplicate event re-polls a run that is still submitted (L20) and is a no-op otherwise", async () => {
+  const completed: string[] = [];
   const { store, state } = fakeStore({ existingKeys: new Set([SNAPSHOT]), runs: { [SNAPSHOT]: { id: "run_1", status: "submitted" } } });
-  const res = await handleBrightDataWebhook(request(), deps(store));
+  const res = await handleBrightDataWebhook(
+    request(),
+    deps(store, { loadCompleteRun: async () => async (runId: string) => void completed.push(runId) })
+  );
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, duplicate: true });
-  assert.equal(state.runningRuns.length, 0);
+  assert.deepEqual(await res.json(), { ok: true, duplicate: true, runId: "run_1", scheduled: true });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(completed, ["run_1"]);
   assert.equal(state.marked.length, 0);
+  assert.equal(state.inserted.length, 0);
+
+  const settled = fakeStore({ existingKeys: new Set([SNAPSHOT]), runs: { [SNAPSHOT]: { id: "run_1", status: "completed" } } });
+  const again = await handleBrightDataWebhook(
+    request(),
+    deps(settled.store, { loadCompleteRun: async () => async (runId: string) => void completed.push(runId) })
+  );
+  assert.deepEqual(await again.json(), { ok: true, duplicate: true });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(completed, ["run_1"]);
 });
 
-test("webhook: unknown snapshot is recorded as ignored", async () => {
+test("webhook: unknown snapshot is ignored without an event row (R2-S4)", async () => {
   const { store, state } = fakeStore();
   const res = await handleBrightDataWebhook(request(), deps(store));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true, ignored: true });
-  assert.equal(state.marked[0].status, "ignored");
-  assert.equal(state.runningRuns.length, 0);
+  assert.equal(state.inserted.length, 0, "a well-formed id we never issued must not fill the events table");
+  assert.equal(state.marked.length, 0);
 });
 
-test("webhook: happy path moves the run to running, schedules completion and marks the event processed", async () => {
+test("webhook: a replayed wake-up for a known snapshot is throttled to one completion per window (R2-S4)", async () => {
+  const completed: string[] = [];
+  const { store, state } = fakeStore({ runs: { [SNAPSHOT]: { id: "run_1", status: "submitted" } } });
+  const seen: string[] = [];
+  const limiter = async (key: string) => {
+    seen.push(key);
+    return seen.length === 1;
+  };
+  const d = deps(store, { rateLimit: limiter, loadCompleteRun: async () => async (runId: string) => void completed.push(runId) });
+  const first = await handleBrightDataWebhook(request(), d);
+  assert.equal(first.status, 200);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(completed, ["run_1"]);
+  for (let i = 0; i < 3; i++) {
+    const replay = await handleBrightDataWebhook(request(), d);
+    assert.equal(replay.status, 429);
+    assert.deepEqual(await replay.json(), { ok: true, runId: "run_1", throttled: true });
+  }
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(completed, ["run_1"], "replays never schedule another completion");
+  assert.equal(state.inserted.length, 1, "replays never insert event rows");
+  assert.ok(seen.every((key) => key === `bd-webhook:${SNAPSHOT}`));
+});
+
+test("webhook: happy path leaves the run submitted (L1), schedules completion and marks the event processed", async () => {
   const { store, state } = fakeStore({ runs: { [SNAPSHOT]: { id: "run_1", status: "submitted" } } });
   const completed: string[] = [];
   const res = await handleBrightDataWebhook(
@@ -141,7 +179,8 @@ test("webhook: happy path moves the run to running, schedules completion and mar
   );
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true, runId: "run_1", scheduled: true });
-  assert.deepEqual(state.runningRuns, ["run_1"]);
+  // The webhook never writes run status: the worker's completeRun claims a `submitted` run itself.
+  assert.equal(state.runs[SNAPSHOT].status, "submitted");
   assert.deepEqual(state.inserted.map((e) => e.eventKey), [SNAPSHOT]);
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(completed, ["run_1"]);
@@ -159,7 +198,6 @@ test("webhook: an already-running run is not moved back and a failing completion
     })
   );
   assert.equal(res.status, 200);
-  assert.equal(state.runningRuns.length, 0);
   await new Promise((r) => setImmediate(r));
   assert.equal(state.marked[0].status, "error");
   assert.equal(state.marked[0].error, "completeRun failed: Error");
@@ -170,12 +208,12 @@ test("webhook: 202 deferred when the worker module cannot be loaded", async () =
   const res = await handleBrightDataWebhook(request(), deps(store, { loadCompleteRun: async () => null }));
   assert.equal(res.status, 202);
   assert.deepEqual(await res.json(), { ok: true, runId: "run_3", deferred: true });
-  assert.deepEqual(state.runningRuns, ["run_3"]);
+  assert.equal(state.runs[SNAPSHOT].status, "submitted");
   assert.equal(state.marked[0].status, "processed");
 });
 
 test("webhook: 503 when the store is unavailable", async () => {
-  const { store } = fakeStore();
+  const { store } = fakeStore({ runs: { [SNAPSHOT]: { id: "run_1", status: "submitted" } } });
   const broken: WebhookStore = {
     ...store,
     insertEvent: async () => {

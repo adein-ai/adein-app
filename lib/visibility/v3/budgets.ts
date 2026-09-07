@@ -1,9 +1,9 @@
 // Spend guards (UTC month) and the on-demand run quota. Every guard fails closed: an unreadable
 // ledger blocks paid fallback work rather than letting it run unmetered.
 import { fallbackBudgetGlobalUsd, fallbackBudgetPerWorkspaceUsd, globalMonthlySpendGuardUsd } from "./config";
-import { FALLBACK_BUDGET_ALERT_RATIO } from "./constants";
+import { FALLBACK_BUDGET_ALERT_RATIO, ON_DEMAND_RUNS_PER_DAY } from "./constants";
 import type { PipelineDeps } from "./deps";
-import { utcMonthStart } from "./hash";
+import { utcDay, utcMonthStart } from "./hash";
 import { v3LimitsForPlan } from "./plans";
 
 export interface FallbackBudgetState {
@@ -49,34 +49,62 @@ function safeRatio(used: number, budget: number): number {
   return Math.max(0, used) / budget;
 }
 
-/** Distinct on-demand batches this UTC month that delivered at least one ok answer. */
 /** Only storage and the clock are needed, so entitlement gates can call this without the full pipeline wiring. */
 export type OnDemandQuotaDeps = Pick<PipelineDeps, "supabase" | "now">;
 
-export async function onDemandRunsUsed(workspaceId: string, now: Date, deps: OnDemandQuotaDeps): Promise<number> {
-  if (!deps.supabase) return 0;
-  const { data, error } = await deps.supabase
-    .from("visibility_runs")
-    .select("batch_id, ok_count")
-    .eq("workspace_id", workspaceId)
-    .eq("kind", "on_demand")
-    .gte("created_at", utcMonthStart(now));
-  if (error) return Number.MAX_SAFE_INTEGER; // unreadable counter: fail closed
+/**
+ * Distinct on-demand batches CREATED since `since`, whatever their outcome (L13 / S5): a batch that is
+ * still running, failed or expired has already cost money, so it counts. Unreadable = fail closed.
+ */
+async function onDemandBatchesSince(workspaceId: string, since: string, deps: OnDemandQuotaDeps): Promise<number> {
+  // No client = unreadable counter = fail closed (R2-S3), same as a query error.
+  if (!deps.supabase) return Number.MAX_SAFE_INTEGER;
   const batches = new Set<string>();
-  for (const row of (data ?? []) as Array<{ batch_id: string; ok_count: number | null }>) {
-    if ((row.ok_count ?? 0) > 0) batches.add(String(row.batch_id));
+  let lastId = "";
+  for (;;) {
+    let query = deps.supabase
+      .from("visibility_runs")
+      .select("id, batch_id")
+      .eq("workspace_id", workspaceId)
+      .eq("kind", "on_demand")
+      .gte("created_at", since);
+    if (lastId) query = query.gt("id", lastId);
+    const { data, error } = await query.order("id", { ascending: true }).limit(1000);
+    if (error) return Number.MAX_SAFE_INTEGER; // unreadable counter: fail closed
+    const rows = (data ?? []) as Array<{ id: string; batch_id: string }>;
+    for (const row of rows) batches.add(String(row.batch_id));
+    if (rows.length < 1000) break;
+    lastId = String(rows[rows.length - 1].id);
   }
   return batches.size;
+}
+
+/** On-demand batches this UTC month, in-flight and failed ones included. */
+export async function onDemandRunsUsed(workspaceId: string, now: Date, deps: OnDemandQuotaDeps): Promise<number> {
+  return onDemandBatchesSince(workspaceId, utcMonthStart(now), deps);
+}
+
+/** On-demand batches today (UTC). */
+export async function onDemandRunsUsedToday(workspaceId: string, now: Date, deps: OnDemandQuotaDeps): Promise<number> {
+  return onDemandBatchesSince(workspaceId, `${utcDay(now)}T00:00:00.000Z`, deps);
 }
 
 export interface OnDemandQuota {
   allowed: boolean;
   used: number;
   limit: number;
+  usedToday: number;
+  dailyLimit: number;
+  /** Which cap blocked the run; "ok" when allowed. */
+  reason: "ok" | "monthly" | "daily";
 }
 
 export async function canRunOnDemand(workspaceId: string, plan: string, deps: OnDemandQuotaDeps): Promise<OnDemandQuota> {
   const limit = v3LimitsForPlan(plan).onDemandRunsPerMonth;
-  const used = await onDemandRunsUsed(workspaceId, deps.now(), deps);
-  return { allowed: used < limit, used, limit };
+  const now = deps.now();
+  const used = await onDemandRunsUsed(workspaceId, now, deps);
+  const usedToday = await onDemandRunsUsedToday(workspaceId, now, deps);
+  const dailyLimit = ON_DEMAND_RUNS_PER_DAY;
+  const reason: OnDemandQuota["reason"] = used >= limit ? "monthly" : usedToday >= dailyLimit ? "daily" : "ok";
+  return { allowed: reason === "ok", used, limit, usedToday, dailyLimit, reason };
 }

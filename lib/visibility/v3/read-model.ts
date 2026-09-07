@@ -11,8 +11,10 @@
 //   - Branded prompts (is_branded) feed Brand Battle only. Discovery Visibility is unbranded.
 //   - Series never mix: see splitSeries.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildCitationUrl, isOwnedDomain } from "@/lib/citations";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type {
+  DashboardCitationRow,
   V3ActiveBatch,
   V3BrandBattle,
   V3Coverage,
@@ -27,6 +29,7 @@ import {
   ANALYSIS_VERSION,
   COLLECTION_METHOD_LABELS,
   COLLECTION_METHODS,
+  COLLECTOR_ONLY_ENGINES,
   ENGINE_IDS,
   ENGINE_LABELS,
   OPEN_RUN_STATUSES,
@@ -43,7 +46,12 @@ import type { AnalysisRow, RawAnswerRow, RunRow, WorkspaceRoster } from "./types
 
 // ---- shapes ------------------------------------------------------------------------------------
 
-/** Raw answer without the heavy vendor blobs (markdown, html, shopping, ads); answer_text stays. */
+/**
+ * Raw answer without the heavy vendor blobs (markdown, html, shopping, ads). answer_text is only
+ * loaded for the most recent TEXT_ROWS_CAP ok rows (the verbatim feed and the evidence excerpts);
+ * every other row carries null there, which the builders treat as "text not loaded", never as
+ * "no answer".
+ */
 export type V3RawRow = Omit<
   RawAnswerRow,
   "answer_markdown" | "answer_section_html" | "sources_consulted" | "shopping" | "ads" | "search_queries" | "page_build_id"
@@ -110,10 +118,12 @@ export interface ReadModelDeps {
 /** Run kinds the dashboard reads. Canary and shadow runs are QA-only and never shown. */
 export const READ_RUN_KINDS: readonly RunKind[] = ["scheduled", "on_demand", "onboarding"];
 
+// answer_text is deliberately absent: it is up to 40k chars per row and is fetched separately
+// for the capped verbatim subset only (S7).
 const RAW_COLUMNS = [
   "id", "workspace_id", "run_id", "prompt_id", "prompt_text", "prompt_hash", "is_branded", "request_hash",
   "engine", "model", "collection_method", "vendor", "vendor_job_id", "market", "language", "status",
-  "search_used", "search_mode", "citations", "answer_text", "input_tokens", "output_tokens",
+  "search_used", "search_mode", "citations", "input_tokens", "output_tokens",
   "cached_input_tokens", "search_units", "cost_usd", "latency_ms", "error", "generation_version",
   "generated_at", "created_at",
 ].join(", ");
@@ -124,11 +134,19 @@ const RUN_COLUMNS = [
 ].join(", ");
 
 const PAGE_SIZE = 1000;
+/** Hard ceiling on raw rows read per dashboard load (Pro: 80 prompts x 7 engines x 5 markets x ~5 refreshes = 14k). */
+export const MAX_RAW_ROWS = 20_000;
+/** Analyses are fetched per chunk of raw ids; PostgREST caps a page at 1000, so every chunk is paged too. */
+export const ANALYSIS_ID_CHUNK = 200;
+/** Ok rows (newest first) whose answer_text is loaded: the verbatim feed plus evidence excerpts. */
+export const TEXT_ROWS_CAP = 60;
 const VERBATIM_LIMIT = 20;
 const EVIDENCE_CHARS = 280;
 export const MODEL_NOT_DISCLOSED = "model not disclosed by interface";
 export const PREVIEW_LABEL = "preview, API-based";
 export const VENDOR_DEFAULT_LOCATION = "vendor default location";
+/** Roster reason attached to a missing tile when the workspace opted out of the collector. */
+export const REASON_COLLECTOR_OPT_OUT = "collector_opt_out";
 
 function defaultDeps(): ReadModelDeps {
   return { supabase: getSupabaseAdmin(), now: () => new Date() };
@@ -153,9 +171,20 @@ export function isObservedRow(row: Pick<V3ReadRow, "raw" | "analysis">): boolean
 }
 
 /** Rows with a chatty-but-unusable analysis (parse_error / error / skipped) are indeterminate, not zero. */
-function analysisIndeterminate(analysis: AnalysisRow | null): boolean {
+export function analysisIndeterminate(analysis: AnalysisRow | null): boolean {
   if (!analysis) return true;
   return analysis.indeterminate || analysis.status !== "ok";
+}
+
+/**
+ * Rows the prompt tables may print a verdict for: observed, and either "no surface" (a real
+ * absence) or an ok answer whose analysis is usable. An indeterminate analysis is observed for
+ * coverage but has no verdict, so it must never reach a table as "Not mentioned" with a score.
+ */
+export function isVerdictRow(row: Pick<V3ReadRow, "raw" | "analysis">): boolean {
+  if (!isObservedRow(row)) return false;
+  if (row.raw.status === "no_surface") return true;
+  return !analysisIndeterminate(row.analysis);
 }
 
 export function rowToSample(row: V3ReadRow, topic: string): VisibilitySampleInput {
@@ -300,6 +329,36 @@ export interface TileInput {
 }
 
 /**
+ * Why an engine is not collected. The roster's `missingReasons` (built by loadWorkspaceRoster) is
+ * authoritative; when it is absent (an older roster shape) the one reason the UI can derive on its
+ * own is the collector opt-out: a collector-only engine has no API, so an opted-out workspace never
+ * sees it. Missing stays missing, with the reason printed, never substituted.
+ */
+export function missingReasonFor(
+  engine: EngineId,
+  roster: Pick<WorkspaceRoster, "collectorOptOut"> & { missingReasons?: Partial<Record<string, string>> }
+): string | null {
+  const explicit = roster.missingReasons?.[engine];
+  if (typeof explicit === "string" && explicit.trim()) return explicit.trim();
+  if (roster.collectorOptOut && COLLECTOR_ONLY_ENGINES.includes(engine)) return REASON_COLLECTOR_OPT_OUT;
+  return null;
+}
+
+/** Entitled engines that can actually be scheduled: an opted-out workspace loses the collector-only ones. */
+export function collectableEngines(
+  roster: Pick<WorkspaceRoster, "entitledEngines" | "collectorOptOut"> & { missingReasons?: Partial<Record<string, string>> }
+): EngineId[] {
+  return roster.entitledEngines.filter((engine) => missingReasonFor(engine, roster) === null);
+}
+
+/** "preview, API-based" / "preview, consumer interface": the label names the method the rows really used. */
+export function previewLabelFor(method: CollectionMethod | null): string {
+  if (method === "browser_collector") return "preview, consumer interface";
+  if (method === "api_fallback") return "preview, collected via API";
+  return PREVIEW_LABEL;
+}
+
+/**
  * Tile status. Observations win: an engine with data in the window is active (or no_surface when
  * every observation was "surface absent"); only an engine with nothing observed yet reports the
  * queued / pending state of its open run, and missing when nothing is queued either.
@@ -327,11 +386,18 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
   const limits = v3LimitsForPlan(roster.plan);
   const counts = cappedPromptCounts(input.prompts, roster.plan);
   const expectedPerEngine = counts.unbranded * scheduledRunsInWindow(input.windowDays, limits.cadenceDays);
+  const collectable = new Set<EngineId>(collectableEngines(roster));
+  // Engines the roster dropped from entitlement for a stated reason (collector opt-out) still get
+  // a tile, shown as missing with that reason; the tile is the explanation.
+  const reasoned = Object.keys(roster.missingReasons ?? {}).filter((engine): engine is EngineId =>
+    (ENGINE_IDS as readonly string[]).includes(engine)
+  );
   const shown = new Set<EngineId>([
     ...roster.entitledEngines,
     ...roster.unconfiguredEngines,
     ...roster.disabledEngines,
     ...roster.availableAddons,
+    ...reasoned,
   ]);
   const openRuns = input.runs.filter((run) => isOpenRunStatus(run.status));
 
@@ -346,11 +412,15 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
     const locationLabel =
       engine === "copilot" ? VENDOR_DEFAULT_LOCATION : (latest?.raw.market ?? roster.market);
     const methodLabel = `${COLLECTION_METHOD_LABELS[plannedMethod]}, ${locationLabel}`;
+    // Preview rows are labelled by the method they were collected with, not by the run kind: an
+    // on-demand batch for a collector-only engine goes through the collector and must not read
+    // "API-based".
     const previewLabel =
-      observed.length > 0 && observed.every((row) => row.run.kind !== "scheduled") ? PREVIEW_LABEL : null;
+      observed.length > 0 && observed.every((row) => row.run.kind !== "scheduled") ? previewLabelFor(method) : null;
     const modelLabel = latest
       ? latest.raw.model ?? (latest.raw.collection_method === "browser_collector" ? MODEL_NOT_DISCLOSED : null)
       : null;
+    const reason = status === "missing" ? missingReasonFor(engine, roster) : null;
 
     const engineSamples = input.samples.filter((s) => s.platform === engine);
     const eligible = engineSamples.filter((s) => !s.indeterminate);
@@ -385,10 +455,11 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
       score: aggregate?.score ?? null,
       mentionRate,
       sampleCount: primaryRows.filter((row) => !row.raw.is_branded).length,
-      expectedCount: roster.entitledEngines.includes(engine) ? expectedPerEngine : 0,
+      expectedCount: collectable.has(engine) ? expectedPerEngine : 0,
       lastObservedAt: latest?.raw.generated_at ?? null,
       modelLabel,
       note,
+      reason,
     };
   });
 }
@@ -400,8 +471,11 @@ export function buildBrandBattle(
   now: Date
 ): V3BrandBattle | null {
   if (brandBattle.length === 0) return null;
+  // One eligibility rule for every number on the card: indeterminate rows (analysis pending or
+  // unusable) are neither counted, listed nor rated. promptCount still names every branded prompt
+  // that produced a stored answer, so "3 prompts, 0 samples" reads as "not analysed yet".
   const eligible = brandBattle.filter((s) => !s.indeterminate);
-  const aggregate = aggregateVisibility(brandBattle, {
+  const aggregate = aggregateVisibility(eligible, {
     windowDays,
     trackedPlatforms: [...entitledEngines],
     allowSliceScore: true,
@@ -409,10 +483,10 @@ export function buildBrandBattle(
   });
   return {
     promptCount: new Set(brandBattle.map((s) => s.prompt)).size,
-    sampleCount: brandBattle.length,
+    sampleCount: eligible.length,
     mentionRate: eligible.length > 0 ? eligible.filter((s) => s.brandMentioned).length / eligible.length : null,
-    score: aggregate.score,
-    rows: brandBattle
+    score: eligible.length > 0 ? aggregate.score : null,
+    rows: eligible
       .slice()
       .sort((a, b) => b.sampledAt.localeCompare(a.sampledAt))
       .map((s) => ({
@@ -453,30 +527,120 @@ export function detectMethodChanges(rows: V3ReadRow[]): V3DashboardExtras["metho
   return changes.sort((a, b) => a.date.localeCompare(b.date) || a.engine.localeCompare(b.engine));
 }
 
-/** Latest answers with their text, verbatim. Never a summary: the UI quotes the engine. */
+export const CITATION_ROWS_LIMIT = 8;
+
+/**
+ * Citation rows straight from the stored canonical URLs; no invented sources.
+ *
+ * The source set is every OBSERVED unbranded row in the primary series, NOT the verdict rows the
+ * prompt tables use. A citation is a fact about the answer, not about the analysis: an answer whose
+ * analysis came back parse_error still cited the domains it cited. Counting only verdict rows
+ * silently undercounted the Citations KPI and could drop whole domains with nothing on the card to
+ * explain the gap (R4-U1).
+ */
+export function buildCitationRows(input: {
+  rows: readonly V3ReadRow[];
+  /** Ids of the primary-series rows; secondary series are drawn separately and never merged. */
+  primaryIds: ReadonlySet<string>;
+  brandWebsiteUrl?: string;
+  /** Engine label for the platform chip; defaults to the engine's display label. */
+  chipFor?: (engine: EngineId) => string;
+  limit?: number;
+}): DashboardCitationRow[] {
+  const chipFor = input.chipFor ?? ((engine: EngineId) => ENGINE_LABELS[engine] ?? engine);
+  const citationMap = new Map<string, DashboardCitationRow>();
+
+  for (const row of input.rows) {
+    if (!input.primaryIds.has(row.raw.id) || row.raw.is_branded || !isObservedRow(row)) continue;
+    for (const citation of row.raw.citations ?? []) {
+      const domain = String(citation.domain ?? "").trim();
+      if (!domain) continue;
+      let path = "/";
+      try {
+        path = new URL(citation.url).pathname || "/";
+      } catch {
+        // keep "/"
+      }
+      const key = `${domain}|${path}`;
+      const chip = chipFor(row.raw.engine);
+      const existing = citationMap.get(key) ?? {
+        id: `${row.raw.id}:${citationMap.size}`,
+        domain,
+        path,
+        url: buildCitationUrl(domain, path),
+        owned: isOwnedDomain(domain, input.brandWebsiteUrl),
+        platforms: [],
+        count: 0,
+      };
+      if (!existing.platforms.includes(chip)) existing.platforms.push(chip);
+      existing.count += 1;
+      citationMap.set(key, existing);
+    }
+  }
+
+  return [...citationMap.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, input.limit ?? CITATION_ROWS_LIMIT);
+}
+
+/** Analysis flag as the UI must read it: null while pending or unusable, never coerced to false. */
+function analysedFlag(analysis: AnalysisRow | null, pick: (a: AnalysisRow) => boolean): boolean | null {
+  if (analysisIndeterminate(analysis)) return null;
+  return pick(analysis as AnalysisRow);
+}
+
+/** Stored answers (status ok) in the window across every series: the "of N" behind the verbatim feed. */
+export function countStoredAnswers(rows: V3ReadRow[]): number {
+  return rows.filter((row) => row.raw.status === "ok").length;
+}
+
+/**
+ * Latest answers with their text, verbatim. Never a summary: the UI quotes the engine. Branded rows
+ * are included for reading and tagged so the Mentions verdict can leave them to Brand Battle; rows
+ * whose analysis is pending carry null flags, never a "no brand hit".
+ */
 export function buildVerbatim(rows: V3ReadRow[], limit = VERBATIM_LIMIT): V3VerbatimAnswer[] {
   return rows
     .filter((row) => row.raw.status === "ok" && typeof row.raw.answer_text === "string" && row.raw.answer_text.trim().length > 0)
     .sort((a, b) => b.raw.generated_at.localeCompare(a.raw.generated_at))
     .slice(0, limit)
-    .map((row) => ({
-      rawAnswerId: row.raw.id,
-      engine: row.raw.engine,
-      method: row.raw.collection_method,
-      methodLabel: COLLECTION_METHOD_LABELS[row.raw.collection_method] ?? row.raw.collection_method,
-      prompt: row.raw.prompt_text,
-      answerText: row.raw.answer_text as string,
-      citations: (row.raw.citations ?? []).map((c) => ({ url: c.url, domain: c.domain, verified: c.verified })),
-      brandMentioned: Boolean(row.analysis?.brand_mentioned),
-      brandPosition: row.analysis?.brand_position ?? null,
-      cardPresence: Boolean(row.analysis?.card_presence),
-      citationPresence: Boolean(row.analysis?.citation_presence),
-      sentiment: row.analysis?.brand_sentiment ?? null,
-      generatedAt: row.raw.generated_at,
-    }));
+    .map((row) => {
+      const mentioned = analysedFlag(row.analysis, (a) => a.brand_mentioned);
+      return {
+        rawAnswerId: row.raw.id,
+        engine: row.raw.engine,
+        method: row.raw.collection_method,
+        methodLabel: COLLECTION_METHOD_LABELS[row.raw.collection_method] ?? row.raw.collection_method,
+        prompt: row.raw.prompt_text,
+        answerText: row.raw.answer_text as string,
+        citations: (row.raw.citations ?? []).map((c) => ({ url: c.url, domain: c.domain, verified: c.verified })),
+        brandMentioned: mentioned,
+        brandPosition: mentioned ? row.analysis?.brand_position ?? null : null,
+        cardPresence: analysedFlag(row.analysis, (a) => a.card_presence),
+        citationPresence: analysedFlag(row.analysis, (a) => a.citation_presence),
+        sentiment: mentioned ? row.analysis?.brand_sentiment ?? null : null,
+        isBranded: Boolean(row.raw.is_branded),
+        generatedAt: row.raw.generated_at,
+      };
+    });
 }
 
-/** Short verbatim excerpt for legacy prompt-analysis rows (an excerpt, still not a summary). */
+/** Whether the row's answer text was fetched for this view (only the newest TEXT_ROWS_CAP ok rows are). */
+export function answerTextLoaded(row: V3ReadRow): boolean {
+  return typeof row.raw.answer_text === "string";
+}
+
+/**
+ * Text state for a prompt-table row. A no_surface row has no answer text to load (the engine showed
+ * no surface), so it is "loaded" with an empty excerpt and flagged noSurface; only an ok row whose
+ * text was not fetched reads "not loaded".
+ */
+export function promptRowTextState(row: V3ReadRow): { textLoaded: boolean; noSurface: boolean } {
+  const noSurface = row.raw.status === "no_surface";
+  return { textLoaded: noSurface || row.raw.status !== "ok" ? true : answerTextLoaded(row), noSurface };
+}
+
+/** Short verbatim excerpt for legacy prompt-analysis rows (an excerpt, still not a summary); "" when the text is not loaded. */
 export function evidenceExcerpt(row: V3ReadRow): string {
   const text = (row.raw.answer_text ?? "").replace(/\s+/g, " ").trim();
   if (!text) return "";
@@ -565,7 +729,9 @@ export function buildV3Extras(input: BuildExtrasInput): V3DashboardExtras {
     sampleCount: input.samples.length,
     coverage: buildCoverage({
       rows: input.rows,
-      entitledEngines: roster.entitledEngines,
+      // An opted-out workspace cannot collect the collector-only engines, so they never inflate the
+      // denominator; their tiles still show as missing with the reason.
+      entitledEngines: collectableEngines(roster),
       prompts: input.prompts,
       plan,
       windowDays,
@@ -584,6 +750,7 @@ export function buildV3Extras(input: BuildExtrasInput): V3DashboardExtras {
     activeBatch: input.activeBatch,
     methodChanges: detectMethodChanges(input.rows),
     verbatim: buildVerbatim(input.rows),
+    verbatimTotal: countStoredAnswers(input.rows),
     onDemand: { used: input.onDemand.used, limit: input.onDemand.limit, resetsOn: nextUtcMonthStart(now) },
     previewNotice: buildPreviewNotice(input.rows),
   };
@@ -619,14 +786,19 @@ export function buildTrendPoints(
 
 // ---- loaders -----------------------------------------------------------------------------------
 
-async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+/** Page through a PostgREST query (1000-row cap per response) up to `max` rows. */
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  max = MAX_RAW_ROWS
+): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+  for (let from = 0; from < max; from += PAGE_SIZE) {
+    const to = Math.min(from + PAGE_SIZE, max) - 1;
+    const { data, error } = await page(from, to);
     if (error) throw new Error("visibility read failed");
     const rows = (data as T[] | null) ?? [];
     out.push(...rows);
-    if (rows.length < PAGE_SIZE) break;
+    if (rows.length < to - from + 1) break;
   }
   return out;
 }
@@ -714,25 +886,74 @@ export async function loadV3Samples(
     )
   ).filter((raw) => runById.has(raw.run_id));
 
-  const analysisByRaw = new Map<string, AnalysisRow>();
-  for (const ids of chunk([...new Set(rawRows.map((raw) => raw.run_id))], 100)) {
-    const { data } = await supabase
-      .from("visibility_analyses")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .eq("analysis_version", ANALYSIS_VERSION)
-      .in("run_id", ids);
-    for (const row of (data ?? []) as AnalysisRow[]) analysisByRaw.set(row.raw_answer_id, row);
-  }
+  const analysisByRaw = await loadAnalysesForRawIds(
+    supabase,
+    workspaceId,
+    rawRows.map((raw) => raw.id)
+  );
+  const textById = await loadAnswerTextForRows(supabase, workspaceId, rawRows);
 
   const { topicByPromptId, prompts } = await loadTopics(supabase, workspaceId);
   const rows: V3ReadRow[] = rawRows.map((raw) => ({
-    raw,
+    raw: { ...raw, answer_text: textById.get(raw.id) ?? null },
     analysis: analysisByRaw.get(raw.id) ?? null,
     run: runById.get(raw.run_id)!,
   }));
   const mapped = mapRowsToSamples(rows, topicByPromptId);
   return { ...mapped, rows, runs, prompts, topicByPromptId };
+}
+
+/**
+ * Analyses keyed by raw_answer_id. Chunked by raw id (never by run id: one run holds up to 80
+ * rows and 100 runs blew past the 1000-row page, so ok answers looked unanalysed) and every chunk
+ * is paged, so a window of any size resolves every analysis it has.
+ */
+export async function loadAnalysesForRawIds(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  rawIds: string[]
+): Promise<Map<string, AnalysisRow>> {
+  const analysisByRaw = new Map<string, AnalysisRow>();
+  for (const ids of chunk([...new Set(rawIds)], ANALYSIS_ID_CHUNK)) {
+    const rows = await fetchAll<AnalysisRow>((from, to) =>
+      supabase
+        .from("visibility_analyses")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .eq("analysis_version", ANALYSIS_VERSION)
+        .in("raw_answer_id", ids)
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    for (const row of rows) analysisByRaw.set(row.raw_answer_id, row);
+  }
+  return analysisByRaw;
+}
+
+/** Answer text for the newest TEXT_ROWS_CAP ok rows only; everything older stays text-less (S7). */
+export async function loadAnswerTextForRows(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  rawRows: ReadonlyArray<Pick<V3RawRow, "id" | "status" | "generated_at">>,
+  cap = TEXT_ROWS_CAP
+): Promise<Map<string, string | null>> {
+  const ids = rawRows
+    .filter((raw) => raw.status === "ok")
+    .sort((a, b) => b.generated_at.localeCompare(a.generated_at))
+    .slice(0, cap)
+    .map((raw) => raw.id);
+  const out = new Map<string, string | null>();
+  if (ids.length === 0) return out;
+  const { data, error } = await supabase
+    .from("visibility_raw_answers")
+    .select("id, answer_text")
+    .eq("workspace_id", workspaceId)
+    .in("id", ids);
+  if (error) throw new Error("visibility read failed");
+  for (const row of (data ?? []) as Array<{ id: string; answer_text: string | null }>) {
+    out.set(String(row.id), typeof row.answer_text === "string" ? row.answer_text : null);
+  }
+  return out;
 }
 
 export async function loadActiveBatch(workspaceId: string, deps: ReadModelDeps = defaultDeps()): Promise<V3ActiveBatch | null> {

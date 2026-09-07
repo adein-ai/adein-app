@@ -2,7 +2,7 @@
 // A run is all-collector or all-API; a fallback is a NEW run with its own method, never a merge.
 import { raiseAlert } from "./alerts";
 import { loadBrandContext } from "./brand-context";
-import { fallbackBudgetState } from "./budgets";
+import { fallbackBudgetState, globalSpendGuard } from "./budgets";
 import {
   analysisConcurrency,
   appBaseUrl,
@@ -17,6 +17,7 @@ import {
   COLLECTOR_MIN_DELIVERY_RATIO,
   COLLECTOR_ON_DEMAND_WINDOW_MINUTES,
   COLLECTOR_SCHEDULED_WINDOW_MINUTES,
+  MAX_RUN_ATTEMPTS,
 } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
@@ -27,14 +28,16 @@ import {
   storeAnalysis,
   storeRawAnswers,
   type RawAnswerInput,
+  type StoreRawResult,
 } from "./raw-store";
 import { assertNeutral, buildNeutralRequest } from "./request-builder";
 import {
-  API_DEADLINE_MINUTES,
   buildRunRow,
   claimRun,
+  deadlineFor,
   getRun,
   insertRun,
+  isStorageError,
   listBatchRuns,
   loadPromptJobs,
   markRun,
@@ -132,8 +135,15 @@ function stageFor(kind: RunRow["kind"]): SpendEvent["stage"] {
   return "generation";
 }
 
-async function recordGenerationSpend(run: RunRow, inputs: RawAnswerInput[], deps: PipelineDeps): Promise<void> {
-  for (const { answer } of inputs) {
+/**
+ * Store raw rows, then record generation spend for the rows actually inserted (L7). A row the
+ * (run_id, prompt_hash) index rejected was paid for and recorded by an earlier attempt.
+ */
+async function storeAndRecord(run: RunRow, inputs: RawAnswerInput[], deps: PipelineDeps): Promise<StoreRawResult> {
+  const stored = await storeRawAnswers(inputs, deps);
+  const inserted = new Set(stored.rows.map((row) => row.prompt_hash));
+  for (const { job, answer } of inputs) {
+    if (!inserted.has(job.promptHash)) continue;
     const hasUsage = (answer.inputTokens ?? 0) > 0 || (answer.outputTokens ?? 0) > 0 || (answer.searchUnits ?? 0) > 0;
     if (answer.costUsd <= 0 && !hasUsage) continue;
     await deps.recordSpend({
@@ -152,6 +162,30 @@ async function recordGenerationSpend(run: RunRow, inputs: RawAnswerInput[], deps
       costUsd: answer.costUsd,
     });
   }
+  return stored;
+}
+
+/**
+ * The one brand load in this module. Only a genuine "profile not found" maps to null (R3-L4): a storage
+ * fault is rethrown so the caller leaves the run open for the next tick instead of running with the
+ * neutrality gate and the branded classifier silently disabled. Null is never a licence to run anyway:
+ * every caller closes the run (before any spend where it still can, R4-L3), because stage 2 is
+ * brand-aware and a run that cannot be analysed is not worth buying.
+ */
+async function brandOrNull(workspaceId: string, deps: PipelineDeps): Promise<BrandContext | null> {
+  try {
+    return await loadBrandContext(workspaceId, deps);
+  } catch (err) {
+    if (isStorageError(err)) throw err;
+    return null;
+  }
+}
+
+/** Duck-typed: engine adapters throw EngineHttpError with `retryable`; this module never imports them. */
+function isRetryableError(err: unknown): boolean {
+  if (isStorageError(err)) return true;
+  if (!(err instanceof Error)) return false;
+  return (err as { retryable?: unknown }).retryable === true;
 }
 
 function countRows(rows: Array<Pick<RawAnswerRow, "status" | "cost_usd">>) {
@@ -178,6 +212,114 @@ function forbiddenFor(brand: BrandContext): string[] {
 
 async function current(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
   return (await getRun(run.id, deps)) ?? run;
+}
+
+/**
+ * Bounded retry for OUR OWN storage faults (R4-L1). A failed insert or read never buys a fallback and
+ * never discards a paid answer, so the run is left open with the lock dropped, deadline or not; but the
+ * retry has to terminate. Each release burns one attempt, and a run already at MAX_RUN_ATTEMPTS is
+ * closed as failed with error "storage" and an alert instead of being re-polled forever. Its raw rows
+ * stay in the table: no counts are written here, because the read that would produce them is the thing
+ * that is failing.
+ */
+async function releaseAfterStorageFault(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
+  if (run.attempt < MAX_RUN_ATTEMPTS) {
+    await releaseRun(run.id, { attempt: run.attempt + 1 }, deps).catch(() => undefined);
+    return current(run, deps);
+  }
+  await raiseAlert(
+    {
+      workspaceId: run.workspace_id,
+      kind: "run_storage_failed",
+      severity: "critical",
+      message: `Run ${run.id} (${run.engine}, ${run.collection_method}) hit a storage fault on all ${run.attempt} attempts; closed as failed. Its raw answers are kept.`,
+      context: { runId: run.id, engine: run.engine, status: run.status, attempt: run.attempt },
+      dedupeKey: `run_storage:${run.id}`,
+    },
+    deps
+  );
+  await releaseRun(run.id, { status: "failed", error: "storage", completed_at: deps.now().toISOString() }, deps).catch(
+    () => undefined
+  );
+  return current(run, deps);
+}
+
+/**
+ * Close a run whose vendor answers are stored but cannot be analysed: the workspace has no brand
+ * profile (deleted between submit and completion, R4-L3). Stage 2 is brand-aware, so the run ends here
+ * rather than being analysed against nothing, and no fallback is bought: a missing profile is ours, not
+ * the vendor's. Every paid row stays in the table and its spend is already recorded.
+ */
+async function closeWithoutBrand(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
+  const counts = countRows(await loadRawAnswersForRun(run.id, deps));
+  await releaseRun(
+    run.id,
+    {
+      status: "failed",
+      error: "no_brand_profile",
+      delivered_count: counts.delivered,
+      ok_count: counts.ok,
+      no_surface_count: counts.noSurface,
+      error_count: counts.errors,
+      completed_at: deps.now().toISOString(),
+    },
+    deps
+  );
+  return current(run, deps);
+}
+
+/**
+ * A run needs a brand profile: stage 2 cannot run without one, and the asynchronous paths would buy a
+ * vendor job whose answers are then discarded (R4-L3). Close before the spend, with a legible error
+ * (canary.ts already refuses to create runs for a system workspace with no profile, for the same reason).
+ */
+async function closeMissingBrand(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
+  await releaseRun(run.id, { status: "failed", error: "no_brand_profile", completed_at: deps.now().toISOString() }, deps);
+  return current(run, deps);
+}
+
+/**
+ * True for a run whose stage 1 is a paid vendor job we wait on (collector snapshot or Claude batch).
+ * Re-executing such a run would buy the job again (R2-L2), so it is never requeued; the inline
+ * methods (API, api_fallback, SERP AI Overviews) resume from their stored rows instead.
+ */
+export function isAsyncSubmission(run: Pick<RunRow, "collection_method" | "engine" | "kind">): boolean {
+  if (run.collection_method === "browser_collector") return run.engine !== "ai_overview";
+  return run.collection_method === "api" && run.engine === "claude" && run.kind === "scheduled";
+}
+
+/**
+ * The job list a vendor answer maps against (R2-L1): the list persisted at submit time, in submit
+ * order. A prompt deleted since submit drops out (its record is never re-attributed to another
+ * prompt); an edited prompt keeps the text that was actually asked. Runs from before the column
+ * existed fall back to a reload by id.
+ */
+async function submittedJobsFor(
+  run: RunRow,
+  brand: BrandContext | null,
+  deps: PipelineDeps
+): Promise<{ submitted: PromptJob[]; kept: PromptJob[] }> {
+  const live = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
+  if (!Array.isArray(run.submitted_jobs) || run.submitted_jobs.length === 0) return { submitted: live, kept: live };
+  const liveById = new Map(live.filter((j) => j.promptId).map((j) => [j.promptId as string, j]));
+  const liveByHash = new Map(live.map((j) => [j.promptHash, j]));
+  const submitted: PromptJob[] = run.submitted_jobs.map((j) => ({
+    promptId: j.promptId ?? null,
+    promptText: String(j.promptText),
+    promptHash: String(j.promptHash),
+    isBranded: Boolean(j.isBranded),
+  }));
+  const kept: PromptJob[] = [];
+  for (const job of submitted) {
+    if (job.promptId && liveById.has(job.promptId)) {
+      kept.push(job);
+      continue;
+    }
+    // The id is gone but the same text still exists under another prompt: attribute to that row.
+    const sameText = liveByHash.get(job.promptHash);
+    if (sameText) kept.push({ ...job, promptId: sameText.promptId });
+  }
+  return { submitted, kept };
 }
 
 // ---- stage 2 + finish ------------------------------------------------------------------------
@@ -226,7 +368,8 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
         engine: "analysis",
         model: result.model,
         vendor: "anthropic",
-        collectionMethod: run.collection_method,
+        // Stage 2 is method-agnostic (L16): Haiku cost must not eat the fallback budget of a fallback run.
+        collectionMethod: null,
         runId: run.id,
         inputTokens: result.inputTokens ?? 0,
         outputTokens: result.outputTokens ?? 0,
@@ -238,6 +381,13 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
   });
 
   const rows = await loadRawAnswersForRun(run.id, deps);
+  if (rows.length === 0) {
+    // Nothing was asked and nothing was stored (every submitted prompt deleted in flight, R3-L3): a run
+    // with no rows is not a delivered batch, so it never finishes as completed. No counts are written here:
+    // nothing was observed, and hasCompletedV3Batch / the read model must not see a delivered batch.
+    await releaseRun(run.id, { status: "failed", error: "no_prompts", completed_at: deps.now().toISOString() }, deps);
+    return current(run, deps);
+  }
   const counts = countRows(rows);
   const analyses = await loadAnalysesForRun(run.id, deps);
   const analysisCost = analyses.reduce((sum, a) => sum + (Number(a.cost_usd) || 0), 0);
@@ -264,40 +414,59 @@ export async function finishRun(run: RunRow, brand: BrandContext, deps: Pipeline
 type Generator = (request: NeutralRequest, job: PromptJob) => Promise<EngineAnswer>;
 
 async function runInline(run: RunRow, jobs: PromptJob[], deps: PipelineDeps, generate: Generator): Promise<RunRow> {
-  await markRun(run.id, { status: "running", started_at: deps.now().toISOString() }, deps);
-  const brand = await loadBrandContext(run.workspace_id, deps);
+  const startedAt = deps.now();
+  // The deadline starts with the work, not with the batch row (L2).
+  await markRun(
+    run.id,
+    {
+      status: "running",
+      started_at: startedAt.toISOString(),
+      deadline_at: deadlineFor(run.engine, run.collection_method, run.kind, startedAt),
+    },
+    deps
+  );
+  // Stage 2 needs the profile, so a run without one closes here, before the first paid call (R4-L3).
+  const brand = await brandOrNull(run.workspace_id, deps);
+  if (!brand) return closeMissingBrand(run, deps);
   const forbidden = forbiddenFor(brand);
 
+  // A requeued attempt (worker died mid-run) keeps what it already paid for and only asks for the rest (L5).
+  const already = new Set((await loadRawAnswersForRun(run.id, deps)).map((row) => row.prompt_hash));
+  const pending = jobs.filter((job) => !already.has(job.promptHash));
+
+  // Each answer lands in visibility_raw_answers the moment it arrives (L5): a killed function keeps
+  // every paid answer, and nothing brand-aware has run yet.
   const generateOne = async (job: PromptJob): Promise<RawAnswerInput> => {
     const request = requestFor(run, job);
+    let input: RawAnswerInput;
     try {
       assertNeutral(request, forbidden, { allowInPrompt: job.isBranded });
+      let answer: EngineAnswer;
+      try {
+        answer = await generate(request, job);
+      } catch (err) {
+        answer = blankAnswer("error", safeErrorMessage(err), deps.now());
+      }
+      input = { run, job, request, answer };
     } catch {
-      return { run, job, request, answer: blankAnswer("error", "neutrality_violation", deps.now()) };
+      input = { run, job, request, answer: blankAnswer("error", "neutrality_violation", deps.now()) };
     }
-    let answer: EngineAnswer;
-    try {
-      answer = await generate(request, job);
-    } catch (err) {
-      answer = blankAnswer("error", safeErrorMessage(err), deps.now());
-    }
-    return { run, job, request, answer };
+    await storeAndRecord(run, [input], deps);
+    return input;
   };
 
-  // The first prompt runs alone: an auth failure there stops the run before more paid calls.
-  const first = await generateOne(jobs[0]);
-  const inputs: RawAnswerInput[] = [first];
-  const authStop = isAuthError(first.answer);
-  if (!authStop && jobs.length > 1) {
-    inputs.push(...(await pool(jobs.slice(1), generationConcurrency(), generateOne)));
+  let authStop = false;
+  if (pending.length > 0) {
+    // The first prompt runs alone: an auth failure there stops the run before more paid calls.
+    const first = await generateOne(pending[0]);
+    authStop = isAuthError(first.answer);
+    if (!authStop && pending.length > 1) {
+      await pool(pending.slice(1), generationConcurrency(), generateOne);
+    }
   }
 
-  // Raw answers land BEFORE anything brand-aware touches them.
-  await storeRawAnswers(inputs, deps);
-  await recordGenerationSpend(run, inputs, deps);
-
   if (authStop) {
-    const counts = countRows(inputs.map((i) => ({ status: i.answer.status, cost_usd: i.answer.costUsd })));
+    const counts = countRows(await loadRawAnswersForRun(run.id, deps));
     await releaseRun(
       run.id,
       {
@@ -322,14 +491,44 @@ function collectorWindowMinutes(kind: RunRow["kind"]): number {
   return kind === "scheduled" ? COLLECTOR_SCHEDULED_WINDOW_MINUTES : COLLECTOR_ON_DEMAND_WINDOW_MINUTES;
 }
 
+/**
+ * Neutrality gate shared by both asynchronous submit paths (R2-L9): a prompt that names the brand
+ * without being flagged branded is stored as a neutrality_violation error row and never sent.
+ */
+async function splitNeutral(run: RunRow, jobs: PromptJob[], brand: BrandContext | null, deps: PipelineDeps): Promise<PromptJob[]> {
+  const forbidden = brand ? forbiddenFor(brand) : [];
+  const violations: RawAnswerInput[] = [];
+  const clean: PromptJob[] = [];
+  for (const job of jobs) {
+    const request = requestFor(run, job);
+    try {
+      assertNeutral(request, forbidden, { allowInPrompt: job.isBranded });
+      clean.push(job);
+    } catch {
+      violations.push({ run, job, request, answer: blankAnswer("error", "neutrality_violation", deps.now()) });
+    }
+  }
+  if (violations.length > 0) await storeRawAnswers(violations, deps);
+  return clean;
+}
+
 async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDeps): Promise<RunRow> {
+  // Completion is brand-aware, so a workspace without a profile would pay Bright Data for a snapshot
+  // that is then discarded (R4-L3). Fail before the spend, as the Claude batch path does.
+  const brand = await brandOrNull(run.workspace_id, deps);
+  if (!brand) return closeMissingBrand(run, deps);
   const base = appBaseUrl();
   const webhook =
     base && hasBrightDataWebhookSecret()
       ? { url: `${base}/api/webhooks/brightdata`, authHeader: `Bearer ${getBrightDataWebhookSecret()}` }
       : undefined;
+  const clean = await splitNeutral(run, jobs, brand, deps);
+  if (clean.length === 0) {
+    await releaseRun(run.id, { status: "failed", error: "neutrality_violation", completed_at: deps.now().toISOString() }, deps);
+    return current(run, deps);
+  }
   try {
-    const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs, market: run.market, language: run.language, webhook });
+    const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
     const now = deps.now();
     await releaseRun(
       run.id,
@@ -337,6 +536,8 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
         status: "submitted",
         vendor: "brightdata",
         vendor_job_id: trigger.vendorJobId,
+        // The list the vendor indexes against, persisted (R2-L1): completion never re-reads prompts for mapping.
+        submitted_jobs: clean,
         started_at: trigger.submittedAt,
         deadline_at: new Date(now.getTime() + collectorWindowMinutes(run.kind) * 60_000).toISOString(),
       },
@@ -360,14 +561,25 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     return current(run, deps);
   }
 
-  const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps);
-  const records = (await deps.fetchCollectorSnapshot(vendorJobId)) ?? [];
-  const mapped = deps.mapSnapshotToJobs(records, jobs, {
-    engine: run.engine,
-    market: run.market,
-    language: run.language,
-    vendorJobId,
-  });
+  // The profile can be deleted between submit and completion (R4-L3): the snapshot is paid for, so it is
+  // stored first and the run is closed below rather than discarded here.
+  const brand = await brandOrNull(run.workspace_id, deps);
+  const { submitted, kept } = await submittedJobsFor(run, brand, deps);
+  const keptKeys = new Set(kept.map((job) => job.promptHash));
+  const records = await deps.fetchCollectorSnapshot(vendorJobId);
+  if (records === null) {
+    // The vendor answers 202 while the snapshot is still being written (L3): poll again, this is not
+    // a missing delivery. Only the deadline turns a slow snapshot into a fallback.
+    if (isPastDeadline(run, deps.now())) return (await triggerFallback(run, "deadline", deps)).original;
+    await releaseRun(run.id, {}, deps);
+    return current(run, deps);
+  }
+  // Records are mapped by the position we SUBMITTED (R2-L1); a record whose prompt has since been
+  // deleted is dropped here, never stored under another prompt.
+  const mapped = deps
+    .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
+    .filter(({ job }) => keptKeys.has(job.promptHash))
+    .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.
   const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => ({
@@ -376,36 +588,26 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     request: requestFor(run, job),
     answer: answer ?? blankAnswer("error", "collector_missing", now),
   }));
-  await storeRawAnswers(inputs, deps);
-  await recordGenerationSpend(run, inputs, deps);
+  await storeAndRecord(run, inputs, deps);
+  if (!brand) return closeWithoutBrand(run, deps);
 
-  const expected = Math.max(1, run.expected_count || jobs.length);
+  // Delivery is judged against the prompts that still exist (R2-L3), not the creation-time count.
+  const expected = Math.max(1, kept.length);
   const delivered = inputs.filter((i) => i.answer.status !== "error").length;
   if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO) {
     return (await triggerFallback(run, "low_delivery", deps)).original;
   }
-  const brand = await loadBrandContext(run.workspace_id, deps);
   return finishRun(run, brand, deps);
 }
 
 // ---- Claude batch submit + complete ------------------------------------------------------------
 
 async function submitClaudeBatch(run: RunRow, jobs: PromptJob[], deps: PipelineDeps): Promise<RunRow> {
-  const brand = await loadBrandContext(run.workspace_id, deps);
-  const forbidden = forbiddenFor(brand);
-  const violations: RawAnswerInput[] = [];
-  const items = [];
-  for (const job of jobs) {
-    const request = requestFor(run, job);
-    try {
-      assertNeutral(request, forbidden, { allowInPrompt: job.isBranded });
-    } catch {
-      violations.push({ run, job, request, answer: blankAnswer("error", "neutrality_violation", deps.now()) });
-      continue;
-    }
-    items.push(deps.buildBatchRequest(request, batchCustomId(run.id, job.promptHash)));
-  }
-  if (violations.length > 0) await storeRawAnswers(violations, deps);
+  // Same rule as the collector path (R4-L3): no profile, no batch bought.
+  const brand = await brandOrNull(run.workspace_id, deps);
+  if (!brand) return closeMissingBrand(run, deps);
+  const clean = await splitNeutral(run, jobs, brand, deps);
+  const items = clean.map((job) => deps.buildBatchRequest(requestFor(run, job), batchCustomId(run.id, job.promptHash)));
   if (items.length === 0) {
     await releaseRun(run.id, { status: "failed", error: "neutrality_violation", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
@@ -419,6 +621,7 @@ async function submitClaudeBatch(run: RunRow, jobs: PromptJob[], deps: PipelineD
         status: "submitted",
         vendor: "anthropic",
         vendor_job_id: batchId,
+        submitted_jobs: clean,
         started_at: now.toISOString(),
         deadline_at: new Date(now.getTime() + CLAUDE_BATCH_DEADLINE_HOURS * 3_600_000).toISOString(),
       },
@@ -443,17 +646,20 @@ async function completeClaudeBatch(run: RunRow, deps: PipelineDeps): Promise<Run
 
   const results = await deps.fetchBatchResults(status.resultsUrl, batchId);
   const byCustomId = new Map(results.map((item) => [item.customId, item.answer]));
-  const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps);
+  // A profile deleted between submit and completion (R4-L3): the batch is paid for, so its results are
+  // stored below before the run closes.
+  const brand = await brandOrNull(run.workspace_id, deps);
+  // Results are keyed by the hash we submitted (R2-L1); a prompt deleted in flight drops out.
+  const { kept } = await submittedJobsFor(run, brand, deps);
   const now = deps.now();
-  const inputs: RawAnswerInput[] = jobs.map((job) => ({
+  const inputs: RawAnswerInput[] = kept.map((job) => ({
     run,
     job,
     request: requestFor(run, job),
     answer: byCustomId.get(batchCustomId(run.id, job.promptHash)) ?? blankAnswer("error", "batch_missing", now),
   }));
-  await storeRawAnswers(inputs, deps);
-  await recordGenerationSpend(run, inputs, deps);
-  const brand = await loadBrandContext(run.workspace_id, deps);
+  await storeAndRecord(run, inputs, deps);
+  if (!brand) return closeWithoutBrand(run, deps);
   return finishRun(run, brand, deps);
 }
 
@@ -477,14 +683,16 @@ export async function triggerFallback(run: RunRow, reason: FallbackReason, deps:
 
   const budget = await fallbackBudgetState(run.workspace_id, deps);
   if (!budget.allowed) {
+    // A global exhaustion is a fleet alert: no workspace id, no per-tenant spend in its context (S2).
+    const globalScope = budget.reason === "global" || budget.reason === "unknown";
     await raiseAlert(
       {
-        workspaceId: run.workspace_id,
+        workspaceId: globalScope ? null : run.workspace_id,
         kind: "fallback_budget_exhausted",
         severity: "critical",
         message: `Fallback budget exhausted (${budget.reason}); run ${run.id} for ${run.engine} left failed.`,
         context: { runId: run.id, engine: run.engine, reason, ratio: budget.ratio, scope: budget.reason },
-        dedupeKey: `fallback_budget:${budget.reason === "global" ? "global" : run.workspace_id}:${utcDay(now)}`,
+        dedupeKey: `fallback_budget:${globalScope ? "global" : run.workspace_id}:${utcDay(now)}`,
       },
       deps
     );
@@ -506,7 +714,6 @@ export async function triggerFallback(run: RunRow, reason: FallbackReason, deps:
       runKey: `${run.run_key}:fallback`,
       promptIds: run.prompt_ids,
       expectedCount: run.expected_count,
-      deadlineAt: new Date(now.getTime() + API_DEADLINE_MINUTES * 60_000).toISOString(),
       attempt: run.attempt + 1,
       fallbackOf: run.id,
       fallbackReason: reason,
@@ -539,7 +746,26 @@ export async function executeRun(runId: string, deps: PipelineDeps): Promise<Run
   }
 
   try {
-    const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps);
+    // Fleet-wide monthly spend guard (L4 / S6): an unreadable ledger blocks paid work rather than
+    // letting it run unmetered. The run is closed, never left queued to retry into the same wall.
+    const guard = await globalSpendGuard(deps);
+    if (!guard.allowed) {
+      await raiseAlert(
+        {
+          workspaceId: null,
+          kind: "spend_guard_blocked",
+          severity: "critical",
+          message: `Monthly spend guard blocked run ${run.id} (${run.engine}); ratio ${guard.ratio.toFixed(2)}.`,
+          context: { runId: run.id, engine: run.engine, ratio: guard.ratio, totalUsd: guard.totalUsd },
+          dedupeKey: `spend_guard:${utcDay(deps.now())}`,
+        },
+        deps
+      );
+      await releaseRun(run.id, { status: "failed", error: "spend_guard", completed_at: deps.now().toISOString() }, deps);
+      return current(run, deps);
+    }
+    const brand = await brandOrNull(run.workspace_id, deps);
+    const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
     if (jobs.length === 0) {
       await releaseRun(run.id, { status: "failed", error: "no_prompts", completed_at: deps.now().toISOString() }, deps);
       return current(run, deps);
@@ -558,6 +784,12 @@ export async function executeRun(runId: string, deps: PipelineDeps): Promise<Run
     }
     return await runInline(run, jobs, deps, (request) => deps.generateAnswer(request));
   } catch (err) {
+    if (isRetryableError(err)) {
+      // A transient storage fault (R2-L5) leaves the run where it is (queued or running) with the lock
+      // dropped; the tick resumes it from its stored rows. Nothing paid for is discarded.
+      await releaseRun(run.id, {}, deps).catch(() => undefined);
+      return current(run, deps);
+    }
     await releaseRun(run.id, { status: "failed", error: safeErrorMessage(err), completed_at: deps.now().toISOString() }, deps).catch(
       () => undefined
     );
@@ -586,6 +818,21 @@ export async function completeRun(runId: string, deps?: PipelineDeps): Promise<R
     await releaseRun(run.id, { status: "failed", error: "unknown_vendor", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
   } catch (err) {
+    // A storage fault (R3-L1) is ours, not the vendor's: the job is paid for and its rows are stored, so
+    // the run is left where it is with the lock dropped, deadline or not. Buying a fallback for a failed
+    // insert would discard delivered answers and spend the fallback budget on nothing. The retry is
+    // bounded (R4-L1) so a fault that never clears closes the run instead of re-polling forever.
+    if (isStorageError(err)) return await releaseAfterStorageFault(run, deps);
+    // A transient snapshot / results download failure (L15) releases the lock and re-polls on the
+    // next tick; only the deadline ends the wait. Anything else closes the run.
+    if (isRetryableError(err)) {
+      if (!isPastDeadline(run, deps.now())) {
+        await releaseRun(run.id, {}, deps).catch(() => undefined);
+        return current(run, deps);
+      }
+      const reason: FallbackReason = run.vendor === "anthropic" ? "batch_no_results" : "collector_failed";
+      return (await triggerFallback(run, reason, deps)).original;
+    }
     await releaseRun(run.id, { status: "failed", error: safeErrorMessage(err), completed_at: deps.now().toISOString() }, deps).catch(
       () => undefined
     );
@@ -594,20 +841,75 @@ export async function completeRun(runId: string, deps?: PipelineDeps): Promise<R
 }
 
 /**
- * A run past its deadline whose worker died (stale lock). Collector runs may still fall back;
- * an inline run that died keeps whatever it stored and is closed as expired.
+ * Resume a running / analysing run whose worker died (stale lock), whether or not its deadline has
+ * passed (R2-L4). A queued run is left alone (R4-L4: it never started, so there is nothing to resume
+ * and nothing to expire). A submitted run is simply polled (the vendor decides). A collector or Claude-batch
+ * run is never requeued (R2-L2: executing it again would buy the vendor job again): its stored rows
+ * are analysed and the run finished, and with no rows at all it goes back to polling the job it
+ * already paid for. An inline run that died (L5 / L12) is requeued while prompts are still missing,
+ * up to MAX_RUN_ATTEMPTS, then finished from what it has or closed as expired. Paid answers are
+ * never discarded.
  */
 export async function expireRun(runId: string, deps: PipelineDeps): Promise<RunRow | null> {
   const claimed = await claimRun(runId, deps.runnerId ?? "runner", deps);
   const run = await getRun(runId, deps);
   if (!run || !claimed) return run;
+  if (run.status === "queued") {
+    // Overlapping ticks are expected, so a run read as running can be queued by the time it is claimed
+    // (R4-L4). A queued run has not started: it is neither resumed (there is nothing to resume, and the
+    // requeue would burn an attempt) nor expired (a collector run would be killed before it ever
+    // submits). Drop the lock and leave it for executeRun.
+    await releaseRun(run.id, {}, deps);
+    return current(run, deps);
+  }
   if (run.status === "submitted") {
     await releaseRun(run.id, {}, deps);
     return completeRun(runId, deps);
   }
-  if (run.collection_method === "browser_collector") {
-    return (await triggerFallback(run, "deadline", deps)).original;
+  try {
+    return await resumeRun(run, deps);
+  } catch (err) {
+    // A storage fault while resuming (R3-L4) drops the lock and leaves the run for the next tick, with
+    // the same bounded retry as completeRun (R4-L1).
+    if (isStorageError(err)) return await releaseAfterStorageFault(run, deps);
+    if (isRetryableError(err)) {
+      await releaseRun(run.id, {}, deps).catch(() => undefined);
+      return current(run, deps);
+    }
+    throw err;
   }
+}
+
+async function resumeRun(run: RunRow, deps: PipelineDeps): Promise<RunRow | null> {
+  const runId = run.id;
+  const rows = await loadRawAnswersForRun(run.id, deps);
+  const brand = await brandOrNull(run.workspace_id, deps);
+
+  if (isAsyncSubmission(run)) {
+    if (rows.length > 0 && brand) return finishRun(run, brand, deps);
+    if (run.vendor_job_id) {
+      // Analysing with nothing stored: the snapshot / batch was paid for, so poll it again rather than buy it twice.
+      await releaseRun(run.id, { status: "submitted" }, deps);
+      return completeRun(runId, deps);
+    }
+    await releaseRun(run.id, { status: "expired", error: "deadline", completed_at: deps.now().toISOString() }, deps);
+    return current(run, deps);
+  }
+
+  // Inline: "complete" means every prompt that still exists has a stored row (R2-L3), not the creation-time count.
+  const jobs = await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
+  const stored = new Set(rows.map((row) => row.prompt_hash));
+  const missing = jobs.filter((job) => !stored.has(job.promptHash)).length;
+  if (missing > 0 && run.attempt < MAX_RUN_ATTEMPTS) {
+    // Requeue: the next attempt keeps every stored row and only asks for the prompts still missing.
+    await releaseRun(
+      run.id,
+      { status: "queued", attempt: run.attempt + 1, started_at: null, deadline_at: null, error: null },
+      deps
+    );
+    return current(run, deps);
+  }
+  if (rows.length > 0 && brand) return finishRun(run, brand, deps);
   await releaseRun(run.id, { status: "expired", error: "deadline", completed_at: deps.now().toISOString() }, deps);
   return current(run, deps);
 }

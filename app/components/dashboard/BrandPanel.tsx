@@ -52,7 +52,7 @@ const MARKET_OPTIONS: { code: string; label: string }[] = [
 ];
 
 const COLLECTOR_PRIVACY_SENTENCE =
-  "Your tracked prompts are sent to third-party collection vendors and AI providers to be answered, and those vendors may retain them. Opting out keeps prompts on official APIs only; engines with no API are then marked missing.";
+  "Your tracked prompts are sent to third-party collection vendors and AI providers to be answered, and those vendors may retain them. Opting out keeps prompts on official APIs only (ChatGPT, Gemini, Perplexity, Claude); Google AI Overviews, Google AI Mode and Copilot have no API and are then not collected at all, their tiles read missing with the reason.";
 
 interface Verification {
   websiteUrl: string;

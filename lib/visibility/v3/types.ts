@@ -94,6 +94,13 @@ export interface RunRow {
   fallback_of: string | null;
   fallback_reason: string | null;
   prompt_ids: string[];
+  /**
+   * The exact ordered job list handed to an asynchronous vendor (collector job or Claude batch) at
+   * submit time (R2-L1). Completion maps vendor records against THIS list, never against a reload of
+   * kb_prompts, so a prompt deleted or edited in flight can never receive another prompt's answer.
+   * Null for inline runs and for rows created before the column existed.
+   */
+  submitted_jobs: PromptJob[] | null;
   expected_count: number;
   delivered_count: number;
   ok_count: number;
@@ -239,7 +246,17 @@ export interface WorkspaceRoster {
   availableAddons: EngineId[];
   /** Entitled engines whose API key or collector dataset is missing; never scheduled, shown as "unavailable". */
   unconfiguredEngines: EngineId[];
+  /**
+   * Collector-only engines (AI Overviews, AI Mode, Copilot) the workspace is entitled to but opted out of
+   * (brand_profiles.collector_opt_out). Never scheduled, never substituted with an API; the read model
+   * reports them as status "missing" with reason "collector_opt_out".
+   */
+  optedOutEngines: EngineId[];
+  /** Why an entitled engine is missing from `entitledEngines`; keyed by engine id. */
+  missingReasons: Partial<Record<EngineId, RosterMissingReason>>;
 }
+
+export type RosterMissingReason = "collector_opt_out" | "not_configured" | "disabled";
 
 export interface SpendEvent {
   workspaceId: string;

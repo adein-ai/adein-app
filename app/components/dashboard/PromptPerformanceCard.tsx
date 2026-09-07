@@ -1,6 +1,7 @@
 "use client";
 
 import type { DashboardPromptAnalysisRow } from "@/lib/types";
+import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { useMemo, useState } from "react";
 
 /* Prompt performance, one row per prompt, engines merged (design Option A),
@@ -12,7 +13,10 @@ interface PromptPerformanceCardProps {
   brandName: string;
 }
 
-const ENGINE_ORDER = ["chatgpt", "claude", "perplexity", "gemini", "copilot"];
+/* Every engine the pipeline can return, in one canonical order. A row whose
+   engine is missing from this list would still count in avgScore but never
+   get a column, so the list is the constants, not a hand copy. */
+const ENGINE_ORDER: readonly string[] = ENGINE_IDS;
 
 const ENGINE_CHIP: Record<string, string> = {
   chatgpt: "GPT",
@@ -20,15 +24,17 @@ const ENGINE_CHIP: Record<string, string> = {
   perplexity: "PPX",
   gemini: "GEM",
   copilot: "COP",
+  ai_overview: "AIO",
+  ai_mode: "AIM",
 };
 
-const ENGINE_LABEL: Record<string, string> = {
-  chatgpt: "ChatGPT",
-  claude: "Claude",
-  perplexity: "Perplexity",
-  gemini: "Gemini",
-  copilot: "Copilot",
-};
+function chipFor(engine: string): string {
+  return ENGINE_CHIP[engine] ?? engine.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
+}
+
+function labelFor(engine: string): string {
+  return (ENGINE_LABELS as Record<string, string>)[engine] ?? engine;
+}
 
 interface MergedPrompt {
   prompt: string;
@@ -106,7 +112,10 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
 
   const engines = useMemo(() => {
     const present = new Set(rows.map((r) => r.platform));
-    return ENGINE_ORDER.filter((e) => present.has(e));
+    const known = ENGINE_ORDER.filter((e) => present.has(e));
+    // An engine id the constants do not know still gets a column rather than vanishing.
+    const unknown = [...present].filter((e) => !ENGINE_ORDER.includes(e)).sort();
+    return [...known, ...unknown];
   }, [rows]);
 
   const topicGroups = useMemo(() => {
@@ -144,7 +153,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
           const r = m.perEngine.get(e);
           return (
             <span key={e} className="pp-engine-cell">
-              <span className={`pp-echip pp-echip-${e}`}>{ENGINE_CHIP[e] ?? e}</span>
+              <span className={`pp-echip pp-echip-${e}`} title={labelFor(e)}>{chipFor(e)}</span>
               {r ? (
                 <>
                   <span className="pp-bar">
@@ -291,13 +300,13 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                 return (
                   <section key={e} className="pp-answer">
                     <header>
-                      <span className={`pp-echip pp-echip-${e}`}>{ENGINE_CHIP[e]}</span>
-                      <b>{ENGINE_LABEL[e] ?? e}</b>
+                      <span className={`pp-echip pp-echip-${e}`}>{chipFor(e)}</span>
+                      <b>{labelFor(e)}</b>
                       <em className={`pp-score ${scoreClass(r.score)}`}>{r.score}</em>
                       <span className="pp-answer-tags">
-                        {r.mentioned ? "Mentioned" : "Not mentioned"}
+                        {r.noSurface ? "No answer surface shown" : r.mentioned ? "Mentioned" : "Not mentioned"}
                         {r.position ? ` · #${r.position}` : ""}
-                        {` · ${r.sentiment}`}
+                        {r.noSurface ? "" : ` · ${r.sentiment}`}
                       </span>
                     </header>
                     {r.answerSummary ? <p className="pp-answer-body">{r.answerSummary}</p> : null}
@@ -305,6 +314,16 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                       <div className="pp-evidence">
                         <span>Visibility evidence</span>
                         <p>{r.evidence}</p>
+                      </div>
+                    ) : r.noSurface ? (
+                      <div className="pp-evidence">
+                        <span>Visibility evidence</span>
+                        <p className="pp-evidence-unloaded">no answer surface shown, so there is no answer text</p>
+                      </div>
+                    ) : r.textLoaded === false ? (
+                      <div className="pp-evidence">
+                        <span>Visibility evidence</span>
+                        <p className="pp-evidence-unloaded">answer text not loaded for this view</p>
                       </div>
                     ) : null}
                   </section>

@@ -9,7 +9,14 @@ import type {
   DashboardRankingRow,
   DashboardTrendPoint,
 } from "@/lib/types";
-import { methodChangeMarkers, sampleSentence } from "@/lib/visibility/v3/ui-labels";
+import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
+import {
+  formatScorePercent,
+  methodChangeMarkers,
+  presenceTierCopy,
+  sampleLineFor,
+  sampleSentence,
+} from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useMemo, useState } from "react";
 
 /*
@@ -36,31 +43,70 @@ interface NotificationItem {
   href: string;
 }
 
-/* Per-engine display config (Turn 8b reference colors). */
-const ENGINE_META: Record<
-  string,
-  { label: string; icon: string; color: string; gradFrom: string }
-> = {
-  chatgpt: { label: "ChatGPT", icon: "ti-message-2", color: "#138A7E", gradFrom: "#0E9C90" },
-  claude: { label: "Claude", icon: "ti-sparkles", color: "#F59E0B", gradFrom: "#B87407" },
-  perplexity: { label: "Perplexity", icon: "ti-search", color: "#A855F7", gradFrom: "#7A45B5" },
-  gemini: { label: "AI Overview", icon: "ti-brand-google", color: "#3B82F6", gradFrom: "#2B57B5" },
-  copilot: { label: "Copilot", icon: "ti-brand-windows", color: "#3B82F6", gradFrom: "#2B57B5" },
+/* Per-engine display config (Turn 8b), tokens only (U21): the data-viz accents
+   are theme-constant by design, but they still flow through their tokens so a
+   palette change edits one file. Darker gradient starts are mixed from the
+   same token instead of a second literal. */
+/* Labels come from ENGINE_LABELS so every engine the pipeline knows (all seven ids, the two
+   Google surfaces included) gets a row, and "Gemini" is never captioned "AI Overview". */
+const ENGINE_STYLE: Record<string, { icon: string; color: string; mix: number }> = {
+  chatgpt: { icon: "ti-message-2", color: "var(--accent)", mix: 82 },
+  claude: { icon: "ti-sparkles", color: "var(--dv-cit)", mix: 72 },
+  perplexity: { icon: "ti-search", color: "var(--dv-rank)", mix: 72 },
+  gemini: { icon: "ti-brand-google", color: "var(--dv-blue)", mix: 72 },
+  ai_overview: { icon: "ti-brand-google", color: "var(--dv-blue)", mix: 72 },
+  ai_mode: { icon: "ti-brand-google", color: "var(--dv-vis)", mix: 72 },
+  copilot: { icon: "ti-brand-windows", color: "var(--dv-blue)", mix: 72 },
 };
+const ENGINE_META: Record<string, { label: string; icon: string; color: string; gradFrom: string }> =
+  Object.fromEntries(
+    ENGINE_IDS.map((id) => {
+      const style = ENGINE_STYLE[id] ?? { icon: "ti-sparkles", color: "var(--ink-500)", mix: 72 };
+      return [
+        id,
+        {
+          label: ENGINE_LABELS[id],
+          icon: style.icon,
+          color: style.color,
+          gradFrom: `color-mix(in srgb, ${style.color} ${style.mix}%, black)`,
+        },
+      ];
+    })
+  );
 
-/* SoV donut segment palette: you → cyan, then rank order. */
+/* SoV donut segment palette: you first (share-of-voice cyan), then rank order. */
 const DONUT_COLORS = [
-  { top: "url(#ov8SovGrad)", mid: "#0E93A8", wall: "#0B6E7E", legend: "#14D8FF" },
-  { top: "#A855F7", mid: "#7A45B5", wall: "#5A2E86", legend: "#A855F7" },
-  { top: "#F59E0B", mid: "#B87407", wall: "#8A5406", legend: "#F59E0B" },
-  { top: "#3B82F6", mid: "#2B57B5", wall: "#1E3E86", legend: "#3B82F6" },
+  {
+    top: "url(#ov8SovGrad)",
+    mid: "color-mix(in srgb, var(--dv-sov) 68%, black)",
+    wall: "color-mix(in srgb, var(--dv-sov) 50%, black)",
+    legend: "var(--dv-sov)",
+  },
+  {
+    top: "var(--dv-rank)",
+    mid: "color-mix(in srgb, var(--dv-rank) 72%, black)",
+    wall: "color-mix(in srgb, var(--dv-rank) 54%, black)",
+    legend: "var(--dv-rank)",
+  },
+  {
+    top: "var(--dv-cit)",
+    mid: "color-mix(in srgb, var(--dv-cit) 72%, black)",
+    wall: "color-mix(in srgb, var(--dv-cit) 54%, black)",
+    legend: "var(--dv-cit)",
+  },
+  {
+    top: "var(--dv-blue)",
+    mid: "color-mix(in srgb, var(--dv-blue) 72%, black)",
+    wall: "color-mix(in srgb, var(--dv-blue) 54%, black)",
+    legend: "var(--dv-blue)",
+  },
 ];
 
 const NOTIF_ICON: Record<string, { icon: string; color: string }> = {
-  scan: { icon: "ti-circle-check", color: "#138A7E" },
-  recommendation: { icon: "ti-bulb", color: "#F59E0B" },
-  task: { icon: "ti-trending-up", color: "#22C55E" },
-  discovery: { icon: "ti-search", color: "#A855F7" },
+  scan: { icon: "ti-circle-check", color: "var(--accent)" },
+  recommendation: { icon: "ti-bulb", color: "var(--dv-cit)" },
+  task: { icon: "ti-trending-up", color: "var(--dv-pos)" },
+  discovery: { icon: "ti-search", color: "var(--dv-rank)" },
 };
 
 function timeAgo(iso: string): string {
@@ -167,9 +213,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     const scores = viewData?.platformScores ?? {};
     const active = viewData?.activePlatforms ?? [];
     /* Two gates, both required: the engine is one we actually query, and this
-       window really has data for it. Keyed on the engine id, never the label:
-       ENGINE_META.gemini reads "AI Overview" while the roster carries
-       "Gemini", so a label match silently drops the wrong engine. */
+       window really has data for it. Keyed on the engine id, never the label. */
     return Object.entries(ENGINE_META)
       .filter(
         ([key]) =>
@@ -183,7 +227,15 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       .map(([key, meta]) => {
         const s = scores[key];
         const value = Math.round(s.score as number);
-        return { key, ...meta, value, delta: Math.round(s.delta) };
+        return {
+          key,
+          ...meta,
+          value,
+          delta: Math.round(s.delta),
+          // false only when the producer said so: an older payload without the flag stays a dash.
+          hasPrevious: s.hasPrevious !== false,
+          promptCount: s.promptCount,
+        };
       });
   }, [viewData]);
 
@@ -227,7 +279,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   const sparkMarkers = v3
     ? methodChangeMarkers(viewData.trend, v3.methodChanges).map((m) => ({ ...m, px: 6 + m.x * 308 }))
     : [];
-  const v3EngineCount = v3 ? v3.roster.filter((t) => t.status === "active").length : 0;
+  const v3SampleLine = v3 ? sampleLineFor(v3) : null;
+  // v3 with nothing stored yet: every "0" below would be a gap read as a fact (U12).
+  const v3Empty = Boolean(v3) && v3!.sampleCount === 0;
+  // A null scoreDisplay is "not measured yet" (U3), never 0% / Low presence / steady.
+  const unmeasured = viewData.scoreDisplay === null;
   const trendLabels =
     viewData.trend.length >= 2
       ? [
@@ -237,17 +293,20 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           viewData.trend[viewData.trend.length - 1],
         ].filter((p, i, arr) => arr.findIndex((q) => q.label === p.label) === i)
       : [];
-  const scoreText =
-    viewData.scoreDisplay !== null ? `${viewData.scoreDisplay}%` : `${Math.round(viewData.score)}%`;
-  const statusLine =
-    viewData.deltaDisplay.label === "up"
+  const scoreText = unmeasured
+    ? v3
+      ? formatScorePercent(null)
+      : `${Math.round(viewData.score)}%`
+    : `${viewData.scoreDisplay}%`;
+  const statusLine = unmeasured && v3
+    ? { text: "Visibility not measured yet", cls: "ov8-status-flat" }
+    : viewData.deltaDisplay.label === "up"
       ? { text: "Visibility is up this week", cls: "ov8-status-up" }
       : viewData.deltaDisplay.label === "down"
         ? { text: "Visibility dipped this week", cls: "ov8-status-down" }
         : { text: "Visibility is steady this week", cls: "ov8-status-flat" };
   const topEngines = engines.slice(0, 2);
-  const presenceTier =
-    viewData.score >= 70 ? "Strong presence" : viewData.score >= 40 ? "Building presence" : "Low presence";
+  const presenceTier = presenceTierCopy(unmeasured && v3 ? null : viewData.scoreDisplay ?? viewData.score).label;
 
   const CIRC = 439.8; // 2π·70
   let donutAngle = -90;
@@ -276,8 +335,8 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             Visibility score
           </div>
           <div className="ov8-hero-row">
-            <span className="ov8-hero">{scoreText}</span>
-            <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} />
+            <span className={`ov8-hero${unmeasured && v3 ? " is-unmeasured" : ""}`}>{scoreText}</span>
+            {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} />}
           </div>
           <div className="ov8-spark-block">
             <div className="ov8-spark-caption">vs {dateRangeLabel.toLowerCase()}</div>
@@ -298,21 +357,21 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                     <svg viewBox="0 0 320 98" preserveAspectRatio="none" className="ov8-spark-svg">
                       <defs>
                         <linearGradient id="ov8SparkVis" x1="0" x2="0" y1="0" y2="1">
-                          <stop offset="0%" stopColor="#14E3D3" stopOpacity=".32" />
-                          <stop offset="100%" stopColor="#14E3D3" stopOpacity="0" />
+                          <stop offset="0%" stopColor="var(--dv-vis)" stopOpacity=".32" />
+                          <stop offset="100%" stopColor="var(--dv-vis)" stopOpacity="0" />
                         </linearGradient>
                       </defs>
                       <path d={spark.area} fill="url(#ov8SparkVis)" />
                       <path
                         d={spark.line}
                         fill="none"
-                        stroke="#14E3D3"
+                        stroke="var(--dv-vis)"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                       {spark.points.slice(0, -1).map((p, i) => (
-                        <circle key={i} cx={p.x} cy={p.y} r="2.6" fill="#14E3D3" />
+                        <circle key={i} cx={p.x} cy={p.y} r="2.6" fill="var(--dv-vis)" />
                       ))}
                       {spark.points.length > 0 ? (
                         <>
@@ -320,14 +379,14 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                             cx={spark.points[spark.points.length - 1].x}
                             cy={spark.points[spark.points.length - 1].y}
                             r="7"
-                            fill="#14E3D3"
+                            fill="var(--dv-vis)"
                             opacity=".25"
                           />
                           <circle
                             cx={spark.points[spark.points.length - 1].x}
                             cy={spark.points[spark.points.length - 1].y}
                             r="3.6"
-                            fill="#14E3D3"
+                            fill="var(--dv-vis)"
                           />
                         </>
                       ) : null}
@@ -349,7 +408,9 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
               </div>
             ) : (
               <div className="ov8-collecting">
-                Collecting daily data, the trend appears after a few scans.
+                {v3
+                  ? "The trend appears once two or more days in the window hold stored answers."
+                  : "Collecting daily data, the trend appears after a few scans."}
               </div>
             )}
           </div>
@@ -357,7 +418,8 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             <span className="ov8-tier-chip">{presenceTier}</span>
             {v3 ? (
               <span className="ov8-kpi-footnote">
-                {sampleSentence(v3.sampleCount, v3EngineCount, v3.windowDays)}
+                {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
+                {sampleSentence(v3SampleLine?.sampleCount ?? 0, v3SampleLine?.engineCount ?? 0, v3.windowDays)}
               </span>
             ) : topEngines.length > 0 ? (
               <span className="ov8-kpi-footnote">
@@ -390,7 +452,9 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                 Top-3 position in <strong>{top3Share}%</strong> of tracked prompts
               </div>
             ) : (
-              <div className="ov8-kpi-stat ov8-kpi-stat-muted">Run a scan to see prompt positions.</div>
+              <div className="ov8-kpi-stat ov8-kpi-stat-muted">
+                {v3 ? "No answers stored yet, so no prompt positions." : "Run a scan to see prompt positions."}
+              </div>
             )}
           </div>
           <div className="ov8-kpi-footer">
@@ -414,19 +478,23 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             Citations
           </div>
           <div className="ov8-hero-row">
-            <span className="ov8-hero">{citationsTotal}</span>
+            <span className={`ov8-hero${v3Empty ? " is-unmeasured" : ""}`}>{v3Empty ? "\u2013" : citationsTotal}</span>
           </div>
           <div className="ov8-kpi-body">
             <div className="ov8-kpi-caption">Source links in AI answers · {dateRangeLabel.toLowerCase()}</div>
-            <div className="ov8-kpi-stat">
-              Across <strong>{viewData.citations.length}</strong> cited sources
-              {viewData.citations.filter((c) => c.owned).length > 0 ? (
-                <>
-                  {" "}
-                  · <strong>{viewData.citations.filter((c) => c.owned).length}</strong> owned
-                </>
-              ) : null}
-            </div>
+            {v3Empty ? (
+              <div className="ov8-kpi-stat ov8-kpi-stat-muted">No answers stored yet, so no citations to count.</div>
+            ) : (
+              <div className="ov8-kpi-stat">
+                Across <strong>{viewData.citations.length}</strong> cited sources
+                {viewData.citations.filter((c) => c.owned).length > 0 ? (
+                  <>
+                    {" "}
+                    · <strong>{viewData.citations.filter((c) => c.owned).length}</strong> owned
+                  </>
+                ) : null}
+              </div>
+            )}
           </div>
           <div className="ov8-kpi-footer">
             <button type="button" className="ov8-link" onClick={() => onOpen("insights", "sources")}>
@@ -456,11 +524,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                   <svg viewBox="0 0 200 200" className="ov8-donut-svg">
                     <defs>
                       <linearGradient id="ov8SovGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#5BE9F5" />
-                        <stop offset="100%" stopColor="#12B6D8" />
+                        <stop offset="0%" stopColor="color-mix(in srgb, var(--dv-sov) 70%, white)" />
+                        <stop offset="100%" stopColor="color-mix(in srgb, var(--dv-sov) 85%, black)" />
                       </linearGradient>
                     </defs>
-                    <ellipse cx="100" cy="150" rx="66" ry="11" fill="#000" opacity=".1" />
+                    <ellipse cx="100" cy="150" rx="66" ry="11" fill="var(--ink-300)" opacity=".35" />
                     {/* depth wall */}
                     <g transform="translate(0,17)">
                       {(() => {
@@ -538,7 +606,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                         cy="100"
                         r="70"
                         fill="none"
-                        stroke="#BFF6FF"
+                        stroke="color-mix(in srgb, var(--dv-sov) 35%, white)"
                         strokeWidth="4"
                         strokeDasharray={`${((donut[0].pct / 100) * CIRC).toFixed(1)} ${CIRC}`}
                         strokeLinecap="round"
@@ -601,7 +669,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </span>
         </div>
         {engines.length === 0 ? (
-          <p className="ov8-collecting">No engine data yet, run a scan.</p>
+          <p className="ov8-collecting">No analysed answers per engine yet.</p>
         ) : (
           <>
             <div className="ov8-engines">
@@ -619,17 +687,30 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                       style={{
                         width: `${Math.min(100, Math.max(0, e.value))}%`,
                         background: `linear-gradient(90deg,${e.gradFrom},${e.color})`,
-                        boxShadow: `0 0 12px ${e.color}55, inset 0 1px 0 rgba(255,255,255,.25)`,
+                        boxShadow: `0 0 12px color-mix(in srgb, ${e.color} 33%, transparent), inset 0 1px 0 color-mix(in srgb, var(--white) 25%, transparent)`,
                       }}
                     />
                   </div>
                   <span className="ov8-engine-score">{e.value}</span>
+                  {/* promptCount is distinct prompts, not samples. A bare "n=" beside an
+                      answer-denominated score read as the sample size (R4-U5), so the unit is
+                      spelled out. */}
+                  <span className="ov8-engine-n">
+                    {e.promptCount > 0 ? `${e.promptCount} prompt${e.promptCount === 1 ? "" : "s"}` : ""}
+                  </span>
                   <span
                     className={`ov8-engine-delta ${
-                      e.delta > 0 ? "is-pos" : e.delta < 0 ? "is-neg" : "is-flat"
+                      !e.hasPrevious ? "is-flat" : e.delta > 0 ? "is-pos" : e.delta < 0 ? "is-neg" : "is-flat"
                     }`}
+                    title={!e.hasPrevious ? "No previous window to compare against" : undefined}
                   >
-                    {e.delta > 0 ? `▲ ${e.delta}` : e.delta < 0 ? `▼ ${Math.abs(e.delta)}` : "–"}
+                    {!e.hasPrevious
+                      ? "no prior window"
+                      : e.delta > 0
+                        ? `▲ ${e.delta}`
+                        : e.delta < 0
+                          ? `▼ ${Math.abs(e.delta)}`
+                          : "–"}
                   </span>
                 </div>
               ))}

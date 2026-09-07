@@ -3,16 +3,17 @@
 // only waste a claim attempt.
 import { raiseAlert } from "./alerts";
 import { fallbackBudgetState } from "./budgets";
-import { COLLECTOR_FAILURE_ALERT_RATIO, STUCK_RUN_ALERT_HOURS } from "./constants";
+import { COLLECTOR_FAILURE_ALERT_RATIO, STALE_LOCK_MINUTES, STUCK_RUN_ALERT_HOURS } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
-import { hasScheduledBatchForDay, listOpenRuns } from "./runs-store";
+import { fetchAllByIdKeyset, listInFlightRuns, listQueuedRuns } from "./runs-store";
 import { runScheduledBatches } from "./scheduler";
 import type { RunRow } from "./types";
-import { completeRun, executeRun, expireRun, isPastDeadline } from "./worker";
+import { completeRun, executeRun, expireRun } from "./worker";
 
 export const TICK_BUDGET_MS = 40_000;
 export const TICK_OPEN_RUN_LIMIT = 25;
+export const TICK_QUEUED_RUN_LIMIT = 50;
 export const SCHEDULE_HOUR_UTC = 6;
 
 export interface TickReport {
@@ -35,27 +36,34 @@ function stuckBefore(now: Date): number {
   return now.getTime() - STUCK_RUN_ALERT_HOURS * 3_600_000;
 }
 
+/** Server-side counts (L18): two head requests instead of every row of the last 24 h. */
+async function countCollectorRuns(deps: PipelineDeps, since: string, statuses: string[]): Promise<number | null> {
+  if (!deps.supabase) return null;
+  const { count, error } = await deps.supabase
+    .from("visibility_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("collection_method", "browser_collector")
+    .in("status", statuses)
+    .gte("created_at", since);
+  if (error || typeof count !== "number") return null;
+  return count;
+}
+
 async function collectorFailureAlert(now: Date, deps: PipelineDeps): Promise<boolean> {
   if (!deps.supabase) return false;
   const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
-  const { data, error } = await deps.supabase
-    .from("visibility_runs")
-    .select("status, engine")
-    .eq("collection_method", "browser_collector")
-    .in("status", ["completed", "partial", "failed", "expired"])
-    .gte("created_at", since);
-  if (error || !data) return false;
-  const rows = data as Array<{ status: string }>;
-  if (rows.length < 5) return false; // too few runs for a ratio to mean anything
-  const failed = rows.filter((r) => r.status === "failed" || r.status === "expired").length;
-  const ratio = failed / rows.length;
+  const total = await countCollectorRuns(deps, since, ["completed", "partial", "failed", "expired"]);
+  const failed = await countCollectorRuns(deps, since, ["failed", "expired"]);
+  if (total === null || failed === null) return false;
+  if (total < 5) return false; // too few runs for a ratio to mean anything
+  const ratio = failed / total;
   if (ratio <= COLLECTOR_FAILURE_ALERT_RATIO) return false;
   return raiseAlert(
     {
       kind: "collector_failure_rate",
       severity: "warning",
-      message: `Collector failure rate ${(ratio * 100).toFixed(0)}% over the last 24 h (${failed}/${rows.length} runs).`,
-      context: { failed, total: rows.length, ratio },
+      message: `Collector failure rate ${(ratio * 100).toFixed(0)}% over the last 24 h (${failed}/${total} runs).`,
+      context: { failed, total, ratio },
       dedupeKey: `collector_failure_rate:${utcDay(now)}`,
     },
     deps
@@ -63,33 +71,45 @@ async function collectorFailureAlert(now: Date, deps: PipelineDeps): Promise<boo
 }
 
 async function fallbackBudgetAlerts(now: Date, deps: PipelineDeps): Promise<number> {
-  if (!deps.supabase) return 0;
-  // Only workspaces that actually spent on fallback this month can be near their budget.
-  const { data } = await deps.supabase
-    .from("visibility_runs")
-    .select("workspace_id")
-    .eq("collection_method", "api_fallback")
-    .gte("created_at", `${now.toISOString().slice(0, 7)}-01T00:00:00.000Z`);
-  const workspaceIds = [...new Set(((data ?? []) as Array<{ workspace_id: string }>).map((r) => String(r.workspace_id)))];
+  const supabase = deps.supabase;
+  if (!supabase) return 0;
+  // Only workspaces that actually spent on fallback this month can be near their budget. Paged (L18).
+  const monthStart = `${now.toISOString().slice(0, 7)}-01T00:00:00.000Z`;
+  const rows = await fetchAllByIdKeyset<{ id: string; workspace_id: string }>(() =>
+    supabase.from("visibility_runs").select("id, workspace_id").eq("collection_method", "api_fallback").gte("created_at", monthStart)
+  );
+  const workspaceIds = [...new Set(rows.map((r) => String(r.workspace_id)))];
   let raised = 0;
+  let globalRaised = false;
   for (const workspaceId of workspaceIds.slice(0, 50)) {
     const state = await fallbackBudgetState(workspaceId, deps);
     if (!state.alert || state.reason === "unknown") continue;
     const global = state.reason === "global" || state.globalUsd > state.workspaceUsd;
+    if (global && globalRaised) continue;
+    // A fleet-scoped alert carries fleet numbers only: no workspace id, no per-tenant spend (S2).
+    const context = global
+      ? { ratio: state.ratio, globalUsd: state.globalUsd, workspacesOnFallback: workspaceIds.length }
+      : { workspaceId, ratio: state.ratio, workspaceUsd: state.workspaceUsd };
     const ok = await raiseAlert(
       {
         workspaceId: global ? null : workspaceId,
         kind: state.allowed ? "fallback_budget_warning" : "fallback_budget_exhausted",
         severity: state.allowed ? "warning" : "critical",
         message: `Fallback spend at ${(state.ratio * 100).toFixed(0)}% of the ${global ? "global" : "workspace"} monthly budget.`,
-        context: { workspaceId, ratio: state.ratio, workspaceUsd: state.workspaceUsd, globalUsd: state.globalUsd },
+        context,
         dedupeKey: `fallback_budget:${global ? "global" : workspaceId}:${utcDay(now)}`,
       },
       deps
     );
+    if (global) globalRaised = true;
     if (ok) raised += 1;
   }
   return raised;
+}
+
+function hasFreshLock(run: RunRow, now: Date): boolean {
+  if (!run.locked_at) return false;
+  return new Date(run.locked_at).getTime() > now.getTime() - STALE_LOCK_MINUTES * 60_000;
 }
 
 export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport> {
@@ -113,24 +133,30 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
   const startedAt = Date.now();
   const outOfTime = () => Date.now() - startedAt > TICK_BUDGET_MS;
 
-  // 1) Daily schedule at 06:00 UTC, once: the run keys make a repeat a no-op anyway.
-  if (now.getUTCHours() === SCHEDULE_HOUR_UTC) {
+  // 1) Daily schedule from 06:00 UTC onwards (L11): the scheduler skips every workspace that already
+  // has today's batch, so a late cron or a crash halfway through the fleet costs nothing but a query.
+  if (now.getUTCHours() >= SCHEDULE_HOUR_UTC) {
     try {
-      if (!(await hasScheduledBatchForDay(day, deps))) {
-        const scheduled = await runScheduledBatches(now, deps);
-        report.scheduledBatches = scheduled.batches;
-        report.scheduledRuns = scheduled.runs.length;
-        report.executed += scheduled.executed;
-      }
+      const scheduled = await runScheduledBatches(now, deps, 10, startedAt + TICK_BUDGET_MS);
+      report.scheduledBatches = scheduled.batches;
+      report.scheduledRuns = scheduled.runs.length;
+      report.executed += scheduled.executed;
     } catch {
       report.errors += 1;
     }
   }
 
-  // 2) Open runs: poll submitted, execute queued, expire late, alert stuck.
-  const open = await listOpenRuns(deps, TICK_OPEN_RUN_LIMIT);
-  for (const run of open) {
+  // 2) Open runs, read as two sets (L2): in-flight rows soonest deadline first, then queued rows
+  // oldest first, so a pile of 24 h Claude batches can never starve queued work. A queued run has
+  // no deadline and is executed whenever it is reached. Fresh locks belong to a live worker: skip.
+  const inFlight = await listInFlightRuns(deps, TICK_OPEN_RUN_LIMIT);
+  const queued = await listQueuedRuns(deps, TICK_QUEUED_RUN_LIMIT);
+  for (const run of [...inFlight, ...queued]) {
     if (outOfTime()) {
+      report.skipped += 1;
+      continue;
+    }
+    if (hasFreshLock(run, now)) {
       report.skipped += 1;
       continue;
     }
@@ -157,14 +183,11 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
         after = await completeRun(run.id, deps);
         report.polled += 1;
       } else if (run.status === "queued") {
-        if (isPastDeadline(run, now)) {
-          after = await expireRun(run.id, deps);
-        } else {
-          after = await executeRun(run.id, deps);
-          report.executed += 1;
-        }
-      } else if (isPastDeadline(run, now)) {
-        // running / analysing past its deadline: only a dead worker leaves it here
+        after = await executeRun(run.id, deps);
+        report.executed += 1;
+      } else {
+        // running / analysing without a fresh lock: only a dead worker leaves it here, so resume it now
+        // (R2-L4) instead of waiting for a deadline that can be hours away. expireRun keeps every stored row.
         after = await expireRun(run.id, deps);
       }
       if (after) {

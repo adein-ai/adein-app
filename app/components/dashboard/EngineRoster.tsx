@@ -7,6 +7,7 @@ import {
   formatMentionRate,
   formatSampleCount,
   formatScore,
+  tileReasonCopy,
   tileStatusCopy,
 } from "@/lib/visibility/v3/ui-labels";
 
@@ -51,6 +52,7 @@ export function EngineRoster({ roster, cadenceCopy, previewNotice, onOpenBilling
           {roster.map((tile) => {
             const copy = tileStatusCopy(tile.status, tile.engine);
             const seen = lastSeen(tile.lastObservedAt);
+            const reason = tileReasonCopy(tile.reason);
             return (
               <div key={tile.engine} className={`er-tile is-${copy.tone}${copy.showsData ? "" : " is-nodata"}`}>
                 <div className="er-tile-head">
@@ -73,15 +75,17 @@ export function EngineRoster({ roster, cadenceCopy, previewNotice, onOpenBilling
                       <span className="er-samples">{formatSampleCount(tile.sampleCount, tile.expectedCount)}</span>
                     </div>
                     <div className="er-tile-foot">
-                      <span>mentioned in {formatMentionRate(tile.mentionRate)}</span>
+                      <span>
+                        {tile.mentionRate === null ? "mention rate: not measured yet" : `mentioned in ${formatMentionRate(tile.mentionRate)}`}
+                      </span>
                       {seen ? <span className="er-seen">last answer {seen}</span> : null}
                     </div>
-                    <div className="er-tile-model">{tile.modelLabel ?? "model not disclosed by interface"}</div>
+                    {tile.modelLabel ? <div className="er-tile-model">{tile.modelLabel}</div> : null}
                   </>
                 ) : tile.status === "addon" ? (
                   <div className="er-tile-addon">
                     <span>Sold separately, no data is collected until it is added.</span>
-                    <button type="button" className="dash-btn" onClick={onOpenBilling}>
+                    <button type="button" className="dash-btn" aria-label={`Add ${tile.label}`} onClick={onOpenBilling}>
                       Add
                     </button>
                   </div>
@@ -90,6 +94,7 @@ export function EngineRoster({ roster, cadenceCopy, previewNotice, onOpenBilling
                     <span>Not collected yet, so there is nothing to show.</span>
                   </div>
                 )}
+                {reason ? <div className="er-tile-note">{reason}</div> : null}
                 {tile.note ? <div className="er-tile-note">{tile.note}</div> : null}
               </div>
             );

@@ -11,8 +11,8 @@ import {
 } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { entitledEnginesFor, V3_PLAN_LIMITS } from "./plans";
-import { StorageUnavailableError } from "./runs-store";
-import type { WorkspaceRoster } from "./types";
+import { StorageUnavailableError, StorageWriteError } from "./runs-store";
+import type { RosterMissingReason, WorkspaceRoster } from "./types";
 
 const MARKET_RE = /^[A-Z]{2}$/;
 const LANGUAGE_RE = /^[a-z]{2}$/;
@@ -39,11 +39,15 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
     // entitlements table or column missing pre-migration: no add-ons
   }
 
-  const { data: brand } = await supabase
+  // A read fault must never be read as "no profile": that would stamp the default market and
+  // language onto every row collected today and ignore the collector opt-out, and a later retry
+  // cannot correct rows that are already stored. Fail closed instead; both callers handle a throw.
+  const { data: brand, error: brandError } = await supabase
     .from("brand_profiles")
     .select("market, markets, language, collector_opt_out")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
+  if (brandError) throw new StorageWriteError("brand_profiles", brandError.code);
   const marketRaw = String(brand?.market ?? "US").toUpperCase();
   const market = MARKET_RE.test(marketRaw) ? marketRaw : "US";
   const languageRaw = String(brand?.language ?? "en").toLowerCase();
@@ -51,11 +55,23 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
   const extraMarkets = asStringArray(brand?.markets).map((m) => m.toUpperCase()).filter((m) => MARKET_RE.test(m));
   const markets = [market, ...extraMarkets.filter((m) => m !== market)];
 
+  const collectorOptOut = Boolean(brand?.collector_opt_out);
   const entitled = entitledEnginesFor(plan, addons);
   const disabled = disabledEngines().filter((e) => entitled.includes(e));
   const unconfigured = entitled.filter((e) => !disabled.includes(e) && !isEngineConfigured(e, deps));
-  const entitledEngines = entitled.filter((e) => !disabled.includes(e) && !unconfigured.includes(e));
+  // Opt-out (U2): collector-only engines have no API, so an opted-out workspace simply does not run them.
+  // They are reported as missing, never quietly moved to a different method.
+  const optedOut = collectorOptOut
+    ? entitled.filter((e) => COLLECTOR_ONLY_ENGINES.includes(e) && !disabled.includes(e) && !unconfigured.includes(e))
+    : [];
+  const entitledEngines = entitled.filter(
+    (e) => !disabled.includes(e) && !unconfigured.includes(e) && !optedOut.includes(e)
+  );
   const availableAddons = V3_PLAN_LIMITS[plan].addonEngines.filter((e) => !addons.includes(e));
+  const missingReasons: Partial<Record<EngineId, RosterMissingReason>> = {};
+  for (const e of disabled) missingReasons[e] = "disabled";
+  for (const e of unconfigured) missingReasons[e] = "not_configured";
+  for (const e of optedOut) missingReasons[e] = "collector_opt_out";
 
   return {
     workspaceId,
@@ -63,18 +79,21 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
     market,
     markets,
     language,
-    collectorOptOut: Boolean(brand?.collector_opt_out),
+    collectorOptOut,
     entitledEngines,
     disabledEngines: disabled,
     availableAddons,
     unconfiguredEngines: unconfigured,
+    optedOutEngines: optedOut,
+    missingReasons,
   };
 }
 
 /**
  * Method per engine and run kind. Collector-only engines always queue to the collector (they have
- * no API). API engines use the collector only on the scheduled path, and only when the collector
- * is enabled and the workspace has not opted out; Claude and Perplexity are always API.
+ * no API; an opted-out workspace never has them in `entitledEngines`, see loadWorkspaceRoster).
+ * API engines use the collector only on the scheduled path, and only when the collector is
+ * enabled and the workspace has not opted out; Claude and Perplexity are always API.
  */
 export function methodFor(
   engine: EngineId,

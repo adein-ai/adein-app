@@ -4,6 +4,7 @@
 import {
   COLLECTOR_MAX_RECORD_BYTES,
   COLLECTOR_MAX_RECORDS_PER_JOB,
+  COLLECTOR_MAX_SNAPSHOT_BYTES,
   type EngineId,
 } from "../constants";
 import { canonicalizeCitations } from "../citations";
@@ -21,11 +22,13 @@ import {
   asArray,
   asRecord,
   asString,
+  BODY_READ_TIMEOUT_MS,
   emptyAnswer,
   EngineHttpError,
   errorAnswer,
   fetchWithRetry,
   readJson,
+  readText,
   type EngineDeps,
 } from "../engines/base";
 
@@ -49,8 +52,54 @@ export const COLLECTOR_INPUT_URLS: Partial<Record<EngineId, string>> = {
   ai_mode: "https://www.google.com",
 };
 
-/** Whole-snapshot ceiling: a job never exceeds max records x max bytes per record. */
-export const COLLECTOR_MAX_SNAPSHOT_BYTES = COLLECTOR_MAX_RECORD_BYTES * COLLECTOR_MAX_RECORDS_PER_JOB;
+export { COLLECTOR_MAX_SNAPSHOT_BYTES };
+
+/**
+ * Read a body while counting bytes; stops and cancels the stream the moment the ceiling is crossed so an
+ * oversized (or chunked, content-length-less) snapshot is never buffered whole (S4). Bounded in time too.
+ */
+export async function readBodyCapped(response: Response, maxBytes: number, timeoutMs: number = BODY_READ_TIMEOUT_MS): Promise<string> {
+  const body = response.body;
+  if (!body || typeof body.getReader !== "function") {
+    const text = await readText(response, timeoutMs);
+    if (Buffer.byteLength(text, "utf8") > maxBytes) throw new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
+    return text;
+  }
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const chunks: string[] = [];
+  let received = 0;
+  const startedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = () => new EngineHttpError("timeout", response.status, true, "body read timed out");
+  // One deadline for the whole body (R2-L6): every read races the time left, so a stream that sends
+  // one chunk and then stalls is cancelled instead of holding the worker open.
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(timeout()), timeoutMs);
+  });
+  deadline.catch(() => undefined);
+  try {
+    for (;;) {
+      if (Date.now() - startedAt > timeoutMs) throw timeout();
+      const { done, value } = await Promise.race([reader.read(), deadline]);
+      if (done) break;
+      received += value.byteLength;
+      if (received > maxBytes) throw new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    chunks.push(decoder.decode());
+    return chunks.join("");
+  } catch (err) {
+    try {
+      await reader.cancel();
+    } catch {
+      // already closed
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /** Engine has no dataset or the SERP zone is missing: the caller marks the engine "not configured". */
 export class CollectorNotConfiguredError extends Error {
@@ -207,19 +256,24 @@ export async function fetchCollectorSnapshot(
   if (response.status === 202) return null;
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
   if (Number.isFinite(declared) && declared > COLLECTOR_MAX_SNAPSHOT_BYTES) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // nothing to cancel
+    }
     throw new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
   }
-  const text = await response.text();
-  if (Buffer.byteLength(text, "utf8") > COLLECTOR_MAX_SNAPSHOT_BYTES) {
-    throw new EngineHttpError("parse", response.status, false, "snapshot exceeds size ceiling");
-  }
+  const text = await readBodyCapped(response, COLLECTOR_MAX_SNAPSHOT_BYTES);
+  // A 200 with an empty body is a still-warming snapshot (R2-L7): re-poll like a 202. Only a body
+  // that has content and is not JSON is a genuine parse failure.
+  if (!text.trim()) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
     throw new EngineHttpError("parse", response.status, false, "non-JSON snapshot body");
   }
-  // The vendor returns a bare object for a one-input job and an empty body for a still-warming snapshot.
+  // The vendor returns a bare object for a one-input job.
   const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? [parsed] : [];
   const out: CollectorJobRecord[] = [];
   for (const item of list) {

@@ -3,6 +3,7 @@ import { getRequestUser } from "@/lib/auth-server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { COLLECTION_METHOD_LABELS, ENGINE_LABELS, type CollectionMethod, type EngineId } from "@/lib/visibility/v3/constants";
 import { defaultDeps } from "@/lib/visibility/v3/deps";
+import { loadPreviewMentions } from "@/lib/visibility/v3/progress-preview";
 import { listBatchRuns } from "@/lib/visibility/v3/runs-store";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
   const runIds = runs.map((r) => r.id);
   const { data: rawRows } = await supabase
     .from("visibility_raw_answers")
-    .select("id, engine, prompt_text, answer_text, citations, status, created_at")
+    .select("id, engine, collection_method, prompt_text, answer_text, citations, status, created_at")
     .in("run_id", runIds)
     .in("status", ["ok", "no_surface"])
     .order("created_at", { ascending: false })
@@ -44,6 +45,7 @@ export async function GET(request: Request) {
   const raw = (rawRows ?? []) as Array<{
     id: string;
     engine: EngineId;
+    collection_method: string;
     prompt_text: string;
     answer_text: string | null;
     citations: unknown[] | null;
@@ -51,16 +53,8 @@ export async function GET(request: Request) {
     created_at: string;
   }>;
 
-  const mentions = new Map<string, boolean>();
-  if (raw.length > 0) {
-    const { data: analyses } = await supabase
-      .from("visibility_analyses")
-      .select("raw_answer_id, brand_mentioned")
-      .in("raw_answer_id", raw.map((r) => r.id));
-    for (const row of (analyses ?? []) as Array<{ raw_answer_id: string; brand_mentioned: boolean }>) {
-      mentions.set(String(row.raw_answer_id), Boolean(row.brand_mentioned));
-    }
-  }
+  // Only a clean analysis at the current version yields true / false; anything else stays null (R2-U1).
+  const mentions = await loadPreviewMentions(supabase, raw.map((r) => r.id));
 
   const openStatuses = new Set(["queued", "submitted", "running", "analysing"]);
   const done = runs.every((r) => !openStatuses.has(r.status));
@@ -91,11 +85,13 @@ export async function GET(request: Request) {
       id: r.id,
       engine: r.engine,
       engineLabel: ENGINE_LABELS[r.engine] ?? r.engine,
+      method: r.collection_method,
+      methodLabel: COLLECTION_METHOD_LABELS[r.collection_method as CollectionMethod] ?? r.collection_method,
       promptText: r.prompt_text,
       answerText: (r.answer_text ?? "").slice(0, PREVIEW_CHARS),
       citations: Array.isArray(r.citations) ? r.citations.length : 0,
       status: r.status,
-      brandMentioned: mentions.has(r.id) ? mentions.get(r.id) : null,
+      brandMentioned: mentions.get(r.id) ?? null,
       createdAt: r.created_at,
     })),
   });

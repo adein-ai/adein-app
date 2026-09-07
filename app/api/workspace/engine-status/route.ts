@@ -34,6 +34,7 @@ export async function GET(request: Request) {
         disabledEngines: roster.disabledEngines,
         availableAddons: roster.availableAddons,
         unconfiguredEngines: roster.unconfiguredEngines,
+        optedOutEngines: roster.optedOutEngines,
       },
     });
   } catch {

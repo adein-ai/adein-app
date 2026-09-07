@@ -4,7 +4,8 @@ import { apiFetch } from "@/lib/auth-client";
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type { V3EngineTile } from "@/lib/types";
-import { engineLogoId, tileStatusCopy } from "@/lib/visibility/v3/ui-labels";
+import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
+import { engineLogoId, observedEngineCount, tileReasonCopy, tileStatusCopy } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useState } from "react";
 
 interface IntegrationsPanelProps {
@@ -24,11 +25,11 @@ const ENGINE_TILES: Array<{
   label: string;
   wired: boolean;
 }> = [
-  { key: "chatgpt", chip: "GPT", label: "ChatGPT", wired: true },
-  { key: "claude", chip: "CLD", label: "Claude", wired: true },
-  { key: "perplexity", chip: "PPX", label: "Perplexity", wired: false },
-  { key: "gemini", chip: "GEM", label: "Gemini", wired: false },
-  { key: "copilot", chip: "COP", label: "Copilot", wired: false },
+  { key: "chatgpt", chip: "GPT", label: ENGINE_LABELS.chatgpt, wired: true },
+  { key: "claude", chip: "CLD", label: ENGINE_LABELS.claude, wired: true },
+  { key: "perplexity", chip: "PPX", label: ENGINE_LABELS.perplexity, wired: false },
+  { key: "gemini", chip: "GEM", label: ENGINE_LABELS.gemini, wired: false },
+  { key: "copilot", chip: "COP", label: ENGINE_LABELS.copilot, wired: false },
 ];
 
 export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBilling }: IntegrationsPanelProps) {
@@ -96,11 +97,10 @@ export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBil
 
   const connected = state === "connected";
 
-  // With the v3 roster, "scanning" means an entitled, configured engine; the
-  // legacy count comes from the key-based /api/workspace/me answer.
-  const engineCount = roster
-    ? roster.filter((t) => t.status !== "addon" && t.status !== "coming_soon" && t.status !== "not_configured").length
-    : activeEngines.length;
+  // With the v3 roster, a connected engine is one that contributed at least one stored answer in
+  // the window: the same observedEngineCount the hero and overview print, so the three never
+  // disagree. The legacy count comes from the key-based /api/workspace/me answer.
+  const engineCount = roster ? observedEngineCount(roster) : activeEngines.length;
 
   return (
     <div className="dash-prompts-page">
@@ -164,10 +164,12 @@ export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBil
                     </span>
                     <span>
                       <b>{tile.label}</b>
-                      <span className="int-tile-why">{copy.showsData ? tile.methodLabel : copy.detail}</span>
+                      <span className="int-tile-why">
+                        {tileReasonCopy(tile.reason) ?? (copy.showsData ? tile.methodLabel : copy.detail)}
+                      </span>
                     </span>
                     {tile.status === "addon" && onOpenBilling ? (
-                      <button type="button" className="dash-btn int-tile-add" onClick={onOpenBilling}>
+                      <button type="button" className="dash-btn int-tile-add" aria-label={`Add ${tile.label}`} onClick={onOpenBilling}>
                         Add
                       </button>
                     ) : (

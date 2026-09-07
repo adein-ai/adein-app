@@ -22,6 +22,11 @@ interface TopbarProps {
   topic: TopicFilter;
   topicOptions: { value: TopicFilter; label: string }[];
   scanning: boolean;
+  /** v3 roster: entitled engines are the filter rows; those with no stored answer say so. */
+  roster?: { entitledEngines: readonly string[]; observedEngines?: readonly string[] } | null;
+  /** v3: a queued batch has its own progress strip, so the button shows one static word
+   *  instead of narrating scoring stages the pipeline never runs in that order. */
+  queuedLabel?: string | null;
   /** v3 on-demand quota, e.g. "2 of 4 runs left this month, resets 1 Oct". */
   runNowHint?: string | null;
   /** Set when the quota is exhausted; the button is disabled and says why. */
@@ -44,6 +49,8 @@ export function Topbar({
   topic,
   topicOptions,
   scanning,
+  roster = null,
+  queuedLabel = null,
   runNowHint = null,
   runNowDisabledReason = null,
   userLabel,
@@ -71,7 +78,7 @@ export function Topbar({
       <FilterSelect
         icon="stack"
         value={platform}
-        options={buildPlatformFilterOptions(activePlatforms)}
+        options={buildPlatformFilterOptions(activePlatforms, roster ?? undefined)}
         onChange={(v) => onPlatformChange(v as PlatformFilter)}
       />
       <FilterSelect
@@ -91,16 +98,20 @@ export function Topbar({
           aria-describedby={runNowHint || runNowDisabledReason ? "dash-runnow-hint" : undefined}
         >
           {scanning ? (
-            <NarratedLine
-              steps={[
-                "Queuing engines…",
-                "Sampling answers…",
-                "Reading mentions…",
-                "Scoring visibility…",
-                "Finishing up…",
-              ]}
-              intervalMs={3200}
-            />
+            queuedLabel ? (
+              queuedLabel
+            ) : (
+              <NarratedLine
+                steps={[
+                  "Queuing engines…",
+                  "Sampling answers…",
+                  "Reading mentions…",
+                  "Scoring visibility…",
+                  "Finishing up…",
+                ]}
+                intervalMs={3200}
+              />
+            )
           ) : (
             "Run now"
           )}

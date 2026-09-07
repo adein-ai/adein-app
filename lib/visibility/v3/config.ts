@@ -189,3 +189,16 @@ export function alertWebhookUrl(): string | null {
 export function cronSecret(): string {
   return trimmed("VISIBILITY_CRON_SECRET") || trimmed("CRON_SECRET");
 }
+
+/** Every secret the tick route accepts: Vercel's scheduler sends CRON_SECRET, manual callers VISIBILITY_CRON_SECRET (S15). */
+export function cronSecrets(): string[] {
+  return [...new Set([trimmed("VISIBILITY_CRON_SECRET"), trimmed("CRON_SECRET")].filter(Boolean))];
+}
+
+/**
+ * Operator allowlist for fleet-scoped (global) alerts: comma-separated auth user ids. Empty = nobody.
+ * A workspace role is never enough to see other tenants' alerts (S2).
+ */
+export function getOperatorUserIds(): string[] {
+  return trimmed("VISIBILITY_OPERATOR_USER_IDS").split(",").map((s) => s.trim()).filter(Boolean);
+}

@@ -99,7 +99,7 @@ export function isValidTab(hubId: string, tabId: string | null | undefined): boo
 }
 
 export function buildTopicFilterOptions(
-  topics: { id: string; name: string; score?: number; prompts?: number }[]
+  topics: { id: string; name: string; score?: number | null; prompts?: number }[]
 ): { value: TopicFilter; label: string }[] {
   return [
     { value: "all", label: "All Topics" },
@@ -175,16 +175,23 @@ export function isPlatformConnected(
 export function buildPlatformFilterOptions(
   activePlatforms: string[],
   /** v3 roster: when given, only entitled engines are listed (add-ons and kill-switched engines are tiles, not filters). */
-  roster?: { entitledEngines: readonly string[] }
+  roster?: { entitledEngines: readonly string[]; observedEngines?: readonly string[] }
 ): { value: PlatformFilter; label: string; disabled?: boolean }[] {
   const entitled = roster ? new Set(roster.entitledEngines) : null;
+  const observed = roster?.observedEngines ? new Set(roster.observedEngines) : null;
   return PLATFORM_OPTIONS.filter(
     (option) => option.value === "all" || !entitled || entitled.has(option.value)
-  ).map((option) =>
-    isPlatformConnected(option.value, activePlatforms)
+  ).map((option) => {
+    if (option.value === "all") return option;
+    if (entitled) {
+      // v3: an entitled engine is always selectable; one with no stored answer in the window says
+      // so instead of claiming it is "not connected", which is a key-configuration fact.
+      return observed && !observed.has(option.value) ? { ...option, label: `${option.label} · no answers yet` } : option;
+    }
+    return isPlatformConnected(option.value, activePlatforms)
       ? option
-      : { ...option, label: `${option.label} · not connected`, disabled: true }
-  );
+      : { ...option, label: `${option.label} · not connected`, disabled: true };
+  });
 }
 
 export function platformFilterKey(filter: PlatformFilter): string | null {

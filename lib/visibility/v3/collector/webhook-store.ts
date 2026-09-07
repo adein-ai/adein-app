@@ -1,10 +1,12 @@
-// Supabase-backed store for the Bright Data webhook. Kept apart from the handler so tests inject a fake.
+// Supabase-backed store for the Bright Data webhook. Kept apart from the handler so tests inject a fake
+// or, for the end-to-end webhook test, this real store over the in-memory client.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { WebhookStore } from "./webhook-handler";
 
-export function createSupabaseWebhookStore(): WebhookStore {
+export function createSupabaseWebhookStore(supabaseClient: SupabaseClient | null = null): WebhookStore {
   const client = () => {
-    const supabase = getSupabaseAdmin();
+    const supabase = supabaseClient ?? getSupabaseAdmin();
     if (!supabase) throw new Error("Supabase admin client unavailable");
     return supabase;
   };
@@ -43,14 +45,6 @@ export function createSupabaseWebhookStore(): WebhookStore {
           processed_at: new Date().toISOString(),
         })
         .eq("id", eventId);
-    },
-    async markRunRunning(runId) {
-      // Conditional on status so a run the worker already moved on is never pushed back.
-      await client()
-        .from("visibility_runs")
-        .update({ status: "running", started_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq("id", runId)
-        .eq("status", "submitted");
     },
   };
 }

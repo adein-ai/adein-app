@@ -1,6 +1,8 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import type { V3EngineTileStatus } from "@/lib/types";
+import { tileStatusCopy } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useState } from "react";
 
 /* Alerts + engine status for the Workspace hub. Every colour is a token so the
@@ -31,12 +33,16 @@ interface Roster {
   disabledEngines: string[];
   availableAddons: string[];
   unconfiguredEngines: string[];
+  /** Collector-only engines the workspace opted out of: not collected, still on the plan. */
+  optedOutEngines?: string[];
 }
 
 const SEVERITY_STYLE: Record<Severity, { background: string; color: string }> = {
   info: { background: "var(--accent-soft)", color: "var(--accent-on-soft)" },
   warning: { background: "var(--warn-bg)", color: "var(--warn-on-soft)" },
-  critical: { background: "var(--neg-bg)", color: "var(--neg)" },
+  // Raw --neg on --neg-bg computes 4.4997:1 in dark, under AA. --neg-on-soft is the AA-safe pair
+  // and is what every other chip on a --neg-bg ground now uses (R4-U6).
+  critical: { background: "var(--neg-bg)", color: "var(--neg-on-soft)" },
 };
 
 const SEVERITY_LABEL: Record<Severity, string> = { info: "Info", warning: "Warning", critical: "Critical" };
@@ -57,12 +63,25 @@ function relativeTime(iso: string, now: number): string {
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
+/* Same words as the roster tiles (tileStatusCopy), so an engine never reads
+   "Paused" here and "Coming soon" on the Overview. This page has no
+   observations, so an entitled engine is "Entitled", never "Active". */
 function tileState(engine: EngineStatus, roster: Roster | null): { text: string; tone: "on" | "off" | "roadmap" } {
-  if (engine.availability === "disabled") return { text: "Paused by ClerAEO", tone: "roadmap" };
-  if (engine.availability === "not_configured") return { text: "Not configured", tone: "off" };
+  const status: V3EngineTileStatus | null =
+    engine.availability === "disabled"
+      ? "coming_soon"
+      : engine.availability === "not_configured"
+        ? "not_configured"
+        : roster?.availableAddons.includes(engine.id)
+          ? "addon"
+          : null;
+  if (status) {
+    const copy = tileStatusCopy(status, engine.id);
+    return { text: copy.label, tone: status === "coming_soon" ? "roadmap" : "off" };
+  }
   if (!roster) return { text: "Available", tone: "on" };
-  if (roster.entitledEngines.includes(engine.id)) return { text: "Scanning", tone: "on" };
-  if (roster.availableAddons.includes(engine.id)) return { text: "Add-on", tone: "off" };
+  if (roster.entitledEngines.includes(engine.id)) return { text: "Entitled", tone: "on" };
+  if ((roster.optedOutEngines ?? []).includes(engine.id)) return { text: "Not collected, collector opt-out", tone: "off" };
   return { text: "Not on your plan", tone: "off" };
 }
 

@@ -2,7 +2,7 @@
 import { domainOf } from "./citations";
 import { MARKETPLACE_DOMAINS } from "./constants";
 import type { PipelineDeps } from "./deps";
-import { StorageUnavailableError } from "./runs-store";
+import { StorageUnavailableError, StorageWriteError } from "./runs-store";
 import type { BrandContext } from "./types";
 
 function asStringArray(value: unknown): string[] {
@@ -39,7 +39,9 @@ export async function loadBrandContext(workspaceId: string, deps: PipelineDeps):
     .select("brand_name, brand_aliases, website_url, domain_variations")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  if (error || !brand) throw new Error("brand profile not found");
+  // A read error is a storage fault, retryable (R3-L2); only a clean empty result is "not found".
+  if (error) throw new StorageWriteError("brand_profiles", error.code);
+  if (!brand) throw new Error("brand profile not found");
 
   const brandName = String(brand.brand_name ?? "").trim();
   const aliases = unique(asStringArray(brand.brand_aliases).filter((a) => a.toLowerCase() !== brandName.toLowerCase()));
@@ -49,11 +51,13 @@ export async function loadBrandContext(workspaceId: string, deps: PipelineDeps):
       .filter((d): d is string => Boolean(d))
   );
 
-  const { data: competitorRows } = await supabase
+  const { data: competitorRows, error: competitorError } = await supabase
     .from("competitors")
     .select("id, company_name, website_url")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: true });
+  // A failed read must not analyse against zero competitors (R3-L2): surface it so the run retries.
+  if (competitorError) throw new StorageWriteError("competitors", competitorError.code);
   const competitors = ((competitorRows ?? []) as Array<{ id: string; company_name: string; website_url: string | null }>)
     .map((row) => ({
       id: String(row.id),

@@ -286,8 +286,10 @@ function detectMatrixGaps(ctx: DetectorContext): OpportunityCandidate[] {
 }
 
 function detectTopicGaps(ctx: DetectorContext): OpportunityCandidate[] {
+  // A topic with no scoreable answer yet has score === null. It is not a weak topic, it is an
+  // unmeasured one, and it must never become a recommendation off a pending analysis (R4-U3).
   const topics = buildTopicsFromSamples(ctx.samples, ctx.windowDays).filter(
-    (t) => t.needsAttention
+    (t): t is typeof t & { score: number } => t.score !== null && t.needsAttention
   );
   const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
 

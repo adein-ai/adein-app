@@ -81,7 +81,36 @@ export function formatCoverage(coverage: V3Coverage | null | undefined): string 
 }
 
 export const COVERAGE_DENOMINATOR_NOTE =
-  "Expected observations = tracked prompts x entitled engines x scheduled runs in the window. Observed = answers actually stored, so an outage or a missing surface lowers coverage instead of counting as a zero.";
+  "Expected observations = tracked discovery prompts x engines this workspace can collect x scheduled refreshes in the window. Observed = distinct engine, prompt and day observations actually stored; an absent answer surface counts as observed, an error or an outage does not, so a gap lowers coverage instead of counting as a zero.";
+
+/** Engines that contributed at least one sample to the headline (not merely "active" tiles). */
+export function observedEngineCount(roster: readonly V3EngineTile[]): number {
+  return roster.filter((t) => t.sampleCount > 0).length;
+}
+
+/** Headline percentage: "42.0%" or "not measured yet". A null never prints as 0%. */
+export function formatScorePercent(scoreDisplay: number | null | undefined, digits = 1): string {
+  if (typeof scoreDisplay !== "number" || !Number.isFinite(scoreDisplay)) return "not measured yet";
+  return `${scoreDisplay.toFixed(digits)}%`;
+}
+
+/** Presence tier for the headline; unmeasured is its own state, not "Low presence". */
+export function presenceTierCopy(scoreDisplay: number | null | undefined): { label: string; cls: string } {
+  if (typeof scoreDisplay !== "number" || !Number.isFinite(scoreDisplay)) {
+    return { label: "Not measured yet", cls: "is-unmeasured" };
+  }
+  if (scoreDisplay >= 70) return { label: "Strong presence", cls: "is-strong" };
+  if (scoreDisplay >= 40) return { label: "Building presence", cls: "is-mid" };
+  return { label: "Low presence", cls: "is-low" };
+}
+
+/** Why a tile is missing, in words; null for an unknown or absent reason. */
+export function tileReasonCopy(reason: string | null | undefined): string | null {
+  if (reason === "collector_opt_out") {
+    return "Not collected: this engine has no API and the workspace opted out of the browser collector.";
+  }
+  return null;
+}
 
 /** "based on 412 answers across 3 engines, last 28 days" */
 export function sampleSentence(sampleCount: number, engineCount: number, windowDays: number): string {
@@ -92,9 +121,32 @@ export function sampleSentence(sampleCount: number, engineCount: number, windowD
   return `based on ${n} answer${n === 1 ? "" : "s"} across ${e} engine${e === 1 ? "" : "s"}, last ${d} days`;
 }
 
+/**
+ * Why an engine filter shows no headline score, worded off the same sample count the line above it
+ * prints. "No answers stored yet" beside "based on 12 answers across 1 engine" was a straight
+ * contradiction: the sample count is stored answers, the score needs analysed ones (R4-U2).
+ */
+export function engineFilterNoScoreMessage(input: {
+  label: string;
+  /** Stored answers for this engine in the window: the tile's sampleCount, indeterminate included. */
+  sampleCount: number;
+  /** True when at least one of those answers carries a usable analysis. */
+  hasAnalysedData: boolean;
+}): string {
+  const n = Math.max(0, Math.round(input.sampleCount));
+  if (n === 0) return `No answers stored yet for ${input.label} in this window.`;
+  const answers = `${n} answer${n === 1 ? "" : "s"} stored for ${input.label} in this window`;
+  return input.hasAnalysedData
+    ? `${answers}, not enough analysed yet to score.`
+    : `${answers}, none analysed yet.`;
+}
+
 /** Engines with no observation in the window, as a sentence; null when every engine reported. */
 export function missingEnginesCopy(roster: readonly V3EngineTile[]): string | null {
-  const gaps = roster.filter((t) => t.status === "missing" || t.status === "pending" || t.status === "queued");
+  // A tile missing for a known reason (collector opt-out) is not a gap in coverage: it is not expected.
+  const gaps = roster.filter(
+    (t) => (t.status === "missing" && !t.reason) || t.status === "pending" || t.status === "queued"
+  );
   if (gaps.length === 0) return null;
   const names = gaps.map((t) => t.label);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
@@ -200,6 +252,33 @@ export function brandHitCopy(mentioned: boolean | null | undefined): string {
   return "brand hit: analysing";
 }
 
+/** Chip copy for an analysed flag with a pending third state. */
+export function flagCopy(value: boolean | null | undefined, yes: string, no: string, pending = "analysing"): string {
+  if (value === true) return yes;
+  if (value === false) return no;
+  return pending;
+}
+
+/** Verbatim verdict: analysed discovery rows only; branded rows belong to Brand Battle, pending rows to nobody yet. */
+export function verbatimVerdict(
+  rows: ReadonlyArray<{ brandMentioned: boolean | null; isBranded: boolean }>
+): { counted: number; mentioned: number; absent: number; pending: number; branded: number } {
+  let mentioned = 0;
+  let absent = 0;
+  let pending = 0;
+  let branded = 0;
+  for (const row of rows) {
+    if (row.isBranded) {
+      branded += 1;
+      continue;
+    }
+    if (row.brandMentioned === true) mentioned += 1;
+    else if (row.brandMentioned === false) absent += 1;
+    else pending += 1;
+  }
+  return { counted: mentioned + absent, mentioned, absent, pending, branded };
+}
+
 /** EngineLogo ids differ from engine ids for the two Google surfaces. */
 export function engineLogoId(engine: string): string {
   if (engine === "ai_overview") return "google-ai-overviews";
@@ -207,7 +286,23 @@ export function engineLogoId(engine: string): string {
   return engine;
 }
 
-/** Roster tiles that are real columns: entitled engines only, never an upsell or a roadmap slot. */
+/** Roster tiles that are real columns: engines this workspace can collect from, never an upsell,
+ *  a roadmap slot, or an engine missing for a stated reason (collector opt-out). */
 export function entitledTiles(roster: readonly V3EngineTile[]): V3EngineTile[] {
-  return roster.filter((t) => t.status !== "addon" && t.status !== "coming_soon");
+  return roster.filter((t) => t.status !== "addon" && t.status !== "coming_soon" && !t.reason);
+}
+
+/**
+ * Sample line inputs for the hero and Overview: under an engine filter the number shown is that
+ * engine's own score, so the line beneath it counts that engine's answers across one engine.
+ */
+export function sampleLineFor(v3: {
+  sampleCount: number;
+  roster: readonly V3EngineTile[];
+  engineFilter?: { engine: string; sampleCount: number };
+}): { sampleCount: number; engineCount: number } {
+  if (v3.engineFilter) {
+    return { sampleCount: v3.engineFilter.sampleCount, engineCount: v3.engineFilter.sampleCount > 0 ? 1 : 0 };
+  }
+  return { sampleCount: v3.sampleCount, engineCount: observedEngineCount(v3.roster) };
 }

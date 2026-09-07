@@ -18,8 +18,34 @@ export interface AlertInput {
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
 
+/**
+ * Context keys that identify or describe a single tenant; never allowed on a fleet-scoped alert (S2).
+ * The one list for both the write path (here) and the read path (alerts-admin.ts), so the two can
+ * never drift apart again (R2-S6).
+ */
+export const TENANT_CONTEXT_KEYS: ReadonlySet<string> = new Set([
+  "workspaceId",
+  "workspace_id",
+  "workspaceUsd",
+  "workspaceSlug",
+  "workspace_slug",
+  "workspaceName",
+  "brandName",
+]);
+
+/** A global alert (no workspace) carries counts, ratios and run ids only, never another tenant's id or spend. */
+export function scrubGlobalContext(workspaceId: string | null | undefined, context: Record<string, unknown>): Record<string, unknown> {
+  if (workspaceId) return context;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(context)) {
+    if (TENANT_CONTEXT_KEYS.has(key)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 export async function raiseAlert(input: AlertInput, deps: PipelineDeps): Promise<boolean> {
-  const context = input.context ?? {};
+  const context = scrubGlobalContext(input.workspaceId, input.context ?? {});
   let inserted = false;
   try {
     if (deps.supabase) {

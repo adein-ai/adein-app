@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { COLLECTOR_MAX_RECORD_BYTES, COLLECTOR_MAX_RECORDS_PER_JOB } from "../constants.ts";
+import { COLLECTOR_MAX_RECORD_BYTES, COLLECTOR_MAX_RECORDS_PER_JOB, COLLECTOR_MAX_SNAPSHOT_BYTES } from "../constants.ts";
 import type { EngineId } from "../constants.ts";
 import type { CollectorJobRecord, PromptJob } from "../types.ts";
 import {
@@ -10,6 +10,7 @@ import {
   CollectorNotConfiguredError,
   fetchCollectorProgress,
   fetchCollectorSnapshot,
+  readBodyCapped,
   runSerpAiOverview,
   triggerCollectorJob,
 } from "./client.ts";
@@ -193,6 +194,38 @@ test("recordToAnswer: country mismatch, empty answer and vendor errors become er
   assert.ok(vendor.costUsd > 0);
 });
 
+test("L14: a surface that can be absent (ai_mode, copilot, ai_overview) with an empty answer is observed as no_surface; a vendor warning is not an error", () => {
+  const aiMode = recordToAnswer("ai_mode", { answer_text: "", country: "IN", warning: "AI answer not shown" }, CONTEXT);
+  assert.equal(aiMode.status, "no_surface");
+  assert.equal(aiMode.error, null);
+  assert.equal(aiMode.searchMode, "none");
+  const copilot = recordToAnswer("copilot", { answer_text: "   ", sources: [], country: "IN" }, CONTEXT);
+  assert.equal(copilot.status, "no_surface");
+  // A warning on a record that carries an answer leaves the answer intact.
+  const warned = recordToAnswer("gemini", { answer_text: "Real answer text", country: "IN", warning: "slow page" }, CONTEXT);
+  assert.equal(warned.status, "ok");
+  assert.equal(warned.answerText, "Real answer text");
+  // Engines that always answer keep treating an empty record as a collection error (drives delivery ratio).
+  const chatgpt = recordToAnswer("chatgpt", { answer_text: "", citations: [], web_search_triggered: true, country: "IN" }, CONTEXT);
+  assert.equal(chatgpt.status, "error");
+  assert.equal(chatgpt.error, "empty_answer");
+  // A real vendor error is still an error.
+  const failed = recordToAnswer("ai_mode", { error: "Page did not load", answer_text: "" }, CONTEXT);
+  assert.equal(failed.status, "error");
+  assert.match(failed.error ?? "", /^vendor_error/);
+});
+
+test("S8: a vendor country that is not an ISO alpha-2 code is treated as unreported, never echoed into an error", () => {
+  const junk = recordToAnswer("gemini", { answer_text: "fine", country: "<script>alert(1)</script> United States of America" }, CONTEXT);
+  assert.equal(junk.status, "ok");
+  assert.equal(junk.error, null);
+  const mismatch = recordToAnswer("gemini", { answer_text: "fine", country: "us" }, CONTEXT);
+  assert.equal(mismatch.status, "error");
+  assert.equal(mismatch.error, "country_mismatch: expected IN, vendor ran US");
+  const echoed = recordToAnswer("gemini", { answer_text: "fine", input: { country: "IN" } }, CONTEXT);
+  assert.equal(echoed.status, "ok");
+});
+
 test("schemaCheck passes every fixture and lists missing fields otherwise", () => {
   for (const engine of FIXTURE_ENGINES) {
     for (const record of fixtureRecords(engine)) assert.deepEqual(schemaCheck(engine, record), { ok: true, missing: [] });
@@ -338,6 +371,32 @@ test("fetchCollectorSnapshot replaces an oversized record with an error stub", a
   assert.equal(records?.[1].raw.answer_text, "fine");
 });
 
+test("S4: a chunked snapshot over the ceiling is rejected while streaming, without buffering the whole body", async () => {
+  const chunk = new TextEncoder().encode("x".repeat(1_000_000));
+  let pulled = 0;
+  const endless = () =>
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(chunk);
+      },
+    });
+  // No content-length header: the declared-size guard cannot help, only the streaming cap can.
+  const response = new Response(endless(), { status: 200 });
+  await assert.rejects(readBodyCapped(response, COLLECTOR_MAX_SNAPSHOT_BYTES), (err: Error) => /size ceiling/.test(err.message));
+  const ceilingChunks = Math.ceil(COLLECTOR_MAX_SNAPSHOT_BYTES / chunk.byteLength);
+  assert.ok(pulled <= ceilingChunks + 2, `stopped reading after ${pulled} chunks`);
+
+  const { fetchImpl } = stubFetch(() => new Response(endless(), { status: 200 }));
+  await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl }), (err: Error) => /size ceiling/.test(err.message));
+
+  const declared = stubFetch(() => new Response("[]", { status: 200, headers: { "content-length": String(COLLECTOR_MAX_SNAPSHOT_BYTES + 1) } }));
+  await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl: declared.fetchImpl }), (err: Error) => /size ceiling/.test(err.message));
+
+  const small = await readBodyCapped(new Response("[1,2]", { status: 200 }), 100);
+  assert.equal(small, "[1,2]");
+});
+
 test("snapshot and progress reject an invalid snapshot id before any network call", async () => {
   const { fetchImpl, captured } = stubFetch(() => jsonResponse([]));
   for (const bad of ["sd_ABC", "../x", "sd_abc", "sd_abc123def456?x=1", "gd_m7aof0k82r803d5bjm", ""]) {
@@ -437,4 +496,37 @@ test("isCollectorEngineConfigured follows token, dataset, zone and kill switch",
   assert.equal(isCollectorEngineConfigured("gemini"), true);
   delete process.env.VISIBILITY_ENGINE_DISABLED;
   delete process.env.BRIGHT_DATA_SERP_ZONE;
+});
+
+// ---------- round 2: body deadline + empty snapshot ----------
+
+test("R2-L6: a snapshot stream that sends one chunk and then stalls times out with a retryable error and is cancelled", async () => {
+  let cancelled = false;
+  const stalled = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("[{\"index\":1,"));
+      // never enqueues again and never closes
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const response = new Response(stalled, { status: 200 });
+  const startedAt = Date.now();
+  await assert.rejects(readBodyCapped(response, COLLECTOR_MAX_SNAPSHOT_BYTES, 50), (err: Error & { retryable?: boolean }) => {
+    return /timeout/.test(err.message) && err.retryable === true;
+  });
+  assert.ok(Date.now() - startedAt < 5_000, "the read returned at the deadline, not when the stream felt like it");
+  assert.equal(cancelled, true, "the stalled reader is cancelled so the socket is released");
+});
+
+test("R2-L7: a 200 snapshot with an empty or whitespace body is a still-warming snapshot (null), while malformed JSON stays a non-retryable parse error", async () => {
+  for (const body of ["", "   ", "\n"]) {
+    const { fetchImpl } = stubFetch(() => new Response(body, { status: 200 }));
+    assert.equal(await fetchCollectorSnapshot("sd_abc123def456", { fetchImpl }), null, JSON.stringify(body));
+  }
+  const { fetchImpl: broken } = stubFetch(() => new Response("{not json", { status: 200 }));
+  await assert.rejects(fetchCollectorSnapshot("sd_abc123def456", { fetchImpl: broken }), (err: Error & { retryable?: boolean }) => {
+    return /parse/.test(err.message) && err.retryable === false;
+  });
 });

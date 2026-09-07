@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   brandHitCopy,
+  engineFilterNoScoreMessage,
   engineLogoId,
   entitledTiles,
   formatCoverage,
@@ -11,8 +12,10 @@ import {
   methodChangeMarkers,
   methodChangeTitle,
   missingEnginesCopy,
+  observedEngineCount,
   onDemandCopy,
   runStatusCopy,
+  sampleLineFor,
   sampleSentence,
   shortDate,
   tileStatusCopy,
@@ -35,6 +38,7 @@ function tile(engine: string, status: V3EngineTile["status"], label = engine): V
     lastObservedAt: null,
     modelLabel: null,
     note: null,
+    reason: null,
   };
 }
 
@@ -152,8 +156,60 @@ describe("runStatusCopy / brandHitCopy / engineLogoId / entitledTiles", () => {
     assert.equal(engineLogoId("ai_mode"), "google-ai-mode");
     assert.equal(engineLogoId("chatgpt"), "chatgpt");
   });
+  it("counts observed engines by stored samples, not by tile status (hero, overview and Integrations share it)", () => {
+    const active = { ...tile("chatgpt", "active"), sampleCount: 12 };
+    const activeNoSamples = tile("gemini", "active");
+    const pendingWithSamples = { ...tile("perplexity", "pending"), sampleCount: 3 };
+    assert.equal(observedEngineCount([active, activeNoSamples, pendingWithSamples, tile("claude", "addon")]), 2);
+    assert.equal(observedEngineCount([]), 0);
+    assert.equal(observedEngineCount([tile("copilot", "missing")]), 0);
+  });
   it("keeps only entitled engines as matrix columns", () => {
     const cols = entitledTiles([tile("chatgpt", "active"), tile("claude", "addon"), tile("copilot", "coming_soon"), tile("gemini", "missing")]);
     assert.deepEqual(cols.map((t) => t.engine), ["chatgpt", "gemini"]);
+  });
+  it("R3-U3: an engine missing for a stated reason (collector opt-out) is not a matrix column", () => {
+    const optedOut = { ...tile("ai_overview", "missing"), reason: "collector_opt_out" };
+    const cols = entitledTiles([tile("chatgpt", "active"), optedOut, tile("gemini", "missing")]);
+    assert.deepEqual(cols.map((t) => t.engine), ["chatgpt", "gemini"]);
+  });
+  it("R3-U4: under an engine filter the sample line counts that engine only", () => {
+    const roster = [{ ...tile("chatgpt", "active"), sampleCount: 300 }, { ...tile("gemini", "active"), sampleCount: 112 }];
+    assert.deepEqual(sampleLineFor({ sampleCount: 412, roster }), { sampleCount: 412, engineCount: 2 });
+    assert.deepEqual(
+      sampleLineFor({ sampleCount: 412, roster, engineFilter: { engine: "chatgpt", sampleCount: 300 } }),
+      { sampleCount: 300, engineCount: 1 }
+    );
+    assert.deepEqual(
+      sampleLineFor({ sampleCount: 412, roster, engineFilter: { engine: "copilot", sampleCount: 0 } }),
+      { sampleCount: 0, engineCount: 0 },
+      "an engine with nothing stored has no sample, not a sample of zero across one engine"
+    );
+  });
+  it("R4-U2: the no-score reason never contradicts the sample line printed above it", () => {
+    // 12 stored answers, every analysis failed: the hero says "based on 12 answers across 1
+    // engine", so the card beneath it must not say "no answers stored yet".
+    const failedAnalyses = engineFilterNoScoreMessage({ label: "ChatGPT", sampleCount: 12, hasAnalysedData: false });
+    assert.equal(failedAnalyses, "12 answers stored for ChatGPT in this window, none analysed yet.");
+    assert.equal(
+      failedAnalyses.includes("No answers stored yet"),
+      false,
+      "12 stored answers is not 'no answers stored'"
+    );
+    assert.equal(sampleSentence(12, 1, 7), "based on 12 answers across 1 engine, last 7 days");
+    // Nothing stored at all keeps the original wording.
+    assert.equal(
+      engineFilterNoScoreMessage({ label: "Perplexity", sampleCount: 0, hasAnalysedData: false }),
+      "No answers stored yet for Perplexity in this window."
+    );
+    // Analysed answers exist but the slice will not score: that is a scoring gap, not a parse gap.
+    assert.equal(
+      engineFilterNoScoreMessage({ label: "Gemini", sampleCount: 4, hasAnalysedData: true }),
+      "4 answers stored for Gemini in this window, not enough analysed yet to score."
+    );
+    assert.equal(
+      engineFilterNoScoreMessage({ label: "Claude", sampleCount: 1, hasAnalysedData: false }),
+      "1 answer stored for Claude in this window, none analysed yet."
+    );
   });
 });

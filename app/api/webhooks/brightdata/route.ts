@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { rateLimitShared } from "@/lib/rate-limit";
 import { handleBrightDataWebhook, type CompleteRunFn } from "@/lib/visibility/v3/collector/webhook-handler";
 import { createSupabaseWebhookStore } from "@/lib/visibility/v3/collector/webhook-store";
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       store: createSupabaseWebhookStore(),
       loadCompleteRun,
       schedule: (task) => after(task),
+      rateLimit: rateLimitShared,
     });
   } catch {
     // Never leak a stack or body fragment; the poller is the safety net.

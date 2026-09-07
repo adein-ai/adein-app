@@ -2,7 +2,7 @@
 // brand-aware code runs; (run_id, prompt_hash) is unique so a retried run never double-stores.
 import { ANSWER_TEXT_MAX_CHARS, ANSWER_SECTION_HTML_MAX_BYTES } from "./constants";
 import type { PipelineDeps } from "./deps";
-import { isUniqueViolation, StorageUnavailableError } from "./runs-store";
+import { isUniqueViolation, StorageUnavailableError, StorageWriteError } from "./runs-store";
 import { capHtml } from "./text-clean";
 import type { AnalysisResult, AnalysisRow, EngineAnswer, NeutralRequest, PromptJob, RawAnswerRow, RunRow } from "./types";
 
@@ -85,7 +85,8 @@ export async function storeRawAnswers(rows: RawAnswerInput[], deps: PipelineDeps
         result.duplicates += 1;
         continue;
       }
-      throw new Error(`visibility_raw_answers insert failed (${error?.code ?? "unknown"})`);
+      // Retryable (R2-L5): the rows already stored stay, the run stays open and the next tick resumes.
+      throw new StorageWriteError("visibility_raw_answers", error?.code);
     }
     result.inserted += 1;
     result.rows.push(data as RawAnswerRow);
@@ -93,13 +94,20 @@ export async function storeRawAnswers(rows: RawAnswerInput[], deps: PipelineDeps
   return result;
 }
 
+/**
+ * Every stored answer of a run. A failed read throws instead of returning [] (R4-L2): the caller uses
+ * the zero-row case to decide that nothing was ever asked, and an unreadable table would close a
+ * delivered run as no_prompts with delivered_count 0 while paid rows sit in the table. Retryable, like
+ * storeRawAnswers, so the run stays open and the next tick resumes it.
+ */
 export async function loadRawAnswersForRun(runId: string, deps: PipelineDeps): Promise<RawAnswerRow[]> {
   const supabase = requireDb(deps);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("visibility_raw_answers")
     .select("*")
     .eq("run_id", runId)
     .order("created_at", { ascending: true });
+  if (error) throw new StorageWriteError("visibility_raw_answers", error.code);
   return (data as RawAnswerRow[] | null) ?? [];
 }
 
@@ -112,11 +120,14 @@ export async function loadUnanalysedRawAnswers(
   const supabase = requireDb(deps);
   const raw = await loadRawAnswersForRun(runId, deps);
   if (raw.length === 0) return [];
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("visibility_analyses")
     .select("raw_answer_id")
     .eq("run_id", runId)
     .eq("analysis_version", analysisVersion);
+  // An unreadable analyses table must not read as "nothing analysed yet" (R4-L2): every row would be
+  // re-analysed and the Haiku call paid for twice. Retryable; the run stays open.
+  if (error) throw new StorageWriteError("visibility_analyses", error.code);
   const done = new Set(((data ?? []) as Array<{ raw_answer_id: string }>).map((r) => String(r.raw_answer_id)));
   return raw.filter((row) => !done.has(row.id));
 }
@@ -158,13 +169,15 @@ export async function storeAnalysis(
   const { data, error } = await supabase.from("visibility_analyses").insert(row).select("*").single();
   if (error || !data) {
     if (isUniqueViolation(error)) return { inserted: false, row: null };
-    throw new Error(`visibility_analyses insert failed (${error?.code ?? "unknown"})`);
+    throw new StorageWriteError("visibility_analyses", error?.code);
   }
   return { inserted: true, row: data as AnalysisRow };
 }
 
 export async function loadAnalysesForRun(runId: string, deps: PipelineDeps): Promise<AnalysisRow[]> {
   const supabase = requireDb(deps);
-  const { data } = await supabase.from("visibility_analyses").select("*").eq("run_id", runId);
+  const { data, error } = await supabase.from("visibility_analyses").select("*").eq("run_id", runId);
+  // A failed read must not book the run's analysis cost as zero (R4-L2). Retryable.
+  if (error) throw new StorageWriteError("visibility_analyses", error.code);
   return (data as AnalysisRow[] | null) ?? [];
 }

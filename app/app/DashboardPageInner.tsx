@@ -60,7 +60,7 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
-import { onDemandCopy } from "@/lib/visibility/v3/ui-labels";
+import { engineFilterNoScoreMessage, onDemandCopy, tileReasonCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { promptQuotaForPlan } from "@/lib/plan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -140,6 +140,10 @@ export default function DashboardPageInner() {
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
   const [brandName, setBrandName] = useState("");
   const [plan, setPlan] = useState("standard");
+  // Which pipeline this workspace reads, from /api/workspace/me. The legacy
+  // kickoff narration (stages, "2 to 3 minutes") must never run on v3, where a
+  // batch has its own progress strip (U25).
+  const [pipeline, setPipeline] = useState<"v3" | "legacy" | null>(null);
   const [activePlatforms, setActivePlatforms] = useState<string[]>([]);
   const [sideCollapsed, setSideCollapsed] = useState(false);
   // v3 queued batch (Run Now answered 202, or the payload carries an open
@@ -148,6 +152,11 @@ export default function DashboardPageInner() {
   const [batchProgress, setBatchProgress] = useState<BatchProgressPayload | null>(null);
   const [batchError, setBatchError] = useState<string | null>(null);
   const [batchStripHidden, setBatchStripHidden] = useState(false);
+  // True once the dashboard was refetched after the batch settled (U13).
+  const [batchRefreshed, setBatchRefreshed] = useState(false);
+  // The workspace a batch belongs to; a workspace switch must not keep polling
+  // the previous workspace's batch (U15).
+  const batchWorkspace = useRef<string | null>(null);
   // Batches this tab already watched to the end; never re-adopt one from a
   // refetched payload that still lists it.
   const settledBatchIds = useRef<Set<string>>(new Set());
@@ -281,6 +290,7 @@ export default function DashboardPageInner() {
         setWorkspaceSlug(slug);
         setWorkspaceGoal(isOnboardingGoal(me.goal) ? me.goal : null);
         setPlan(typeof me.plan === "string" ? me.plan : "standard");
+        setPipeline(me.pipeline === "v3" ? "v3" : "legacy");
         // The engines the server can actually reach. /api/workspace/me
         // swallows the "no keys configured" throw and answers [], so an
         // empty roster is a real answer, not a loading state.
@@ -351,16 +361,36 @@ export default function DashboardPageInner() {
   useEffect(() => {
     const open = data?.v3?.activeBatch;
     if (!open || open.settled || activeBatchId) return;
+    // A payload still belonging to the previous workspace must not seed a batch for this one.
+    if (data?.workspaceSlug && data.workspaceSlug !== workspaceSlug) return;
     if (settledBatchIds.current.has(open.batchId)) return;
     setBatchStripHidden(false);
+    setBatchRefreshed(false);
+    batchWorkspace.current = data?.workspaceSlug ?? workspaceSlug;
     setActiveBatchId(open.batchId);
-  }, [data, activeBatchId]);
+  }, [data, activeBatchId, workspaceSlug]);
+
+  // Switching workspace drops any batch state that belonged to the previous one.
+  const previousSlug = useRef<string>("");
+  useEffect(() => {
+    if (previousSlug.current && previousSlug.current !== workspaceSlug) {
+      setActiveBatchId(null);
+      setBatchProgress(null);
+      setBatchError(null);
+      setBatchRefreshed(false);
+      setScanning(false);
+      batchWorkspace.current = null;
+    }
+    previousSlug.current = workspaceSlug;
+  }, [workspaceSlug]);
 
   // Poll GET /api/scans/progress?batchId= while a batch is open. Stops when the
   // batch settles, on any 4xx (gone, not ours, bad id) or after 20 minutes;
   // a settled batch refetches the dashboard so the cards pick up the answers.
   useEffect(() => {
     if (!activeBatchId || !workspaceSlug) return;
+    // A batch adopted or started under another workspace is not ours to poll.
+    if (batchWorkspace.current && batchWorkspace.current !== workspaceSlug) return;
     const batchId = activeBatchId;
     let stopped = false;
     const startedAt = Date.now();
@@ -373,7 +403,9 @@ export default function DashboardPageInner() {
       settledBatchIds.current.add(batchId);
       setActiveBatchId(null);
       setScanning(false);
-      if (refetch) void loadDashboard(workspaceSlug, { quiet: true });
+      if (refetch) {
+        void loadDashboard(workspaceSlug, { quiet: true }).then(() => setBatchRefreshed(true));
+      }
     };
     const poll = async () => {
       if (stopped) return;
@@ -412,12 +444,24 @@ export default function DashboardPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBatchId, workspaceSlug]);
 
-  // /api/workspace/me answers first, the dashboard payload repeats the same
-  // roster once it lands: either is a fine source for "which engines are real".
+  // /api/workspace/me answers first with the legacy key-based list; on v3 the
+  // dashboard payload carries the roster (entitlement minus kill switch minus
+  // unconfigured), which is the only honest source for "which engines run" (U11).
   const engineRoster = useMemo(
-    () => (activePlatforms.length > 0 ? activePlatforms : data?.activePlatforms ?? []),
+    () => (data?.v3 ? data.activePlatforms : activePlatforms.length > 0 ? activePlatforms : data?.activePlatforms ?? []),
     [activePlatforms, data]
   );
+  // v3 filter rows: entitled engines by id, and which of them have a stored answer in the window.
+  const v3FilterRoster = useMemo(() => {
+    if (!data?.v3) return null;
+    return {
+      // A tile missing for a known reason (collector opt-out) is not a filterable column either.
+      entitledEngines: data.v3.roster
+        .filter((t) => t.status !== "addon" && t.status !== "coming_soon" && t.status !== "not_configured" && !t.reason)
+        .map((t) => t.engine),
+      observedEngines: data.v3.roster.filter((t) => t.sampleCount > 0).map((t) => t.engine),
+    };
+  }, [data]);
 
   // An engine can stop being connected between visits (key pulled from the
   // env). Left selected, every card would filter on a scan that never ran and
@@ -475,8 +519,10 @@ export default function DashboardPageInner() {
     !data &&
     !kickoffTimedOut &&
     // A v3 batch has its own progress strip; the legacy narration would
-    // describe stages that pipeline never runs.
+    // describe stages that pipeline never runs, so it is gated on the
+    // pipeline itself, not only on a batch being visible.
     !activeBatchId &&
+    pipeline !== "v3" &&
     (kickoffHint || scanning);
   // …but narrate only on evidence: a run started from this tab, or live
   // events actually arriving from /api/workspace/scan-live.
@@ -580,6 +626,7 @@ export default function DashboardPageInner() {
     let delta = data.delta;
     let deltaDisplay = data.deltaDisplay;
     let scoreBreakdown = data.scoreBreakdown;
+    let v3 = data.v3;
 
     if (topic !== "all") {
       const selected = data.topics.find((row) => row.id === topic);
@@ -592,6 +639,26 @@ export default function DashboardPageInner() {
       scoreBreakdown = null;
       if (isPlatformConnected(platform, data.activePlatforms)) {
         const platformScore = data.platformScores[platformKey];
+        // v3: the headline is now this engine's own number, so the sample line beneath it must
+        // count this engine's answers, never the all-engine total (R3-U4).
+        const tile = data.v3?.roster.find((t) => t.engine === platformKey);
+        if (data.v3 && (platformScore?.hasData === false || platformScore?.score == null)) {
+          // v3: an entitled engine with no analysed answer in the window has no
+          // number. Not a zero, not the headline score either (U11). The reason is worded off the
+          // tile's stored-answer count so it cannot contradict the sample line above it (R4-U2).
+          scoreDisplay = null;
+          confidence = {
+            tier: "low",
+            margin: null,
+            message: engineFilterNoScoreMessage({
+              label: platformLabel(platform),
+              sampleCount: tile?.sampleCount ?? 0,
+              hasAnalysedData: platformScore?.hasData === true,
+            }),
+          };
+          deltaDisplay = { value: null, label: "flat" };
+          trend = [];
+        }
         if (platformScore?.hasData !== false && platformScore?.score != null) {
           score = platformScore.score;
           scoreDisplay = platformScore.score;
@@ -607,6 +674,9 @@ export default function DashboardPageInner() {
           };
         }
         promptAnalysis = promptAnalysis.filter((row) => row.platform === platformKey);
+        if (data.v3 && tile) {
+          v3 = { ...data.v3, engineFilter: { engine: tile.engine, label: tile.label, sampleCount: tile.sampleCount } };
+        }
         topics = buildTopicsFromPromptRows(
           promptAnalysis.map((row) => ({
             topic: row.topic,
@@ -645,18 +715,33 @@ export default function DashboardPageInner() {
       topics,
       promptAnalysis,
       matrix: { ...data.matrix, values: matrixValues },
+      ...(v3 ? { v3 } : {}),
     };
   }, [data, platform, topic]);
 
-  const platformNote =
-    platform !== "all" && data && !isPlatformConnected(platform, data.activePlatforms)
-      ? `${platformLabel(platform)} is not wired up yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
+  const filteredTileReason =
+    platform !== "all" && data?.v3
+      ? tileReasonCopy(data.v3.roster.find((t) => t.engine === platform)?.reason)
       : null;
+  const platformNote =
+    filteredTileReason
+      ? `${platformLabel(platform)}: ${filteredTileReason} Nothing here is a zero, it is an absence.`
+      : platform !== "all" && data && !isPlatformConnected(platform, data.activePlatforms)
+      ? `${platformLabel(platform)} is not wired up yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
+      : platform !== "all" && data?.v3 && !(v3FilterRoster?.observedEngines ?? []).includes(platform)
+        ? `${platformLabel(platform)} has no stored answer in this window yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
+        : null;
 
   const visibilitySubtitle = data
     ? data.activePlatforms.length > 0
-      ? `AI visibility for ${data.brandName}, measured on ${listSentence(data.activePlatforms)}. Engines we don't query are left out of the numbers, never counted as a zero.`
-      : `AI visibility for ${data.brandName}. Configure OpenAI or Anthropic API keys to run scans.`
+      ? data.v3
+        ? data.v3.sampleCount === 0
+          ? `AI visibility for ${data.brandName}, monitored on ${listSentence(data.activePlatforms)}. No answer is stored yet; an engine with no stored answer in the window is left out of the numbers, never counted as a zero.`
+          : `AI visibility for ${data.brandName}, collected from ${listSentence(data.activePlatforms)}. An engine with no stored answer in the window is left out of the numbers, never counted as a zero.`
+        : `AI visibility for ${data.brandName}, measured on ${listSentence(data.activePlatforms)}. Engines we don't query are left out of the numbers, never counted as a zero.`
+      : data.v3
+        ? `AI visibility for ${data.brandName}. No engine is on the roster yet; check Workspace, Alerts for engine status.`
+        : `AI visibility for ${data.brandName}. Configure OpenAI or Anthropic API keys to run scans.`
     : "";
 
   async function handleRunNow() {
@@ -673,7 +758,7 @@ export default function DashboardPageInner() {
       // A gateway timeout answers with HTML, and parsing it first turned a
       // real 504 into "Unexpected token <", which nobody can act on.
       const json = (await res.json().catch(() => null)) as
-        | { error?: string; dashboard?: unknown; batchId?: string; queued?: boolean }
+        | { error?: string; message?: string; dashboard?: unknown; batchId?: string; queued?: boolean; kind?: string }
         | null;
       if (!res.ok) {
         if (res.status === 401) {
@@ -681,8 +766,9 @@ export default function DashboardPageInner() {
           return;
         }
         // 402 (quota / entitlement) and 409 (a batch is already open) carry
-        // the server's own sentence; it is the most specific thing we have.
-        throw new Error(json?.error ?? `Scan failed (HTTP ${res.status})`);
+        // the server's own sentence in `message`; `error` is the machine code
+        // ("quota_exhausted") and must never be the banner text (U1).
+        throw new Error(json?.message ?? json?.error ?? `Scan failed (HTTP ${res.status})`);
       }
       // v3: 202 + batchId means the run is queued; the polling effect takes
       // over and clears `scanning` when the batch settles.
@@ -690,7 +776,28 @@ export default function DashboardPageInner() {
         setBatchProgress(null);
         setBatchError(null);
         setBatchStripHidden(false);
+        setBatchRefreshed(false);
+        batchWorkspace.current = workspaceSlug;
         setActiveBatchId(json.batchId);
+        // The quota line refreshes with the next dashboard load, which can be
+        // 20 minutes away; count the run now so the hint is not stale (U14).
+        // Onboarding runs are quota-exempt.
+        if (json.kind !== "onboarding") {
+          setData((current) =>
+            current?.v3
+              ? {
+                  ...current,
+                  v3: {
+                    ...current.v3,
+                    onDemand: {
+                      ...current.v3.onDemand,
+                      used: Math.min(current.v3.onDemand.limit, current.v3.onDemand.used + 1),
+                    },
+                  },
+                }
+              : current
+          );
+        }
         return;
       }
       if (json?.dashboard) setData(json.dashboard as DashboardPayload);
@@ -840,7 +947,7 @@ export default function DashboardPageInner() {
               ))}
           </div>
         )}
-        <p className="dash-page-sub">Usually ready in 2–3 minutes, every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
+        <p className="dash-page-sub">Usually ready in 2 to 3 minutes, every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
       </div>
     ) : (
       <div className="dash-stub">
@@ -1017,7 +1124,11 @@ export default function DashboardPageInner() {
                 activePlatforms={engineRoster}
                 topic={topic}
                 topicOptions={topicOptions}
-                scanning={scanning}
+                roster={v3FilterRoster}
+                // A batch adopted from the payload (onboarding, or one started
+                // in another tab) is as open as one started here (U14).
+                scanning={scanning || Boolean(activeBatchId)}
+                queuedLabel={data?.v3 || pipeline === "v3" ? "Run queued" : null}
                 runNowHint={onDemand?.text ?? null}
                 runNowDisabledReason={onDemand?.exhausted ? onDemand.text : null}
                 onDateRangeChange={setDateRange}
@@ -1037,6 +1148,7 @@ export default function DashboardPageInner() {
                       batchId={activeBatchId ?? batchProgress?.batchId ?? ""}
                       progress={batchProgress}
                       error={batchError}
+                      refreshed={batchRefreshed}
                       onDismiss={
                         activeBatchId
                           ? undefined
@@ -1069,7 +1181,7 @@ export default function DashboardPageInner() {
                     </button>
                   </div>
                 ) : null}
-                {data && data.scanCount > 0 && data.scanCount < 3 ? (
+                {data && !data.v3 && data.scanCount > 0 && data.scanCount < 3 ? (
                   <div className="dash-goalbar">
                     <span className="dash-goalbar-icon" aria-hidden>
                       📍
@@ -1125,7 +1237,7 @@ export default function DashboardPageInner() {
                 ) : null}
                 {workspaceGoal &&
                 !goalBarDismissed &&
-                !(data && data.scanCount > 0 && data.scanCount < 3) &&
+                !(data && !data.v3 && data.scanCount > 0 && data.scanCount < 3) &&
                 !(
                   data &&
                   data.lastScanAt &&

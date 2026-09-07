@@ -3,10 +3,14 @@
 import { apiFetch } from "@/lib/auth-client";
 import type { DashboardPayload } from "@/lib/types";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
+import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import {
   COVERAGE_DENOMINATOR_NOTE,
   formatCoverage,
+  formatScorePercent,
   missingEnginesCopy,
+  presenceTierCopy,
+  sampleLineFor,
   sampleSentence,
 } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useState } from "react";
@@ -17,13 +21,8 @@ interface VisibilityHeroProps {
   onOpen: (hub: string, tab: string) => void;
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  chatgpt: "ChatGPT",
-  claude: "Claude",
-  perplexity: "Perplexity",
-  gemini: "Gemini",
-  copilot: "Copilot",
-};
+/* One source for engine names (U17). */
+const PLATFORM_LABELS: Record<string, string> = ENGINE_LABELS;
 
 /** Orbit scene geometry, in viewBox units. Rings, gauge and chips live in ONE
     SVG so the whole scene scales as a unit — CSS-positioned orbiters used to
@@ -75,12 +74,6 @@ interface OpportunityRow {
   impact?: string | null;
 }
 
-function presenceTier(score: number): { label: string; cls: string } {
-  if (score >= 70) return { label: "Strong presence", cls: "is-strong" };
-  if (score >= 40) return { label: "Building presence", cls: "is-mid" };
-  return { label: "Low presence", cls: "is-low" };
-}
-
 export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityHeroProps) {
   const [view, setView] = useState<"orbit" | "bars">("orbit");
   const [opps, setOpps] = useState<OpportunityRow[]>([]);
@@ -116,10 +109,15 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
     };
   }, []);
 
-  const score = viewData.scoreDisplay ?? viewData.score;
+  // A null scoreDisplay is "not measured yet" (U3): the gauge stays empty, the
+  // headline says so in words and no tier or delta is claimed. The legacy
+  // numeric `score` (0 on an empty window) is never printed on v3.
+  const measured = viewData.scoreDisplay !== null;
+  const score = measured ? (viewData.scoreDisplay as number) : viewData.v3 ? 0 : viewData.score;
   const scoreRounded = Math.round(score);
-  const tier = presenceTier(score);
-  const delta = viewData.deltaDisplay?.value;
+  const unmeasured = !measured && Boolean(viewData.v3);
+  const tier = presenceTierCopy(unmeasured ? null : score);
+  const delta = unmeasured ? null : viewData.deltaDisplay?.value;
 
   const youRow = viewData.ranking.find((r) => r.isYou);
   const rank = youRow?.rank ?? null;
@@ -158,6 +156,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   // the engines that did not report rather than folding them into a zero.
   const v3 = viewData.v3 ?? null;
   const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
+  const sampleLine = v3 ? sampleLineFor(v3) : { sampleCount: 0, engineCount: 0 };
 
   // The loop, from real signals only, cards without data are hidden.
   const loop: LoopCard[] = [];
@@ -197,7 +196,9 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             Visibility
           </div>
           <div className="vhero-headline">
-            <span className="vhero-pct">{score.toFixed(1)}%</span>
+            <span className={`vhero-pct${unmeasured ? " is-unmeasured" : ""}`}>
+              {unmeasured ? formatScorePercent(null) : `${score.toFixed(1)}%`}
+            </span>
             {typeof delta === "number" && delta !== 0 ? (
               <span className={`vhero-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>
                 {delta > 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}
@@ -234,7 +235,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             className="vhero-scene"
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label={`Visibility score ${scoreRounded} out of 100`}
+            aria-label={unmeasured ? "Visibility score not measured yet" : `Visibility score ${scoreRounded} out of 100`}
           >
             <defs>
               <linearGradient id="vheroGrad" x1="0" y1="0" x2="1" y2="1">
@@ -271,7 +272,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
                 strokeLinecap="round" transform={`rotate(135 ${SCENE_CX} ${SCENE_CY})`}
               />
               <text x={SCENE_CX} y={SCENE_CY + 3} textAnchor="middle" className="vhero-ring-num">
-                {scoreRounded}
+                {unmeasured ? "\u2013" : scoreRounded}
               </text>
               <text x={SCENE_CX} y={SCENE_CY + 17} textAnchor="middle" className="vhero-ring-label">
                 VISIBILITY
@@ -327,7 +328,9 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
 
       {platforms.length === 0 ? (
         <p className="vhero-empty-note">
-          No engine has reported a per-engine score for this scan yet.
+          {viewData.v3
+            ? "No engine has a per-engine score yet; one appears once an engine has analysed answers in this window."
+            : "No engine has reported a per-engine score for this scan yet."}
         </p>
       ) : null}
 
@@ -339,8 +342,8 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
           </span>
         ) : null}
         <span className="vhero-status-meta">
-          {score.toFixed(1)}% appearance
-          {rank ? ` · #${rank} among tracked` : ""}
+          {unmeasured ? "appearance not measured yet" : `${score.toFixed(1)}% appearance`}
+          {rank && !unmeasured ? ` · #${rank} among tracked` : ""}
           {promptCount > 0 ? ` · ${promptCount} prompt${promptCount === 1 ? "" : "s"}` : ""}
         </span>
       </div>
@@ -348,13 +351,20 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
       {v3 ? (
         <div className="vhero-v3" aria-label="Sample and coverage">
           <span className="vhero-v3-sample">
-            {sampleSentence(v3.sampleCount, v3.roster.filter((t) => t.status === "active").length, v3.windowDays)}
+            {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
+            {sampleSentence(sampleLine.sampleCount, sampleLine.engineCount, v3.windowDays)}
           </span>
-          <span className="vhero-v3-coverage" title={COVERAGE_DENOMINATOR_NOTE}>
-            {formatCoverage(v3.coverage)}
-            <i className="ti ti-info-circle" aria-hidden="true" />
-          </span>
-          {v3.coverage.ratio !== null && v3.coverage.ratio < 1 && missingEngines ? (
+          {v3.engineFilter ? (
+            // Coverage is a workspace-wide ratio (every collectable engine); under a single-engine
+            // filter it would sit beneath a number it does not describe.
+            <span className="vhero-v3-coverage is-filtered">coverage is shown for all engines</span>
+          ) : (
+            <span className="vhero-v3-coverage" title={COVERAGE_DENOMINATOR_NOTE}>
+              {formatCoverage(v3.coverage)}
+              <i className="ti ti-info-circle" aria-hidden="true" />
+            </span>
+          )}
+          {!v3.engineFilter && v3.coverage.ratio !== null && v3.coverage.ratio < 1 && missingEngines ? (
             <span className="vhero-v3-missing">{missingEngines}</span>
           ) : null}
           <span className="vhero-v3-cadence">{v3.cadenceCopy}</span>

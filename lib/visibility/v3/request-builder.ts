@@ -2,6 +2,7 @@
 // stage 1 must never learn who is asking, so nothing brand-shaped can be threaded through here.
 import { ENGINE_IDS, GENERATION_VERSION, NEUTRAL_SYSTEM_LINE, type EngineId } from "./constants";
 import { promptHash, sha256, stableStringify } from "./hash";
+import { containsName } from "./prompt-classifier";
 import type { NeutralRequest } from "./types";
 
 export interface NeutralRequestInput {
@@ -54,7 +55,11 @@ export interface AssertNeutralOptions {
 
 /**
  * Throws when any forbidden string (brand name, alias, domain) appears case-insensitively in the
- * request envelope. Empty forbidden entries are ignored so a blank alias cannot match everything.
+ * request envelope. The system line is checked as a substring (we wrote it, nothing of the brand may
+ * be in it); the prompt is checked as a whole word with the same predicate the branded-prompt
+ * classifier uses (R2-L9), so "zendesk vs freshdesk" for brand "Zen" is sent on every path and a
+ * prompt that really names the brand is refused on every path. Empty forbidden entries are ignored
+ * so a blank alias cannot match everything.
  */
 export function assertNeutral(
   request: NeutralRequest,
@@ -69,7 +74,7 @@ export function assertNeutral(
     if (system.includes(needle)) {
       throw new Error(`Neutrality violation: system line contains a forbidden string (${needle.length} chars)`);
     }
-    if (!options.allowInPrompt && prompt.includes(needle)) {
+    if (!options.allowInPrompt && containsName(prompt, needle)) {
       throw new Error(`Neutrality violation: prompt contains a forbidden string (${needle.length} chars)`);
     }
   }

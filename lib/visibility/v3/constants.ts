@@ -81,6 +81,10 @@ export const STUCK_RUN_ALERT_HOURS = 2;
 export const FALLBACK_BUDGET_ALERT_RATIO = 0.8;
 export const COLLECTOR_FAILURE_ALERT_RATIO = 0.1;
 export const STALE_LOCK_MINUTES = 15;
+/** An inline run whose worker died is requeued this many times before it is closed as expired. */
+export const MAX_RUN_ATTEMPTS = 3;
+/** Run Now batches per workspace per UTC day, on top of the monthly plan quota (L13 / S5). */
+export const ON_DEMAND_RUNS_PER_DAY = 2;
 
 /** Storage caps. Full page HTML is never stored. */
 export const ANSWER_SECTION_HTML_MAX_BYTES = 65_536;
@@ -89,9 +93,11 @@ export const MAX_CITATIONS_PER_ANSWER = 50;
 export const MAX_SHOPPING_ITEMS = 40;
 export const MAX_ADS_ITEMS = 20;
 
-/** Vendor record validation caps. */
-export const COLLECTOR_MAX_RECORD_BYTES = 4_000_000;
+/** Vendor record validation caps. The largest real fixture record is under 100 KB; 1 MB leaves ten times that. */
+export const COLLECTOR_MAX_RECORD_BYTES = 1_000_000;
 export const COLLECTOR_MAX_RECORDS_PER_JOB = 500;
+/** Whole-snapshot ceiling, enforced while streaming (S4): a job never buffers more than this. */
+export const COLLECTOR_MAX_SNAPSHOT_BYTES = 32_000_000;
 export const WEBHOOK_MAX_BODY_BYTES = 512 * 1024;
 
 /** Canary: five fixed prompts through both paths daily. */

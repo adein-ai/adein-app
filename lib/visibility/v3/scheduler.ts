@@ -1,20 +1,37 @@
 // Daily scheduling: every prompt is refreshed once per cadence via stable rolling slices,
 // and workspaces are staggered by a deterministic day offset so brands do not all hit day 0.
+import { loadBrandContext } from "./brand-context";
+import { globalSpendGuard } from "./budgets";
 import { isV3EnabledForWorkspace } from "./config";
 import type { EngineId } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { promptHash, utcDay } from "./hash";
 import { v3LimitsForPlan } from "./plans";
 import { loadWorkspaceRoster, methodFor } from "./roster";
-import { createBatch, StorageUnavailableError, vendorFor, type BatchEngine } from "./runs-store";
+import {
+  classifyJobs,
+  createBatch,
+  dedupeJobs,
+  fetchAllByIdKeyset,
+  isStorageError,
+  StorageUnavailableError,
+  vendorFor,
+  workspacesScheduledForDay,
+  type BatchEngine,
+} from "./runs-store";
 import { createShadowRuns } from "./shadow";
-import type { PromptJob, RunRow } from "./types";
+import type { BrandContext, PromptJob, RunRow } from "./types";
 import { executeRun } from "./worker";
 
 /**
  * Stable rolling slice: ids sorted, split into `cadenceDays` contiguous slices whose sizes differ
- * by at most one; slice `dayIndex mod cadenceDays` is due today. Adding a prompt shifts at most
- * its neighbours, never reshuffles the whole rotation.
+ * by at most one; slice `dayIndex mod cadenceDays` is due today.
+ *
+ * Known trade-off (L17, accepted): the slices are contiguous ranges over the SORTED id list, so
+ * adding or removing a prompt shifts every later slice boundary by one. Within the cadence in
+ * which the change happens, prompts at the moved boundaries can be asked twice or skipped once;
+ * from the next cadence on the rotation is stable again. Coverage counts observed rows, so a
+ * skipped prompt shows as a gap for that window rather than as a fake sample.
  */
 export function sliceForDay(promptIds: string[], cadenceDays: number, dayIndex: number): string[] {
   const cadence = Math.max(1, Math.floor(cadenceDays));
@@ -58,15 +75,23 @@ interface PromptRow {
   is_branded: boolean | null;
 }
 
-/** Plan-capped prompt list: branded prompts first (capped), then the rest, total capped. */
-export function applyPromptCaps(rows: PromptRow[], plan: string): PromptJob[] {
+/**
+ * Plan-capped prompt list: branded prompts first (capped), then the rest, total capped. Duplicate
+ * normalised text collapses to one job (L10); an unflagged prompt that names the brand is
+ * classified branded when the brand context is given (L8).
+ */
+export function applyPromptCaps(
+  rows: PromptRow[],
+  plan: string,
+  brand: Pick<BrandContext, "brandName" | "aliases" | "competitors"> | null = null
+): PromptJob[] {
   const limits = v3LimitsForPlan(plan);
   const toJob = (row: PromptRow): PromptJob | null => {
     const text = String(row.prompt_text ?? "").trim();
     if (!text) return null;
     return { promptId: String(row.id), promptText: text, promptHash: promptHash(text), isBranded: Boolean(row.is_branded) };
   };
-  const jobs = rows.map(toJob).filter((j): j is PromptJob => Boolean(j));
+  const jobs = classifyJobs(dedupeJobs(rows.map(toJob).filter((j): j is PromptJob => Boolean(j))), brand);
   const branded = jobs.filter((j) => j.isBranded).slice(0, limits.brandedPrompts);
   const unbranded = jobs.filter((j) => !j.isBranded);
   return [...branded, ...unbranded].slice(0, limits.prompts);
@@ -79,18 +104,35 @@ export async function loadWorkspacePrompts(workspaceId: string, plan: string, de
     .select("id, prompt_text, is_branded")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: true });
-  return applyPromptCaps((data ?? []) as PromptRow[], plan);
+  let brand: BrandContext | null = null;
+  try {
+    brand = await loadBrandContext(workspaceId, deps);
+  } catch (err) {
+    // Only a genuine "profile not found" is a workspace with no brand context (R4-L5). A storage fault
+    // (brand_profiles or competitors) must not silently degrade the classifier: applyPromptCaps would
+    // then see the stored is_branded flag alone, count an unflagged branded prompt as unbranded, slip it
+    // past the plan's branded cap and reorder the slice. Rethrow so the workspace is skipped this tick
+    // and picked up by the next one instead.
+    if (isStorageError(err)) throw err;
+    brand = null;
+  }
+  return applyPromptCaps((data ?? []) as PromptRow[], plan, brand);
 }
 
 export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promise<ScheduledBatchPlan[]> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const day = utcDay(now);
-  const { data: workspaces } = await deps.supabase.from("workspaces").select("id").eq("status", "active");
+  const supabase = deps.supabase;
+  // Paged (L18) and skipped per workspace (L11): a workspace that already has today's batch is done,
+  // every other one still gets its day even if an earlier tick crashed halfway through the fleet.
+  const workspaces = await fetchAllByIdKeyset<{ id: string }>(() => supabase.from("workspaces").select("id").eq("status", "active"));
+  const alreadyScheduled = await workspacesScheduledForDay(day, deps);
   const plans: ScheduledBatchPlan[] = [];
 
-  for (const row of (workspaces ?? []) as Array<{ id: string }>) {
+  for (const row of workspaces) {
     const workspaceId = String(row.id);
     if (!isV3EnabledForWorkspace(workspaceId)) continue;
+    if (alreadyScheduled.has(workspaceId)) continue;
     try {
       const access = await deps.getWorkspaceAccess(workspaceId);
       if (!access.active) continue;
@@ -131,13 +173,21 @@ export interface ScheduledBatchesResult {
   batches: number;
   runs: RunRow[];
   duplicates: number;
+  /** True when the fleet-wide monthly spend guard stopped creation (nothing was created). */
+  spendGuardBlocked: boolean;
 }
 
 /** Create today's batches for every planned workspace. Execution is the worker's job. */
 export async function createScheduledBatches(now: Date, deps: PipelineDeps): Promise<ScheduledBatchesResult> {
   const day = utcDay(now);
+  const result: ScheduledBatchesResult = { batches: 0, runs: [], duplicates: 0, spendGuardBlocked: false };
+  // Fail closed (L4 / S6): no ledger, no new paid work.
+  const guard = await globalSpendGuard(deps);
+  if (!guard.allowed) {
+    result.spendGuardBlocked = true;
+    return result;
+  }
   const plans = await planScheduledBatches(now, deps);
-  const result: ScheduledBatchesResult = { batches: 0, runs: [], duplicates: 0 };
   for (const plan of plans) {
     try {
       // Market is part of the prefix so a multi-market Pro brand gets one run per engine per market.
@@ -173,9 +223,15 @@ export interface RunScheduledResult extends ScheduledBatchesResult {
 
 /**
  * Create today's batches, then start them: asynchronous submissions (collector, Claude batch) are
- * cheap and all go out now; inline API runs are bounded by `maxRuns` and the rest wait for the tick.
+ * cheap and all go out now; inline API runs are bounded by `maxRuns` and by `deadlineMs` (an epoch
+ * millisecond budget, L5) and the rest wait for the tick, which picks queued rows up regardless.
  */
-export async function runScheduledBatches(now: Date, deps: PipelineDeps, maxRuns = 10): Promise<RunScheduledResult> {
+export async function runScheduledBatches(
+  now: Date,
+  deps: PipelineDeps,
+  maxRuns = 10,
+  deadlineMs: number = Number.POSITIVE_INFINITY
+): Promise<RunScheduledResult> {
   const created = await createScheduledBatches(now, deps);
   // Shadow runs are best-effort: a failure here must never cost a customer its day.
   let shadow: RunRow[] = [];
@@ -192,6 +248,7 @@ export async function runScheduledBatches(now: Date, deps: PipelineDeps, maxRuns
   for (const run of [...created.runs, ...shadow]) {
     const submission = isSubmission(run);
     if (!submission && inline >= maxRuns) continue;
+    if (Date.now() > deadlineMs) break;
     try {
       await executeRun(run.id, deps);
       executed += 1;

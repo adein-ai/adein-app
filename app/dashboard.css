@@ -33,6 +33,7 @@
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
   --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */
   --warn-on-soft: #7d5410; /* warn text ON --warn-bg (AA-safe) */
+  --neg-on-soft: #b0341d; /* neg text ON --neg-bg (AA-safe, 5.4:1) */
   /* Primary button surface + label. Raw --accent (#138a7e) clears 4.5:1 with
      neither theme's --white, so buttons get their own AA-safe pair:
      light 6.2:1 (7.6:1 hover), dark 6.7:1 (7.7:1 hover). */
@@ -45,8 +46,13 @@
   --dv-rank: #a855f7; /* rank */
   --dv-cit: #f59e0b; /* citations */
   --dv-sov: #14d8ff; /* share of voice */
-  --dv-pos: #22c55e; /* positive delta */
-  --dv-neg: #ef4444; /* negative delta */
+  --dv-pos: #22c55e; /* positive delta: chart fills and bars only */
+  --dv-neg: #ef4444; /* negative delta: chart fills and bars only */
+  /* Delta text sits on a card surface, not on a fill. --dv-pos computes 2.18:1 and --dv-neg
+     3.61:1 on light --white, both well under AA at 11.5px, so small delta numbers get their own
+     readable pair in the same hue family (R4-U7). Light: 5.20:1 / 6.00:1 on --white. */
+  --dv-pos-on-surface: #137a3b;
+  --dv-neg-on-surface: #b0341d;
   --dv-blue: #3b82f6; /* AI Overview / engine blue */
   --font-ui: var(--font-sofia), var(--font-inter), -apple-system,
     BlinkMacSystemFont, system-ui, sans-serif;
@@ -61,6 +67,10 @@
 .dashboard-page[data-theme="dark"] {
   --accent-on-soft: #5fe3d3; /* accent text ON --accent-soft (AA-safe) */
   --warn-on-soft: #e8bf6a; /* warn text ON --warn-bg (AA-safe) */
+  --neg-on-soft: #ec7a65; /* neg text ON --neg-bg (AA-safe, 5.5:1; raw --neg computes 4.4997) */
+  /* Delta text on the dark card surface: 9.98:1 / 6.29:1 on --white (#1b1a18). */
+  --dv-pos-on-surface: #4ade80;
+  --dv-neg-on-surface: #f87171;
   --btn-primary-bg: #2fb3a3;
   --btn-primary-bg-hover: #3bc2b2;
   --btn-primary-ink: #1b1a18;
@@ -1046,15 +1056,18 @@
   color: var(--ink-900);
 }
 
+/* This line now carries the "not measured yet" disclosure (R4-U3), so it has to be readable:
+   --ink-400 computes 2.42:1 light / 2.54:1 dark, --ink-500 is 4.62:1 / 5.13:1. */
 .dash-topic-meta {
   font-size: 11px;
-  color: var(--ink-400);
+  color: var(--ink-500);
   margin-top: 2px;
 }
 
 .dash-topic-score-block {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   width: 120px;
 }
@@ -1082,6 +1095,13 @@
   color: var(--ink-900);
   width: 36px;
   text-align: right;
+}
+
+/* No scoreable answer in the topic yet: the bar is suppressed and the slot holds a muted dash, so
+   the row cannot be read as a zero score (R4-U3). --ink-500 is 4.62:1 light / 5.13:1 dark. */
+.dash-topic-score.is-unmeasured {
+  color: var(--ink-500);
+  font-weight: 400;
 }
 
 .dash-topic-chevron {
@@ -2612,7 +2632,7 @@
 .dash-mention-badge.miss { background: var(--ink-100); color: var(--ink-500); }
 .dash-mention-sent { border-radius: 999px; padding: 2px 9px; font-size: 11px; text-transform: capitalize; background: var(--ink-100); color: var(--ink-500); }
 .dash-mention-sent.positive { background: var(--accent-soft); color: var(--pos); }
-.dash-mention-sent.negative { background: var(--neg-bg); color: var(--neg); }
+.dash-mention-sent.negative { background: var(--neg-bg); color: var(--neg-on-soft); }
 .dash-mention-topic { color: var(--ink-500); }
 .dash-mention-prompt { font-size: 14px; font-weight: 600; color: var(--ink-900); margin-bottom: 5px; }
 .dash-mention-answer { font-size: 13px; color: var(--ink-500); line-height: 1.6; margin: 0; }
@@ -2687,7 +2707,7 @@
 }
 
 .ov8-status-up { color: var(--accent); }
-.ov8-status-down { color: var(--dv-neg); }
+.ov8-status-down { color: var(--dv-neg-on-surface); }
 .ov8-status-flat { color: var(--ink-500); }
 
 /* ── KPI row ─────────────────────────────────────────────────── */
@@ -2763,8 +2783,8 @@
 }
 
 .ov8-chip i { font-size: 11px; }
-.ov8-chip-pos { background: rgba(34, 197, 94, 0.15); color: var(--dv-pos); }
-.ov8-chip-neg { background: rgba(239, 68, 68, 0.15); color: var(--dv-neg); }
+.ov8-chip-pos { background: rgba(34, 197, 94, 0.15); color: var(--dv-pos-on-surface); }
+.ov8-chip-neg { background: rgba(239, 68, 68, 0.15); color: var(--dv-neg-on-surface); }
 .ov8-chip-flat { background: var(--ink-100); color: var(--ink-500); }
 
 /* Sparkline (Visibility only — the one metric with a daily series) */
@@ -3064,16 +3084,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Wide enough for the spelled-out unit ("12 prompts", R4-U5) and pinned so the column stays
+   aligned and never wraps when the flexible track claims the slack. */
+.ov8-engine-n {
+  min-width: 62px;
+  flex: none;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-700);
+  font-variant-numeric: tabular-nums;
+}
+
 .ov8-engine-delta {
-  width: 40px;
+  min-width: 40px;
   text-align: right;
   font-size: 11.5px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
-.ov8-engine-delta.is-pos { color: var(--dv-pos); }
-.ov8-engine-delta.is-neg { color: var(--dv-neg); }
-.ov8-engine-delta.is-flat { color: var(--ink-500); }
+.ov8-engine-delta.is-pos { color: var(--dv-pos-on-surface); }
+.ov8-engine-delta.is-neg { color: var(--dv-neg-on-surface); }
+.ov8-engine-delta.is-flat { color: var(--ink-700); }
 
 .ov8-engine-axis {
   display: flex;
@@ -3144,8 +3177,8 @@
 .ov8-td-right { text-align: right; }
 
 .ov8-td-change { font-size: 12px; font-weight: 600; }
-.ov8-td-change.is-pos { color: var(--dv-pos); }
-.ov8-td-change.is-neg { color: var(--dv-neg); }
+.ov8-td-change.is-pos { color: var(--dv-pos-on-surface); }
+.ov8-td-change.is-neg { color: var(--dv-neg-on-surface); }
 .ov8-td-change.is-flat { color: var(--ink-500); }
 
 .ov8-brand-cell {
@@ -3205,7 +3238,7 @@
 
 .ov8-status.is-teal { background: rgba(43, 179, 163, 0.14); color: var(--accent); }
 .ov8-status.is-amber { background: rgba(245, 158, 11, 0.15); color: var(--dv-cit); }
-.ov8-status.is-red { background: rgba(239, 68, 68, 0.15); color: var(--dv-neg); }
+.ov8-status.is-red { background: rgba(239, 68, 68, 0.15); color: var(--dv-neg-on-surface); }
 
 .ov8-score-cell {
   display: inline-flex;
@@ -3580,7 +3613,7 @@
 }
 
 .dash-trend-delta.pos { color: var(--pos); background: var(--pos-bg); }
-.dash-trend-delta.neg { color: var(--neg); background: var(--neg-bg); }
+.dash-trend-delta.neg { color: var(--neg-on-soft); background: var(--neg-bg); }
 .dash-trend-delta {
   padding: 4px 10px;
   border-radius: 999px;
@@ -3659,7 +3692,7 @@
 }
 
 .vhero-delta.is-pos { background: var(--pos-bg); color: var(--pos); }
-.vhero-delta.is-neg { background: var(--neg-bg); color: var(--neg); }
+.vhero-delta.is-neg { background: var(--neg-bg); color: var(--neg-on-soft); }
 
 .vhero-toggle {
   display: flex;
@@ -3835,9 +3868,9 @@
   font-weight: 600;
 }
 
-.vhero-tier.is-strong { background: var(--accent-soft); color: var(--accent); }
-.vhero-tier.is-mid { background: var(--warn-bg); color: var(--warn); }
-.vhero-tier.is-low { background: var(--neg-bg); color: var(--neg); }
+.vhero-tier.is-strong { background: var(--accent-soft); color: var(--accent-on-soft); }
+.vhero-tier.is-mid { background: var(--warn-bg); color: var(--warn-on-soft); }
+.vhero-tier.is-low { background: var(--neg-bg); color: var(--neg-on-soft); }
 
 .vhero-status-delta {
   font-size: 12px;
@@ -5420,12 +5453,12 @@
   padding: 2px 8px;
 }
 
-.mn-chip-rank { background: var(--accent-soft); color: var(--accent); }
+.mn-chip-rank { background: var(--accent-soft); color: var(--accent-on-soft); }
 .mn-chip-positive { background: var(--pos-bg); color: var(--pos); }
-.mn-chip-neutral { background: var(--ink-100); color: var(--ink-500); }
+.mn-chip-neutral { background: var(--ink-100); color: var(--ink-700); }
 .mn-chip-mixed { background: var(--warn-bg); color: var(--warn); }
-.mn-chip-negative { background: var(--neg-bg); color: var(--neg); }
-.mn-chip-absent { background: var(--neg-bg); color: var(--neg); }
+.mn-chip-negative { background: var(--neg-bg); color: var(--neg-on-soft); }
+.mn-chip-absent { background: var(--neg-bg); color: var(--neg-on-soft); }
 
 .mn-answer-text {
   margin: 0;
@@ -5602,7 +5635,7 @@
   padding: 2px 9px;
 }
 
-.sh-sev-critical { background: var(--neg-bg); color: var(--neg); border: 1px solid var(--neg); }
+.sh-sev-critical { background: var(--neg-bg); color: var(--neg-on-soft); border: 1px solid var(--neg); }
 .sh-sev-high { background: var(--warn-bg); color: var(--ink-900); border: 1px solid var(--warn); }
 .sh-sev-medium { background: var(--ink-100); color: var(--ink-700); }
 .sh-sev-low { background: var(--ink-100); color: var(--ink-500); }
@@ -5855,7 +5888,7 @@
   padding: 2px 9px;
 }
 
-.kse-proof-delta.neg { background: var(--neg-bg); color: var(--neg); }
+.kse-proof-delta.neg { background: var(--neg-bg); color: var(--neg-on-soft); }
 
 .kse-proof-spark { width: 150px; margin-left: auto; flex: none; }
 
@@ -6725,9 +6758,11 @@
 }
 .er-pill.is-on { background: var(--accent-soft); color: var(--accent-on-soft); }
 .er-pill.is-wait { background: var(--warn-bg); color: var(--warn-on-soft); }
-.er-pill.is-warn { background: var(--neg-bg); color: var(--neg); }
+.er-pill.is-warn { background: var(--neg-bg); color: var(--neg-on-soft); }
 .er-pill.is-off { background: var(--ink-100); color: var(--ink-500); }
-.er-pill.is-addon { background: color-mix(in srgb, var(--dv-rank) 14%, transparent); color: var(--dv-rank); }
+/* Add-on pill: the rank accent on its own soft tint fails AA in both themes (about 3.2:1),
+   so the text uses the theme's readable ink on the tinted ground instead (U10). */
+.er-pill.is-addon { background: color-mix(in srgb, var(--dv-rank) 16%, var(--ink-50)); color: var(--ink-900); }
 .er-pill.is-muted { background: var(--ink-100); color: var(--ink-500); }
 
 .er-preview {
@@ -6752,9 +6787,11 @@
   padding: 8px 12px;
 }
 
+/* 200px tiles: seven engines fit one row inside the 1560px cap (1516px of content), and
+   1440px viewports fall to 5 + 2 instead of 6 + 1 orphan (U20). */
 .er-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
   margin-top: 16px;
 }
@@ -6847,10 +6884,10 @@
   color: var(--ink-700);
   flex-wrap: wrap;
 }
-.er-seen { color: var(--ink-400); }
+.er-seen { color: var(--ink-500); }
 .er-tile-model {
   font-size: 11px;
-  color: var(--ink-400);
+  color: var(--ink-500);
 }
 .er-tile-note {
   font-size: 11.5px;
@@ -6994,17 +7031,27 @@
 .bp-preview-answer { font-size: 12.5px; line-height: 1.5; color: var(--ink-700); }
 
 /* Topbar Run Now hint */
-.dash-runnow { position: relative; display: inline-flex; }
+/* The hint sits in flow under the button (an absolute, nowrap hint overlapped the row
+   beneath at 1440 and ran past the topbar edge on long reset dates, U20). */
+.dash-runnow { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 240px; }
 .dash-runnow-hint {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 3px;
   font-size: 10.5px;
+  line-height: 1.3;
   color: var(--ink-500);
-  white-space: nowrap;
+  text-align: right;
+  white-space: normal;
 }
-.dash-runnow-hint.is-off { color: var(--warn); }
+.dash-runnow-hint.is-off { color: var(--warn-on-soft); }
+
+/* "Not measured yet" headline states: words, never a zero (U3) */
+.vhero-pct.is-unmeasured,
+.ov8-hero.is-unmeasured {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-500);
+}
+.vhero-tier.is-unmeasured { background: var(--ink-100); color: var(--ink-700); }
 
 /* Hero sample + coverage line */
 .vhero-v3 {
@@ -7018,8 +7065,9 @@
 .vhero-v3-sample { color: var(--ink-700); }
 .vhero-v3-coverage { display: inline-flex; align-items: center; gap: 4px; cursor: help; border-bottom: 1px dotted var(--ink-300); }
 .vhero-v3-coverage i { font-size: 13px; color: var(--ink-400); }
-.vhero-v3-missing { color: var(--warn); }
-.vhero-v3-cadence { color: var(--ink-400); }
+.vhero-v3-coverage.is-filtered { cursor: default; border-bottom: 0; color: var(--ink-700); }
+.vhero-v3-missing { color: var(--warn-on-soft); }
+.vhero-v3-cadence { color: var(--ink-500); }
 
 /* Method-change markers on the trend charts */
 .v3-method-marker line { stroke: var(--warn); stroke-width: 1; opacity: 0.8; }
@@ -7027,7 +7075,17 @@
 .v3-method-marker:hover line { opacity: 1; }
 
 /* Matrix column method label */
-.mx12-engine-method { display: block; font-size: 10.5px; color: var(--ink-400); margin-top: 2px; white-space: nowrap; }
+.mx12-engine-method {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--ink-500);
+  margin-top: 2px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 120px;
+}
 
 /* Verbatim mentions */
 .mv-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
@@ -7049,10 +7107,11 @@
 .mv-method { color: var(--ink-500); }
 .mv-date { color: var(--ink-400); font-variant-numeric: tabular-nums; }
 .mv-flags { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.mn-chip-off { background: var(--ink-100); color: var(--ink-400); }
+.mn-chip-off { background: var(--ink-100); color: var(--ink-700); }
+.pp-evidence-unloaded { color: var(--ink-500); font-style: italic; }
 .mv-prompt { margin: 0; font-size: 13px; color: var(--ink-900); font-style: italic; }
 .mv-answer-wrap { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.mv-answer { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-700); white-space: pre-wrap; }
+.mv-answer { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-700); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mv-cites { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px dashed var(--ink-200); padding-top: 8px; }
 .mv-cites-label { font-size: 11.5px; color: var(--ink-500); margin-right: 4px; }
 .mv-cite {
@@ -7066,7 +7125,7 @@
   color: var(--ink-700);
   background: var(--ink-100);
 }
-.mv-cite-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-400); }
+.mv-cite-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-700); }
 .mv-cite-kind.is-verified { color: var(--accent-on-soft); }
 
 /* Methodology */

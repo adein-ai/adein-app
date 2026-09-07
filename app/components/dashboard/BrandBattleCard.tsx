@@ -64,7 +64,7 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
             </div>
           </div>
           {rows.length === 0 ? (
-            <p className="ov8-collecting">No branded answers stored in this window yet.</p>
+            <p className="ov8-collecting">No analysed branded answers in this window yet.</p>
           ) : (
             <BattleRows rows={rows} initialRows={initialRows} />
           )}
@@ -85,7 +85,7 @@ function BattleRows({ rows, initialRows }: { rows: V3BrandBattle["rows"]; initia
             <EngineLogo id={engineLogoId(row.engine)} size={14} tone="mono" />
             <span>{engineLabel(row.engine)}</span>
           </span>
-          <span className="bb-row-prompt">{row.prompt}</span>
+          <span className="bb-row-prompt" title={row.prompt}>{row.prompt}</span>
           <span className="bb-row-verdict">
             {row.mentioned ? (row.position ? `mentioned, position ${row.position}` : "mentioned") : "not mentioned"}
           </span>
@@ -94,7 +94,8 @@ function BattleRows({ rows, initialRows }: { rows: V3BrandBattle["rows"]; initia
       ))}
       {hidden > 0 ? (
         <p className="bb-more">
-          {hidden} more answer{hidden === 1 ? "" : "s"} in this window, full list on the Mentions page.
+          {hidden} more analysed answer{hidden === 1 ? "" : "s"} in this window; the newest branded answers also appear on the
+          Mentions page, marked as branded.
         </p>
       ) : null}
     </div>

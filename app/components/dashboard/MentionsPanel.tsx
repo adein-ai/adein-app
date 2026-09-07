@@ -5,7 +5,7 @@ import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import type { V3DashboardExtras, V3VerbatimAnswer } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
-import { engineLogoId } from "@/lib/visibility/v3/ui-labels";
+import { brandHitCopy, engineLogoId, flagCopy, verbatimVerdict } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 interface MentionsPanelProps {
@@ -37,13 +37,8 @@ interface MentionsPayload {
   error?: string;
 }
 
-const PLATFORM_LABEL: Record<string, string> = {
-  chatgpt: "ChatGPT",
-  claude: "Claude",
-  perplexity: "Perplexity",
-  gemini: "Gemini",
-  copilot: "Copilot",
-};
+/* One source for engine names (U17): the legacy feed used its own five-entry copy. */
+const PLATFORM_LABEL: Record<string, string> = ENGINE_LABELS;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -426,13 +421,23 @@ function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName:
   const [presence, setPresence] = useState<PresenceFilter>("all");
   const rows = v3.verbatim;
   const engines = useMemo(() => [...new Set(rows.map((r) => r.engine))], [rows]);
+  // Presence filters read the analysed flag only: a pending row (null) is
+  // neither "mentioned" nor "without you", it shows under "All answers".
   const filtered = rows.filter(
     (r) =>
       (engine === "all" || r.engine === engine) &&
-      (presence === "all" || (presence === "mentioned" ? r.brandMentioned : !r.brandMentioned))
+      (presence === "all" || (presence === "mentioned" ? r.brandMentioned === true : r.brandMentioned === false))
   );
-  const mentioned = rows.filter((r) => r.brandMentioned).length;
+  // The verdict counts analysed discovery answers only (U5, U6): branded
+  // prompts name the brand and belong to Brand Battle, pending rows have no
+  // verdict yet. The total shown is the stored-answer count in the window,
+  // never the headline sample count, which excludes branded and fallback rows.
+  const verdict = verbatimVerdict(rows);
   const you = brandName.trim() || "you";
+  const shownOf =
+    v3.verbatimTotal > rows.length
+      ? `showing the ${rows.length} most recent of ${v3.verbatimTotal} stored answers`
+      : `showing all ${rows.length} stored answer${rows.length === 1 ? "" : "s"}`;
 
   return (
     <div className="dash-prompts-page">
@@ -440,8 +445,7 @@ function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName:
         <h1 className="dash-page-title">Mentions</h1>
         <p className="dash-page-sub">
           The stored answers themselves, word for word, with the engine, the collection path and the day each one was
-          observed. {v3.cadenceCopy}; showing the {rows.length} most recent of {v3.sampleCount} answers in the last{" "}
-          {v3.windowDays} days.
+          observed. {v3.cadenceCopy}; {shownOf} in the last {v3.windowDays} days.
         </p>
         {v3.previewNotice ? <p className="dash-scan-note">{v3.previewNotice}</p> : null}
       </header>
@@ -452,10 +456,17 @@ function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName:
         <>
           <div className="mn-verdict">
             <div className="mn-verdict-main">
-              <span className="mn-verdict-num">{mentioned}</span>
+              <span className="mn-verdict-num">{verdict.counted > 0 ? verdict.mentioned : "\u2013"}</span>
               <span className="mn-verdict-copy">
-                of {rows.length} stored answers mention {you}
-                {rows.length - mentioned > 0 ? ` · ${rows.length - mentioned} without ${you}` : " · none without you"}
+                {verdict.counted > 0
+                  ? `of ${verdict.counted} analysed discovery answers mention ${you}${
+                      verdict.absent > 0 ? ` · ${verdict.absent} without ${you}` : " · none without you"
+                    }`
+                  : "no analysed discovery answers in this list yet"}
+                {verdict.pending > 0 ? ` · ${verdict.pending} still analysing` : ""}
+                {verdict.branded > 0
+                  ? ` · ${verdict.branded} branded answer${verdict.branded === 1 ? "" : "s"} counted in Brand Battle instead`
+                  : ""}
               </span>
             </div>
           </div>
@@ -466,8 +477,8 @@ function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName:
                 {(
                   [
                     ["all", `All answers (${rows.length})`],
-                    ["mentioned", `Mentioned (${mentioned})`],
-                    ["absent", `Without you (${rows.length - mentioned})`],
+                    ["mentioned", `Mentioned (${rows.filter((r) => r.brandMentioned === true).length})`],
+                    ["absent", `Without you (${rows.filter((r) => r.brandMentioned === false).length})`],
                   ] as Array<[PresenceFilter, string]>
                 ).map(([value, label]) => (
                   <button
@@ -520,8 +531,9 @@ function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: str
   const long = row.answerText.length > VERBATIM_COLLAPSED_CHARS;
   const text = open || !long ? row.answerText : `${row.answerText.slice(0, VERBATIM_COLLAPSED_CHARS)}…`;
   const verified = row.citations.filter((c) => c.verified).length;
+  const hitTone = row.brandMentioned === true ? " is-hit" : row.brandMentioned === false ? " is-miss" : "";
   return (
-    <article className={`mv-row${row.brandMentioned ? " is-hit" : " is-miss"}`}>
+    <article className={`mv-row${hitTone}`}>
       <div className="mv-head">
         <span className="mv-engine">
           <EngineLogo id={engineLogoId(row.engine)} size={14} tone="mono" />
@@ -530,15 +542,20 @@ function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: str
         <span className="mv-method">{row.methodLabel}</span>
         <span className="mv-date">{new Date(row.generatedAt).toLocaleDateString()}</span>
         <span className="mv-flags">
-          <span className={`mn-chip ${row.brandMentioned ? "mn-chip-rank" : "mn-chip-absent"}`}>
-            {row.brandMentioned ? "brand hit" : "no brand hit"}
+          {row.isBranded ? <span className="mn-chip mn-chip-neutral">branded prompt</span> : null}
+          <span
+            className={`mn-chip ${
+              row.brandMentioned === true ? "mn-chip-rank" : row.brandMentioned === false ? "mn-chip-absent" : "mn-chip-off"
+            }`}
+          >
+            {brandHitCopy(row.brandMentioned)}
           </span>
           {row.brandMentioned && row.brandPosition ? <span className="mn-chip mn-chip-rank">position {row.brandPosition}</span> : null}
           <span className={`mn-chip ${row.cardPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
-            {row.cardPresence ? "card shown" : "no card"}
+            {flagCopy(row.cardPresence, "card shown", "no card", "card: analysing")}
           </span>
           <span className={`mn-chip ${row.citationPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
-            {row.citationPresence ? "cited" : "no citation"}
+            {flagCopy(row.citationPresence, "cited", "no citation", "citation: analysing")}
           </span>
           {row.brandMentioned && row.sentiment ? <span className={`mn-chip mn-chip-${row.sentiment}`}>{row.sentiment}</span> : null}
         </span>

@@ -14,6 +14,7 @@ import {
   errorAnswer,
   fetchWithRetry,
   readJson,
+  readText,
   resolveApiKey,
   sanitizeSnippet,
   toInt,
@@ -23,6 +24,24 @@ import {
 export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_BATCHES_URL = "https://api.anthropic.com/v1/messages/batches";
 export const ANTHROPIC_VERSION = "2023-06-01";
+export const ANTHROPIC_API_HOST = "api.anthropic.com";
+
+/**
+ * The results_url comes from a vendor body; the API key is attached to the download, so the URL
+ * must be https on the Anthropic API host and nothing else (S3). Throws a non-retryable parse error.
+ */
+export function assertAnthropicResultsUrl(resultsUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(resultsUrl);
+  } catch {
+    throw new EngineHttpError("parse", null, false, "results_url is not a valid URL");
+  }
+  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== ANTHROPIC_API_HOST || url.username || url.password) {
+    throw new EngineHttpError("parse", null, false, "results_url is not on the Anthropic API host");
+  }
+  return url.toString();
+}
 const MAX_TOKENS = 2000;
 const WEB_SEARCH_MAX_USES = 1;
 
@@ -203,13 +222,14 @@ export async function fetchBatchResults(
   deps: EngineDeps = {},
   batchId: string | null = null
 ): Promise<BatchResultItem[]> {
+  const safeUrl = assertAnthropicResultsUrl(resultsUrl);
   const apiKey = resolveApiKey(getAnthropicApiKey);
   const response = await fetchWithRetry(
-    resultsUrl,
+    safeUrl,
     { method: "GET", headers: headers(apiKey) },
     { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
   );
-  const text = await response.text();
+  const text = await readText(response);
   return parseBatchResults(text, deps.now ?? (() => new Date()), batchId);
 }
 

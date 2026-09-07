@@ -5,7 +5,7 @@ import {
   WEIGHT_POSITION,
 } from "@/lib/visibility/constants";
 import { matchesTrackedName } from "@/lib/competitor-analysis";
-import { buildCitationUrl, isOwnedDomain } from "@/lib/citations";
+import { buildCitationUrl } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
@@ -28,14 +28,16 @@ import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import { onDemandRunsUsed } from "@/lib/visibility/v3/budgets";
 import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
-import { ENGINE_LABELS, SCORE_VERSION_V3, type EngineId } from "@/lib/visibility/v3/constants";
+import { ENGINE_LABELS, SCORE_VERSION_V3 } from "@/lib/visibility/v3/constants";
 import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
 import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
 import {
+  buildCitationRows,
   buildTrendPoints,
   buildV3Extras,
   evidenceExcerpt,
-  isObservedRow,
+  isVerdictRow,
+  promptRowTextState,
   loadActiveBatch,
   loadV3Samples,
   windowStartFor,
@@ -526,14 +528,22 @@ function buildPlatformScores(
     visibility_score: number | null;
   }>
 ): Record<string, DashboardPlatformScore> {
+  // A previous row whose visibility_score is NULL is "no prior number", not a prior zero. Mapping
+  // it to 0 made hasPrevious true and delta = score - 0, so the first scored window rendered as a
+  // full-magnitude jump the brand never made (R4-U4). Drop those rows instead.
   const previousByPlatform = new Map(
-    previousRows.map((row) => [String(row.platform), Number(row.visibility_score ?? 0)])
+    previousRows
+      // Number(null) is 0, so the null check has to come before the coercion.
+      .filter((row) => row.visibility_score !== null && row.visibility_score !== undefined)
+      .map((row) => [String(row.platform), Number(row.visibility_score)] as const)
+      .filter(([, previous]) => Number.isFinite(previous))
   );
 
   const scores: Record<string, DashboardPlatformScore> = {};
   for (const row of currentRows) {
     const platform = String(row.platform);
     const score = Number(row.visibility_score ?? 0);
+    const hasPrevious = previousByPlatform.has(platform);
     const previous = previousByPlatform.get(platform) ?? score;
     // No prompts scored means the engine never ran for this scan — report it as
     // absent, not as a zero score.
@@ -549,6 +559,7 @@ function buildPlatformScores(
       promptCount,
       delta: hasData ? Number((score - previous).toFixed(1)) : 0,
       hasData,
+      hasPrevious: hasData && hasPrevious,
     };
   }
   return scores;
@@ -1050,9 +1061,10 @@ export async function loadDashboardPayload(
  * v3 dashboard. The window is the plan's rolling window (Standard 28 d, Pro 14 d) unless the
  * caller asked for a LARGER explicit range from the date selector; the route's 7-day default is
  * shorter than one cadence and would read as "missing" for prompts not yet due, so it is never
- * honoured here. Zero rows still return a payload (score 0, scoreDisplay null, low confidence,
- * queued tiles) so the dashboard can render the queued state; null only when the workspace or
- * membership is missing, which the caller already checked.
+ * honoured here. Zero rows still return a payload (`score` 0 for the legacy numeric field, which
+ * the UI never prints on v3; `scoreDisplay` null is the truth and renders "not measured yet";
+ * low confidence, queued tiles) so the dashboard can render the queued state; null only when the
+ * workspace or membership is missing, which the caller already checked.
  */
 async function loadV3DashboardPayload(
   supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
@@ -1118,10 +1130,12 @@ async function loadV3DashboardPayload(
   const platformScores = buildPlatformScoresFromSamples(samples, previousPlatformMap, windowDays, tracked, now);
   const matrixBuilt = buildMatrixValues({ brandName, samples, competitors, windowDays, platforms: tracked, now });
 
-  // Discovery rows only (unbranded, primary series, observed) drive the legacy prompt tables.
+  // Discovery rows only (unbranded, primary series, with a verdict) drive the legacy prompt tables.
+  // An indeterminate analysis is observed for coverage but carries no verdict, so it stays out here
+  // exactly as the hero leaves it out of the sample (R3-U2).
   const primaryIds = new Set(series.primary.map((row) => row.raw.id));
   const discoveryRows: V3ReadRow[] = rows.filter(
-    (row) => primaryIds.has(row.raw.id) && !row.raw.is_branded && isObservedRow(row)
+    (row) => primaryIds.has(row.raw.id) && !row.raw.is_branded && isVerdictRow(row)
   );
   const promptResultOf = (row: V3ReadRow): PromptResult => ({
     prompt: row.raw.prompt_text,
@@ -1150,6 +1164,7 @@ async function loadV3DashboardPayload(
     sentiment: result.sentiment,
     answerSummary: result.answerSummary,
     evidence: result.evidence,
+    ...promptRowTextState(row),
     competitors: result.competitors,
   }));
 
@@ -1190,38 +1205,21 @@ async function loadV3DashboardPayload(
     windowDays,
   });
 
-  // Citations straight from the stored canonical URLs; no invented sources.
-  const citationMap = new Map<string, DashboardPayload["citations"][number]>();
-  for (const row of discoveryRows) {
-    for (const citation of row.raw.citations ?? []) {
-      const domain = String(citation.domain ?? "").trim();
-      if (!domain) continue;
-      let path = "/";
-      try {
-        path = new URL(citation.url).pathname || "/";
-      } catch {
-        // keep "/"
-      }
-      const key = `${domain}|${path}`;
-      const chip = PLATFORM_CHIP[row.raw.engine] ?? ENGINE_LABELS[row.raw.engine as EngineId] ?? row.raw.engine;
-      const existing = citationMap.get(key) ?? {
-        id: `${row.raw.id}:${citationMap.size}`,
-        domain,
-        path,
-        url: buildCitationUrl(domain, path),
-        owned: isOwnedDomain(domain, brandWebsiteUrl),
-        platforms: [],
-        count: 0,
-      };
-      if (!existing.platforms.includes(chip)) existing.platforms.push(chip);
-      existing.count += 1;
-      citationMap.set(key, existing);
-    }
-  }
-  const citationRows = [...citationMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+  // Citations come from the OBSERVED set, not from discoveryRows: a citation is a fact about the
+  // answer, not about the analysis, so an answer whose analysis came back parse_error still cited
+  // the domains it cited. Narrowing this to verdict rows undercounted the Citations KPI (R4-U1).
+  const citationRows = buildCitationRows({
+    rows,
+    primaryIds,
+    brandWebsiteUrl,
+    chipFor: (engine) => PLATFORM_CHIP[engine] ?? ENGINE_LABELS[engine] ?? engine,
+  });
 
-  const observedEngines = new Set(rows.filter(isObservedRow).map((row) => row.raw.engine));
-  const activePlatforms = roster.entitledEngines.filter((e) => observedEngines.has(e)).map((e) => ENGINE_LABELS[e]);
+  // The engines this workspace runs, from the roster (entitlement minus kill switch minus
+  // unconfigured), not from what happened to answer in the window: an entitled engine with no
+  // stored answer yet is "no answers yet", never "not connected" (U11). The roster tiles carry
+  // sampleCount, which is where the UI reads "observed" from.
+  const activePlatforms = roster.entitledEngines.map((e) => ENGINE_LABELS[e]);
   const lastScanAt = rows.reduce<string | null>(
     (latest, row) => (latest === null || row.raw.generated_at > latest ? row.raw.generated_at : latest),
     null

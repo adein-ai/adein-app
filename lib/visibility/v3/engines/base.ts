@@ -21,10 +21,16 @@ export interface FetchWithRetryOptions {
 
 export const DEFAULT_MAX_RETRIES = 3;
 export const DEFAULT_TIMEOUT_MS = 45_000;
+/** Deadline for reading a response body once the headers have arrived (S9: the fetch timeout covers headers only). */
+export const BODY_READ_TIMEOUT_MS = 60_000;
 const MAX_BACKOFF_MS = 30_000;
 const BODY_SNIPPET_CHARS = 200;
 
-/** Sanitized transport error: status, retryable flag, and at most 200 chars of body with any key-looking token redacted. */
+/**
+ * Sanitized transport error. `bodySnippet` (at most 200 redacted chars) is kept in memory for adapter
+ * decisions (Perplexity's user_location retry reads it); the message, which is what gets stored on a raw
+ * row, carries the body only for 5xx / 429 / parse failures. A 4xx message is code + status only (S8).
+ */
 export class EngineHttpError extends Error {
   readonly status: number | null;
   readonly retryable: boolean;
@@ -33,12 +39,40 @@ export class EngineHttpError extends Error {
 
   constructor(code: EngineErrorCode, status: number | null, retryable: boolean, bodySnippet = "") {
     const snippet = sanitizeSnippet(bodySnippet);
-    super(`${code}${status ? ` (${status})` : ""}${snippet ? `: ${snippet}` : ""}`);
+    const clientError = status !== null && status >= 400 && status < 500 && status !== 429;
+    const shown = clientError ? "" : snippet;
+    super(`${code}${status ? ` (${status})` : ""}${shown ? `: ${shown}` : ""}`);
     this.name = "EngineHttpError";
     this.code = code;
     this.status = status;
     this.retryable = retryable;
     this.bodySnippet = snippet;
+  }
+}
+
+/**
+ * Read a body as text with a deadline. On timeout the body stream is cancelled and a retryable
+ * timeout error is thrown, so a vendor that stalls mid-body can never hold a worker open.
+ */
+export async function readText(response: Response, timeoutMs: number = BODY_READ_TIMEOUT_MS): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new EngineHttpError("timeout", response.status || null, true, "body read timed out")), timeoutMs);
+  });
+  try {
+    return await Promise.race([response.text(), deadline]);
+  } catch (err) {
+    if (err instanceof EngineHttpError) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // stream already closed
+      }
+      throw err;
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -109,7 +143,7 @@ export async function fetchWithRetry(
     const { code, retryable } = classifyStatus(response.status);
     let body = "";
     try {
-      body = await response.text();
+      body = await readText(response);
     } catch {
       // body unreadable; the status alone is enough for the error
     }
@@ -137,7 +171,7 @@ export function resolveApiKey(getter: () => string): string {
 
 /** Parse a JSON body; a malformed body becomes a non-retryable parse error rather than a crash. */
 export async function readJson<T = Record<string, unknown>>(response: Response): Promise<T> {
-  const text = await response.text();
+  const text = await readText(response);
   try {
     return JSON.parse(text) as T;
   } catch {

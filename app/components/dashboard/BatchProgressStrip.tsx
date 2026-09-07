@@ -27,6 +27,8 @@ export interface BatchProgressPreview {
   id: string;
   engine: string;
   engineLabel: string;
+  method?: string;
+  methodLabel?: string;
   promptText: string;
   answerText: string;
   citations: number;
@@ -50,27 +52,43 @@ interface BatchProgressStripProps {
   /** Set while the first poll is still in flight. */
   batchId: string;
   error?: string | null;
+  /** True once the dashboard has been refetched after the batch settled. */
+  refreshed?: boolean;
   onDismiss?: () => void;
+}
+
+/** Preview rows are labelled by the method of the run that produced them, never a fixed "API-based". */
+function previewMethodLabel(row: BatchProgressPreview, run: BatchProgressRun | undefined): string {
+  const method = row.method ?? run?.method;
+  const label = row.methodLabel ?? run?.methodLabel;
+  if (!method || !label) return "preview";
+  return `preview, ${method === "api" ? "API-based" : label}`;
 }
 
 const PREVIEW_CHARS = 300;
 
-export function BatchProgressStrip({ progress, batchId, error, onDismiss }: BatchProgressStripProps) {
+export function BatchProgressStrip({ progress, batchId, error, refreshed = false, onDismiss }: BatchProgressStripProps) {
   const runs = progress?.runs ?? [];
   const okTotal = runs.reduce((s, r) => s + r.ok, 0);
   const expectedTotal = runs.reduce((s, r) => s + r.expected, 0);
-  const title = !progress
-    ? "Run queued, waiting for the first answers"
-    : progress.done
-      ? progress.status === "completed"
-        ? "Run finished, refreshing the dashboard"
-        : "Run ended without a usable result"
-      : `Collecting answers, ${okTotal} of ${expectedTotal} in`;
+  const runByEngine = new Map(runs.map((r) => [r.engine, r]));
+  const title = error && !progress
+    ? "Run progress unavailable"
+    : !progress
+      ? "Run queued, waiting for the first answers"
+      : progress.done
+        ? progress.status === "completed"
+          ? refreshed
+            ? "Run finished, dashboard refreshed"
+            : "Run finished, refreshing the dashboard"
+          : "Run ended without a usable result"
+        : `Collecting answers, ${okTotal} of ${expectedTotal} in`;
 
   return (
-    <section className="bp-strip" aria-live="polite" aria-label="Run progress">
+    <section className="bp-strip" aria-label="Run progress">
       <div className="bp-head">
-        <div className="bp-title">
+        {/* Only the title is announced; re-reading every run pill and preview row on each poll is noise. */}
+        <div className="bp-title" aria-live="polite">
           <span className={`bp-dot${progress?.done ? " is-done" : ""}`} aria-hidden />
           <b>{title}</b>
           <span className="bp-batch">batch {batchId.slice(0, 8)}</span>
@@ -107,9 +125,7 @@ export function BatchProgressStrip({ progress, batchId, error, onDismiss }: Batc
       ) : null}
       {progress && progress.preview.length > 0 ? (
         <div className="bp-preview">
-          <div className="bp-preview-head">
-            Latest answers <span className="er-preview">preview, API-based</span>
-          </div>
+          <div className="bp-preview-head">Latest answers, shown as they land</div>
           {progress.preview.map((row) => (
             <div key={row.id} className={`bp-preview-row${row.brandMentioned === true ? " is-hit" : row.brandMentioned === false ? " is-miss" : ""}`}>
               <div className="bp-preview-meta">
@@ -117,6 +133,7 @@ export function BatchProgressStrip({ progress, batchId, error, onDismiss }: Batc
                   <EngineLogo id={engineLogoId(row.engine)} size={13} tone="mono" />
                 </span>
                 <span className="bp-run-label">{row.engineLabel}</span>
+                <span className="er-preview">{previewMethodLabel(row, runByEngine.get(row.engine))}</span>
                 <span className="bp-preview-hit">{brandHitCopy(row.brandMentioned)}</span>
                 {row.status === "no_surface" ? <span className="bp-preview-hit">no answer surface</span> : null}
               </div>

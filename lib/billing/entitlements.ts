@@ -77,14 +77,18 @@ export function onDemandQuotaError(
   used: number,
   limit: number,
   access: Pick<WorkspaceAccess, "accessState" | "graceEndsAt">,
-  now: Date = new Date()
+  now: Date = new Date(),
+  daily?: { usedToday: number; dailyLimit: number }
 ): EntitlementError {
+  const message = daily
+    ? `You've started ${daily.usedToday} Run Now scans today, the daily limit is ${daily.dailyLimit}. Try again tomorrow.`
+    : `You've used all ${limit} Run Now scans on your plan this month (${used} of ${limit}). The counter resets on ${nextUtcMonthStart(now)}.`;
   return {
     error: "quota_exhausted",
-    message: `You've used all ${limit} Run Now scans on your plan this month (${used} of ${limit}). The counter resets on ${nextUtcMonthStart(now)}.`,
+    message,
     accessState: access.accessState,
     graceEndsAt: access.graceEndsAt,
-    upgradeUrl: "/app?section=billing",
+    upgradeUrl: "/app?section=workspace&tab=billing",
   };
 }
 
@@ -236,7 +240,7 @@ export async function requireEntitlement(
       message: "An active subscription is required for this action.",
       accessState: access.accessState,
       graceEndsAt: access.graceEndsAt,
-      upgradeUrl: "/app?section=billing",
+      upgradeUrl: "/app?section=workspace&tab=billing",
     };
   }
 
@@ -247,7 +251,14 @@ export async function requireEntitlement(
     if (!supabase) return null;
     const now = new Date();
     const quota = await canRunOnDemand(workspaceId, access.plan, { supabase, now: () => now });
-    return quota.allowed ? null : onDemandQuotaError(quota.used, quota.limit, access, now);
+    if (quota.allowed) return null;
+    return onDemandQuotaError(
+      quota.used,
+      quota.limit,
+      access,
+      now,
+      quota.reason === "daily" ? { usedToday: quota.usedToday, dailyLimit: quota.dailyLimit } : undefined
+    );
   }
 
   if (capability === "add_market") {
@@ -280,7 +291,7 @@ export async function requireEntitlement(
     message: `You've used all ${limit} ${cap.label} on your plan this month. The counter resets on the 1st.`,
     accessState: access.accessState,
     graceEndsAt: access.graceEndsAt,
-    upgradeUrl: "/app?section=billing",
+    upgradeUrl: "/app?section=workspace&tab=billing",
   };
 }
 
@@ -318,7 +329,7 @@ async function addMarketError(
         : `Your plan monitors up to ${limit} markets.`,
     accessState: access.accessState,
     graceEndsAt: access.graceEndsAt,
-    upgradeUrl: "/app?section=billing",
+    upgradeUrl: "/app?section=workspace&tab=billing",
   };
 }
 

@@ -64,7 +64,8 @@ export interface BuiltTopicRow {
   id: string;
   name: string;
   prompts: number;
-  score: number;
+  /** null when the topic's answers are all indeterminate: not measured yet, never a zero. */
+  score: number | null;
   needsAttention: boolean;
 }
 
@@ -230,16 +231,20 @@ export function buildTopicsFromSamples(
       const promptCount = new Set(
         samples.filter((s) => (s.topic.trim() || "General") === name).map((s) => s.prompt)
       ).size;
-      const score = aggregate.score ?? 0;
+      // A topic whose answers are all indeterminate has no score. Coercing that null to 0 printed
+      // a fabricated zero, flagged the topic as "needs attention" and fed the recommendation
+      // detectors a gap that does not exist (R4-U3). Null stays null all the way to the card.
+      const score = aggregate.score;
       return {
         id: topicId(name),
         name,
         prompts: promptCount,
-        score: Math.round(score),
-        needsAttention: score < 50,
+        score: score === null ? null : Math.round(score),
+        needsAttention: score !== null && score < 50,
       };
     })
-    .sort((a, b) => b.prompts - a.prompts || b.score - a.score)
+    // Unscored topics sort last instead of tying with a genuine zero.
+    .sort((a, b) => b.prompts - a.prompts || (b.score ?? -1) - (a.score ?? -1))
     .slice(0, 5);
 }
 
@@ -315,6 +320,8 @@ export function buildPlatformScoresFromSamples(
     promptCount: number;
     delta: number;
     hasData: boolean;
+    /** false when there is no previous-window score: a 0 delta then means "no prior window", not "steady". */
+    hasPrevious: boolean;
   }
 > {
   const platforms: PlatformList = platformList ?? getEnabledScanPlatforms();
@@ -330,6 +337,7 @@ export function buildPlatformScoresFromSamples(
       promptCount: number;
       delta: number;
       hasData: boolean;
+      hasPrevious: boolean;
     }
   > = {};
 
@@ -345,6 +353,7 @@ export function buildPlatformScoresFromSamples(
         promptCount: 0,
         delta: 0,
         hasData: false,
+        hasPrevious: false,
       };
       continue;
     }
@@ -373,6 +382,7 @@ export function buildPlatformScoresFromSamples(
           ? 0
           : Number((score - previous).toFixed(1)),
       hasData: true,
+      hasPrevious: score !== null && previous !== undefined,
     };
   }
 

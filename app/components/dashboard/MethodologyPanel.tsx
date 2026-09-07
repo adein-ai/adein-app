@@ -35,8 +35,9 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           Your workspace is {cadence}
           {windowDays ? `, and the dashboard reads a rolling ${windowDays}-day window` : ""}
           {market ? `, located in ${market}` : ""}. A prompt is asked once per refresh, so the sample behind a score is
-          the number of stored answers in the window, which is always printed next to it. On-demand runs add API-based
-          preview answers on top of the schedule; they are labelled &ldquo;preview, API-based&rdquo; wherever they appear.
+          the number of stored answers in the window, which is always printed next to it. On-demand runs add preview answers on
+          top of the schedule; wherever they appear they are labelled &ldquo;preview&rdquo; plus the collection path that
+          produced them (API-based, or consumer interface for engines with no API).
         </p>
       </div>
 
@@ -63,8 +64,9 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           Engines with no API (Google AI Overviews, AI Mode, Copilot) are marked missing instead of substituted.
         </p>
         <p className="mt-p mt-caveat">
-          Caveat on the collector: for interfaces where web search is optional, the collector forces search on so the
-          answer reflects live retrieval. A person leaving search off may see a different, model-only answer.
+          Caveat on the collector: on ChatGPT, where web search is optional, the collector asks with search switched on
+          so the answer reflects live retrieval; a person leaving search off may see a different, model-only answer.
+          The other interfaces are asked as they come, with whatever retrieval they run by default.
         </p>
         <p className="mt-p">
           Scores across the two paths are not directly comparable. The dashboard marks the timeline wherever an
@@ -113,7 +115,9 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           <button type="button" className="ov8-link mt-link" onClick={onOpenBrandSettings}>
             Brand settings
           </button>
-          ; answers are then collected through official APIs only, and collector-only engines are marked missing.
+          ; answers are then collected through official APIs only. Google AI Overviews, Google AI Mode and Copilot
+          have no API, so with the collector off they are not collected at all: their tiles read &ldquo;missing&rdquo;
+          with the reason, they leave the coverage denominator, and nothing is substituted for them.
         </p>
       </div>
     </div>
