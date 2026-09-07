@@ -7,6 +7,18 @@ LM/TV-series (matrix and topics), and FR-1…FR-13 (the cross-cutting changes af
 This note holds the decisions you'll actually need to recall, plus how to use the log.
 
 
+## 2026-09-07 — Grounded Claude cost accepted; Pro pricing decision deferred
+
+Step-0 measurement (3 direct calls, `dry-run/step0/claude-grounded.json`): grounded Claude with
+`max_uses` 1 and `user_location` uses about 11k input / 1.2k output tokens plus one $0.01 search,
+so about **$0.045 direct and $0.027 on the Batch API per answer**, against the plan's $0.015 to
+$0.02. Founder decision: **go ahead with grounded Claude as built** (one configuration everywhere,
+batch on scheduled runs, direct on onboarding and on-demand; model-only Claude stays removed).
+Effect: Standard Claude add-on about $3.50 a month against $9 (unchanged decision); Pro COGS about
+$38.50 for all seven engines, margin about 61% instead of 67%. **Pro pricing is deliberately left
+open** and will be decided later; no change to the $99 price or the plan shapes now. Supersedes the
+"Claude model-only at $9" wording in the entry below and in [[Pricing Discussion]] section 9.
+
 ## 2026-09-07 — Plans, collection architecture and automatic fallback locked
 
 Standard $29 / 30 prompts / weekly / 3 engines + Claude model-only at $9. Pro $99 / 80 prompts /

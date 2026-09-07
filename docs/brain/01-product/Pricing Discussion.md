@@ -158,3 +158,13 @@ Fixed part: $2.33 infrastructure share at 20 customers plus briefs and database.
 **Removed from the decision set:** the model downgrade options. They remain in section 1 only as rejected findings; no cheaper generation model will be used.
 
 **Open before the build:** Gemini collector pilot (free); grounded Claude measurement with the cap (about $1); AI Overviews collector price; Stripe account country (finance model only).
+
+## 10. Update 2026-09-07 (evening): grounded Claude measured, accepted; Pro pricing open
+
+Grounded Claude (`max_uses` 1, located) measured at about $0.045 direct / $0.027 batch per answer,
+not the $0.015 to $0.02 assumed above. Founder decision: proceed with grounded Claude everywhere
+(model-only removed from the product, superseding the Standard row in section 9). Standard add-on
+still about $3.50 against $9. Pro COGS all seven engines about $38.50 (margin about 61%); the Pro
+price and shape will be revisited later, nothing changes now. Source of truth for the build:
+[[Visibility v3 Pipeline]].
+
