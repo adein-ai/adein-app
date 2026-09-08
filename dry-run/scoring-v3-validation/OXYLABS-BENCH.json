@@ -1,0 +1,24 @@
+{
+  "runs": [
+    {
+      "label": "oxylabs-30",
+      "prompts": 30,
+      "submitted": 30,
+      "submitSeconds": 5.6,
+      "totalSeconds": 55,
+      "completed": 30,
+      "ok": 30,
+      "submitErrors": []
+    },
+    {
+      "label": "oxylabs-60",
+      "prompts": 60,
+      "submitted": 60,
+      "submitSeconds": 9.5,
+      "totalSeconds": 135.3,
+      "completed": 60,
+      "ok": 60,
+      "submitErrors": []
+    }
+  ]
+}

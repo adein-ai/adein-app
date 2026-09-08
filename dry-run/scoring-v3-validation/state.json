@@ -1,0 +1,88 @@
+{
+  "createdAt": "2026-09-08T09:14:31.823Z",
+  "environment": "local Supabase, real vendors, hybrid scheduled path",
+  "brand": {
+    "name": "Minimalist",
+    "market": "IN",
+    "workspaceId": "8393f92c-dc67-4dea-83dc-358b38427974",
+    "userId": "b8fdc45b-8bb3-4d16-8a23-1105bb535267",
+    "slug": "scoring-v3-0149fc81",
+    "prompts": 40
+  },
+  "rounds": [
+    {
+      "number": 2,
+      "startedAt": "2026-09-08T10:10:48.957Z",
+      "elapsedMinutes": 8.96,
+      "visibility": 86.66666666666667,
+      "mentionedAnswers": 104,
+      "analysedAnswers": 120,
+      "prominence": 52.39848808598811,
+      "positionUnavailable": 0,
+      "answersByEngine": {
+        "gemini": {
+          "method": "browser_collector",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 35
+        },
+        "chatgpt": {
+          "method": "browser_collector",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 36
+        },
+        "perplexity": {
+          "method": "api",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 33
+        }
+      },
+      "spendByEngine": {
+        "perplexity": 0.2164,
+        "analysis": 0.2989,
+        "gemini": 0.06,
+        "chatgpt": 0.06
+      },
+      "roundSpendUsd": 0.6361
+    },
+    {
+      "number": 3,
+      "startedAt": "2026-09-08T10:19:46.470Z",
+      "elapsedMinutes": 7.89,
+      "visibility": 84.16666666666667,
+      "mentionedAnswers": 101,
+      "analysedAnswers": 120,
+      "prominence": 53.94157612539967,
+      "positionUnavailable": 0,
+      "answersByEngine": {
+        "chatgpt": {
+          "method": "browser_collector",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 34
+        },
+        "gemini": {
+          "method": "browser_collector",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 33
+        },
+        "perplexity": {
+          "method": "api",
+          "answers": 40,
+          "ok": 40,
+          "mentioned": 34
+        }
+      },
+      "spendByEngine": {
+        "chatgpt": 0.06,
+        "analysis": 0.3007,
+        "perplexity": 0.2166,
+        "gemini": 0.06
+      },
+      "roundSpendUsd": 0.6372
+    }
+  ]
+}

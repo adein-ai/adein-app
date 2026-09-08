@@ -1,0 +1,13 @@
+import {writeFileSync} from 'node:fs';
+import {localEnv} from '../scan-v3-verification/local-env.mjs';
+const cfg=localEnv();
+const {createClient}=await import('@supabase/supabase-js');
+const db=createClient(cfg.API_URL,cfg.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const {data:raw,error}=await db.from('visibility_raw_answers').select('id,prompt_text,answer_text,citations').eq('run_id','93b32dd1-9223-4917-be3a-22a260daca94');
+if(error)throw Error(error.code);
+const {data:analyses,error:ae}=await db.from('visibility_analyses').select('raw_answer_id,brand_mentioned,analysis_version,mention_spans,deterministic_hits,error').in('raw_answer_id',raw.map(r=>r.id));
+if(ae)throw Error(ae.code);
+const rows=raw.map(r=>({...r,analyses:analyses.filter(a=>a.raw_answer_id===r.id),literalMinimalist:/\bminimalist\b/i.test(r.answer_text??'')}));
+writeFileSync('dry-run/scoring-v3-validation/CHATGPT-DETECTION-CHECK.json',JSON.stringify(rows,null,2));
+console.log(JSON.stringify({answers:rows.length,literalMatches:rows.filter(r=>r.literalMinimalist).length,analysesByVersion:analyses.reduce((o,a)=>(o[a.analysis_version]=(o[a.analysis_version]??0)+1,o),{})}));
+for(const r of rows)console.log(JSON.stringify({prompt:r.prompt_text,literal:r.literalMinimalist,analyses:r.analyses,snippets:[...(r.answer_text??'').matchAll(/.{0,90}minimalist.{0,130}/gi)].map(m=>m[0])}));

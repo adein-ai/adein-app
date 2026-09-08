@@ -1,0 +1,107 @@
+{
+  "environment": "Local Supabase with real vendor APIs; production enqueue and executeBatchRuns; excludes HTTP/auth/browser rendering and serverless cutoff",
+  "rounds": [
+    {
+      "round": 1,
+      "batchId": "e41dc6d5-6d7f-432f-a852-d296b39c91f7",
+      "startedAt": "2026-09-08T19:08:17.596Z",
+      "enqueueMs": 44,
+      "elapsedSeconds": 491.761,
+      "runs": [
+        {
+          "id": "502af2a0-7171-4644-bdd9-9ae061e07b79",
+          "engine": "perplexity",
+          "status": "partial",
+          "expected_count": 40,
+          "delivered_count": 37,
+          "started_at": "2026-09-08T19:12:58.327+00:00",
+          "completed_at": "2026-09-08T19:14:30.477+00:00",
+          "collection_method": "api",
+          "error": "analysis_pending"
+        },
+        {
+          "id": "d6a3cae1-2f37-4b3d-bf4d-982dc4729e13",
+          "engine": "claude",
+          "status": "partial",
+          "expected_count": 40,
+          "delivered_count": 23,
+          "started_at": "2026-09-08T19:14:30.514+00:00",
+          "completed_at": "2026-09-08T19:16:29.347+00:00",
+          "collection_method": "api",
+          "error": "analysis_pending"
+        },
+        {
+          "id": "93b32dd1-9223-4917-be3a-22a260daca94",
+          "engine": "chatgpt",
+          "status": "completed",
+          "expected_count": 40,
+          "delivered_count": 40,
+          "started_at": "2026-09-08T19:08:17.657+00:00",
+          "completed_at": "2026-09-08T19:11:17.29+00:00",
+          "collection_method": "api",
+          "error": null
+        },
+        {
+          "id": "7d450449-929c-4d35-9597-99f65427e48c",
+          "engine": "gemini",
+          "status": "completed",
+          "expected_count": 40,
+          "delivered_count": 40,
+          "started_at": "2026-09-08T19:11:17.322+00:00",
+          "completed_at": "2026-09-08T19:12:58.297+00:00",
+          "collection_method": "api",
+          "error": "analysis_pending"
+        }
+      ],
+      "metrics": {
+        "visibility": 78.57142857142857,
+        "mentionedAnswers": 110,
+        "analysedAnswers": 140,
+        "prominence": 58.09101216244073,
+        "positionUnavailable": 0,
+        "complete": true
+      },
+      "byEngine": {
+        "chatgpt": {
+          "visibility": 50,
+          "mentionedAnswers": 20,
+          "analysedAnswers": 40,
+          "prominence": 32.37500000000001,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "gemini": {
+          "visibility": 95,
+          "mentionedAnswers": 38,
+          "analysedAnswers": 40,
+          "prominence": 68.92460317460316,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "perplexity": {
+          "visibility": 83.78378378378379,
+          "mentionedAnswers": 31,
+          "analysedAnswers": 37,
+          "prominence": 53.533988533988534,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "claude": {
+          "visibility": 91.30434782608695,
+          "mentionedAnswers": 21,
+          "analysedAnswers": 23,
+          "prominence": 91.30434782608695,
+          "positionUnavailable": 0,
+          "complete": true
+        }
+      },
+      "estimatedSpendUsd": 4.419991999999999,
+      "complete": false
+    }
+  ],
+  "stopped": {
+    "ok": false,
+    "reason": "spend_guard",
+    "message": "Scanning is paused for now. Please try again later."
+  }
+}

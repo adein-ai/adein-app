@@ -1,0 +1,77 @@
+{
+  "mode": "Run now: ChatGPT via Oxylabs (geo India), Gemini/Perplexity/Claude via API, all parallel",
+  "totalSeconds": 160.4,
+  "totalMinutes": 2.67,
+  "perEngine": {
+    "perplexity": {
+      "vendor": "api",
+      "totalSeconds": 42.1,
+      "answers": 19,
+      "status": "partial"
+    },
+    "gemini": {
+      "vendor": "api",
+      "totalSeconds": 49.3,
+      "answers": 40,
+      "status": "completed"
+    },
+    "claude": {
+      "vendor": "api",
+      "totalSeconds": 101.6,
+      "answers": 40,
+      "status": "completed"
+    },
+    "chatgpt": {
+      "vendor": "oxylabs",
+      "submitSeconds": 7.2,
+      "collectSeconds": 143.6,
+      "totalSeconds": 160.4,
+      "answers": 40
+    }
+  },
+  "visibilityPct": 74.1,
+  "mentionedAnswers": 103,
+  "analysedAnswers": 139,
+  "prominence": 39.28,
+  "positionUnavailable": 0,
+  "byEngine": {
+    "chatgpt": {
+      "method": "browser_collector",
+      "vendor": "oxylabs",
+      "answers": 40,
+      "mentioned": 29,
+      "citations": 495,
+      "shopping": 0,
+      "mentionRatePct": 72.5
+    },
+    "claude": {
+      "method": "api",
+      "vendor": "api",
+      "answers": 40,
+      "mentioned": 30,
+      "citations": 228,
+      "shopping": 0,
+      "mentionRatePct": 75
+    },
+    "perplexity": {
+      "method": "api",
+      "vendor": "api",
+      "answers": 40,
+      "mentioned": 12,
+      "citations": 370,
+      "shopping": 0,
+      "mentionRatePct": 30
+    },
+    "gemini": {
+      "method": "api",
+      "vendor": "api",
+      "answers": 40,
+      "mentioned": 32,
+      "citations": 245,
+      "shopping": 0,
+      "mentionRatePct": 80
+    }
+  },
+  "spendByEngine": {},
+  "pipelineSpendUsd": 0
+}

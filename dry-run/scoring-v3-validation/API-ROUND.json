@@ -1,0 +1,44 @@
+{
+  "path": "api (on_demand)",
+  "elapsedMinutes": 6.94,
+  "visibilityPct": 84.17,
+  "mentionedAnswers": 101,
+  "analysedAnswers": 120,
+  "prominence": 49.59,
+  "positionUnavailable": 0,
+  "byEngine": {
+    "claude": {
+      "method": "api",
+      "answers": 5,
+      "mentioned": 0,
+      "mentionRatePct": 0
+    },
+    "perplexity": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 37,
+      "mentionRatePct": 92.5
+    },
+    "gemini": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 39,
+      "mentionRatePct": 97.5
+    },
+    "chatgpt": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 25,
+      "mentionRatePct": 62.5
+    }
+  },
+  "spendByEngine": {
+    "chatgpt": 1.7894,
+    "analysis": 0.3344,
+    "gemini": 0.8096,
+    "perplexity": 0.2169,
+    "claude": 0.2574
+  },
+  "totalSpendUsd": 3.407,
+  "perAnswerUsd": 0.0284
+}

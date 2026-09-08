@@ -1,0 +1,7 @@
+[
+  {
+    "runId": "3e09cd0c-05cc-4fe7-9fe3-55e100d9dbc5",
+    "engine": "gemini",
+    "message": "parse (200): snapshot exceeds size ceiling"
+  }
+]

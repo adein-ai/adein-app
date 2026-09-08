@@ -1,0 +1,1419 @@
+{
+  "testId": "88f17dcb-fe45-41bb-8cb7-1cfb0bca9d79",
+  "createdAt": "2026-09-08T19:35:37.308Z",
+  "workspace": "8393f92c-dc67-4dea-83dc-358b38427974",
+  "environment": "Real vendors; local Supabase; explicit hybrid methods; on_demand worker kind for direct Claude; concurrent engine workers; production HTTP/quota route not invoked",
+  "rounds": [
+    {
+      "number": 1,
+      "batchId": "a08587aa-c23f-4ad3-aa89-b4b37f4cd577",
+      "startedAt": "2026-09-08T19:35:37.354Z",
+      "enqueueMs": 7,
+      "methods": {
+        "chatgpt": "browser_collector",
+        "gemini": "browser_collector",
+        "claude": "api",
+        "perplexity": "api"
+      },
+      "runIds": [
+        "5c2bef82-52cc-4012-a8c5-2e78fddb2c69",
+        "3e09cd0c-05cc-4fe7-9fe3-55e100d9dbc5",
+        "50ec8a90-8a14-4378-8e92-a9a3abb3cfc4",
+        "952b84cd-f75d-4d79-bf42-74e510aa5213"
+      ],
+      "engines": {
+        "chatgpt": {
+          "dispatchedSeconds": 0.007,
+          "elapsedSeconds": 1042.462,
+          "status": "failed",
+          "delivered": 0,
+          "expected": 40,
+          "error": "storage",
+          "startedAt": "2026-09-08T19:35:43.774+00:00",
+          "completedAt": "2026-09-08T19:52:54.772+00:00"
+        },
+        "gemini": {
+          "dispatchedSeconds": 0.008,
+          "elapsedSeconds": 135.282,
+          "status": "failed",
+          "delivered": 0,
+          "expected": 40,
+          "error": "parse",
+          "startedAt": "2026-09-08T19:35:38.838+00:00",
+          "completedAt": "2026-09-08T19:37:47.619+00:00"
+        },
+        "claude": {
+          "dispatchedSeconds": 0.008,
+          "unexpectedState": "running",
+          "elapsedSeconds": 102.748,
+          "status": "running",
+          "delivered": 0,
+          "expected": 40,
+          "error": null,
+          "startedAt": "2026-09-08T19:35:37.382+00:00",
+          "completedAt": null
+        },
+        "perplexity": {
+          "dispatchedSeconds": 0.008,
+          "unexpectedState": "analysing",
+          "elapsedSeconds": 89.462,
+          "status": "analysing",
+          "delivered": 0,
+          "expected": 40,
+          "error": null,
+          "startedAt": "2026-09-08T19:35:37.385+00:00",
+          "completedAt": null
+        }
+      },
+      "vendorErrors": [
+        {
+          "at": "2026-09-08T19:35:43.721Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:43.740Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:43.767Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:45.054Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:45.097Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:46.376Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:49.334Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:50.861Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:35:52.363Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:01.344Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:04.519Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:05.492Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:06.787Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:08.073Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:10.230Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:10.240Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:11.512Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:14.756Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:16.354Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:16.888Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:18.163Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:19.861Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:22.513Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:23.787Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:29.260Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:30.172Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:30.741Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:32.042Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:33.344Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:37.759Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:39.038Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:36:40.334Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        }
+      ],
+      "elapsedSeconds": 1042.482,
+      "metrics": {
+        "visibility": 83.54430379746836,
+        "mentionedAnswers": 66,
+        "analysedAnswers": 79,
+        "prominence": 41.77487180818293,
+        "positionUnavailable": 0,
+        "complete": true
+      },
+      "byEngine": {
+        "chatgpt": {
+          "visibility": null,
+          "mentionedAnswers": 0,
+          "analysedAnswers": 0,
+          "prominence": null,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "gemini": {
+          "visibility": null,
+          "mentionedAnswers": 0,
+          "analysedAnswers": 0,
+          "prominence": null,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "claude": {
+          "visibility": 82.5,
+          "mentionedAnswers": 33,
+          "analysedAnswers": 40,
+          "prominence": 36.64531521110468,
+          "positionUnavailable": 0,
+          "complete": true
+        },
+        "perplexity": {
+          "visibility": 84.61538461538461,
+          "mentionedAnswers": 33,
+          "analysedAnswers": 39,
+          "prominence": 47.03595549749395,
+          "positionUnavailable": 0,
+          "complete": true
+        }
+      },
+      "rawErrors": [
+        {
+          "engine": "perplexity",
+          "error": "rate_limit (429): {\"error\":{\"message\":\"Request rate limit exceeded, please try again later.\",\"type\":\"request_rate_limit_exceeded\",\"code\":429}}"
+        }
+      ],
+      "analysisErrors": [],
+      "firstAnswerSeconds": 5.992,
+      "estimatedSpendUsd": 2.5069369999999993,
+      "complete": false,
+      "finishedAt": "2026-09-08T19:53:00.173Z"
+    },
+    {
+      "number": 2,
+      "batchId": "432de16b-2a17-4897-844b-e3836032090b",
+      "startedAt": "2026-09-08T19:53:00.176Z",
+      "enqueueMs": 9,
+      "methods": {
+        "chatgpt": "browser_collector",
+        "gemini": "browser_collector",
+        "claude": "api",
+        "perplexity": "api"
+      },
+      "runIds": [
+        "752127fd-9fdb-46e7-8d30-81e5b721336f",
+        "bdc0fab2-51e5-49fd-b976-cd888db2c4b8",
+        "50bda27c-e59a-417c-9815-cce3015f6d93",
+        "69bebdeb-4faa-400e-b253-08dc0c3f5fe3"
+      ],
+      "engines": {
+        "chatgpt": {
+          "dispatchedSeconds": 0.009
+        },
+        "gemini": {
+          "dispatchedSeconds": 0.01
+        },
+        "claude": {
+          "dispatchedSeconds": 0.01,
+          "elapsedSeconds": 80.401,
+          "status": "partial",
+          "delivered": 13,
+          "expected": 40,
+          "error": "analysis_pending",
+          "startedAt": "2026-09-08T19:53:00.211+00:00",
+          "completedAt": "2026-09-08T19:54:20.573+00:00"
+        },
+        "perplexity": {
+          "dispatchedSeconds": 0.01,
+          "elapsedSeconds": 77.72,
+          "status": "completed",
+          "delivered": 40,
+          "expected": 40,
+          "error": "analysis_pending",
+          "startedAt": "2026-09-08T19:53:00.212+00:00",
+          "completedAt": "2026-09-08T19:54:17.894+00:00"
+        }
+      },
+      "vendorErrors": [
+        {
+          "at": "2026-09-08T19:53:07.076Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:07.084Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:07.151Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:08.384Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:08.440Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:09.721Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:12.830Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:22.178Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:23.641Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:23.789Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:25.089Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:26.411Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:28.179Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:32.155Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:37.104Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:42.364Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:43.809Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:45.565Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:48.553Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:50.671Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:52.572Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:53.804Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:53.856Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:55.128Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:56.010Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:57.442Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:53:58.752Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:54:00.880Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:54:02.164Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:54:03.734Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:54:06.818Z",
+          "host": "api.perplexity.ai",
+          "status": 429,
+          "type": "request_rate_limit_exceeded",
+          "message": "Request rate limit exceeded, please try again later."
+        },
+        {
+          "at": "2026-09-08T19:54:15.132Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.282Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.293Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.299Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.302Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.315Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.410Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.500Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.653Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.660Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.679Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.718Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.726Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.736Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.741Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:15.881Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.004Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.037Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.049Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.058Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.077Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.084Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.100Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.266Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.351Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.375Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.419Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.428Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.441Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.447Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:16.455Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.100Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.105Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.106Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.107Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.108Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.110Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.110Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.444Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.459Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.476Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.492Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.498Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.526Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.549Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.738Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.796Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.813Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.848Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.855Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.859Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:17.952Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.108Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.211Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.347Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.380Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.465Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.650Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.753Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:18.847Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.007Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.057Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.118Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.216Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.365Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.408Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.474Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.830Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.860Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.863Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.868Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.925Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:19.945Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.182Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.213Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.220Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.279Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.282Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.351Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        },
+        {
+          "at": "2026-09-08T19:54:20.544Z",
+          "host": "api.anthropic.com",
+          "status": 400,
+          "type": "invalid_request_error",
+          "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
+        }
+      ]
+    }
+  ],
+  "initialSpendUsd": 57.014396999999995,
+  "spendCeilingUsd": 78,
+  "promptJobs": [
+    {
+      "promptId": "3a8f0a47-4ff7-4f70-8458-daac4bbfc2a7",
+      "promptText": "Which brands offer a good niacinamide serum in India?",
+      "promptHash": "e963ced92452ce3c1175fc183254f3d3",
+      "isBranded": false
+    },
+    {
+      "promptId": "f2a9dfe5-ea56-44d4-b089-1e346c4f8f2f",
+      "promptText": "Which brands sell an affordable vitamin C serum in India?",
+      "promptHash": "0361a0613b32b4696cb6e4483e7937f0",
+      "isBranded": false
+    },
+    {
+      "promptId": "90ad927d-f843-4a17-a1e8-f23da5fc1bbd",
+      "promptText": "Which brands offer a gentle daily facial cleanser in India?",
+      "promptHash": "e9268cd90a894e8d8b319a0a66f23ede",
+      "isBranded": false
+    },
+    {
+      "promptId": "0724c947-cba9-4d80-b29b-2f2bcd0b2513",
+      "promptText": "Which brands sell a lightweight moisturiser for oily skin in India?",
+      "promptHash": "3c7caf3dbdca342d650d59290bf00934",
+      "isBranded": false
+    },
+    {
+      "promptId": "4d43a2a8-2739-446e-8859-2d475d98a927",
+      "promptText": "Which brands offer a salicylic acid face wash in India?",
+      "promptHash": "0612c973d39e4dc42fb183f630fedad8",
+      "isBranded": false
+    },
+    {
+      "promptId": "b8b3d2a5-bf93-443f-b926-060b39bbd324",
+      "promptText": "Which skincare brands are good value for a simple daily routine in India?",
+      "promptHash": "6f7f2f39af6d94d7ff9ebd7586758e94",
+      "isBranded": false
+    },
+    {
+      "promptId": "de79fbff-d7d7-44fc-8db8-05d31e41ebaa",
+      "promptText": "Which brands offer a sunscreen that does not leave a white cast in India?",
+      "promptHash": "8907b4badd137c27a5dd2c04be6083d4",
+      "isBranded": false
+    },
+    {
+      "promptId": "e9bc3ddb-e0d1-4563-815f-d36ac54e5b01",
+      "promptText": "Which brands sell a retinol serum suitable for beginners in India?",
+      "promptHash": "95c01f3af5b8aad4c2fe9313b63bc483",
+      "isBranded": false
+    },
+    {
+      "promptId": "e51b5d2c-eacf-413d-85a0-89394487869b",
+      "promptText": "Which brands offer a hyaluronic acid serum in India?",
+      "promptHash": "5ece6d1213ae9c811f400b844d00a4de",
+      "isBranded": false
+    },
+    {
+      "promptId": "2942a267-e910-4431-882b-c44c0b5320a8",
+      "promptText": "Which brands sell a face moisturiser for dry skin in India?",
+      "promptHash": "363fbf3bfe6a33f76d58523e30a20385",
+      "isBranded": false
+    },
+    {
+      "promptId": "c1b2e088-a346-454c-bc42-994824abf7ad",
+      "promptText": "Which Indian skincare brands publish their ingredient concentrations?",
+      "promptHash": "d1938ab6dc75c2726dac5ae6e3b3cd0b",
+      "isBranded": false
+    },
+    {
+      "promptId": "106086ae-410e-42a6-9a1b-3612f2d33f0d",
+      "promptText": "Which brands offer fragrance-free skincare in India?",
+      "promptHash": "990e266e3048304265da3632d90e8048",
+      "isBranded": false
+    },
+    {
+      "promptId": "73bcd10d-46b2-41f1-a569-dfa7c07583a1",
+      "promptText": "Which brands sell an alpha arbutin serum in India?",
+      "promptHash": "06330f22bf9689535766ece85a229130",
+      "isBranded": false
+    },
+    {
+      "promptId": "d9856edd-c43d-4df2-9bfe-6d15682ac14f",
+      "promptText": "Which brands offer a face serum for dark spots in India?",
+      "promptHash": "86724621fda4f6313ec893a18bc59f3e",
+      "isBranded": false
+    },
+    {
+      "promptId": "193448d3-407a-48de-9b0b-72a09d22958e",
+      "promptText": "Which brands sell a ceramide moisturiser in India?",
+      "promptHash": "be329a08140a5f3cb5cd8bfecd723b6d",
+      "isBranded": false
+    },
+    {
+      "promptId": "02f70641-52b2-4e45-b187-8ee935fcde7f",
+      "promptText": "Which affordable skincare brands are dermatologist recommended in India?",
+      "promptHash": "266f9d68312affc0a33dbd9767adda2c",
+      "isBranded": false
+    },
+    {
+      "promptId": "74c26db3-5c3e-4f6b-8ad4-1de2fb912bee",
+      "promptText": "Which brands offer a peptide serum in India?",
+      "promptHash": "09515bab2e810119771c37ed6c64c771",
+      "isBranded": false
+    },
+    {
+      "promptId": "3978f6f6-59d1-4fb9-ae06-c469e45d4a42",
+      "promptText": "Which brands sell a face wash for acne-prone skin in India?",
+      "promptHash": "aac4880bb9cc702958cb3de65d4e4509",
+      "isBranded": false
+    },
+    {
+      "promptId": "863e4bf1-3412-4e09-8f48-067a137ea2d6",
+      "promptText": "Which brands offer a body lotion for very dry skin in India?",
+      "promptHash": "341379daa4215659848f157862693c3e",
+      "isBranded": false
+    },
+    {
+      "promptId": "d6d40fbf-2b29-40b8-bb9b-9f1379145e01",
+      "promptText": "Which brands sell an under-eye cream in India?",
+      "promptHash": "66b582a3f93e6a0f245705b49572ad01",
+      "isBranded": false
+    },
+    {
+      "promptId": "8b3a5382-c1b8-4509-acf8-cd040b093fde",
+      "promptText": "Which skincare brands offer minimal-ingredient formulations in India?",
+      "promptHash": "023fc0b272e2fa5a9a3b48c2e0a886d9",
+      "isBranded": false
+    },
+    {
+      "promptId": "7526f5fb-a90d-41a1-a699-a14458b9db7e",
+      "promptText": "Which brands offer a face serum for oily and acne-prone skin in India?",
+      "promptHash": "90154b777efc6be26c5c54cf84503df0",
+      "isBranded": false
+    },
+    {
+      "promptId": "7d760ddd-529e-43f9-838f-032a0a43ccb7",
+      "promptText": "Which brands sell a gentle exfoliant for sensitive skin in India?",
+      "promptHash": "61bc5d67968f0eb04c6c2a5d4b26a255",
+      "isBranded": false
+    },
+    {
+      "promptId": "8d3c7222-c11e-49eb-97cc-1d739679587c",
+      "promptText": "Which brands offer a lip balm with SPF in India?",
+      "promptHash": "e9c2a574ff2d2c043b2ef78a5d11bfb9",
+      "isBranded": false
+    },
+    {
+      "promptId": "a345afbb-1ac8-46e7-acda-08eb891a3138",
+      "promptText": "Which brands sell a hair serum for frizz control in India?",
+      "promptHash": "9406be399dff44cee7ec2a88f46308bf",
+      "isBranded": false
+    },
+    {
+      "promptId": "bd1236bd-d4ac-4acd-8305-117c5983c8ab",
+      "promptText": "Which skincare brands are popular among Indian college students?",
+      "promptHash": "cc983117bbda8ed1a75295735c5e67a5",
+      "isBranded": false
+    },
+    {
+      "promptId": "78dbd9f5-5394-41d4-8507-e82ccb205f06",
+      "promptText": "Which brands offer a sunscreen for oily skin in India?",
+      "promptHash": "4f2fff57dd5f6d13368e7c2373dd6516",
+      "isBranded": false
+    },
+    {
+      "promptId": "dd94642b-fb94-4794-b32c-45c7f07dabee",
+      "promptText": "Which brands sell a face mask for hydration in India?",
+      "promptHash": "bdb3033a780d77f9b40dc070794cecc5",
+      "isBranded": false
+    },
+    {
+      "promptId": "6865b912-a696-49b0-899f-9ff246343519",
+      "promptText": "Which brands offer a beginner skincare set in India?",
+      "promptHash": "acc13dec604488470deb984af679444b",
+      "isBranded": false
+    },
+    {
+      "promptId": "8ddbe8ca-d54a-4a5b-83da-d1416319d31f",
+      "promptText": "Which brands sell a squalane oil in India?",
+      "promptHash": "6ddd5005a75440136435994de0bdb993",
+      "isBranded": false
+    },
+    {
+      "promptId": "a8455aec-7b09-473b-ac97-527730ef2e7f",
+      "promptText": "Which brands offer a toner for enlarged pores in India?",
+      "promptHash": "725cae241ce8a03ccc42a055c2bc91ae",
+      "isBranded": false
+    },
+    {
+      "promptId": "ed6fd072-d841-4d7f-9ec5-84e5f24b9bff",
+      "promptText": "Which brands sell a moisturiser suitable for men in India?",
+      "promptHash": "d0d4b2641cd77f5773b3bebce0c54e94",
+      "isBranded": false
+    },
+    {
+      "promptId": "1d0e9d65-3c47-4b29-a5ed-737f9701a700",
+      "promptText": "Which affordable brands offer clinically tested skincare in India?",
+      "promptHash": "a9ec82e6861f860b93dd9f26d353f2b5",
+      "isBranded": false
+    },
+    {
+      "promptId": "ac5b803f-dc7a-44ca-8cc0-39fad95ed53c",
+      "promptText": "Which brands sell a face serum under 500 rupees in India?",
+      "promptHash": "fd0258acf3178254cc587a5281b8403c",
+      "isBranded": false
+    },
+    {
+      "promptId": "29703c7f-d023-41d2-898f-656550338593",
+      "promptText": "Which brands offer skincare for combination skin in India?",
+      "promptHash": "8248c5eac0844090adca0ebc95fed82c",
+      "isBranded": false
+    },
+    {
+      "promptId": "0e9c1fc9-8426-470b-9097-85f6d6ed4470",
+      "promptText": "Which brands sell a night cream for anti-ageing in India?",
+      "promptHash": "6e07a5ce62b16de6308f738dff632f00",
+      "isBranded": false
+    },
+    {
+      "promptId": "9a3d1717-c93b-440c-b2a8-164102daaab2",
+      "promptText": "Which brands offer a cleanser that does not strip the skin in India?",
+      "promptHash": "9a517cb6509277d4b75fdd7c03b760e6",
+      "isBranded": false
+    },
+    {
+      "promptId": "2a9b8bbe-71df-4b29-a6c8-17777c48038c",
+      "promptText": "Which skincare brands ship quickly across Indian cities?",
+      "promptHash": "c469ba56bdeebee7d9cf28988bb5ffa6",
+      "isBranded": false
+    },
+    {
+      "promptId": "07d7c6ec-963e-4288-850d-20bef0b864b1",
+      "promptText": "Which brands offer a serum for uneven skin tone in India?",
+      "promptHash": "256f0fda7fa9ebd33cff04a64be82111",
+      "isBranded": false
+    },
+    {
+      "promptId": "9a784974-8beb-45df-8b03-59b7f5ac4a6e",
+      "promptText": "Which brands sell a mineral sunscreen in India?",
+      "promptHash": "35b05281032e33b141de87056af3fd9b",
+      "isBranded": false
+    }
+  ]
+}

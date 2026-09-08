@@ -1,0 +1,18 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {localEnv} from '../scan-v3-verification/local-env.mjs';
+const cfg=localEnv();
+const {createClient}=await import('@supabase/supabase-js');
+const db=createClient(cfg.API_URL,cfg.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const state=JSON.parse(readFileSync('dry-run/scoring-v3-validation/CLIENT-TIMING.json','utf8'));
+const batch=state.rounds.at(-1);
+const {data:runs,error}=await db.from('visibility_runs').select('id,engine,status,delivered_count,started_at,completed_at,error').eq('batch_id',batch.batchId);
+if(error)throw Error(error.code);
+const {data:raw}=await db.from('visibility_raw_answers').select('id,engine,status,generated_at').in('run_id',runs.map(r=>r.id));
+const {data:analyses}=await db.from('visibility_analyses').select('raw_answer_id,status').in('raw_answer_id',(raw??[]).map(r=>r.id));
+console.log(JSON.stringify({elapsedSeconds:Math.round((Date.now()-Date.parse(batch.startedAt))/1000),runs,rawByEngine:Object.fromEntries(runs.map(r=>[r.engine,(raw??[]).filter(a=>a.engine===r.engine).length])),analyses:analyses?.length??0,firstAnswerAt:(raw??[]).map(r=>r.generated_at).sort()[0]??null}));
+const {data:errors}=await db.from('visibility_raw_answers').select('engine,status,error').in('run_id',runs.map(r=>r.id)).eq('status','error');
+const {data:analysisErrors}=await db.from('visibility_analyses').select('status,error').in('raw_answer_id',(raw??[]).map(r=>r.id)).not('error','is',null);
+const counts=arr=>{const out={};for(const r of arr??[]){const key=JSON.stringify(r);out[key]=(out[key]??0)+1;}return out;};
+const detail={generationErrors:counts(errors),analysisErrors:counts(analysisErrors),firstAnswerSeconds:((Date.parse((raw??[]).map(r=>r.generated_at).sort()[0])-Date.parse(batch.startedAt))/1000)};
+writeFileSync('dry-run/scoring-v3-validation/CLIENT-TIMING-ERRORS.json',JSON.stringify(detail,null,2));
+console.log(JSON.stringify(detail));

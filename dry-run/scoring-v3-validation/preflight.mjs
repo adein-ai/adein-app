@@ -1,0 +1,14 @@
+import { localEnv } from '../scan-v3-verification/local-env.mjs';
+const cfg = localEnv({ vendors: true });
+const { createClient } = await import('@supabase/supabase-js');
+const admin = createClient(cfg.API_URL, cfg.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+const spend = await admin.from('llm_spend_events').select('cost_estimate').eq('feature','visibility_v3').gte('created_at', monthStart);
+const total = (spend.data ?? []).reduce((s, r) => s + Number(r.cost_estimate ?? 0), 0);
+const ws = await admin.from('workspaces').select('id,name,plan');
+const tables = await admin.from('visibility_published_headlines').select('id').limit(1);
+console.log('local API reachable:', cfg.API_URL.startsWith('http://127.0.0.1:'));
+console.log('vendor keys present:', ['OPENAI_API_KEY','ANTHROPIC_API_KEY','GEMINI_API_KEY','PERPLEXITY_API_KEY','BRIGHT_DATA_API_TOKEN'].every(k => (process.env[k]||'').length > 10));
+console.log('visibility_v3 spend so far this month: $' + total.toFixed(4));
+console.log('workspaces in local db:', (ws.data ?? []).length);
+console.log('new headline table present:', !tables.error);

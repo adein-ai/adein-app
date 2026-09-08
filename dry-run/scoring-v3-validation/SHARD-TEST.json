@@ -1,0 +1,37 @@
+{
+  "test": "sharded chatgpt collector",
+  "shards": 4,
+  "promptsPerShard": 10,
+  "baselineSingleJobSeconds": 189,
+  "totalSeconds": 254.6,
+  "totalMinutes": 4.24,
+  "answers": 40,
+  "ok": 40,
+  "perShard": {
+    "shard1": {
+      "prompts": 10,
+      "seconds": 162.6,
+      "status": "completed",
+      "delivered": 10
+    },
+    "shard3": {
+      "prompts": 10,
+      "seconds": 166.3,
+      "status": "completed",
+      "delivered": 10
+    },
+    "shard2": {
+      "prompts": 10,
+      "seconds": 224.4,
+      "status": "completed",
+      "delivered": 10
+    },
+    "shard0": {
+      "prompts": 10,
+      "seconds": 254.6,
+      "status": "completed",
+      "delivered": 10
+    }
+  },
+  "speedupVsBaseline": 0.74
+}

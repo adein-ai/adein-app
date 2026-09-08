@@ -1,0 +1,56 @@
+{
+  "startedAt": "2026-09-08T20:15:21.460Z",
+  "wallClockSeconds": 344.2,
+  "runs": [
+    {
+      "vendor": "brightdata",
+      "label": "brightdata-30",
+      "prompts": 30,
+      "seconds": 344.2,
+      "answers": 30,
+      "ok": 30,
+      "errors": []
+    },
+    {
+      "vendor": "cloro",
+      "label": "cloro-30",
+      "prompts": 30,
+      "seconds": 25.1,
+      "answers": 30,
+      "ok": 1,
+      "concurrency": 10,
+      "perPromptMedianSeconds": 1.1,
+      "perPromptMaxSeconds": 25.1,
+      "errors": [
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":",
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":",
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":"
+      ]
+    },
+    {
+      "vendor": "brightdata",
+      "label": "brightdata-60",
+      "prompts": 60,
+      "seconds": 313.4,
+      "answers": 60,
+      "ok": 60,
+      "errors": []
+    },
+    {
+      "vendor": "cloro",
+      "label": "cloro-60",
+      "prompts": 60,
+      "seconds": 8.6,
+      "answers": 60,
+      "ok": 0,
+      "concurrency": 10,
+      "perPromptMedianSeconds": 1,
+      "perPromptMaxSeconds": 3.5,
+      "errors": [
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":",
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":",
+        "HTTP 429: {\"success\":false,\"error\":{\"code\":\"CONCURRENCY_LIMIT_EXCEEDED\",\"message\":\"Concurrency limit exceeded\",\"details\":{\"limit\":"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "mode": "parallel, chatgpt=collector, rest=api",
+  "totalSeconds": 189,
+  "totalMinutes": 3.15,
+  "perEngineSeconds": {
+    "perplexity": {
+      "seconds": 39,
+      "status": "partial",
+      "delivered": 18
+    },
+    "gemini": {
+      "seconds": 54.2,
+      "status": "completed",
+      "delivered": 40
+    },
+    "claude": {
+      "seconds": 106.3,
+      "status": "completed",
+      "delivered": 40
+    },
+    "chatgpt": {
+      "seconds": 189,
+      "status": "completed",
+      "delivered": 40
+    }
+  },
+  "visibilityPct": 89.13,
+  "mentionedAnswers": 123,
+  "analysedAnswers": 138,
+  "prominence": 53.21,
+  "positionUnavailable": 0,
+  "byEngine": {
+    "chatgpt": {
+      "method": "browser_collector",
+      "answers": 40,
+      "mentioned": 35,
+      "mentionRatePct": 87.5
+    },
+    "claude": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 33,
+      "mentionRatePct": 82.5
+    },
+    "gemini": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 39,
+      "mentionRatePct": 97.5
+    },
+    "perplexity": {
+      "method": "api",
+      "answers": 40,
+      "mentioned": 16,
+      "mentionRatePct": 40
+    }
+  },
+  "spendByEngine": {
+    "perplexity": 0.0384,
+    "gemini": 0.1894,
+    "chatgpt": 0.06
+  },
+  "totalSpendUsd": 0.2877,
+  "perAnswerUsd": 0.0021
+}

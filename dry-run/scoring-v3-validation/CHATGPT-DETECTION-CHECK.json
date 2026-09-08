@@ -1,0 +1,3010 @@
+[
+  {
+    "id": "fcfd2be3-32fc-49ad-9402-0b65d22d2aeb",
+    "prompt_text": "Which skincare brands offer minimal-ingredient formulations in India?",
+    "answer_text": "Yes — if you mean **brands available in India that tend to favor simple, transparent, or fragrance-free formulas**, these are good starting points:\n\n- **Minimalist** — built around ingredient transparency and “full disclosure” of ingredient lists and concentrations; many products are single-active or short-routine focused. ([beminimalist.co](https://beminimalist.co/pages/minimalist-b2g3rdfree-one-product-free?utm_source=openai))\n- **Simple Skincare** — strongly positioned around clean, gentle, no-fragrance/no-colour/no-harsh-chemicals formulas for sensitive skin. ([simpleskincare.in](https://www.simpleskincare.in/pages/about-us?utm_source=openai))\n- **The Derma Co** — ingredient-first, dermatologist-led, and focused on active-based formulas with clinically proven ingredients. ([thedermaco.com](https://thedermaco.com/pages/about?utm_source=openai))\n- **Fixderma** — dermatology-oriented brand with products marketed as gentle, non-comedogenic, fragrance-free, and suitable for sensitive/acne-prone skin. ([fixderma.com](https://www.fixderma.com/products/vitamin-c-face-wash?utm_source=openai))\n- **Avivior** — explicitly markets “minimal formulations” and publishes complete INCI ingredient lists on product pages. ([avivior.com](https://avivior.com/?utm_source=openai))\n- **Glycophil** — emphasizes fewer ingredients and simpler, purpose-driven formulations. ([glycophil.com](https://www.glycophil.com/?utm_source=openai))\n\nA quick note: **“minimal-ingredient” can mean different things** — sometimes it means fewer total ingredients, and sometimes it means a formula with **few actives and no fragrance/colour/essential oils**. So it’s worth checking the ingredient list product by product. That conclusion is an inference from how these brands describe themselves. ([simpleskincare.in](https://www.simpleskincare.in/pages/about-us?utm_source=openai))\n\nIf you want, I can also give you a **shortlist by skin type**:\n- sensitive skin\n- acne-prone skin\n- dry skin\n- oily skin",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/pages/minimalist-b2g3rdfree-one-product-free",
+        "title": "Minimalist - B2G3RDFREE | One Product Free",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.simpleskincare.in/pages/about-us",
+        "title": "Simple Skincare India: Gentle Skin Care for Sensitive Skin",
+        "domain": "simpleskincare.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/pages/about",
+        "title": "About The Derma Co | Science-Based Skincare Brand in India",
+        "domain": "thedermaco.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/vitamin-c-face-wash",
+        "title": "Fixderma Vitamin C Face Wash for Bright, Oil-Free Skin – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://avivior.com/",
+        "title": "Avivior — Dermatologist-Formulated Skincare, Made in India",
+        "domain": "avivior.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.glycophil.com/",
+        "title": "Glycophil - Dermatologically Tested, pH-Balanced Skincare for India",
+        "domain": "glycophil.com",
+        "position": 6,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "fcfd2be3-32fc-49ad-9402-0b65d22d2aeb",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 163,
+            "alias": "Minimalist",
+            "start": 153,
+            "snippet": "…r simple, transparent, or fragrance-free formulas**, these are good starting points: - **Minimalist** — built around ingredient transparency and “full disclosure” of ingredient lists and co…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 384,
+            "alias": "Minimalist",
+            "start": 374,
+            "snippet": "…single-active or short-routine focused. ([beminimalist.co](https://beminimalist.co/pages/minimalist-b2g3rdfree-one-product-free?utm_source=openai)) - **Simple Skincare** — strongly position…",
+            "evidence": "corroborated"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 6,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "b2649e7b-8520-4333-aa88-ddaeabf54631",
+    "prompt_text": "Which brands sell an affordable vitamin C serum in India?",
+    "answer_text": "Yes — if you’re looking for **affordable Vitamin C serums in India**, these brands are good starting points:\n\n- **Minimalist** — Vitamin C 10% Face Serum is listed at **₹278** for the 10 ml size on the official site. ([beminimalist.co](https://beminimalist.co/products/vitamin-c-ethyl-ascorbic-acid-10-acetyl-glucosamine-1?_pos=9&_sid=7ab18c946&_ss=r&utm_source=openai))\n- **Plum** — 15% Vitamin C & Mandarin Glow Boost Serum is listed at **₹495** on the official site. ([plumgoodness.com](https://plumgoodness.com/products/vitamin-c-face-serum?utm_source=openai))\n- **Dot & Key** — 10% Vitamin C + E Face Serum with 5% Niacinamide is listed at **₹556** on the official site. ([dotandkey.com](https://www.dotandkey.com/collections/vitamin-c-skin-care/products/dot-key-10-vitamin-c-e-5-niacinamide-serum-for-glowing-skin-beginner-friendly?utm_source=openai))\n- **Deconstruct** — 10% Vitamin C Serum is listed at **₹599** on the official site, with some pages showing a higher MRP but the current price on the main store page is ₹599. ([thedeconstruct.in](https://thedeconstruct.in/?utm_source=openai))\n- **Mamaearth** — Vitamin C Daily Glow Face Serum is listed at **₹374** for 30 ml on the official site. ([mamaearth.in](https://mamaearth.in/products/vitamin-c-daily-glow-face-serum-with-vitamin-c-turmeric-for-radiant-skin-30-ml?utm_source=openai))\n\n**Best budget picks:**\nIf you want the cheapest options, **Minimalist** and **Mamaearth** are usually the most wallet-friendly from the official prices above. ([beminimalist.co](https://beminimalist.co/products/vitamin-c-ethyl-ascorbic-acid-10-acetyl-glucosamine-1?_pos=9&_sid=7ab18c946&_ss=r&utm_source=openai))\n\nIf you want, I can also narrow this down by **skin type**:\n- oily/acne-prone\n- dry/sensitive\n- beginner-friendly\n- best under ₹500",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/products/vitamin-c-ethyl-ascorbic-acid-10-acetyl-glucosamine-1?_pos=9&_sid=7ab18c946&_ss=r",
+        "title": "Vitamin C 10% for Brighter Glowing Skin - Stable & Effective Face Serum with pure Ethyl Ascorbic Acid & 1% Acetyl Glucosamine | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/vitamin-c-face-serum",
+        "title": "15% Vitamin C Face Serum for Glowing Skin | Plum",
+        "domain": "plumgoodness.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/vitamin-c-skin-care/products/dot-key-10-vitamin-c-e-5-niacinamide-serum-for-glowing-skin-beginner-friendly",
+        "title": "10% Vitamin C + E Face Serum with 5% Niacinamide",
+        "domain": "dotandkey.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://thedeconstruct.in/",
+        "title": "Deconstruct | Science-Backed Gentle Skincare Products",
+        "domain": "thedeconstruct.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://mamaearth.in/products/vitamin-c-daily-glow-face-serum-with-vitamin-c-turmeric-for-radiant-skin-30-ml",
+        "title": "Glow Face Serum with Turmeric & Vitamin C for Skin -30ml",
+        "domain": "mamaearth.in",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "b2649e7b-8520-4333-aa88-ddaeabf54631",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 124,
+            "alias": "Minimalist",
+            "start": 114,
+            "snippet": "…for **affordable Vitamin C serums in India**, these brands are good starting points: - **Minimalist** — Vitamin C 10% Face Serum is listed at **₹278** for the 10 ml size on the official sit…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 1420,
+            "alias": "Minimalist",
+            "start": 1410,
+            "snippet": "…kin-30-ml?utm_source=openai)) **Best budget picks:** If you want the cheapest options, **Minimalist** and **Mamaearth** are usually the most wallet-friendly from the official prices above.…",
+            "evidence": "proper_noun"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "4ca3e6f4-355c-467d-8b28-a8bbca752f06",
+    "prompt_text": "Which brands offer a salicylic acid face wash in India?",
+    "answer_text": "Some brands that currently offer salicylic-acid face wash in India include:\n\n- **CeraVe India** — e.g. **Blemish Control Cleanser / SA-based cleansers**. ([ceraveindia.com](https://www.ceraveindia.com/ceramides-skin-care/blemish-and-acne-prone-skin?utm_source=openai))\n- **Neutrogena India** — e.g. **Oil-Free Acne Wash**. ([neutrogena.in](https://www.neutrogena.in/products?utm_source=openai))\n- **Minimalist** — e.g. **Salicylic Acid + LHA 2% Face Cleanser**. ([beminimalist.co](https://beminimalist.co/products/salicylic-lha-2-cleanser?_pos=2&_sid=d80d89e77&_ss=r&utm_source=openai))\n- **Plum** — e.g. **1% Encapsulated Salicylic Acid Foaming Face Wash**. ([plumgoodness.com](https://plumgoodness.com/products/salicylic-acid-foaming-facewash?utm_source=openai))\n- **The Derma Co** — e.g. **1% Salicylic Acid Foaming Daily Face Wash** and **2% Salicylic Acid Gel Face Wash**. ([thedermaco.com](https://thedermaco.com/collections/salicylic-acid-for-skin?utm_source=openai))\n- **Dot & Key** — e.g. **Cica + Salicylic Acid Face Wash**. ([dotandkey.com](https://www.dotandkey.com/collections/face-wash?utm_source=openai))\n- **Aqualogica** — e.g. **Clear+ Smoothie Face Wash** with salicylic acid. ([aqualogica.in](https://aqualogica.in/products/clear-plus-face-wash?utm_source=openai))\n\nIf you want, I can also narrow this down to the **best salicylic acid face wash for oily skin, acne-prone skin, or sensitive skin in India**.",
+    "citations": [
+      {
+        "url": "https://www.ceraveindia.com/ceramides-skin-care/blemish-and-acne-prone-skin",
+        "title": "Blemish Prone Skincare for Blemishes & Blackheads | CeraVe",
+        "domain": "ceraveindia.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.neutrogena.in/products",
+        "title": "Products | Neutrogena® India",
+        "domain": "neutrogena.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/products/salicylic-lha-2-cleanser?_pos=2&_sid=d80d89e77&_ss=r",
+        "title": "Salicylic + LHA 2% Face Cleanser - Reduces Sebum & Prevents Pimple Breakout -Suitable for Acne Prone, Oily Skin| Minimalist",
+        "domain": "beminimalist.co",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/salicylic-acid-foaming-facewash",
+        "title": "Salicylic Acid Foaming Face Wash for Oily Skin | Plum",
+        "domain": "plumgoodness.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/collections/salicylic-acid-for-skin",
+        "title": "Salicylic Acid for Skin – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/face-wash",
+        "title": "Buy Best Face Wash Online in India by Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://aqualogica.in/products/clear-plus-face-wash",
+        "title": "Clear+ Smoothie Face Wash 100 ml – Aqualogica",
+        "domain": "aqualogica.in",
+        "position": 7,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "4ca3e6f4-355c-467d-8b28-a8bbca752f06",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 409,
+            "alias": "Minimalist",
+            "start": 399,
+            "snippet": "…Acne Wash**. ([neutrogena.in](https://www.neutrogena.in/products?utm_source=openai)) - **Minimalist** — e.g. **Salicylic Acid + LHA 2% Face Cleanser**. ([beminimalist.co](https://beminimali…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 7,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "c46b6996-b7b5-436e-a512-3c62ef1f877b",
+    "prompt_text": "Which brands sell an alpha arbutin serum in India?",
+    "answer_text": "Yes — I found several brands that currently sell alpha arbutin serums in India:\n\n- **Minimalist** — Alpha Arbutin 2% Face Serum. ([beminimalist.co](https://beminimalist.co/products/alpha-arbutin-2?_pos=13&_sid=917835f36&_ss=r&utm_source=openai))\n- **Plum** — 2% Alpha Arbutin & Hyaluronic Acid Tan Fading Face Serum. ([plumgoodness.com](https://plumgoodness.com/products/plum-thinkderma-2-alpha-arbutin-hyaluronic-acid-face-serum-fades-tan-brightens-skin-controls-melanin-production-with-yuzu-lemon-licorice-fragrance-free-100-vegan-30-ml?jdgm_referral_location=widget&utm_source=openai))\n- **Pilgrim** — Alpha Arbutin & Vitamin C Brightening Serum. ([discoverpilgrim.com](https://discoverpilgrim.com/products/alpha-arbutin-vitamin-c-brightening-serum?utm_source=openai))\n- **The Derma Co** — 2% Alpha Arbutin Serum. ([nykaa.com](https://www.nykaa.com/the-derma-co-2percent-alpha-arbutin-face-serum-for-dark-spots-uneven-skin-tone/p/1315659?utm_source=openai))\n- **The True Therapy** — Alpha Arbutin 2% Face Serum. ([tatacliq.com](https://www.tatacliq.com/the-true-therapy-alpha-arbutin-2-face-serum--30-ml/p-mp000000015622541?utm_source=openai))\n- **DERMATOUCH** — Alpha Arbutin 2% Serum. ([tatacliq.com](https://www.tatacliq.com/dermatouch-alpha-arbutin-2-serum--30-ml/p-mp000000022684787?utm_source=openai))\n- **The Ordinary** — Alpha Arbutin 2% + HA, sold via Sephora India. ([sephora.in](https://sephora.in/product/the-ordinary-alpha-arbutin-2-ha-v-30ml?utm_source=openai))\n- **Be Me** — Alpha Arbutin Face Serum. ([bemewoman.com](https://www.bemewoman.com/products/alpha-arbutin-face-serum?utm_source=openai))\n- **Proven Honest Derma (PHD)** — 2% Alpha Arbutin Serum. ([nykaa.com](https://www.nykaa.com/proven-honest-derma-2percent-alpha-arbutin-serum/p/25108351?utm_source=openai))\n\nIf you want, I can also narrow this down to:\n1. **best budget options**,\n2. **best for pigmentation**, or\n3. **only Indian brands available on Nykaa/Amazon/PharmEasy**.",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/products/alpha-arbutin-2?_pos=13&_sid=917835f36&_ss=r",
+        "title": "Alpha Arbutin 2% Face Serum for Pigmentation, Blemishes, Dark Spots & Tan Removal - Suitable for All Skin Types | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/plum-thinkderma-2-alpha-arbutin-hyaluronic-acid-face-serum-fades-tan-brightens-skin-controls-melanin-production-with-yuzu-lemon-licorice-fragrance-free-100-vegan-30-ml?jdgm_referral_location=widget",
+        "title": "Buy 2% Alpha Arbutin Serum with Hyaluronic Acid for Even-Toned Skin",
+        "domain": "plumgoodness.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://discoverpilgrim.com/products/alpha-arbutin-vitamin-c-brightening-serum",
+        "title": "Buy Alpha Arbutin Vitamin C Brightening Serum Online",
+        "domain": "discoverpilgrim.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/the-derma-co-2percent-alpha-arbutin-face-serum-for-dark-spots-uneven-skin-tone/p/1315659",
+        "title": "Buy The Derma Co 2% Alpha Arbutin Serum For Dark Spots & Uneven Skin Tone Online",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.tatacliq.com/the-true-therapy-alpha-arbutin-2-face-serum--30-ml/p-mp000000015622541",
+        "title": "Buy The True Therapy Alpha Arbutin 2% Face Serum - 30 ml Online At Best Price @ Tata CLiQ",
+        "domain": "tatacliq.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.tatacliq.com/dermatouch-alpha-arbutin-2-serum--30-ml/p-mp000000022684787",
+        "title": "Buy DERMATOUCH Alpha Arbutin 2% Serum - 30 ml for Online @ Tata CLiQ",
+        "domain": "tatacliq.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://sephora.in/product/the-ordinary-alpha-arbutin-2-ha-v-30ml",
+        "title": "Alpha Arbutin 2% + HA • 30ml",
+        "domain": "sephora.in",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.bemewoman.com/products/alpha-arbutin-face-serum",
+        "title": "Alpha Arbutin Face Serum – Be Me",
+        "domain": "bemewoman.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/proven-honest-derma-2percent-alpha-arbutin-serum/p/25108351",
+        "title": "Buy Proven Honest Derma (PHD) 2% Alpha Arbutin Serum Online",
+        "domain": "nykaa.com",
+        "position": 9,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "c46b6996-b7b5-436e-a512-3c62ef1f877b",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 95,
+            "alias": "Minimalist",
+            "start": 85,
+            "snippet": "Yes — I found several brands that currently sell alpha arbutin serums in India: - **Minimalist** — Alpha Arbutin 2% Face Serum. ([beminimalist.co](https://beminimalist.co/products/alph…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 9,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "f89c6a5a-5f06-4e56-9a2d-14e9a20fe929",
+    "prompt_text": "Which brands offer a peptide serum in India?",
+    "answer_text": "Yes — several brands offer peptide serums in India. A few examples are:\n\n- **The Ordinary** — *Multi-Peptide + HA Serum* and *Multi-Peptide + Copper Peptides 1% Serum* are listed on The Ordinary’s India site. ([theordinary.com](https://theordinary.com/en-in/multi-peptide-ha-serum-100613.html?utm_source=openai))\n- **The Derma Co** — *Skin Renew Hyperpigmentation Peptide Serum* and *Snail Peptide 96 Hydrating Serum* are on its India site. ([thedermaco.com](https://thedermaco.com/products/skin-renew-hyperpigmentation-peptide-serum-30ml?utm_source=openai))\n- **inskin** — *Skin Rewind Peptide Serum* is sold on its India site. ([inskin.in](https://inskin.in/?utm_source=openai))\n- **RENEE** — *Pink Therapy PDRN Pink Peptide Serum* is listed on its India site. ([reneecosmetics.in](https://www.reneecosmetics.in/products/renee-pink-therapy-pdrn-serum?utm_source=openai))\n- **Deconstruct** — it offers a *Retinol & Peptide Serum* in India. ([thedeconstruct.in](https://thedeconstruct.in/products/retinol-and-peptide-serum?utm_source=openai))\n- **Nykaa SKINRX** — launched a *2% Multi-Peptide* serum in India. ([nsearchives.nseindia.com](https://nsearchives.nseindia.com/corporate/NYKAA_13122021132355_FSNEPressReleaseSkinSerumslaunch.pdf?utm_source=openai))\n- **Cetaphil India** — *Bright Healthy Radiance Perfecting Serum with Antioxidant C and Advanced Peptides* is available on its India site. ([cetaphil.in](https://www.cetaphil.in/product-categories/serums/cetaphil-bright-healthy-radiance-perfecting-serum-with-antioxidant-c-and-advanced-peptides/IN_3499320016056.html?utm_source=openai))\n- **Molecule53** — its site says it offers peptide serums designed for Indian skin/climate. ([molecule53.com](https://www.molecule53.com/?utm_source=openai))\n\nIf you want, I can also narrow this down to **budget options under ₹500**, **dermatologist-style brands**, or **best peptide serums available on Nykaa/Amazon/Pharmacies in India**.",
+    "citations": [
+      {
+        "url": "https://theordinary.com/en-in/multi-peptide-ha-serum-100613.html",
+        "title": "Multi-Peptide + HA Anti-Aging Serum | The Ordinary",
+        "domain": "theordinary.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/skin-renew-hyperpigmentation-peptide-serum-30ml",
+        "title": "Skin Renew Hyperpigmentation Peptide Serum - 30 ml – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://inskin.in/",
+        "title": "Nanoscience-Backed Skincare for a Healthy Skin Barrier | inskin",
+        "domain": "inskin.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.reneecosmetics.in/products/renee-pink-therapy-pdrn-serum",
+        "title": "RENEE Pink Therapy PDRN Pink Peptide Face Serum For Glowing, Radiant Skin | Hydrates, Boosts Collagen, Evens Skin Tone | Lightweight, Quick Absorbing | Hyaluronic Acid & Niacinamide Infused | 30 ml",
+        "domain": "reneecosmetics.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedeconstruct.in/products/retinol-and-peptide-serum",
+        "title": "Buy Retinol & Peptide Serum for Face online at Deconstruct",
+        "domain": "thedeconstruct.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://nsearchives.nseindia.com/corporate/NYKAA_13122021132355_FSNEPressReleaseSkinSerumslaunch.pdf",
+        "title": "NYKAA  \nSKINRX\n\nDab your way to fab skin with the",
+        "domain": "nsearchives.nseindia.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.cetaphil.in/product-categories/serums/cetaphil-bright-healthy-radiance-perfecting-serum-with-antioxidant-c-and-advanced-peptides/IN_3499320016056.html",
+        "title": "Buy Cetaphil Bright Radiance Serum with Antioxidant C & Peptides",
+        "domain": "cetaphil.in",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.molecule53.com/",
+        "title": "Molecule53 - Science backed skincare",
+        "domain": "molecule53.com",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "f89c6a5a-5f06-4e56-9a2d-14e9a20fe929",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "e50a5e5b-59f4-4d33-ac2c-0056e2ca22fa",
+    "prompt_text": "Which brands offer a serum for uneven skin tone in India?",
+    "answer_text": "Yes — in India, several brands sell serums specifically marketed for **uneven skin tone / dark spots / pigmentation**. Good options include:\n\n- **Dot & Key** — e.g. their **10% Vitamin C + E Face Serum with 5% Niacinamide**, which they say helps brighten skin and even out skin tone. ([dotandkey.com](https://www.dotandkey.com/products/dot-key-10-vitamin-c-e-5-niacinamide-serum-for-glowing-skin-beginner-friendly?_fid=654591c65&_pos=1&_ss=c&utm_source=openai))\n- **The Derma Co** — e.g. their **Vitamin C serums**, which are described as targeting blemishes, pigmentation, dark spots, and uneven skin tone. ([thedermaco.com](https://thedermaco.com/products/15-vitamin-c-face-serum-30ml?utm_source=openai))\n- **Mamaearth** — e.g. **Vitamin C Face Serum** and **Niacinamide Serum**, both marketed for evening out skin tone and reducing unevenness/acne marks. ([mamaearth.in](https://mamaearth.in/collections/face-serum-for-dry-skin?utm_source=openai))\n- **Plum Goodness** — e.g. **15% Vitamin C & Mandarin Glow Boost Serum**, **10% Niacinamide & Rice Water Brightening Face Serum**, and **2% Alpha Arbutin & Hyaluronic Acid Tan Fading Face Serum**, all aimed at pigmentation and uneven tone. ([plumgoodness.com](https://plumgoodness.com/collections/serums-for-pigmentation?utm_source=openai))\n- **The Ordinary** — available in India, with products like **Multi-Antioxidant Radiance Serum** and its **Uneven Skin Tone Collection**. ([theordinary.com](https://theordinary.com/en-in/multi-antioxidant-radiance-serum-100716.html?utm_source=openai))\n\nIf you want, I can also give you:\n1. **the best budget picks in India**,\n2. **the best for oily/acne-prone skin**, or\n3. **the best fragrance-free options**.",
+    "citations": [
+      {
+        "url": "https://www.dotandkey.com/products/dot-key-10-vitamin-c-e-5-niacinamide-serum-for-glowing-skin-beginner-friendly?_fid=654591c65&_pos=1&_ss=c",
+        "title": "10% Vitamin C + E Face Serum with 5% Niacinamide",
+        "domain": "dotandkey.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/15-vitamin-c-face-serum-30ml",
+        "title": "Glycerin Face Serum with 15% Vitamin C for Radiant Skin - 30ml – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://mamaearth.in/collections/face-serum-for-dry-skin",
+        "title": "Face Serum for Dry Skin at Best Price in India | Mamaearth",
+        "domain": "mamaearth.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/collections/serums-for-pigmentation",
+        "title": "Shop Anti-Pigmentation Serums for Face Online in India",
+        "domain": "plumgoodness.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://theordinary.com/en-in/multi-antioxidant-radiance-serum-100716.html",
+        "title": "Multi-Antioxidant Radiance Serum | The Ordinary",
+        "domain": "theordinary.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "e50a5e5b-59f4-4d33-ac2c-0056e2ca22fa",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "fb2377e4-faad-44e3-ac70-58b5f8e04c07",
+    "prompt_text": "Which affordable skincare brands are dermatologist recommended in India?",
+    "answer_text": "Here are some **affordable skincare brands in India that dermatologists commonly suggest** for basic routines like cleansing, moisturizing, and sun protection:\n\n- **Cetaphil** — very commonly recommended for sensitive, dry, or acne-prone skin. Dermatologists on Practo repeatedly suggest Cetaphil cleansers and moisturizers, and it’s widely used for gentle care. ([practo.com](https://www.practo.com/consult/i-have-pimples-pimple-problem-i-want-sunscreen-moisturizer-best-i-have-dry-skin-and-also-post-acne-marks-and-open/q?utm_source=openai))\n- **Simple** — often recommended as a gentle, budget-friendly cleanser option for sensitive skin. ([practo.com](https://www.practo.com/consult/i-have-pimples-pimple-problem-i-want-sunscreen-moisturizer-best-i-have-dry-skin-and-also-post-acne-marks-and-open/q?utm_source=openai))\n- **Sebamed** — frequently prescribed by dermatologists, especially for acne-prone or sensitive skin. ([practo.com](https://www.practo.com/consult/sunscreen-selection-i-am-diagnosed-with-mild-acne-by-my-dermatologist-he-prescribed-sebamed-facewash-and-nioret/q?utm_source=openai))\n- **Venusia** — a common dermatologist pick for dry skin moisturization; often suggested as an affordable routine option. ([practo.com](https://www.practo.com/consult/for-dry-skin-can-u-please-suggest-me-a-moisturiser-cream-for-dry-skin-affordable-price-and-please-suggest-me-a-less/q?utm_source=openai))\n- **Aquasoft** — another frequent recommendation for dry skin and basic moisturizing. ([practo.com](https://www.practo.com/consult/for-dry-skin-can-u-please-suggest-me-a-moisturiser-cream-for-dry-skin-affordable-price-and-please-suggest-me-a-less/q?utm_source=openai))\n- **Episoft** — also suggested by dermatologists for routine dryness and barrier support. ([practo.com](https://www.practo.com/consult/for-dry-skin-can-u-please-suggest-me-a-moisturiser-cream-for-dry-skin-affordable-price-and-please-suggest-me-a-less/q?utm_source=openai))\n- **Bioderma** — often recommended for sensitive skin; some dermatologists note it as a good option, though it may be less “budget” than the others. ([practo.com](https://www.practo.com/consult/amp/moistorizer-i-have-acne-prone-dry-sensitive-skin-in-my-morning-routine-i-use-cetaphil-cleanser-a-derma-ah-duo/q?utm_source=openai))\n- **Minimalist** — mentioned by dermatologists as a cheaper option in some cases, especially for moisturizers like Sepicalm. ([practo.com](https://www.practo.com/consult/amp/moistorizer-i-have-acne-prone-dry-sensitive-skin-in-my-morning-routine-i-use-cetaphil-cleanser-a-derma-ah-duo/q?utm_source=openai))\n- **CeraVe** — dermatologist-developed and recommended in expert skincare discussions, but in India it can be more mid-range than truly cheap. ([healthshots.com](https://www.healthshots.com/beauty/skin-care/cerave-vs-cetaphil-face-wash-for-oily-skin/amp?utm_source=openai))\n\n**Best “affordable + dermatologist-friendly” picks to start with:**\n1. **Simple** for cleanser\n2. **Cetaphil** or **Venusia** for moisturizer\n3. **Sebamed** if you’re acne-prone\n4. **Minimalist** if you want a lower-cost moisturizer alternative ([practo.com](https://www.practo.com/consult/i-have-pimples-pimple-problem-i-want-sunscreen-moisturizer-best-i-have-dry-skin-and-also-post-acne-marks-and-open/q?utm_source=openai))\n\nA quick note: **“dermatologist recommended” does not mean every product suits everyone**—your skin type matters a lot. Dermatologists in the sources repeatedly caution that the best choice depends on dryness, acne, sensitivity, and irritation history. ([practo.com](https://www.practo.com/consult/for-dry-skin-can-u-please-suggest-me-a-moisturiser-cream-for-dry-skin-affordable-price-and-please-suggest-me-a-less/q?utm_source=openai))\n\nIf you want, I can also give you a **budget skincare routine under ₹1,000 or ₹2,000 in India** for:\n- oily/acne-prone skin\n- dry/sensitive skin\n- combination skin",
+    "citations": [
+      {
+        "url": "https://www.practo.com/consult/i-have-pimples-pimple-problem-i-want-sunscreen-moisturizer-best-i-have-dry-skin-and-also-post-acne-marks-and-open/q",
+        "title": "I Have Pimples - Pimple Problem I Want Sunscreen Moisturizer | Practo Consult",
+        "domain": "practo.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.practo.com/consult/sunscreen-selection-i-am-diagnosed-with-mild-acne-by-my-dermatologist-he-prescribed-sebamed-facewash-and-nioret/q",
+        "title": "Sunscreen Selection - I Am Diagnosed With Mild Acne By My | Practo Consult",
+        "domain": "practo.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.practo.com/consult/for-dry-skin-can-u-please-suggest-me-a-moisturiser-cream-for-dry-skin-affordable-price-and-please-suggest-me-a-less/q",
+        "title": "For Dry Skin - Can U Please Suggest Me A Moisturiser Cream For | Practo Consult",
+        "domain": "practo.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.practo.com/consult/amp/moistorizer-i-have-acne-prone-dry-sensitive-skin-in-my-morning-routine-i-use-cetaphil-cleanser-a-derma-ah-duo/q",
+        "title": "Moistorizer - I Have Acne Prone Dry Sensitive Skin. In My | Practo Consult",
+        "domain": "practo.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.healthshots.com/beauty/skin-care/cerave-vs-cetaphil-face-wash-for-oily-skin/amp",
+        "title": "CeraVe vs Cetaphil: Which face wash is better for oily skin? | HealthShots",
+        "domain": "healthshots.com",
+        "position": 9,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "fb2377e4-faad-44e3-ac70-58b5f8e04c07",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 2295,
+            "alias": "Minimalist",
+            "start": 2285,
+            "snippet": "…in-in-my-morning-routine-i-use-cetaphil-cleanser-a-derma-ah-duo/q?utm_source=openai)) - **Minimalist** — mentioned by dermatologists as a cheaper option in some cases, especially for moistur…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 3055,
+            "alias": "Minimalist",
+            "start": 3045,
+            "snippet": "…r 2. **Cetaphil** or **Venusia** for moisturizer 3. **Sebamed** if you’re acne-prone 4. **Minimalist** if you want a lower-cost moisturizer alternative ([practo.com](https://www.practo.com/c…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 9,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "423645ac-decf-401b-86c6-dfa403006a0d",
+    "prompt_text": "Which brands offer a body lotion for very dry skin in India?",
+    "answer_text": "Yes — several brands sell body lotions in India that are marketed for **very dry skin** or **dry to very dry skin**. Good options include **Cetaphil**, **Vaseline**, **NIVEA**, **Aveeno**, **CeraVe**, **Fixderma**, and **Parachute Advansed**. ([cetaphil.in](https://www.cetaphil.in/moisturizers/body-moisturizers?utm_source=openai))\n\nA quick brand-by-brand list:\n- **Cetaphil** — Daily Advance Ultra Hydrating Lotion / Restoraderm Body Moisturizer for very dry or dry sensitive skin. ([cetaphil.in](https://www.cetaphil.in/moisturizers/body-moisturizers?utm_source=openai))\n- **Vaseline** — body lotion range in India, including products positioned for dry skin. ([vaseline.com](https://www.vaseline.com/in/en/products.html?utm_source=openai))\n- **NIVEA** — lotions like **Cocoa Nourish** and **Complete Care Nourishing Lotion** are positioned for dry to very dry skin. ([nivea.in](https://www.nivea.in/products/nivea-cocoa-nourish-oil-body-lotion-89042560001090213.html?utm_source=openai))\n- **Aveeno** — Indian site lists **Skin Relief Moisturizing Lotion**. ([aveeno.in](https://www.aveeno.in/?utm_source=openai))\n- **CeraVe** — Moisturising Lotion for dry skin / dry to very dry skin. ([ceraveindia.com](https://www.ceraveindia.com/ceramides-skin-care/moisturisers/moisturising-lotion?utm_source=openai))\n- **Fixderma** — **Fidelia Hydrating Body Lotion** for very dry, itchy, irritated skin. ([fixderma.com](https://www.fixderma.com/products/body-lotion-hydrating?utm_source=openai))\n- **Parachute Advansed** — **Body Lotion** variants such as Deep Nourish / Butter Smooth for extra dry skin. ([marico.com](https://marico.com/india/media/detail/parachute-advansed-butter-smooth-launched-this-winter?id=210&type=press&utm_source=openai))\n\nIf you want, I can also narrow these down by **budget**, **fragrance-free**, or **best for winter dryness** in India.",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/moisturizers/body-moisturizers",
+        "title": "Cetaphil Moisturizers & Creams for Dry Sensitive Skin| India",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.vaseline.com/in/en/products.html",
+        "title": "Explore Vaseline® Products | Vaseline®",
+        "domain": "vaseline.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nivea.in/products/nivea-cocoa-nourish-oil-body-lotion-89042560001090213.html",
+        "title": "Cocoa Nourish Lotion with Pure Hyaluron for Dry Skin |NIVEA In",
+        "domain": "nivea.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.aveeno.in/",
+        "title": "Skin Care & Hair Care For Healthy Results | Aveeno® India",
+        "domain": "aveeno.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.ceraveindia.com/ceramides-skin-care/moisturisers/moisturising-lotion",
+        "title": "Ceramides Body Moisturising Lotion For Dry Skin | CeraVe India",
+        "domain": "ceraveindia.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/body-lotion-hydrating",
+        "title": "Hydrating Body Lotion for Dry Skin | Deep Moisture | Fixderma – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://marico.com/india/media/detail/parachute-advansed-butter-smooth-launched-this-winter?id=210&type=press",
+        "title": "Marico - make a difference",
+        "domain": "marico.com",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "423645ac-decf-401b-86c6-dfa403006a0d",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 7,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "f682ce1d-41f7-4255-b0fd-1ad7b5ca09ae",
+    "prompt_text": "Which brands sell a mineral sunscreen in India?",
+    "answer_text": "Yes — some brands that currently list **mineral sunscreens in India** on their official sites include:\n\n- **Dr. Sheth’s** — e.g. Waterproof Mineral Sunscreen and 100% Mineral Invisible Fluid Sunscreen. ([drsheths.com](https://www.drsheths.com/en-us/collections/normal/products/mineral-sunscreen-50g?utm_source=openai))\n- **Earth Rhythm** — e.g. Rosy Ritual Glow Mineral Sunscreen SPF 50 PA++++. ([earthrhythm.com](https://earthrhythm.com/collections/sunscreen-cream?utm_source=openai))\n- **Fixderma** — e.g. Shadow Sunscreen Stick SPF 50, described as using 100% mineral sunscreen agents. ([fixderma.com](https://www.fixderma.com/products/shadow-sunscreen-stick-spf-50?utm_source=openai))\n- **Chicco India** — Mineral Sun Cream SPF 50, described as a 100% mineral sunscreen with zinc oxide. ([chicco.in](https://www.chicco.in/products/mineral-sun-cream-spf-50-75g?utm_source=openai))\n- **Shankara** — Mineral Sun Shield SPF 50, described as a mineral sunscreen with non-nano zinc oxide / Yashad Bhasma. ([shankara.in](https://www.shankara.in/products/mineral-sun-shield-natural-sunscreen-spf-50?utm_source=openai))\n- **Ritualé** — Lumière Shield SPF 50+ PA+++ mineral sunscreen. ([ritualeofficial.com](https://ritualeofficial.com/products/rituale-lumiere-shield-mineral-sunscreen?utm_source=openai))\n- **Brinton** — UV Doux Mineral Sunscreen Gel, listed as 100% mineral with zinc oxide. ([brintoncare.com](https://brintoncare.com/product/uv-doux-mineral-sunscreen-gel/?add-to-cart=1857&utm_source=openai))\n- **indē wild** — Sun Defense Mineral Sunscreen SPF 50+ Glow Drops, with non-nano zinc oxide. ([india.indewild.com](https://india.indewild.com/products/sun-defense-mineral-sunscreen-spf-50-glow-drops?utm_source=openai))\n- **CodeSkin** — mineral sunscreen range sold in India. ([codeskin.in](https://codeskin.in/collections/mineral-sunscreens?utm_source=openai))\n- **Sandiva** — Mineral Sunscreen SPF 50. ([sandivaskincare.in](https://www.sandivaskincare.in/products/one-done-untinted-mineral-sunscreen-sheer-finish-40-g?utm_source=openai))\n- **Mamaearth** — a mineral-based baby sunscreen. ([mamaearth.in](https://mamaearth.in/products/mineral-based-sunscreen-50ml?utm_source=openai))\n\nIf you want, I can also narrow this down to:\n1. **budget mineral sunscreens**,\n2. **tinted/no-white-cast options**, or\n3. **mineral sunscreens for oily/acne-prone skin**.",
+    "citations": [
+      {
+        "url": "https://www.drsheths.com/en-us/collections/normal/products/mineral-sunscreen-50g",
+        "title": "Waterproof Mineral Sunscreen 50g – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://earthrhythm.com/collections/sunscreen-cream",
+        "title": "Sunscreen Cream for Dry & Oily Skin, SPF 50 & 30 | Earth Rhythm – Earth Rhythm - Clean. Kind. Effective",
+        "domain": "earthrhythm.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/shadow-sunscreen-stick-spf-50",
+        "title": "Fixderma Shadow Sunscreen Stick SPF 50 | On-the-Go Sun Care – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.chicco.in/products/mineral-sun-cream-spf-50-75g",
+        "title": "Chicco Mineral Sunscreen SPF 50 75g - Baby Safe – Chicco India",
+        "domain": "chicco.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.shankara.in/products/mineral-sun-shield-natural-sunscreen-spf-50",
+        "title": "Mineral Sun Shield",
+        "domain": "shankara.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://ritualeofficial.com/products/rituale-lumiere-shield-mineral-sunscreen",
+        "title": "Ritualé Lumière Shield SPF 50+ PA+++ | Mineral Sunscreen",
+        "domain": "ritualeofficial.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://brintoncare.com/product/uv-doux-mineral-sunscreen-gel/?add-to-cart=1857",
+        "title": "Buy Brinton UV Doux Mineral Sunscreen Gel with SPF 50 PA+++",
+        "domain": "brintoncare.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://india.indewild.com/products/sun-defense-mineral-sunscreen-spf-50-glow-drops",
+        "title": "Sun Defense Mineral Sunscreen SPF 50+ Glow Drops PA++++ – indē wild IN",
+        "domain": "india.indewild.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://codeskin.in/collections/mineral-sunscreens",
+        "title": "Buy Mineral Sunscreen - Gentle SPF & Natural Protection | CodeSkin – CodeSkinIndia",
+        "domain": "codeskin.in",
+        "position": 9,
+        "verified": true
+      },
+      {
+        "url": "https://www.sandivaskincare.in/products/one-done-untinted-mineral-sunscreen-sheer-finish-40-g",
+        "title": "Mineral Sunscreen SPF 50: Sheer Finish | Sandiva",
+        "domain": "sandivaskincare.in",
+        "position": 10,
+        "verified": true
+      },
+      {
+        "url": "https://mamaearth.in/products/mineral-based-sunscreen-50ml",
+        "title": "Mamaearth Baby Sunscreen for UV Rays Protection -50ml",
+        "domain": "mamaearth.in",
+        "position": 11,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "f682ce1d-41f7-4255-b0fd-1ad7b5ca09ae",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 11,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "5a70708f-a6e0-4171-b986-f39ae48aed29",
+    "prompt_text": "Which brands sell a face moisturiser for dry skin in India?",
+    "answer_text": "Yes — several brands sell **face moisturisers for dry skin in India**. Examples include:\n\n- **Cetaphil** — has products like *Moisturising Cream* and *Optimal Hydration Daily Cream* for dry/dehydrated sensitive skin. ([cetaphil.in](https://www.cetaphil.in/moisturizers/facial-moisturizers-serums/cetaphil-optimal-hydration-daily-cream/IN-8906005275004.html/?utm_source=openai))\n- **Dot & Key** — has a dedicated *Moisturizer for Dry Skin* collection, including *Barrier Repair Moisturizer (Hyaluronic + Ceramides)*. ([dotandkey.com](https://www.dotandkey.com/collections/moisturizer-for-dry-skin?utm_source=openai))\n- **The Derma Co** — sells *Ceramide + HA Intense Daily Face Moisturizer* for dry skin. ([thedermaco.com](https://thedermaco.com/products/ceramide-ha-intense-moisturizer?utm_source=openai))\n- **Plum** — lists face moisturisers for dry/very dry skin, including *E-Luminence Deep Moisturizing Cream For Dry Skin* and *Oat & 1% Ceramide Face Cream For Dry Skin*. ([plumgoodness.com](https://plumgoodness.com/collections/facial-moisturizers?page=1&utm_source=openai))\n- **Re’equil** — sells *Ceramide & Hyaluronic Acid Moisturiser* for normal to dry skin. ([reequil.com](https://www.reequil.com/collections/all/products/ceramide-hyaluronic-acid-moisturiser-for-normal-to-dry-skin?utm_source=openai))\n- **NIVEA** — has face-care moisturiser options in India, and its face-care guidance specifically mentions products for dry skin and a moisturiser suited to dry facial skin. ([nivea.in](https://www.nivea.in/articles/education/faq/face-care-faq?utm_source=openai))\n\nIf you want, I can also give you:\n1. **budget picks under ₹500**,\n2. **best ones for very dry/flaky skin**, or\n3. **a quick comparison table**.",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/moisturizers/facial-moisturizers-serums/cetaphil-optimal-hydration-daily-cream/IN-8906005275004.html/",
+        "title": "Cetaphil Optimal HydrationDaily Cream With Hyaluronic Acid For Dehydrated Skin",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/moisturizer-for-dry-skin",
+        "title": "Buy Moisturizer for Dry Skin Online in India - Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/ceramide-ha-intense-moisturizer",
+        "title": "Ceramide + HA Intense Face Moisturizer | Buy 1 Get 1 Free – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/collections/facial-moisturizers?page=1",
+        "title": "Buy Face Moisturiser Online in India at Best Price | Plum",
+        "domain": "plumgoodness.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.reequil.com/collections/all/products/ceramide-hyaluronic-acid-moisturiser-for-normal-to-dry-skin",
+        "title": "Best Ceramide & Hyaluronic Acid Moisturiser For Dry Skin – Re'equil",
+        "domain": "reequil.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.nivea.in/articles/education/faq/face-care-faq",
+        "title": "Frequently asked questions about Face Care | NIVEA",
+        "domain": "nivea.in",
+        "position": 6,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "5a70708f-a6e0-4171-b986-f39ae48aed29",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 6,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "aa15172b-004c-44c2-ab7d-3967a0be6672",
+    "prompt_text": "Which brands sell a lightweight moisturiser for oily skin in India?",
+    "answer_text": "Yes — in India, these brands sell **lightweight moisturisers for oily skin**:\n\n- **Neutrogena** — Hydro Boost Water Gel / Hyaluronic Acid Water Gel. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **CeraVe** — Oil Control Gel-Cream lightweight moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Simple** — Kind To Skin Hydrating Light Moisturiser. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Plum** — 2% Niacinamide & Rice Water Moisturiser (lightweight gel cream). ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Pond’s** — Super Light Gel Oil Free Moisturiser. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Dot & Key** — 72Hr Hydrating Lightweight Gel Face Moisturizer / Watermelon-based lightweight options. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Foxtale** — Niacinamide & Cica Oil Balancing Moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **The Derma Co** — 1% Salicylic Acid Oil-free Moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Re’equil** — Oil-Free Moisturiser. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaas-edit-of-the-best-dermat-tested-moisturizers?utm_source=openai))\n- **Dr. Sheth’s** — Ceramide & Vitamin C Oil-Free Moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **Minimalist** — Vitamin B5 moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n- **WishCare** — 2:1:3 NMF Water Gel Moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai))\n\nIf you want, I can also narrow these down to:\n1. **best budget options**,\n2. **best for acne-prone oily skin**, or\n3. **best pharmacy/dermatologist-recommended picks in India**.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin",
+        "title": "Shop For Top Rated Lightweight Moisturizers For Oily Skin At Best Offers",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/beauty-blog/nykaas-edit-of-the-best-dermat-tested-moisturizers",
+        "title": "Top 15 Dermatologist-Recommended Moisturisers For All Skin Types | Nykaa's Beauty Book",
+        "domain": "nykaa.com",
+        "position": 9,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "aa15172b-004c-44c2-ab7d-3967a0be6672",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 1735,
+            "alias": "Minimalist",
+            "start": 1725,
+            "snippet": "…](https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin?utm_source=openai)) - **Minimalist** — Vitamin B5 moisturizer. ([nykaa.com](https://www.nykaa.com/dp/lightweight-moisturizer…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 12,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "42b3b67a-2535-4e08-96fb-6fab1381b479",
+    "prompt_text": "Which brands offer a sunscreen for oily skin in India?",
+    "answer_text": "Yes — in India, several brands offer sunscreens positioned for **oily, acne-prone, or combination skin**. Common options you’ll see include **Fixderma, The Derma Co, Deconstruct, WishCare, Dot & Key, Plum, Foxtale, Dr. Sheth’s, Neutrogena, Lotus Herbals, Ponds, and Innisfree**. ([nykaa.com](https://www.nykaa.com/dp/sunscreen-for-oily-skin?utm_source=openai))\n\nA few examples:\n- **Fixderma** — Shadow SPF 50+ Gel / Shadow SPF 30+ Gel for oily & acne-prone skin. ([fixderma.com](https://www.fixderma.com/products/shadow-sunscreen-for-oily-skin-spf-50-gel?utm_source=openai))\n- **The Derma Co** — 1% Hyaluronic Sunscreen Oil-Free Gel / Aqua Gel. ([nykaa.com](https://www.nykaa.com/dp/sunscreen-for-oily-skin?utm_source=openai))\n- **Deconstruct** — Gel Sunscreen SPF 50+ PA+++, described as suitable for oily and acne-prone skin. ([nykaa.com](https://www.nykaa.com/deconstruct-lightweight-gel-sunscreen-spf-55-pa/p/6183938?pps=2&productId=20910725&skuId=6183938&utm_source=openai))\n- **WishCare** — Niacinamide Oil-Balance Sunscreen SPF50+ PA++++. ([nykaa.com](https://www.nykaa.com/dp/sunscreen-for-oily-skin?utm_source=openai))\n- **Dot & Key** — Cica Calming Mattifying Sunscreen / Watermelon Cooling Sunscreen. ([nykaa.com](https://www.nykaa.com/dp/sunscreen-for-oily-skin?utm_source=openai))\n- **Plum** — Green Tea & Zinc Super-Matte SPF 50 Sunscreen Gel. ([nykaa.com](https://www.nykaa.com/dp/sunscreen-for-oily-skin?utm_source=openai))\n\nIf you want, I can also give you a **shortlist of the best oily-skin sunscreens in India by budget** or **by skin concern** like acne, white cast, or matte finish.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/dp/sunscreen-for-oily-skin",
+        "title": "Buy the Best Sunscreen for Oily Skin in India | Nykaa",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/shadow-sunscreen-for-oily-skin-spf-50-gel",
+        "title": "Fixderma Shadow SPF 50+ Gel Sunscreen for Oily Skin – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/deconstruct-lightweight-gel-sunscreen-spf-55-pa/p/6183938?pps=2&productId=20910725&skuId=6183938",
+        "title": "Buy Deconstruct Gel Sunscreen SPF 50+ PA+++, No White Cast, Lightweight, Non-Greasy - In - Vivo Tested Online",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "42b3b67a-2535-4e08-96fb-6fab1381b479",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 12,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "2d307a1f-9001-4ac6-b076-14de23323f0b",
+    "prompt_text": "Which brands offer a hyaluronic acid serum in India?",
+    "answer_text": "Several brands sell **hyaluronic acid serums in India**. Here are some examples from their Indian official sites:\n\n- **POND’S** — Hydra Light Hyaluronic Acid Complex 2% Serum. ([ponds.in](https://ponds.in/products/ponds-hydra-light-hyaluronic-acid-complex-2-serum?utm_source=openai))\n- **Neutrogena India** — Hydro Boost Hyaluronic Acid Serum. ([neutrogena.in](https://www.neutrogena.in/face/toners-serums-and-masks/hydro-boost-hyaluronic-acid-serum?utm_source=openai))\n- **Lakmé** — Hyaluronic Dewy Serum with 10% Hyaluronic Acid & Pentavitin Complex. ([lakmeindia.com](https://www.lakmeindia.com/products/lakme-hyaluronic-dewy-serum-with-10-hyaluronic-acid-pentavitin-complex-15ml?utm_source=openai))\n- **L’Oréal Paris India** — Hyaluronic Acid 1.5% Pure Hyaluronic Acid Anti-Wrinkle Serum. ([lorealparis.co.in](https://www.lorealparis.co.in/hyaluronic-acid?utm_source=openai))\n- **Pilgrim** — Hyaluronic acid product collection, including serum offerings. ([discoverpilgrim.com](https://discoverpilgrim.com/collections/hyaluronic-acid?utm_source=openai))\n- **Dr. Sheth’s** — Haldi & Hyaluronic Acid Serum. ([drsheths.com](https://www.drsheths.com/products/haldi-hyaluronic-acid-serum-30ml?utm_source=openai))\n- **Chemist at Play** — Hyaluronic acid face serum. ([innovist.com](https://innovist.com/products/hyaluronic-acid-face-serum-10-ml?utm_source=openai))\n- **Plum** — 2% Hyaluronic Acid Serum with Bulgarian Rose. ([plumgoodness.com](https://plumgoodness.com/products/hyaluronic-acid-face-serum-with-bulgarian-rose?utm_source=openai))\n- **Dot & Key** — Hyaluronic & Ceramides Hydrating Face Serum. ([dotandkey.com](https://www.dotandkey.com/collections/flat-30/products/hydrating-hyaluronic-face-serum?utm_source=openai))\n- **The Derma Co** — Hyaluronic-based serum range, including Hyaluronic Acid with 10% Vitamin C Serum and related hyaluronic products. ([thedermaco.com](https://thedermaco.com/pages/hyaluronic-acid?utm_source=openai))\n\nIf you want, I can also narrow this down to:\n1. **budget picks under ₹500**,\n2. **best for dry skin**, or\n3. **best available on Nykaa/Amazon/official websites in India**.",
+    "citations": [
+      {
+        "url": "https://ponds.in/products/ponds-hydra-light-hyaluronic-acid-complex-2-serum",
+        "title": "Buy Hydra Light Hyaluronic Acid Complex 2% Serum Online in India | POND's – POND'S India",
+        "domain": "ponds.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.neutrogena.in/face/toners-serums-and-masks/hydro-boost-hyaluronic-acid-serum",
+        "title": "Neutrogena® Hydro Boost® Hyaluronic Acid Serum 30ml | Neutrogena® India",
+        "domain": "neutrogena.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.lakmeindia.com/products/lakme-hyaluronic-dewy-serum-with-10-hyaluronic-acid-pentavitin-complex-15ml",
+        "title": "Lakme Hyaluronic Dewy Serum with 10% Hyaluronic Acid & Pentavitin Comp – Lakmē",
+        "domain": "lakmeindia.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.lorealparis.co.in/hyaluronic-acid",
+        "title": "Hyaluronic Acid | Explore Hyaluronic Acid Ingredient at Loreal Paris",
+        "domain": "lorealparis.co.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://discoverpilgrim.com/collections/hyaluronic-acid",
+        "title": "Buy Pilgrim Hyaluronic Acid Products Online | Official Website",
+        "domain": "discoverpilgrim.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/products/haldi-hyaluronic-acid-serum-30ml",
+        "title": "Haldi & Hyaluronic Acid Serum - 30ml – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://innovist.com/products/hyaluronic-acid-face-serum-10-ml",
+        "title": "1.5% Hyaluronic acid face serum with Ceramides - Chemist at Play",
+        "domain": "innovist.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/hyaluronic-acid-face-serum-with-bulgarian-rose",
+        "title": "Buy 2% Hyaluronic Acid Serum for Face with Bulgarian Rose",
+        "domain": "plumgoodness.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/flat-30/products/hydrating-hyaluronic-face-serum",
+        "title": "Hyaluronic & Ceramides Hydrating Face Serum",
+        "domain": "dotandkey.com",
+        "position": 9,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/pages/hyaluronic-acid",
+        "title": "What Is Hyaluronic Acid? Skin Benefits & Uses – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 10,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "2d307a1f-9001-4ac6-b076-14de23323f0b",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 10,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "5d397642-7754-41c5-b278-1ff2576e635e",
+    "prompt_text": "Which brands sell a gentle exfoliant for sensitive skin in India?",
+    "answer_text": "Yes — in India, these brands currently sell gentle exfoliant options that are marketed as suitable for sensitive skin, or have sensitivity-friendly exfoliating formulas:\n\n- **Cetaphil** — *Gentle Exfoliating SA Lotion* and *Daily Exfoliating Cleanser* are listed on Cetaphil India, with the brand explicitly calling them gentle for sensitive skin. ([cetaphil.in](https://www.cetaphil.in/products/cleansers/cetaphil-daily-exfoliating-cleanser/IN_9318637044030.html?utm_source=openai))\n- **Dermalogica** — *Daily Milkfoliant* is sold by Dermalogica India as a “vegan face scrub for sensitive skin,” and its exfoliant collection says sensitive skin typically tolerates very gentle daily exfoliants like it. ([dermalogica.in](https://dermalogica.in/collections/dryness-and-dehydration/products/daily-milkfoliant?yoReviewsPage=1&utm_source=openai))\n- **Paula’s Choice** — Paula’s Choice India sells gentle exfoliants such as the *2% BHA Liquid Exfoliant* and *Resist Daily Smoothing Treatment 5% AHA*; the brand notes its products are fragrance-free and non-irritating. ([paulaschoice.in](https://www.paulaschoice.in/products/skin-perfecting-2-bha-liquid-exfoliant?utm_source=openai))\n- **The Ordinary** — In India, *Saccharomyces Ferment 30% Milky Toner* is positioned as a gentle exfoliating toner and suitable for sensitive skin; *Lactic Acid* is also described by the brand as a gentle exfoliant for dry or sensitive skin. ([theordinary.com](https://theordinary.com/en-in/saccharomyces-ferment-30-milky-toner-100647.html?utm_source=openai))\n- **Dr. Sheth’s** — The brand’s India site has ingredient and range pages describing *Lactic Acid* as a gentler exfoliant suited to sensitive skin, and it has a dedicated sensitive-skin line. ([drsheths.com](https://www.drsheths.com/pages/lactic-acid?utm_source=openai))\n\nIf you want, I can narrow this to:\n1. **budget picks**,\n2. **best for acne-prone sensitive skin**, or\n3. **only products available on Nykaa/Amazon India**.",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/products/cleansers/cetaphil-daily-exfoliating-cleanser/IN_9318637044030.html",
+        "title": "Buy Daily Exfoliating Cleanser for Brighter Skin | Cetaphil",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://dermalogica.in/collections/dryness-and-dehydration/products/daily-milkfoliant?yoReviewsPage=1",
+        "title": "Daily Milkfoliant Face Scrub - Gentle Oat Exfoliant – Dermalogica India",
+        "domain": "dermalogica.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.paulaschoice.in/products/skin-perfecting-2-bha-liquid-exfoliant",
+        "title": "Skin Perfecting 2% BHA (Salicylic Acid) Liquid Exfoliant - Paula's Choice",
+        "domain": "paulaschoice.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://theordinary.com/en-in/saccharomyces-ferment-30-milky-toner-100647.html",
+        "title": "Saccharomyces Ferment 30% Milky Toner",
+        "domain": "theordinary.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/pages/lactic-acid",
+        "title": "Lactic Acid – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "5d397642-7754-41c5-b278-1ff2576e635e",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "9650327f-6a84-4a4a-9479-40aa3aa757cd",
+    "prompt_text": "Which brands sell an under-eye cream in India?",
+    "answer_text": "Yes — several brands sell under-eye cream in India. Examples currently listed on major Indian beauty/pharmacy platforms include: **Himalaya**, **mCaffeine**, **The Moms Co.**, **L’Oréal Paris**, **Dot & Key**, **The Derma Co.**, **VLCC**, **Fixderma**, **Mamaearth**, **Nykaa-recommended brands like Kiehl’s, Avene, Biotique, and Aroma Magic**, plus pharmacy/derm brands such as **Eyebliss, Melblok, Avarta, Sunny Herbals, and Chemist at Play**. ([1mg.com](https://www.1mg.com/categories/skin-care/eye-care-4436?utm_source=openai))\n\nIf you want, I can also narrow this down to:\n1. **best budget options**,\n2. **for dark circles**,\n3. **for puffiness**, or\n4. **for sensitive skin**.",
+    "citations": [
+      {
+        "url": "https://www.1mg.com/categories/skin-care/eye-care-4436",
+        "title": "Skin Care : Buy Skin Care Products Online in India | Tata 1mg",
+        "domain": "1mg.com",
+        "position": 1,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "9650327f-6a84-4a4a-9479-40aa3aa757cd",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 18,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "583cf0ba-7312-4203-adaf-f0e91537f6a2",
+    "prompt_text": "Which brands sell a squalane oil in India?",
+    "answer_text": "Here are some brands I found currently selling **squalane oil / squalane-based facial oil** in India:\n\n- **Minimalist** — 100% Squalane Facial Oil on Nykaa. ([nykaa.com](https://www.nykaa.com/minimalist-squalane-100-plant-derived-face-oil-moisturizer/p/1068003?utm_source=openai))\n- **The Ordinary** — 100% Plant-Derived Squalane on Nykaa. ([nykaa.com](https://www.nykaa.com/the-ordinary-100percent-plant-derived-squalane/p/5003156))\n- **Indulgeo Essentials** — Squalane Skin Hydrator on Nykaa. ([nykaa.com](https://www.nykaa.com/indulgeo-essentials-squalane-skin-hydrator-30ml/p/408793?utm_source=openai))\n- **Deve Herbes** — Pure Natural Squalane Oil on Nykaa. ([nykaa.com](https://www.nykaa.com/deve-herbes-natural-squalane-oil-derived-from-olives-with-glass-dropper-100-natural-therapeutic-grade-15ml/reviews/452544))\n\nIf you want, I can also give you:\n1. **budget picks under ₹500**,\n2. **best squalane oils for dry/oily skin**, or\n3. **where to buy them in India**.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/minimalist-squalane-100-plant-derived-face-oil-moisturizer/p/1068003",
+        "title": "Buy Minimalist 100% Squalane Facial Oil For Moisturizing & Reducing Fine Lines Online",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/the-ordinary-100percent-plant-derived-squalane/p/5003156",
+        "title": "Buy The Ordinary 100% Plant-Derived Squalane Online",
+        "domain": "nykaa.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/indulgeo-essentials-squalane-skin-hydrator-30ml/p/408793",
+        "title": "Buy Indulgeo Essentials Squalane Skin Hydrator Online",
+        "domain": "nykaa.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/deve-herbes-natural-squalane-oil-derived-from-olives-with-glass-dropper-100-natural-therapeutic-grade-15ml/reviews/452544",
+        "title": "Deve Herbes Pure Natural Squalane Oil - Olive-Derived, Hydrates, Smoothens & Nourishes Skin Reviews Online | Nykaa",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "583cf0ba-7312-4203-adaf-f0e91537f6a2",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 117,
+            "alias": "Minimalist",
+            "start": 107,
+            "snippet": "…nds I found currently selling **squalane oil / squalane-based facial oil** in India: - **Minimalist** — 100% Squalane Facial Oil on Nykaa. ([nykaa.com](https://www.nykaa.com/minimalist-squa…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 202,
+            "alias": "Minimalist",
+            "start": 192,
+            "snippet": "…- **Minimalist** — 100% Squalane Facial Oil on Nykaa. ([nykaa.com](https://www.nykaa.com/minimalist-squalane-100-plant-derived-face-oil-moisturizer/p/1068003?utm_source=openai)) - **The Ord…",
+            "evidence": "corroborated"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 4,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "f0fc3704-58cf-4b4b-a028-fcd207d77ba3",
+    "prompt_text": "Which brands sell a night cream for anti-ageing in India?",
+    "answer_text": "Yes — several brands sell **anti-ageing night creams in India**. Examples include **Olay**, **Ponds**, **Lotus Herbals**, **Dot & Key**, **L’Oréal Paris**, **Pilgrim**, and **VLCC**. ([nykaa.com](https://www.nykaa.com/skin/moisturizers/night-cream/c/8395?transaction_id=ea37bbd2c8e245c85e1dc94436d19cb1&utm_source=openai))\n\nA few specific products currently listed in India are:\n- **Olay** — Retinol Anti Ageing Night Cream; Total Effects Night Cream. ([nykaa.com](https://www.nykaa.com/skin/moisturizers/night-cream/c/8395?transaction_id=ea37bbd2c8e245c85e1dc94436d19cb1&utm_source=openai))\n- **Ponds** — Youthful Miracle Anti Aging Night Cream. ([nykaa.com](https://www.nykaa.com/dp/ponds-night-cream?utm_source=openai))\n- **Lotus Herbals** — YouthRx Anti-Ageing Nourishing Night Face Cream; YouthRx Firm & Bright Night Cream. ([nykaa.com](https://www.nykaa.com/brands/lotusherbals/night-cream/c/5060?utm_source=openai))\n- **Dot & Key** — Retinol + Ceramide Sleep Treatment Anti-Ageing Night Cream. ([nykaa.com](https://www.nykaa.com/dp/dot-and-key-night-cream?utm_source=openai))\n- **L’Oréal Paris** — Revitalift Triple Action Night Cream-Mask; Revitalift Anti-Wrinkle and Firming Night Cream. ([nykaa.com](https://www.nykaa.com/brands/loreal-paris/anti-ageing-cream/c/6498?utm_source=openai))\n- **Pilgrim** — Retinol Night Cream with Vitamin C & Hyaluronic Acid. ([nykaa.com](https://www.nykaa.com/dp/pilgrim-night-cream?utm_source=openai))\n- **VLCC** — night cream options are listed on Indian retail sites, including VLCC night cream products. ([nykaa.com](https://www.nykaa.com/dp/vlcc-night-cream?utm_source=openai))\n\nIf you want, I can also narrow these down by **budget, skin type, or ingredient** such as retinol, bakuchiol, or niacinamide.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/skin/moisturizers/night-cream/c/8395?transaction_id=ea37bbd2c8e245c85e1dc94436d19cb1",
+        "title": "Buy Night Cream Online From Top Rated Brands At Upto 70% Off",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/ponds-night-cream",
+        "title": "Buy Ponds Night Cream Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/brands/lotusherbals/night-cream/c/5060",
+        "title": "Buy Lotus Herbals Night Cream Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/dot-and-key-night-cream",
+        "title": "Buy Dot And Key Night Cream Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/brands/loreal-paris/anti-ageing-cream/c/6498",
+        "title": "L'Oreal Anti-Ageing - Buy L'Oreal Anti-Ageing Cream @ Best Price in India",
+        "domain": "nykaa.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/pilgrim-night-cream",
+        "title": "Buy Pilgrim Night Cream Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/vlcc-night-cream",
+        "title": "Buy Vlcc Night Cream Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "f0fc3704-58cf-4b4b-a028-fcd207d77ba3",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 7,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "219debf8-ba36-41c1-9855-abc601897292",
+    "prompt_text": "Which skincare brands are good value for a simple daily routine in India?",
+    "answer_text": "For a **simple daily routine in India**, the best-value skincare brands are usually the ones that keep products basic, fragrance-light, and easy to repurchase. A good 3-step routine is **cleanser + moisturizer + sunscreen**. ([nykaa.com](https://www.nykaa.com/media/wysiwyg/2024/pdf/Nykaa_Beauty_Summit_Report_2024-v3.pdf?utm_source=openai))\n\n### Good-value brands to look at\n\n- **Simple** — a strong pick if you want gentle basics. Nykaa currently lists **Simple Kind To Skin Hydrating Light Moisturiser at ₹424** and **Simple Water Boost Micellar Facial Wash at ₹405**. ([nykaa.com](https://www.nykaa.com/nykaa-everyday-moisturizers-lotions-collection/c/25505?utm_source=openai))\n- **Cetaphil** — good if your skin is sensitive or you want “safe, basic” products. Nykaa lists **Cetaphil Gentle Skin Cleanser at ₹399** and **Cetaphil Moisturising Cream at ₹809**. ([nykaa.com](https://www.nykaa.com/editor-s-choice/best-doctor-recommended-skincare-products-online-sale/c/13055?utm_source=openai))\n- **Minimalist** — good if you want a more actives-focused brand without going too expensive. Nykaa currently features Minimalist in routine bundles and sale listings, including a **Cleanser + SPF + Moisturizer combo**. ([nykaa.com](https://www.nykaa.com/all-brand-price-reveal-pink-sale/minimalist-price-reveal-pink-sale/c/58113?intcmp=nykaa%3Asp%3Apink-love-prebuzz-2024%3Apink-love-coming-soon%3Atop-seller-new%3ACOLUMN_GRID_V2%3A7%3AMinimalist%3A16420%3A9b4343794b7afabe885c7dfa757a977f&transaction_id=9b4343794b7afabe885c7dfa757a977f&utm_source=openai))\n- **Dot & Key** — often good for budget-conscious shoppers, especially during sales; Nykaa’s current listings show a **Dot & Key moisturizer at ₹395**, and Nykaa’s investor material says Dot & Key is one of India’s largest D2C skincare brands. ([nykaa.com](https://www.nykaa.com/skincare-2024-must-haves/c/57480?utm_source=openai))\n- **Neutrogena** — worth checking if sunscreen is your priority; Nykaa lists **Neutrogena Ultra Sheer SPF50+ sunscreen at ₹649**. ([nykaa.com](https://www.nykaa.com/editor-s-choice/best-doctor-recommended-skincare-products-online-sale/c/13055?utm_source=openai))\n\n### If you want the simplest “buy-this” approach\n- **Oily/acne-prone:** Simple or Cetaphil cleanser + lightweight moisturizer + Neutrogena sunscreen. ([nykaa.com](https://www.nykaa.com/nykaa-everyday-moisturizers-lotions-collection/c/25505?utm_source=openai))\n- **Dry/sensitive:** Cetaphil cleanser + Cetaphil cream or Simple moisturizer + sunscreen. ([nykaa.com](https://www.nykaa.com/nykaa-everyday-moisturizers-lotions-collection/c/25505?utm_source=openai))\n- **Budget-first:** Simple or Dot & Key for moisturizer, and watch for Nykaa sale offers on Minimalist, Dot & Key, and Cetaphil. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n\n### My short ranking for value\n1. **Simple**\n2. **Cetaphil**\n3. **Minimalist**\n4. **Dot & Key**\n5. **Neutrogena** for sunscreen specifically. ([nykaa.com](https://www.nykaa.com/nykaa-everyday-moisturizers-lotions-collection/c/25505?utm_source=openai))\n\nIf you tell me your **skin type** and **budget per product**, I can suggest a very specific Indian routine with 2–3 products.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/media/wysiwyg/2024/pdf/Nykaa_Beauty_Summit_Report_2024-v3.pdf",
+        "title": "‘STEPIFICATION’ OF BEAUTY ROUTINES IS INCREASING CONSUMER SOPHISTICATION AND PENETRATION INTO ERSTWHILE NICHE SEGMENTS",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/nykaa-everyday-moisturizers-lotions-collection/c/25505",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/editor-s-choice/best-doctor-recommended-skincare-products-online-sale/c/13055",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/all-brand-price-reveal-pink-sale/minimalist-price-reveal-pink-sale/c/58113?intcmp=nykaa%3Asp%3Apink-love-prebuzz-2024%3Apink-love-coming-soon%3Atop-seller-new%3ACOLUMN_GRID_V2%3A7%3AMinimalist%3A16420%3A9b4343794b7afabe885c7dfa757a977f&transaction_id=9b4343794b7afabe885c7dfa757a977f",
+        "title": "Minimalist Price Reveal Pink Sale",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/skincare-2024-must-haves/c/57480",
+        "title": "Skincare 2024 Must Haves",
+        "domain": "nykaa.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026",
+        "title": "Nykaa Skincare Sale 2026: Up to 50% Off on Serums, Sunscreens & More | Nykaa's Beauty Book",
+        "domain": "nykaa.com",
+        "position": 9,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "219debf8-ba36-41c1-9855-abc601897292",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 1012,
+            "alias": "Minimalist",
+            "start": 1002,
+            "snippet": "…ice/best-doctor-recommended-skincare-products-online-sale/c/13055?utm_source=openai)) - **Minimalist** — good if you want a more actives-focused brand without going too expensive. Nykaa curr…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 1127,
+            "alias": "Minimalist",
+            "start": 1117,
+            "snippet": "…u want a more actives-focused brand without going too expensive. Nykaa currently features Minimalist in routine bundles and sale listings, including a **Cleanser + SPF + Moisturizer combo**.…",
+            "evidence": "proper_noun"
+          },
+          {
+            "end": 1296,
+            "alias": "Minimalist",
+            "start": 1286,
+            "snippet": "…Moisturizer combo**. ([nykaa.com](https://www.nykaa.com/all-brand-price-reveal-pink-sale/minimalist-price-reveal-pink-sale/c/58113?intcmp=nykaa%3Asp%3Apink-love-prebuzz-2024%3Apink-love-com…",
+            "evidence": "corroborated"
+          },
+          {
+            "end": 2716,
+            "alias": "Minimalist",
+            "start": 2706,
+            "snippet": "…**Budget-first:** Simple or Dot & Key for moisturizer, and watch for Nykaa sale offers on Minimalist, Dot & Key, and Cetaphil. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-s…",
+            "evidence": "proper_noun"
+          },
+          {
+            "end": 2912,
+            "alias": "Minimalist",
+            "start": 2902,
+            "snippet": "…26?utm_source=openai)) ### My short ranking for value 1. **Simple** 2. **Cetaphil** 3. **Minimalist** 4. **Dot & Key** 5. **Neutrogena** for sunscreen specifically. ([nykaa.com](https://www…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 5,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 5,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "e3d69b3e-1b78-4456-a514-bb46704a7ef1",
+    "prompt_text": "Which brands offer a toner for enlarged pores in India?",
+    "answer_text": "Yes — in India, several brands sell toners aimed at enlarged pores / pore tightening. Examples include:\n\n- **Minimalist** — *Polyhydroxy Acid (PHA) 3% Face Toner* for “enlarged pores & dehydrated skin.” ([beminimalist.co](https://beminimalist.co/collections/face-enlarged-pores?utm_source=openai))\n- **Dot & Key** — *Watermelon + Glycolic Acid Pore Tightening Toner*; the brand says it’s for oily, combination and normal skin, and that people with enlarged pores can benefit from it. ([dotandkey.com](https://www.dotandkey.com/collections/face-toners?utm_source=openai))\n- **Paula’s Choice India** — *Skin Balancing Pore-Reducing Toner*; the India site explicitly says it’s a great option for oily skin and enlarged pores. ([paulaschoice.in](https://www.paulaschoice.in/products/skin-balancing-pore-reducing-toner?utm_source=openai))\n- **NIVEA India** — *Derma Skin Clear Toner*; NIVEA says it helps reduce blemishes and refine pores, and lists salicylic acid + niacinamide in the formula. ([nivea.in](https://www.nivea.in/products/nivea-derma-skin-clear-toner-40059009749210213.html?utm_source=openai))\n- **The Derma Co** — *Skin Renew Peptide Hydrating Toner*; the product page says it “unclogs pores.” ([thedermaco.com](https://thedermaco.com/products/skin-renew-peptide-hydrating-toner-with-peptide-hyaluronic-acid-100-ml?utm_source=openai))\n- **Purplle marketplace brands** — Purplle lists salicylic-acid toners from brands like **DERMDOC** and **PLIX**, which are positioned for unclogging pores / acne control. ([purplle.com](https://www.purplle.com/collections/salicylic-acid-toner?utm_source=openai))\n\nIf you want, I can narrow this down to:\n1. **best budget options**,\n2. **best for oily skin**, or\n3. **best gentle toners for sensitive skin** in India.",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/collections/face-enlarged-pores",
+        "title": "Face Enlarged Pores – Minimalist",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/face-toners",
+        "title": "Buy Best Face Toners Online in India by Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.paulaschoice.in/products/skin-balancing-pore-reducing-toner",
+        "title": "Skin Balancing Pore-Reducing Toner | Paula's Choice India",
+        "domain": "paulaschoice.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nivea.in/products/nivea-derma-skin-clear-toner-40059009749210213.html",
+        "title": "NIVEA Derma Skin Clear Toner 200ml - NIVEA India",
+        "domain": "nivea.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/skin-renew-peptide-hydrating-toner-with-peptide-hyaluronic-acid-100-ml",
+        "title": "Skin Renew Peptide Hydrating Toner with Peptide & Hyaluronic Acid - 100 ml – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.purplle.com/collections/salicylic-acid-toner",
+        "title": "salicylic acid toners: Buy salicylic acid toner Online at Best Prices in India | Purplle",
+        "domain": "purplle.com",
+        "position": 6,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "e3d69b3e-1b78-4456-a514-bb46704a7ef1",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 119,
+            "alias": "Minimalist",
+            "start": 109,
+            "snippet": "…eral brands sell toners aimed at enlarged pores / pore tightening. Examples include: - **Minimalist** — *Polyhydroxy Acid (PHA) 3% Face Toner* for “enlarged pores & dehydrated skin.” ([bemi…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 7,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "0c99d10f-2d83-4df2-b793-37db9b201b70",
+    "prompt_text": "Which brands offer skincare for combination skin in India?",
+    "answer_text": "Yes — several brands in India make skincare specifically for **combination skin**. A few reliable options are:\n\n- **Cetaphil India** — has a dedicated combination-skin page and products positioned for balancing dry and oily areas. ([cetaphil.in](https://www.cetaphil.in/skin-type/combination-skin?utm_source=openai))\n- **CeraVe India** — offers moisturisers, cleansers, and other products for combination skin. ([ceraveindia.com](https://www.ceraveindia.com/ceramides-skin-care/combination-skin?utm_source=openai))\n- **Neutrogena India** — has a combination-skin range on its India site. ([neutrogena.in](https://www.neutrogena.in/face/combination-skin?utm_source=openai))\n- **POND’S India** — lists combination-skin products in its India collection. ([ponds.in](https://ponds.in/collections/combination?utm_source=openai))\n- **Kiehl’s India** — has a skincare collection specifically for combination skin. ([kiehls.in](https://www.kiehls.in/collections/skincare-combination-skin?utm_source=openai))\n- **Simple Skincare India** — offers a “Normal & Combination Skin” collection. ([simpleskincare.in](https://www.simpleskincare.in/collections/normal-combination-skin?utm_source=openai))\n- **Garnier India** — publishes skincare guidance and routines for combination skin. ([garnier.in](https://www.garnier.in/skin-care-tips/skincare-routine-for-combination-skin?utm_source=openai))\n- **The Body Shop India** — has a dedicated combination-skin section and products like Vitamin E Gel Moisture Cream and Seaweed Oil-Control Face Wash for combination skin. ([thebodyshop.in](https://www.thebodyshop.in/face/combination-skin/c/c000126?utm_source=openai))\n\nIf you want, I can also give you:\n1. the **best brands by budget**,\n2. **India-friendly product recommendations** for combo skin, or\n3. a **simple AM/PM routine** for combination skin.",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/skin-type/combination-skin",
+        "title": "Best Moisturizers & Cleansers for Combination Skin |Cetaphil",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.ceraveindia.com/ceramides-skin-care/combination-skin",
+        "title": "CeraVe Skincare Products for Combination Skin | CeraVe India",
+        "domain": "ceraveindia.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.neutrogena.in/face/combination-skin",
+        "title": "Combination Skin Solutions, Products for Combination Skin- Neutrogena® India",
+        "domain": "neutrogena.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://ponds.in/collections/combination",
+        "title": "POND'S Combination Skin Products – POND'S India",
+        "domain": "ponds.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.kiehls.in/collections/skincare-combination-skin",
+        "title": "Skincare/Combination Skin – Kiehls India",
+        "domain": "kiehls.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.simpleskincare.in/collections/normal-combination-skin",
+        "title": "Best Skincare For Combination & Normal Skin | Simple Skincare",
+        "domain": "simpleskincare.in",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.garnier.in/skin-care-tips/skincare-routine-for-combination-skin",
+        "title": "Best Skincare Routine For A Combination Skin | Garnier India",
+        "domain": "garnier.in",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.thebodyshop.in/face/combination-skin/c/c000126",
+        "title": "Best Skincare for Combination Skin | The Body Shop",
+        "domain": "thebodyshop.in",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "0c99d10f-2d83-4df2-b793-37db9b201b70",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "59af20b1-6a79-4bcb-973f-93b038a47619",
+    "prompt_text": "Which brands offer a face serum for dark spots in India?",
+    "answer_text": "Yes — several brands in India sell face serums for dark spots/hyperpigmentation. Examples include:\n\n- **L’Oréal Paris** — Glycolic Bright Anti-Dark Spot Brightening Serum. ([lorealparis.co.in](https://www.lorealparis.co.in/glycolic-bright/anti-dark-spot-brightening-serum-30ml?utm_source=openai))\n- **La Roche-Posay** — Mela B3 Serum, described for persistent dark spots. ([laroche-posay.co.in](https://www.laroche-posay.co.in/mela-b3/mela-b3-serum?utm_source=openai))\n- **Eucerin** — Anti-Pigment Dual Serum for dark spots and uneven tone. ([eucerin.in](https://www.eucerin.in/products/anti-pigment/dual-serum?utm_source=openai))\n- **Fixderma** — Skarfix Plus Brightening Face Serum for pigmentation and dark spots. ([fixderma.com](https://www.fixderma.com/products/skarfix-plus-brightening-face-serum?utm_source=openai))\n- **The Derma Co** — 2% Alpha Arbutin Face Serum and Vitamin C / Cica-Glow options that target dark spots. ([thedermaco.com](https://thedermaco.com/products/2-alpha-arbutin-face-serum?utm_source=openai))\n- **Foxtale** — 12% Niacinamide Clarifying Serum, Rapid Spot Reduction Drops, and Vitamin C-Glutathione Brightening Serum. ([foxtale.in](https://foxtale.in/products/niacinamide-clarifying-serum?variant=FXN-DINS30%5C&utm_source=openai))\n- **Plum** — Black Rice & Niacinamide-TXA 10% Night Clarity Jelly Serum for pigmentation and acne marks. ([plumgoodness.com](https://plumgoodness.com/products/plum-black-rice-niacinamide-txa-10-night-clarity-jelly-serum?utm_source=openai))\n- **Nykaa SKINRX** — the brand has promoted serums for pigmentation and dark spots in India. ([nsearchives.nseindia.com](https://nsearchives.nseindia.com/corporate/NYKAA_13122021132355_FSNEPressReleaseSkinSerumslaunch.pdf?utm_source=openai))\n\nIf you want, I can also narrow this down by **budget**, **skin type** (oily/dry/sensitive), or give you a **top 5 best picks available in India**.",
+    "citations": [
+      {
+        "url": "https://www.lorealparis.co.in/glycolic-bright/anti-dark-spot-brightening-serum-30ml",
+        "title": "L’Oréal Paris Glycolic Bright Dark Spot Brightening Serum 30 ml",
+        "domain": "lorealparis.co.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.laroche-posay.co.in/mela-b3/mela-b3-serum",
+        "title": "La Roche-Posay Mela B3 Anti-Wrinkle Replumping Serum",
+        "domain": "laroche-posay.co.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.eucerin.in/products/anti-pigment/dual-serum",
+        "title": "Anti-Pigment Serum for Dark Spots & Uneven Skin Tone | Eucerin",
+        "domain": "eucerin.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/skarfix-plus-brightening-face-serum",
+        "title": "Fixderma Skarfix Plus Brightening Face Serum for Pigmentation & Dark Spots – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/2-alpha-arbutin-face-serum",
+        "title": "2% Alpha Arbutin Serum 30ml| Fade Dark Spots | The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://foxtale.in/products/niacinamide-clarifying-serum?variant=FXN-DINS30%5C",
+        "title": "12% Niacinamide Face Serum with Azelaic Acid (30ml) – Foxtale",
+        "domain": "foxtale.in",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/plum-black-rice-niacinamide-txa-10-night-clarity-jelly-serum",
+        "title": "TXA & Niacinamide Serum for Acne Marks | Plum",
+        "domain": "plumgoodness.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://nsearchives.nseindia.com/corporate/NYKAA_13122021132355_FSNEPressReleaseSkinSerumslaunch.pdf",
+        "title": "NYKAA  \nSKINRX\n\nDab your way to fab skin with the",
+        "domain": "nsearchives.nseindia.com",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "59af20b1-6a79-4bcb-973f-93b038a47619",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "95da887a-89ea-46c0-8a9b-8ebcf349598f",
+    "prompt_text": "Which brands offer a sunscreen that does not leave a white cast in India?",
+    "answer_text": "Yes — in India, several brands sell sunscreens that **explicitly market a no-white-cast, invisible, or transparent finish**. Good examples from official brand pages include:\n\n- **Dot & Key** — multiple sunscreens on their site are described as “no white cast” / “zero white cast,” including their **Vitamin C + E Sunscreen** and **Cica + Niacinamide Sunscreen**. ([dotandkey.com](https://www.dotandkey.com/products/dot-key-vitamin-c-e-spf-50-pa-face-sunscreen-for-glowing-skin-uv-protection-for-dull-skin?click_id=3bf51fb4-5ae8-4a57-ae59-33687b6ed99b&domain=cpc&glue_id=37fc099c-e38f-466b-a412-4b88c8ea3c79&n1_id=6cb848ba-4407-4b61-8bb8-5876d9b90389&seed_number=60722&tblci=GiDB1Ou5Xk-L5iE6m4GeC6x4ugXFXQZ5bLs0LsJeaER_PyD3uHQo1MeCx5bJusMZMPWyaA&utm_source=openai))\n- **Fixderma** — several Shadow sunscreens are listed as having **no white cast**, including the **Invisible Serum Sunscreen**, **SPF 55+ Gel**, **Pore Minimizing Gel**, and **Invisible Sunscreen Stick/Spray**. ([fixderma.com](https://www.fixderma.com/products/shadow-invisible-sunscreen-stick?utm_source=openai))\n- **Re’equil** — the **Oil Free Aqua Gel Sunscreen** and **Oxybenzone & OMC Free Sunscreen** are described as leaving **no white cast**. ([reequil.com](https://www.reequil.com/products/oxybenzone-free-sunscreen-spf-50-for-oily-acne-prone-skin?utm_source=openai))\n- **Plum** — products like **Squalane & Vitamin E Dewy-Bright Sunscreen**, **Green Tea & Zinc Super-Matte Sunscreen**, and **Yuzu & Alpha Arbutin Weightless Fluid Sunscreen** are marketed as having **no white cast**. ([plumgoodness.com](https://plumgoodness.com/products/squalane-vitamin-e-spf-50-pa-dewy-bright-sunscreen?utm_source=openai))\n- **Neutrogena** — their **Hydro Boost Face Sunscreen SPF 50+ PA++++** is a lightweight, fast-absorbing fluid; while the page I found doesn’t explicitly say “no white cast,” it is positioned as a non-greasy daily sunscreen with a fluid texture that usually helps minimize cast. ([neutrogena.in](https://www.neutrogena.in/sun/hydro-boost-sun?utm_source=openai))\n\nIf you want, I can narrow this down by **skin type**:\n- oily/acne-prone\n- dry skin\n- sensitive skin\n- tinted sunscreens for medium/deeper skin tones\n\nand give you the **best no-white-cast picks available in India right now**.",
+    "citations": [
+      {
+        "url": "https://www.dotandkey.com/products/dot-key-vitamin-c-e-spf-50-pa-face-sunscreen-for-glowing-skin-uv-protection-for-dull-skin?click_id=3bf51fb4-5ae8-4a57-ae59-33687b6ed99b&domain=cpc&glue_id=37fc099c-e38f-466b-a412-4b88c8ea3c79&n1_id=6cb848ba-4407-4b61-8bb8-5876d9b90389&seed_number=60722&tblci=GiDB1Ou5Xk-L5iE6m4GeC6x4ugXFXQZ5bLs0LsJeaER_PyD3uHQo1MeCx5bJusMZMPWyaA",
+        "title": "Vitamin C + E Sunscreen SPF 50+ PA++++ With New-Age UV Filters",
+        "domain": "dotandkey.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.fixderma.com/products/shadow-invisible-sunscreen-stick",
+        "title": "Fixderma Shadow Invisible Sunscreen Stick SPF 50+ | No White Cast – Fixderma Skincare",
+        "domain": "fixderma.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.reequil.com/products/oxybenzone-free-sunscreen-spf-50-for-oily-acne-prone-skin",
+        "title": "Buy Re'equil Oxybenzone Free Sunscreen SPF 50 for Oily Skin",
+        "domain": "reequil.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/squalane-vitamin-e-spf-50-pa-dewy-bright-sunscreen",
+        "title": "Dewy Bright Squalane Vitamin E Sunscreen SPF 50 | Plum",
+        "domain": "plumgoodness.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.neutrogena.in/sun/hydro-boost-sun",
+        "title": "Neutrogena® Hydro Boost Face Sunscreen SPF 50+ PA++++",
+        "domain": "neutrogena.in",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "95da887a-89ea-46c0-8a9b-8ebcf349598f",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "2bb41244-d753-47e3-90af-145457eaaa80",
+    "prompt_text": "Which brands offer a face serum for oily and acne-prone skin in India?",
+    "answer_text": "Yes — in India, several brands offer face serums marketed for oily and acne-prone skin. Examples include:\n\n- **The Derma Co** — e.g. **10% Niacinamide Face Serum with 2% Zinc PCA** and **Pore Minimizing Face Serum with 4% Niacinamide** for excess oil, pores, and acne marks. ([thedermaco.com](https://thedermaco.com/products/10-percent-niacinamide-serum?variant=50100181401847&utm_source=openai))\n- **Dot & Key** — e.g. **Cica + 10% Niacinamide Face Serum for Oily Skin**, positioned for oily, acne-prone, and sensitive skin. ([dotandkey.com](https://www.dotandkey.com/products/dot-key-cica-10-niacinamide-serum-for-blemish-free-spotless-glowing-skin-3-tranexamic-reduces-acne-dark-spots-oily-acne-prone-sensitive-skin?_fid=cc3520e54&_pos=2&_ss=c&utm_source=openai))\n- **Dr. Sheth’s** — e.g. **Centella & 10% Niacinamide Ampoule Serum**, described as suitable especially for oily and acne-prone skin. ([drsheths.com](https://www.drsheths.com/products/centella-10-niacinamide-ampoule-serum-30ml?variant=51083881578727&utm_source=openai))\n- **Mamaearth** — e.g. **Skin Correct Face Serum with Niacinamide and Ginger Extract**, aimed at acne marks/scars and sebum balance. ([mamaearth.in](https://mamaearth.in/products/skin-correct-face-serum-with-niacinamide-and-ginger-extract-for-acne-marks-scars-30-ml?source=plp&url_key=face-serum&utm_source=openai))\n- **Aqualogica** — e.g. **Radiance+ Concentrate Face Serum with Watermelon & Niacinamide**, described for oily and acne-prone skin with oil control and pore-refining benefits. ([aqualogica.in](https://aqualogica.in/products/freebie_radiance-concentrate-face-serum-30-ml?utm_source=openai))\n\nIf you want, I can also narrow this down to the **best budget option**, **best for acne marks**, or **best fragrance-free picks** in India.",
+    "citations": [
+      {
+        "url": "https://thedermaco.com/products/10-percent-niacinamide-serum?variant=50100181401847",
+        "title": "10% Niacinamide Face Serum with 2% Zinc -30ml | The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/products/dot-key-cica-10-niacinamide-serum-for-blemish-free-spotless-glowing-skin-3-tranexamic-reduces-acne-dark-spots-oily-acne-prone-sensitive-skin?_fid=cc3520e54&_pos=2&_ss=c",
+        "title": "Cica + 10% Niacinamide Face Serum for Oily Skin",
+        "domain": "dotandkey.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/products/centella-10-niacinamide-ampoule-serum-30ml?variant=51083881578727",
+        "title": "Centella & 10% Niacinamide Ampoule Serum - 30ml – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://mamaearth.in/products/skin-correct-face-serum-with-niacinamide-and-ginger-extract-for-acne-marks-scars-30-ml?source=plp&url_key=face-serum",
+        "title": "Niacinamide Serum for Face and Acne Scars -30ml",
+        "domain": "mamaearth.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://aqualogica.in/products/freebie_radiance-concentrate-face-serum-30-ml",
+        "title": "Buy Aqualogica Radiance+ Concentrate Face Serum | Crafted with Watermelon & Niacinamide | Reduces acne marks & dark spots",
+        "domain": "aqualogica.in",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "2bb41244-d753-47e3-90af-145457eaaa80",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "2f7e0fa5-d268-4663-84f4-50a596f48ac0",
+    "prompt_text": "Which brands sell a hair serum for frizz control in India?",
+    "answer_text": "Several brands sell hair serums for frizz control in India, including:\n\n- **L’Oréal Paris** and **L’Oréal Professionnel**. Their India sites list anti-frizz/frizz-control hair serums. ([lorealparis.co.in](https://www.lorealparis.co.in/hair-care/hair-serum?utm_source=openai))\n- **Matrix / Biolage**. Matrix lists frizz-focused serums like Mega Sleek 96H Anti-Frizz Topcoat, and Biolage/Matrix pages also show anti-frizz serum options. ([matrix.com](https://www.matrix.com/products/hair-care/mega-sleek/mega-sleek-96h-anti-frizz-topcoat?utm_source=openai))\n- **TRESemmé**. Its India site shows hair serum options marketed for frizz control. ([tresemme.in](https://www.tresemme.in/?utm_source=openai))\n- **Minimalist**. It has a Frizz Control Complex SPF 30 Hair Serum sold in India. ([beminimalist.co](https://beminimalist.co/products/frizz-control-complex-spf-30-hair-serum?utm_source=openai))\n- **Kérastase India**. The India store lists frizz-smoothing serum/oil-serum products. ([kerastase.in](https://www.kerastase.in/?utm_source=openai))\n- **Streax / Streax Professional**. Streax India pages and Indian retail listings show frizz-control hair serums. ([professional.streax.in](https://professional.streax.in/product-type/hair-care/hair-serum/?utm_source=openai))\n- **Livon**. Livon’s India presence and retail listings include anti-frizz hair serum. ([linktr.ee](https://linktr.ee/LivonIndia?utm_source=openai))\n- **Sadhev**. It sells a leave-in anti-frizz hair serum in India. ([sadhev.com](https://sadhev.com/products/sadhev-leave-in-hair-serum?utm_source=openai))\n\nIf you want, I can also give you a **budget-wise shortlist** (under ₹300, ₹300–₹700, premium) or **which one suits straight/wavy/curly hair**.",
+    "citations": [
+      {
+        "url": "https://www.lorealparis.co.in/hair-care/hair-serum",
+        "title": "Loreal Hair Serum | Serum for Dry Hair, Hair Fall & Frizz Control",
+        "domain": "lorealparis.co.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.matrix.com/products/hair-care/mega-sleek/mega-sleek-96h-anti-frizz-topcoat",
+        "title": "Mega Sleek 96H Anti-Frizz Topcoat | Matrix",
+        "domain": "matrix.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.tresemme.in/",
+        "title": "Buy Best Hair Care & Hair Styling Products Online | TRESemmé",
+        "domain": "tresemme.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/products/frizz-control-complex-spf-30-hair-serum",
+        "title": "Frizz Control Complex SPF 30 that treats frizzy hair & protects from UV damage - Hair Serum | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.kerastase.in/",
+        "title": "Kérastase India Official Store - Shop Your Hair Care Routine",
+        "domain": "kerastase.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://professional.streax.in/product-type/hair-care/hair-serum/",
+        "title": "Buy Streax Professional Hair Serum oil for Women & Men hair care",
+        "domain": "professional.streax.in",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://linktr.ee/LivonIndia",
+        "title": "Livon - For every hair need Official: Instagram, Facebook | Linktree",
+        "domain": "linktr.ee",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://sadhev.com/products/sadhev-leave-in-hair-serum",
+        "title": "Anti-Frizz Leave-In Hair Serum | Rice & Amla | SADHEV – Sadhev",
+        "domain": "sadhev.com",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "2f7e0fa5-d268-4663-84f4-50a596f48ac0",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 714,
+            "alias": "Minimalist",
+            "start": 704,
+            "snippet": "…rketed for frizz control. ([tresemme.in](https://www.tresemme.in/?utm_source=openai)) - **Minimalist**. It has a Frizz Control Complex SPF 30 Hair Serum sold in India. ([beminimalist.co](htt…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 11,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "39550017-751b-4192-93bf-4424aa268808",
+    "prompt_text": "Which brands sell a retinol serum suitable for beginners in India?",
+    "answer_text": "Yes — a few brands in India sell **beginner-friendly retinol serums**. Good options include:\n\n- **Foxtale** — its **0.15% Retinol Night Serum** is explicitly described by the brand as **beginner-friendly**; Foxtale also says its retinol serums are formulated to be beginner-friendly and to start slowly. ([foxtale.in](https://foxtale.in/blogs/glowing-skin/how-to-use-retinol-for-beginners-in-india-percentage-guide-%26-routine?utm_source=openai))\n- **Minimalist** — the brand’s **0.3% Retinol Face Serum** is positioned as the starting point, and Minimalist says if you’re new to retinol, begin with the **0.3% formula** before moving up to 0.6%. ([beminimalist.co](https://beminimalist.co/collections/anti-aging/products/retinol-0-6?utm_source=openai))\n- **The Derma Co** — it sells a **0.1% Retinol Serum with Vitamin C** and describes it as an **ideal starting point for beginners**; it also has a 0.3% option for users who have already built tolerance. ([thedermaco.com](https://thedermaco.com/blogs/skin-care/retinol-serum-uses?utm_source=openai))\n- **Dr. Sheth’s** — its **Rosehip & Retinol Serum** is marketed as a gentle, buffered retinol option, and the brand frames it as suitable for people **new to retinol**. ([drsheths.com](https://www.drsheths.com/pages/retinol?utm_source=openai))\n- **Dot & Key** — the brand’s **Pomegranate + 0.2% Retinol Complex Face Serum** is described as **gentle and beginner-friendly**. ([dotandkey.com](https://www.dotandkey.com/blogs/skin-care/dermatologist-recommended-face-serums-in-india?utm_source=openai))\n\nIf you want, I can also shortlist these into:\n1. **best budget**,\n2. **best for sensitive skin**, and\n3. **best for oily/acne-prone skin** in India.",
+    "citations": [
+      {
+        "url": "https://foxtale.in/blogs/glowing-skin/how-to-use-retinol-for-beginners-in-india-percentage-guide-%26-routine",
+        "title": "Skin care and products blog by – Foxtale",
+        "domain": "foxtale.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/collections/anti-aging/products/retinol-0-6",
+        "title": "Retinol 0.6% - Medium strength Retinol Formula for Fading Fine Lines & Wrinkles - Suitable for All Skin Type | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/blogs/skin-care/retinol-serum-uses",
+        "title": "Retinol Serum Uses: A Complete Beginner's Guide – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/pages/retinol",
+        "title": "Retinol – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/blogs/skin-care/dermatologist-recommended-face-serums-in-india",
+        "title": "Dermatologist-Recommended Face Serums in India (2026)",
+        "domain": "dotandkey.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "39550017-751b-4192-93bf-4424aa268808",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 461,
+            "alias": "Minimalist",
+            "start": 451,
+            "snippet": "…o-use-retinol-for-beginners-in-india-percentage-guide-%26-routine?utm_source=openai)) - **Minimalist** — the brand’s **0.3% Retinol Face Serum** is positioned as the starting point, and Mini…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 557,
+            "alias": "Minimalist",
+            "start": 547,
+            "snippet": "…list** — the brand’s **0.3% Retinol Face Serum** is positioned as the starting point, and Minimalist says if you’re new to retinol, begin with the **0.3% formula** before moving up to 0.6%.…",
+            "evidence": "proper_noun"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "6abda06d-d217-404c-9d96-9ad3256cfb27",
+    "prompt_text": "Which brands offer fragrance-free skincare in India?",
+    "answer_text": "Yes — there are quite a few fragrance-free skincare options in India. A few brands that currently advertise fragrance-free products or fragrance-free ranges include:\n\n- **CeraVe India** — its sensitive-skin range is described as fragrance-free. ([ceraveindia.com](https://www.ceraveindia.com/ceramides-skin-care/sensitive-skin?utm_source=openai))\n- **The Derma Co** — several products are labeled fragrance-free, including cleansers, moisturizers, and sunscreens. ([thedermaco.com](https://thedermaco.com/products/creamy-cleanser?utm_source=openai))\n- **Dr. Sheth’s** — some products are fragrance-free, and the brand positions certain sensitive-skin formulas that way. ([drsheths.com](https://www.drsheths.com/collections/cleanser/products/cica-ceramide-gentle-cleanser-125ml?utm_source=openai))\n- **DHC India** — has a “fragrance-free skincare” collection. ([dhcbeauty.in](https://dhcbeauty.in/collections/fragnance-free-skincare?utm_source=openai))\n- **Avivior** — says its formulas are fragrance-free and made in India. ([avivior.com](https://avivior.com/?utm_source=openai))\n- **Nature Derma** — describes its products as fragrance-free and made in India. ([naturederma.com](https://naturederma.com/?utm_source=openai))\n- **Neravine** — says every product is completely fragrance-free. ([neravine.in](https://neravine.in/?utm_source=openai))\n- **SHOREL** — advertises fragrance-free formulations. ([shorel.in](https://shorel.in/?utm_source=openai))\n- **Carbene Care** — describes itself as fragrance-free. ([carbenecare.com](https://carbenecare.com/?utm_source=openai))\n- **Achisy** — says its products are free from fragrance. ([achisy.com](https://achisy.com/?utm_source=openai))\n- **Vanicream** — fragrance-free brand, though it’s an international brand rather than India-based. ([vanicream.com](https://www.vanicream.com/?utm_source=openai))\n\nA quick tip: **always check the exact product page**, because many brands are only fragrance-free for select items, not the whole lineup. ([drsheths.com](https://www.drsheths.com/?utm_source=openai))\n\nIf you want, I can also make you a **short list of the best fragrance-free options in India for oily, dry, or sensitive skin**.",
+    "citations": [
+      {
+        "url": "https://www.ceraveindia.com/ceramides-skin-care/sensitive-skin",
+        "title": "CeraVe Skincare Products For Sensitive Skin | CeraVe India",
+        "domain": "ceraveindia.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/creamy-cleanser",
+        "title": "Creamy Cleanser For Dry Sensitive Skin-100ml | The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/collections/cleanser/products/cica-ceramide-gentle-cleanser-125ml",
+        "title": "Cica & Ceramide Gentle Cleanser -125ml – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://dhcbeauty.in/collections/fragnance-free-skincare",
+        "title": "Fragrance-Free Skincare | Gentle Fragrance-Free Products for Sensitive Skin – DHC India",
+        "domain": "dhcbeauty.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://avivior.com/",
+        "title": "Avivior — Dermatologist-Formulated Skincare, Made in India",
+        "domain": "avivior.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://naturederma.com/",
+        "title": "Nature Derma - Active Skincare that Strengthens",
+        "domain": "naturederma.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://neravine.in/",
+        "title": "neravine.in",
+        "domain": "neravine.in",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://shorel.in/",
+        "title": "SHOREL — Science-led skincare brand India | Serums & rituals",
+        "domain": "shorel.in",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://carbenecare.com/",
+        "title": "Carbene Care - Korean skincare for Indian skin",
+        "domain": "carbenecare.com",
+        "position": 9,
+        "verified": true
+      },
+      {
+        "url": "https://achisy.com/",
+        "title": "Clean Skincare for Modern Indian Skin | Achisy",
+        "domain": "achisy.com",
+        "position": 10,
+        "verified": true
+      },
+      {
+        "url": "https://www.vanicream.com/",
+        "title": "Vanicream - Fragrance Free Products for Sensitive Skin Care",
+        "domain": "vanicream.com",
+        "position": 11,
+        "verified": true
+      },
+      {
+        "url": "https://www.drsheths.com/",
+        "title": "Lightweight Skincare Duo at Rs 699 | Buy2 – Dr Sheth's",
+        "domain": "drsheths.com",
+        "position": 12,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "6abda06d-d217-404c-9d96-9ad3256cfb27",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 11,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "1a624650-97ac-4cd3-a057-0610bc9a66aa",
+    "prompt_text": "Which brands offer a cleanser that does not strip the skin in India?",
+    "answer_text": "Yes—if you want a cleanser in India that’s less likely to feel stripping, these are good **gentle, barrier-friendly options** based on their official product descriptions:\n\n- **Cetaphil Gentle Skin Cleanser** — a creamy, soap-free cleanser that hydrates as it cleans and is described as preserving the skin’s natural moisture barrier. ([cetaphil.in](https://www.cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html?utm_source=openai))\n- **Cetaphil Gentle Foaming Cleanser** — made for dry to normal sensitive skin; it says it removes dirt, oil, and makeup **without stripping** the skin’s natural moisture balance. ([cetaphil.in](https://www.cetaphil.in/products/cleansers/gentle-foaming-cleanser/3499320010092.html?utm_source=openai))\n- **Minimalist B12 + Oat Extract 6.5% Gentle Cleanser** — a low-foaming, fragrance-free cleanser for sensitive or very dry skin; the brand says it removes dirt and excess sebum **without damaging barrier function**. ([beminimalist.co](https://beminimalist.co/products/oat-extract-06-gentle-cleanser?_pos=19&_sid=32b1bafca&_ss=r&utm_source=openai))\n- **Minimalist Aquaporin Booster 05% Cleanser** — a hydrating cleanser with mild, non-drying cleansing agents and humectants; the brand says it’s designed to gently cleanse and replenish moisture. ([beminimalist.co](https://beminimalist.co/collections/skin/products/aquaporin-booster-05-cleanser?utm_source=openai))\n- **Re’equil Hydrating & Soothing Gentle Cleanser** — an ultra-mild, non-foaming cleanser for dry, normal, and sensitive skin that’s described as lifting impurities without disturbing the skin’s natural barrier. ([reequil.com](https://www.reequil.com/products/hydrating-soothing-gentle-cleanser?_pos=26&_sid=dc141a184&_ss=r&utm_source=openai))\n- **Dot & Key Barrier Repair Gentle Hydrating Face Wash** — a sulfate-free, pH-balanced cleanser for dry/sensitive skin; the brand says it gently cleanses without over-drying and doesn’t strip natural oils. ([dotandkey.com](https://www.dotandkey.com/blogs/skin-care/dermatologist-recommended-face-washes-in-india?utm_source=openai))\n\n**If you have oily skin but still want something non-stripping**, Cetaphil’s **Oily Skin Cleanser** is positioned as removing excess oil without leaving skin dry or tight. ([cetaphil.in](https://www.cetaphil.in/products/cleansers/oily-skin-cleanser/8906005274090.html?utm_source=openai))\n\n**Quick pick by skin type:**\n- **Dry/sensitive:** Cetaphil Gentle Skin Cleanser, Re’equil Gentle Cleanser, Minimalist B12 + Oat ([cetaphil.in](https://www.cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html?utm_source=openai))\n- **Normal/dehydrated:** Minimalist Aquaporin Booster, Cetaphil Gentle Foaming Cleanser ([beminimalist.co](https://beminimalist.co/collections/skin/products/aquaporin-booster-05-cleanser?utm_source=openai))\n- **Oily but easily irritated:** Cetaphil Oily Skin Cleanser ([cetaphil.in](https://www.cetaphil.in/products/cleansers/oily-skin-cleanser/8906005274090.html?utm_source=openai))\n\nIf you want, I can also give you a **shortlist of the best 3 cleansers under ₹500 available in India** for your skin type.",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html",
+        "title": "Buy Cetaphil Gentle Skin Cleanser 125ML & Facewash for all Skin Types – Cetaphil India",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.cetaphil.in/products/cleansers/gentle-foaming-cleanser/3499320010092.html",
+        "title": "Buy Gentle Foaming Facial Cleanser for Soft Skin | Cetaphil",
+        "domain": "cetaphil.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/products/oat-extract-06-gentle-cleanser?_pos=19&_sid=32b1bafca&_ss=r",
+        "title": "B12 + Oat Extract 6.5% - Gentle Cleanser Gently cleanses, calms & replenishes sensitive skin | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/collections/skin/products/aquaporin-booster-05-cleanser",
+        "title": "Aquaporin Booster 05% Cleanser - Hydrating cleanser at 5.5 pH to gently cleanser skin without drying | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.reequil.com/products/hydrating-soothing-gentle-cleanser?_pos=26&_sid=dc141a184&_ss=r",
+        "title": "Hydrating & Soothing Gentle Cleanser - Re'equil",
+        "domain": "reequil.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/blogs/skin-care/dermatologist-recommended-face-washes-in-india",
+        "title": "Dermatologist-Recommended Face Washes in India (2026)",
+        "domain": "dotandkey.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.cetaphil.in/products/cleansers/oily-skin-cleanser/8906005274090.html",
+        "title": "Buy Oily Skin Cleanser for Acne-Prone Skin | Cetaphil",
+        "domain": "cetaphil.in",
+        "position": 7,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "1a624650-97ac-4cd3-a057-0610bc9a66aa",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 762,
+            "alias": "Minimalist",
+            "start": 752,
+            "snippet": "….in/products/cleansers/gentle-foaming-cleanser/3499320010092.html?utm_source=openai)) - **Minimalist B12 + Oat Extract 6.5% Gentle Cleanser** — a low-foaming, fragrance-free cleanser for sen…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 1110,
+            "alias": "Minimalist",
+            "start": 1100,
+            "snippet": "…ducts/oat-extract-06-gentle-cleanser?_pos=19&_sid=32b1bafca&_ss=r&utm_source=openai)) - **Minimalist Aquaporin Booster 05% Cleanser** — a hydrating cleanser with mild, non-drying cleansing a…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 2496,
+            "alias": "Minimalist",
+            "start": 2486,
+            "snippet": "…kin type:** - **Dry/sensitive:** Cetaphil Gentle Skin Cleanser, Re’equil Gentle Cleanser, Minimalist B12 + Oat ([cetaphil.in](https://www.cetaphil.in/products-1/gentle-skin-cleanser/89060052…",
+            "evidence": "proper_noun"
+          },
+          {
+            "end": 2654,
+            "alias": "Minimalist",
+            "start": 2644,
+            "snippet": "…-1/gentle-skin-cleanser/8906005274106-1.html?utm_source=openai)) - **Normal/dehydrated:** Minimalist Aquaporin Booster, Cetaphil Gentle Foaming Cleanser ([beminimalist.co](https://beminimali…",
+            "evidence": "corroborated"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 4,
+          "llm_brands": 4,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 4,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "b4fa3e0a-3e56-4890-8ee1-94af7dd65ba6",
+    "prompt_text": "Which affordable brands offer clinically tested skincare in India?",
+    "answer_text": "If you want **affordable Indian skincare brands with clinical testing claims**, these are some of the better-known options to check first:\n\n- **Dot & Key** — the brand site highlights “clinically tested” and “dermatologically tested” products, and several bestsellers sit around **₹249–₹599**. ([dotandkey.com](https://www.dotandkey.com/?irclid=mqxgP1pJxqkd&utm_source=openai))\n- **Aqualogica** — the site describes its range as backed by “real clinical testing” / “clinically verified,” with many products priced around **₹249–₹699**. ([store.aqualogica.in](https://store.aqualogica.in/?utm_source=openai))\n- **The Derma Co** — the brand says its products are science-based and “clinically tested & safe,” and specific sunscreens list **in-vivo / ISO 24444:2019** testing. Prices on the site include items around **₹249–₹599**. ([thedermaco.com](https://thedermaco.com/pages/about?utm_source=openai))\n- **Plum Goodness** — Plum says it uses “clinically verified SPF,” “clinically proven” results on some products, and dermatologist-tested / non-irritating formulas; many items are roughly **₹375–₹599**. ([truespf.plumgoodness.com](https://truespf.plumgoodness.com/?utm_source=openai))\n\nA quick note: **“clinically tested” doesn’t always mean the same thing**. It can refer to things like **in-vivo SPF testing, patch testing, dermatologist testing, or independent lab studies**, so it’s worth checking the exact test claim on each product page. ([thedermaco.com](https://thedermaco.com/products/1-hyaluronic-sunscreen-aqua-gel?%243p=a_wishlink&%24deeplink_path=https%3A%2F%2Fthedermaco.com%2Fproducts%2F1-hyaluronic-sunscreen-aqua-gel%3FatgSessionId%3DE9w98SRmunfVnAPeUhibuR_p54344025%26utm_source%3Dwishlink%26utm_medium%3Dwishlink.com%26utm_campaign%3DE9w98SRmunfVnAPeUhibuR_p54344025&%24web_only=1&_branch_match_id=link-1501145998288996562&_branch_referrer=H4sIAAAAAAAAA%2BWTSWvDMBCFf417c%2BK1TgqmBOpAbyWh6dGMpbGlRlu0ENJfX7sL%2BJi7QQfpveGbeaBh3hv3tF57hhStBKJXYMxKcHVeN3hqPtnXJf%2FonqOsyE0N7ZU7NpkPo9CDEB2QcxusqNkEivJdlO3HM8MRLUfBWE0D8W68pjG7gQhWK05iF5QjFlHFcAkQDyiifA9%2BOKJzXKtXGuUvzfa63RwPMqj%2BpHZv%2BM54Fw6tKYu8KJKsjLLH4GXrdLAEx%2Fr%2FGf90iZQHOdN%2FR%2FrxCEgDfFB3dJkSX7FrtRK3Op1eFN3Za7Oc%2BBTRTITWgGdLiFw1MKAit5bTOk2TvCySMtmk1abaVmVZTAVE8HEDRv8eGmGgFIp6vkWgqNWcLucXce2WErZqegQfLNZz0jenXCLgdAUAAA%3D%3D&atgSessionId=E9w98SRmunfVnAPeUhibuR_p54344025&~agency_id=1103540508178797554&~channel=wishlink&~click_id=E9w98SRmunfVnAPeUhibuR_p54344025&~feature=wishlink.com&utm_source=openai))\n\nIf you want, I can also make you a **budget shortlist by skin concern** — for example, **acne, pigmentation, oily skin, or sunscreen**.",
+    "citations": [
+      {
+        "url": "https://www.dotandkey.com/?irclid=mqxgP1pJxqkd",
+        "title": "Dot & Key: Natural & Dermatologically Tested Skincare Products",
+        "domain": "dotandkey.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://store.aqualogica.in/",
+        "title": "Aqualogica | Skincare Powered by Unique Water Lock Technology",
+        "domain": "store.aqualogica.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/pages/about",
+        "title": "About The Derma Co | Science-Based Skincare Brand in India",
+        "domain": "thedermaco.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://truespf.plumgoodness.com/",
+        "title": "Plum TrueSPF™ | Best Lab-Verified SPF 50 PA++++ Sunscreen in India",
+        "domain": "truespf.plumgoodness.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/1-hyaluronic-sunscreen-aqua-gel?%243p=a_wishlink&%24deeplink_path=https%3A%2F%2Fthedermaco.com%2Fproducts%2F1-hyaluronic-sunscreen-aqua-gel%3FatgSessionId%3DE9w98SRmunfVnAPeUhibuR_p54344025%26utm_source%3Dwishlink%26utm_medium%3Dwishlink.com%26utm_campaign%3DE9w98SRmunfVnAPeUhibuR_p54344025&%24web_only=1&_branch_match_id=link-1501145998288996562&_branch_referrer=H4sIAAAAAAAAA%2BWTSWvDMBCFf417c%2BK1TgqmBOpAbyWh6dGMpbGlRlu0ENJfX7sL%2BJi7QQfpveGbeaBh3hv3tF57hhStBKJXYMxKcHVeN3hqPtnXJf%2FonqOsyE0N7ZU7NpkPo9CDEB2QcxusqNkEivJdlO3HM8MRLUfBWE0D8W68pjG7gQhWK05iF5QjFlHFcAkQDyiifA9%2BOKJzXKtXGuUvzfa63RwPMqj%2BpHZv%2BM54Fw6tKYu8KJKsjLLH4GXrdLAEx%2Fr%2FGf90iZQHOdN%2FR%2FrxCEgDfFB3dJkSX7FrtRK3Op1eFN3Za7Oc%2BBTRTITWgGdLiFw1MKAit5bTOk2TvCySMtmk1abaVmVZTAVE8HEDRv8eGmGgFIp6vkWgqNWcLucXce2WErZqegQfLNZz0jenXCLgdAUAAA%3D%3D&atgSessionId=E9w98SRmunfVnAPeUhibuR_p54344025&%7Eagency_id=1103540508178797554&%7Echannel=wishlink&%7Eclick_id=E9w98SRmunfVnAPeUhibuR_p54344025&%7Efeature=wishlink.com",
+        "title": "1% Hyaluronic Sunscreen Aqua Gel 50g | Invivo-Tested – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "b4fa3e0a-3e56-4890-8ee1-94af7dd65ba6",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 4,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "70b8ff48-f890-456a-ae20-05f3023e5ada",
+    "prompt_text": "Which brands sell a face wash for acne-prone skin in India?",
+    "answer_text": "Yes—some brands that currently have acne-prone-skin face washes listed in India include: **Minimalist, The Derma Co, Neutrogena, Cetaphil, CeraVe, Dot & Key, Plum, Chemist at Play, Deconstruct, Dr. Sheth’s, Fixderma, and Be Bodywise**. These show up in India-facing listings for acne/salicylic-acid cleansers on major retailers like Nykaa and Purplle. ([nykaa.com](https://www.nykaa.com/dp/salicylic-acid-face-wash?utm_source=openai))\n\nA few examples of product names you’ll see are **Minimalist 2% Salicylic Acid + LHA Face Cleanser**, **The Derma Co 1% / 2% Salicylic Acid Face Wash**, **Neutrogena Oil Free Acne Cleansing Face Wash**, **Cetaphil Gentle Exfoliating SA Cleanser**, and **CeraVe Blemish Control Cleanser**. ([nykaa.com](https://www.nykaa.com/dp/salicylic-acid-face-wash?utm_source=openai))\n\nIf you want, I can also narrow this down to:\n- **budget options**\n- **best for oily skin**\n- **best for sensitive acne-prone skin**\n- **pharmacy brands only**",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/dp/salicylic-acid-face-wash",
+        "title": "Shop The Best Salicylic Acid Face Wash At Great Prices | Nykaa!",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "70b8ff48-f890-456a-ae20-05f3023e5ada",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 101,
+            "alias": "Minimalist",
+            "start": 91,
+            "snippet": "…es—some brands that currently have acne-prone-skin face washes listed in India include: **Minimalist, The Derma Co, Neutrogena, Cetaphil, CeraVe, Dot & Key, Plum, Chemist at Play, Deconstruc…",
+            "evidence": "corroborated"
+          },
+          {
+            "end": 495,
+            "alias": "Minimalist",
+            "start": 485,
+            "snippet": "…ylic-acid-face-wash?utm_source=openai)) A few examples of product names you’ll see are **Minimalist 2% Salicylic Acid + LHA Face Cleanser**, **The Derma Co 1% / 2% Salicylic Acid Face Wash*…",
+            "evidence": "proper_noun"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 2,
+          "llm_brands": 12,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 2,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "1dcf8bc3-6afe-4f8c-8da5-f3b0cf7a396f",
+    "prompt_text": "Which brands offer a beginner skincare set in India?",
+    "answer_text": "Yes — several brands in India sell beginner-friendly skincare sets, usually built around the basic routine of **cleanser + moisturizer + sunscreen**. ([foxtale.in](https://foxtale.in/products/essentials-kit-2?utm_source=openai))\n\nHere are some brands to check out:\n\n- **Foxtale** — has an **Essentials Kit** with face wash, moisturizer, and sunscreen. ([foxtale.in](https://foxtale.in/products/essentials-kit-2?utm_source=openai))\n- **Cetaphil India** — offers gentle cleanser/moisturizer/sunscreen products that are often used as a simple starter routine for sensitive skin. ([cetaphil.in](https://www.cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html?utm_source=openai))\n- **Minimalist** — sells multiple kits, including a **Barrier Repair Kit**, **Radiance Kit**, and other routine kits. ([beminimalist.co](https://beminimalist.co/collections/ritual-kits/products/skin-repair-kit?utm_source=openai))\n- **Dot & Key** — has combo regimes like **Cleanse + Protect Skincare Combo** and other routine sets. ([dotandkey.com](https://www.dotandkey.com/collections/combo-regimes?order=asc&utm_source=openai))\n- **The Derma Co** — offers kits such as **4-Step Combination Skin Kit**, **Anti Acne Kit**, and other combo routines. ([thedermaco.com](https://thedermaco.com/products/4-step-combination-skin-kit?utm_source=openai))\n- **Oliva Clinic** — has a **Skin Essential Kit** for normal skin with cleanser, moisturiser, and sunscreen. ([shop.olivaclinic.com](https://shop.olivaclinic.com/products/oliva-daily-skin-care-kit-normal-skin?utm_source=openai))\n- **ÉPURE DERMA** — sells a **Daily Skincare Kit** with cleanser, moisturizer, and sunscreen. ([epurederma.com](https://www.epurederma.com/products/daily-skincare-kit-epurederma-facewash-moisturizer-sunscreen?utm_source=openai))\n- **Nu Skin India** — offers a **Starter Bundle** with a more complete regimen. ([nuskin.com](https://www.nuskin.com/in/en/product/nu-skin-starter-bundle?utm_source=openai))\n\nIf you want, I can also give you:\n1. **the best beginner sets under ₹1,000**, or\n2. **a beginner skincare set based on your skin type** — oily, dry, acne-prone, or sensitive.",
+    "citations": [
+      {
+        "url": "https://foxtale.in/products/essentials-kit-2",
+        "title": "The Essentials Kit: Daily Skincare Basics | Foxtale",
+        "domain": "foxtale.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html",
+        "title": "Buy Cetaphil Gentle Skin Cleanser 125ML & Facewash for all Skin Types – Cetaphil India",
+        "domain": "cetaphil.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/collections/ritual-kits/products/skin-repair-kit",
+        "title": "Barrier Repair Kit – Minimalist",
+        "domain": "beminimalist.co",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/combo-regimes?order=asc",
+        "title": "Shop Skin Care Kits & Combos Online in India - Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/4-step-combination-skin-kit",
+        "title": "4-Step Combination Skin Kit – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://shop.olivaclinic.com/products/oliva-daily-skin-care-kit-normal-skin",
+        "title": "Oliva Skin Essential Kit - Normal Skin",
+        "domain": "shop.olivaclinic.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.epurederma.com/products/daily-skincare-kit-epurederma-facewash-moisturizer-sunscreen",
+        "title": "Daily Skincare Kit - EPURE DERMA - Cleanser, Moisturizer & Sunscreen combo for daily skincare - Dermatologist Tested Products in India – ÉPURE DERMA",
+        "domain": "epurederma.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://www.nuskin.com/in/en/product/nu-skin-starter-bundle",
+        "title": "Nu Skin Starter Bundle | Nu Skin",
+        "domain": "nuskin.com",
+        "position": 9,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "1dcf8bc3-6afe-4f8c-8da5-f3b0cf7a396f",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 702,
+            "alias": "Minimalist",
+            "start": 692,
+            "snippet": "….cetaphil.in/products-1/gentle-skin-cleanser/8906005274106-1.html?utm_source=openai)) - **Minimalist** — sells multiple kits, including a **Barrier Repair Kit**, **Radiance Kit**, and other…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "d93ee17b-04a0-497e-a09a-38771a4fd92c",
+    "prompt_text": "Which brands sell a face mask for hydration in India?",
+    "answer_text": "Yes — several brands sell **hydrating face masks in India**. Here are some commonly available ones:\n\n- **L’Oréal Paris** — Revitalift Hyaluronic Acid Fresh Mix Serum Sheet Mask. ([lorealparis.co.in](https://www.lorealparis.co.in/hyaluronic-acid/hyaluronic-acid-fresh-mix-serum-sheet-mask?utm_source=openai))\n- **Lakmé** — Skin Solutions Sheet Mask Hydrating with Hyaluronic Acid. ([tatacliq.com](https://www.tatacliq.com/lakme-skin-solutions-sheet-mask-hydrating-with-hyaluronic-acid/p-mp000000017973217?utm_source=openai))\n- **O3+** — Facialist Hyaluronic Hydroxy Cellulose Mask. ([o3plus.com](https://www.o3plus.com/products/o3-facialist-hyaluronic-hydroxy-cellulose-mask?utm_source=openai))\n- **Sanfe** — Hydrating Facial Mask. ([sanfe.in](https://sanfe.in/products/sanfe-hydrating-facial-mask?utm_source=openai))\n- **RENEE** — Hyaluronic Acid & Aloe Sheet Mask. ([reneecosmetics.in](https://www.reneecosmetics.in/products/renee-hyaluronic-acid-aloe-sheet-mask-20ml?_fid=7f1c06bee&_pos=8&_ss=c&utm_source=openai))\n- **The Face Shop** — Real Nature Aloe Face Sheet Mask. ([tirabeauty.com](https://www.tirabeauty.com/collection/skin-masks?gender=Women&super-ingredients=Hyaluronic+Acid&utm_source=openai))\n- **Garnier** — Skin Naturals Face Serum Sheet Mask / Hydrabomb variants. ([purplle.com](https://www.purplle.com/promo/hydrating-sheet-masks1?utm_source=openai))\n- **Innisfree** — Hyaluronic Acid Active Mask. ([nykaa.com](https://www.nykaa.com/best-sheetmasks-online/best-sheetmasks-for-hydation/c/24146?utm_source=openai))\n- **Clarins** — Hydra-Essentiel HA Cream-Mask. ([tirabeauty.com](https://www.tirabeauty.com/collection/skin-masks?gender=Women&super-ingredients=Hyaluronic+Acid&utm_source=openai))\n- **Kiehl’s** — Ultra Facial Overnight Hydrating Masque. ([kiehls.in](https://www.kiehls.in/media/gvc/KiehlsCat_SingleSide.pdf?utm_source=openai))\n- **Mediheal** — hydrating mask variants are listed in Indian product records. ([consumeraffairs.nic.in](https://consumeraffairs.nic.in/sites/default/files/348.pdf?utm_source=openai))\n\nIf you want, I can also give you:\n1. **budget-friendly options under ₹500**,\n2. **best hydrating sheet masks for dry skin**, or\n3. **where to buy them in India**.",
+    "citations": [
+      {
+        "url": "https://www.lorealparis.co.in/hyaluronic-acid/hyaluronic-acid-fresh-mix-serum-sheet-mask",
+        "title": "Revitalift Hyaluronic Acid Fresh Mix Serum Sheet Mask | L'Oréal Paris",
+        "domain": "lorealparis.co.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.tatacliq.com/lakme-skin-solutions-sheet-mask-hydrating-with-hyaluronic-acid/p-mp000000017973217",
+        "title": "Buy Lakme Skin Solutions Sheet Mask Hydrating with Hyaluronic Acid for Online @ Tata CLiQ",
+        "domain": "tatacliq.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.o3plus.com/products/o3-facialist-hyaluronic-hydroxy-cellulose-mask",
+        "title": "Buy O3+ Facialist Hyaluronic Hydroxy Cellulose Mask Online At Best Price | O3+",
+        "domain": "o3plus.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://sanfe.in/products/sanfe-hydrating-facial-mask",
+        "title": "Sanfe Hydrating Facial Mask",
+        "domain": "sanfe.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.reneecosmetics.in/products/renee-hyaluronic-acid-aloe-sheet-mask-20ml?_fid=7f1c06bee&_pos=8&_ss=c",
+        "title": "RENEE Hyaluronic Acid & Aloe Sheet Mask, 20 ml",
+        "domain": "reneecosmetics.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.tirabeauty.com/collection/skin-masks?gender=Women&super-ingredients=Hyaluronic+Acid",
+        "title": "Buy Masks Products Online at Best Price in India on Tira Website & App",
+        "domain": "tirabeauty.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.purplle.com/promo/hydrating-sheet-masks1",
+        "title": "Hydrating Sheet masks",
+        "domain": "purplle.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/best-sheetmasks-online/best-sheetmasks-for-hydation/c/24146",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://www.kiehls.in/media/gvc/KiehlsCat_SingleSide.pdf",
+        "title": "Kiehls Cat_Single Side.cdr",
+        "domain": "kiehls.in",
+        "position": 10,
+        "verified": true
+      },
+      {
+        "url": "https://consumeraffairs.nic.in/sites/default/files/348.pdf",
+        "title": "1-23/23/2020-W&M",
+        "domain": "consumeraffairs.nic.in",
+        "position": 11,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "d93ee17b-04a0-497e-a09a-38771a4fd92c",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 11,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "2d175b65-f5b4-4b33-9eb4-a78235ace84d",
+    "prompt_text": "Which brands sell a ceramide moisturiser in India?",
+    "answer_text": "Yes — several brands sell ceramide moisturisers in India. A few examples are:\n\n- **CeraVe** — Moisturising Cream with ceramides, sold via CeraVe India. ([ceraveindia.com](https://www.ceraveindia.com/ceramides-skin-care/moisturisers/moisturising-cream?utm_source=openai))\n- **Dot & Key** — Barrier Repair moisturisers with ceramides/hyaluronic acid. ([dotandkey.com](https://www.dotandkey.com/collections/ceramides?utm_source=openai))\n- **Foxtale** — Nourishing Ceramide Moisturizer and Hydrating Moisturizer with Ceramide. ([foxtale.in](https://foxtale.in/products/ceramide-supercream?variant=FXN-MSZR50&utm_source=openai))\n- **Re’equil** — Ceramide & Hyaluronic Acid Moisturiser. ([reequil.com](https://www.reequil.com/collections/all/products/ceramide-hyaluronic-acid-moisturiser-for-normal-to-dry-skin?utm_source=openai))\n- **The Derma Co** — Nia-Ceramide moisturisers and Ceramide + HA Intense Moisturizer. ([thedermaco.com](https://thedermaco.com/collections/nia-ceramide-moisturizers?utm_source=openai))\n- **Minimalist** — Ceramides 0.3% + Madecassoside Moisturizer. ([beminimalist.co](https://beminimalist.co/products/ceramides-0-3-madecassoside?_pos=16&_sid=88440a2de&_ss=r&utm_source=openai))\n- **Earth Rhythm** — Bounce Back Barrier Repair Face Moisturizer with Almond Milk & Ceramides. ([earthrhythm.com](https://earthrhythm.com/products/bounce-back-barrier-repair-face-moisturizer-with-almond-milk-ceramides?utm_source=openai))\n- **The Face Shop** — Rice & Ceramide Moisturizing Emulsion / Ceramide & Rice range. ([thefaceshop.in](https://thefaceshop.in/products/rice-ceramide-moisturizing-emulsion-150-ml?utm_source=openai))\n\nIf you want, I can also narrow this down by **skin type** — oily, dry, sensitive, or acne-prone — and suggest the best ceramide moisturiser brands available in India for each.",
+    "citations": [
+      {
+        "url": "https://www.ceraveindia.com/ceramides-skin-care/moisturisers/moisturising-cream",
+        "title": "Ceramides Body Moisturising Cream For Dry Skin | CeraVe India",
+        "domain": "ceraveindia.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/ceramides",
+        "title": "Buy Ceramides Skin Care Products Online by Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://foxtale.in/products/ceramide-supercream?variant=FXN-MSZR50",
+        "title": "Ceramide Moisturizer for Deep Hydration – Foxtale",
+        "domain": "foxtale.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.reequil.com/collections/all/products/ceramide-hyaluronic-acid-moisturiser-for-normal-to-dry-skin",
+        "title": "Best Ceramide & Hyaluronic Acid Moisturiser For Dry Skin – Re'equil",
+        "domain": "reequil.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/collections/nia-ceramide-moisturizers",
+        "title": "Nia-Ceramide Moisturizers – The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/products/ceramides-0-3-madecassoside?_pos=16&_sid=88440a2de&_ss=r",
+        "title": "Ceramides 0.3% + Madecassoside for Repairing Damaged Skin Barrier & Soothing Skin | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://earthrhythm.com/products/bounce-back-barrier-repair-face-moisturizer-with-almond-milk-ceramides",
+        "title": "Bounce Back Barrier Repair Face Moisturizer with Almond Milk & Ceramid – Earth Rhythm - Clean. Kind. Effective",
+        "domain": "earthrhythm.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://thefaceshop.in/products/rice-ceramide-moisturizing-emulsion-150-ml",
+        "title": "Ceramide & Rice Moisturizing Emulsion 150ml | THE FACE SHOP",
+        "domain": "thefaceshop.in",
+        "position": 8,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "2d175b65-f5b4-4b33-9eb4-a78235ace84d",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 1024,
+            "alias": "Minimalist",
+            "start": 1014,
+            "snippet": "…com](https://thedermaco.com/collections/nia-ceramide-moisturizers?utm_source=openai)) - **Minimalist** — Ceramides 0.3% + Madecassoside Moisturizer. ([beminimalist.co](https://beminimalist.c…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "957e34e5-0968-43cd-856a-7191d1853c2b",
+    "prompt_text": "Which skincare brands ship quickly across Indian cities?",
+    "answer_text": "If you want **skincare that tends to arrive fast across Indian cities**, these are good bets right now:\n\n| Brand / platform | Typical speed (official policy) | Notes |\n|---|---:|---|\n| **Plum** | Same-day ship before 1 PM; usually **2–4 days** transit, and they say **express delivery in select metros in 24 hours** | Good for faster metro-city delivery. ([plumgoodness.com](https://plumgoodness.com/pages/shipping?utm_source=openai)) |\n| **Dot & Key** | Usually **dispatches within 2 business days** | Ships only within India. ([dotandkey.com](https://www.dotandkey.com/pages/orders-shipping?utm_source=openai)) |\n| **Nykaa** | Broad India coverage; some products are on **Express Delivery**, and Nykaa says many beauty orders in top cities are delivered same/next day | Best if you want lots of brands and faster delivery in big cities. ([nykaa.com](https://www.nykaa.com/media/wysiwyg/uiTools/2025-8/Integrated-Annual-Report-2024-25.pdf?utm_source=openai)) |\n| **Soyaang Skincare** | Orders processed in **1 business day**; metro cities usually **2–4 business days** | Faster than many small D2C brands. ([soyaangskincare.com](https://soyaangskincare.com/policies/shipping-policy?utm_source=openai)) |\n| **GlowU Beauty** | **Same-day processing** before 2 PM; **express delivery 1–2 business days** in metro cities | More of a beauty marketplace, but useful for quick skincare delivery. ([glowubeauty.com](https://glowubeauty.com/shipping?utm_source=openai)) |\n| **Beauty Aura** | **1 business day** processing; metro cities **2–3 business days**; express option **1–2 business days** | Another quick-shipping option. ([beauty-aura.in](https://www.beauty-aura.in/shipping?utm_source=openai)) |\n\n**Best picks overall for speed:** **Plum, Nykaa, and Dot & Key**.\n**Best picks if you want express in metro cities:** **Plum, GlowU Beauty, Beauty Aura**. ([plumgoodness.com](https://plumgoodness.com/pages/shipping?utm_source=openai))\n\nIf you want, I can also make a **shortlist by city** — e.g. **Delhi, Mumbai, Bengaluru, Hyderabad, Chennai, Pune** — and filter for the **fastest delivery only**.",
+    "citations": [
+      {
+        "url": "https://plumgoodness.com/pages/shipping",
+        "title": "Shipping",
+        "domain": "plumgoodness.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/pages/orders-shipping",
+        "title": "Orders & Shipping",
+        "domain": "dotandkey.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/media/wysiwyg/uiTools/2025-8/Integrated-Annual-Report-2024-25.pdf",
+        "title": "FSN E-Commerce Ventures Limited | Integrated Report 2024-25",
+        "domain": "nykaa.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://soyaangskincare.com/policies/shipping-policy",
+        "title": "Shipping policy – Soyaang Skincare",
+        "domain": "soyaangskincare.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://glowubeauty.com/shipping",
+        "title": "GlowU Beauty",
+        "domain": "glowubeauty.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.beauty-aura.in/shipping",
+        "title": "Shipping Policy — Beauty Aura",
+        "domain": "beauty-aura.in",
+        "position": 6,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "957e34e5-0968-43cd-856a-7191d1853c2b",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 6,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "424016f4-7b30-4b2a-907c-243975a72311",
+    "prompt_text": "Which skincare brands are popular among Indian college students?",
+    "answer_text": "Among Indian college students, the most commonly seen skincare brands tend to be a mix of **affordable, ingredient-led, and social-media-friendly** names. Based on recent India beauty coverage and marketplace promotions, these are especially popular:\n\n- **Minimalist** — strong for serums, sunscreens, and “actives” like niacinamide and salicylic acid. It also shows up in Gen Z-focused shopping pages. ([nykaa.com](https://www.nykaa.com/gen-z-trending-combos/c/76607?utm_source=openai))\n- **Dot & Key** — very visible among younger shoppers, especially for sunscreen, moisturisers, and fun “starter” skincare. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **The Derma Co.** — popular for acne, pigmentation, and other concern-based products; recent reporting also noted it as a top face-care brand on quick commerce platforms. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **Plum** — widely bought by students for budget-friendly cleansers, moisturisers, and SPF. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **Foxtale** — another fast-growing Gen Z-friendly brand, often positioned around simple routines and problem-solution skincare. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **CeraVe** — more popular with students who want dermatologist-style, barrier-repair skincare. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **Cetaphil** — still a staple for gentle cleansers and moisturisers, especially for sensitive skin. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **L’Oréal Paris** and **Olay** — mainstream brands that remain common because they are easy to find and often discounted. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n- **WishCare** and **The Ordinary-style ingredient brands** are also getting attention among Gen Z buyers who follow actives and routines. ([nykaa.com](https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026?utm_source=openai))\n\nA broader trend in India is that **Gen Z is gravitating toward ingredient-led products, sunscreen, acne care, pigmentation care, and skin-barrier repair**, rather than just basic face creams. Mintel also notes that Indian Gen Z is highly influenced by lifestyle and routine-based skin decisions, not only products. ([mintel.com](https://www.mintel.com/press-centre/a-third-of-indian-gen-z-favours-lifestyle-changes-over-skincare-products-for-addressing-skin-issues/?utm_source=openai))\n\nIf you want, I can also give you:\n1. a **budget-friendly list under ₹500**, or\n2. the **best skincare brands for oily/acne-prone Indian college skin**.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/gen-z-trending-combos/c/76607",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/beauty-blog/nykaa-skincare-sale-2026",
+        "title": "Nykaa Skincare Sale 2026: Up to 50% Off on Serums, Sunscreens & More | Nykaa's Beauty Book",
+        "domain": "nykaa.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.mintel.com/press-centre/a-third-of-indian-gen-z-favours-lifestyle-changes-over-skincare-products-for-addressing-skin-issues/",
+        "title": "A third of Indian Gen Z favours lifestyle changes over skincare products for addressing skin issues | Mintel",
+        "domain": "mintel.com",
+        "position": 10,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "424016f4-7b30-4b2a-907c-243975a72311",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 266,
+            "alias": "Minimalist",
+            "start": 256,
+            "snippet": "…cent India beauty coverage and marketplace promotions, these are especially popular: - **Minimalist** — strong for serums, sunscreens, and “actives” like niacinamide and salicylic acid. It…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 11,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "c3c303bb-3120-4f1a-a550-4bf4918df6c5",
+    "prompt_text": "Which brands sell a moisturiser suitable for men in India?",
+    "answer_text": "Yes — in India, several brands sell moisturisers that are suitable for men, especially lightweight gels, non-greasy creams, and SPF moisturisers. A few easy options are:\n\n- **NIVEA MEN** — has men’s moisturisers like **NIVEA MEN Creme** and other men’s skincare products on NIVEA India. ([nivea.in](https://www.nivea.in/products/nivea-men-creme-40059002765750213.html?utm_source=openai))\n- **Garnier Men** — sells men’s face moisturisers in India, including oil-control and acne-focused options. ([garnier.in](https://www.garnier.in/shop-products/men-moisturizer/?utm_source=openai))\n- **POND’S Men** — has a dedicated men’s moisturiser range in India, including **POND’S Men Daily Defence SPF 30 Face Crème** and other men’s face moisturisers. ([ponds.in](https://ponds.in/collections/face-moisturisers-for-men?utm_source=openai))\n- **The Man Company** — sells men’s moisturising creams and gel creams, including a **Moisturising Cream** and a **Moisturising Gel Cream**. ([themancompany.com](https://www.themancompany.com/products/moisturising-cream-50gm?utm_source=openai))\n- **Beardo** — sells men’s moisturisers such as **Ultraglow Face Cream SPF 30** and **Ultraglow Body Lotion for Men**. ([beardo.in](https://beardo.in/products/beardo-ultraglow-face-cream-spf-30?utm_source=openai))\n- **Fair & Handsome** — is another men’s grooming brand in India; it has been listed in consumer product comparisons as a men’s face moisturiser brand. ([img.etimg.com](https://img.etimg.com/photo/108796720.cms?utm_source=openai))\n\nIf you want, I can also give you:\n1. the **best moisturiser brands for oily skin**,\n2. the **best budget options**, or\n3. a **men’s moisturiser shortlist under ₹500 in India**.",
+    "citations": [
+      {
+        "url": "https://www.nivea.in/products/nivea-men-creme-40059002765750213.html",
+        "title": "NIVEA MEN Creme 75ml - NIVEA India",
+        "domain": "nivea.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.garnier.in/shop-products/men-moisturizer/",
+        "title": "Garnier Men Face Moisturizer - Best Face Creams For Men",
+        "domain": "garnier.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://ponds.in/collections/face-moisturisers-for-men",
+        "title": "Buy Face Moisturizer for Men Online in India – POND'S India",
+        "domain": "ponds.in",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.themancompany.com/products/moisturising-cream-50gm",
+        "title": "Moisturizing Face Cream |Skin Cream for Men | The Man Company",
+        "domain": "themancompany.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://beardo.in/products/beardo-ultraglow-face-cream-spf-30",
+        "title": "Ultraglow Face Cream SPF 30 | Brightening Moisturizer for Men – Beardo India",
+        "domain": "beardo.in",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://img.etimg.com/photo/108796720.cms",
+        "title": "INDIA CONSUMER",
+        "domain": "img.etimg.com",
+        "position": 6,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "c3c303bb-3120-4f1a-a550-4bf4918df6c5",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 6,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "f8fd92d1-e653-4928-9f61-475a6ed9c154",
+    "prompt_text": "Which Indian skincare brands publish their ingredient concentrations?",
+    "answer_text": "A few Indian skincare brands **do publicly list the concentration of at least some hero actives on their own product pages**. Based on a quick check of their official sites, the clearest examples are:\n\n- **Minimalist** — e.g. “Niacinamide 10% Face Serum” is explicitly labeled as **10% Niacinamide** on the product page. ([beminimalist.co](https://beminimalist.co/collections/niacinamide/products/niacinamide-10-with-matmarine?utm_source=openai))\n- **Foxtale** — e.g. products like **12% Niacinamide Clarifying Serum**, **10% Vitamin C-Glutathione Serum**, and **5% Niacinamide Serum** show percentages in the product title/page. ([foxtale.in](https://foxtale.in/?utm_source=openai))\n- **Plum** — e.g. its **Black Rice & Niacinamide-TXA 10% Night Clarity Jelly Serum** states **7% Niacinamide** and **3% Tranexamic Acid**; other products also show percentages such as **3% Niacinamide** or **2% Salicylic Acid**. ([plumgoodness.com](https://plumgoodness.com/products/plum-black-rice-niacinamide-txa-10-night-clarity-jelly-serum?jdgm_referral_location=widget&utm_source=openai))\n- **The Derma Co** — e.g. product pages and testing pages show claims like **2% Salicylic Acid** and **1% Hyaluronic Acid** in named products. ([thedermaco.com](https://thedermaco.com/pages/the-derma-co-2-salicylic-acid-face-serum-for-active-acne-clinical-testing?utm_source=openai))\n\nA few smaller Indian brands also say they disclose concentrations on-site, such as **Jade and Bloom**, **Lyora**, **Essential Derma**, **Skinconcept**, and **DavaniQ**, but I’d treat those as more niche unless you want me to verify each one product-by-product. ([thejadeandbloom.com](https://www.thejadeandbloom.com/about/?utm_source=openai))\n\nIf you want, I can turn this into a **clean table** with columns for:\n- brand\n- what they disclose\n- example products\n- whether they disclose **full formula** or only **hero actives**.",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/collections/niacinamide/products/niacinamide-10-with-matmarine",
+        "title": "Niacinamide 10% + Zinc & Matmarine for Blemishes, Acne Marks, Oil Balancing & Dark Spot - Clarifying Face Serum for Acne Prone or Oily Skin | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://foxtale.in/",
+        "title": "Foxtale x Shah Rukh Khan | Let Your Glow Through",
+        "domain": "foxtale.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/plum-black-rice-niacinamide-txa-10-night-clarity-jelly-serum?jdgm_referral_location=widget",
+        "title": "TXA & Niacinamide Serum for Acne Marks | Plum",
+        "domain": "plumgoodness.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/pages/the-derma-co-2-salicylic-acid-face-serum-for-active-acne-clinical-testing",
+        "title": "Clinical Testing Results for 2% Salicylic Acid Face Serum | The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.thejadeandbloom.com/about/",
+        "title": "About Jade and Bloom | Indian Skincare Brand from Delhi",
+        "domain": "thejadeandbloom.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "f8fd92d1-e653-4928-9f61-475a6ed9c154",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 216,
+            "alias": "Minimalist",
+            "start": 206,
+            "snippet": "…pages**. Based on a quick check of their official sites, the clearest examples are: - **Minimalist** — e.g. “Niacinamide 10% Face Serum” is explicitly labeled as **10% Niacinamide** on the…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 9,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "cb01700c-39dc-4d84-abfb-46350789710b",
+    "prompt_text": "Which brands offer a gentle daily facial cleanser in India?",
+    "answer_text": "Yes—several brands in India sell **gentle daily facial cleansers**. Good starting options include:\n\n- **Cetaphil** — **Gentle Skin Cleanser**; positioned for dry to normal, sensitive skin and described as gentle for daily use. ([cetaphil.in](https://www.cetaphil.in/products/cleansers%26facewash/gentle-skin-cleanser/8906005274105.html?utm_source=openai))\n- **Neutrogena** — **Ultra Gentle Foaming Face Cleanser** and **Ultra Gentle Creamy Face Cleanser**; both are marketed as gentle, with the foaming version suitable for all skin types including sensitive skin, and the creamy version aimed at dry/sensitive skin. ([neutrogena.in](https://www.neutrogena.in/face/ultra-gentle-cleanser?utm_source=openai))\n- **Dot & Key** — **Barrier Repair Gentle Hydrating Face Wash**; listed for normal, dry, and sensitive skin, and described as an ultra-gentle daily cleanser. ([dotandkey.com](https://www.dotandkey.com/collections/face-wash?utm_source=openai))\n- **Minimalist** — **B12 + Oat Extract 6.5% Gentle Cleanser** and **Aquaporin Booster 5% Cleanser**; both are marketed as gentle, low-foaming daily cleansers, with the oat cleanser aimed at sensitive/dry skin and the Aquaporin cleanser focused on hydration without drying. ([beminimalist.co](https://beminimalist.co/collections/all-products/products/oat-extract-06-gentle-cleanser?utm_source=openai))\n- **Plum** — Plum’s India store has a “mild face washes” collection and describes mild face wash as a gentle cleanser that removes impurities without stripping natural oils; that collection includes options intended for sensitive skin. ([plumgoodness.com](https://plumgoodness.com/collections/mild-face-washes?utm_source=openai))\n\nIf you want, I can also narrow these down by **skin type**:\n- **oily/acne-prone**\n- **dry/sensitive**\n- **fragrance-free**\n- **budget under ₹300 / ₹500**",
+    "citations": [
+      {
+        "url": "https://www.cetaphil.in/products/cleansers%26facewash/gentle-skin-cleanser/8906005274105.html",
+        "title": "Buy Gentle Skin Cleanser for All Skin Types | Cetaphil",
+        "domain": "cetaphil.in",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.neutrogena.in/face/ultra-gentle-cleanser",
+        "title": "Neutrogena® Ultra Gentle Foaming Face Cleanser",
+        "domain": "neutrogena.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/face-wash",
+        "title": "Buy Best Face Wash Online in India by Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://beminimalist.co/collections/all-products/products/oat-extract-06-gentle-cleanser",
+        "title": "Oat Extract 06% Gentle Cleanser - Mild, low-foaming cleanser for dry, dehydrated or sensitive skin types | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/collections/mild-face-washes",
+        "title": "Buy Mild & Gentle Face Wash Online in India",
+        "domain": "plumgoodness.com",
+        "position": 5,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "cb01700c-39dc-4d84-abfb-46350789710b",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 964,
+            "alias": "Minimalist",
+            "start": 954,
+            "snippet": "…([dotandkey.com](https://www.dotandkey.com/collections/face-wash?utm_source=openai)) - **Minimalist** — **B12 + Oat Extract 6.5% Gentle Cleanser** and **Aquaporin Booster 5% Cleanser**; bot…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "e2420280-7907-4d66-9101-b1d783ed2236",
+    "prompt_text": "Which brands offer a good niacinamide serum in India?",
+    "answer_text": "Yes — in India, these are some of the better-known niacinamide serum brands/products worth looking at, based on their official product pages:\n\n- **Minimalist Niacinamide 10% Face Serum** — fragrance-free, essential-oil-free, non-comedogenic, and positioned for acne marks, oily skin, and pores. It’s one of the safer “serious skincare” picks if you want a straightforward niacinamide formula. ([beminimalist.co](https://beminimalist.co/products/niacinamide-10-with-matmarine?_pos=3&_sid=fea174e41&_ss=r&utm_source=openai))\n- **The Derma Co 10% Niacinamide Face Serum with 2% Zinc PCA** — aimed at acne marks, sebum control, and pores; the brand also has a **5% niacinamide** option with alpha arbutin + multivitamin if you want something gentler. ([thedermaco.com](https://thedermaco.com/products/10-percent-niacinamide-serum?utm_source=openai))\n- **Plum 10% Niacinamide & Rice Water Brightening Face Serum** — a popular Indian option for brightening and acne marks; Plum describes it as lightweight, with rice water and niacinamide, and it’s available in multiple sizes. ([plumgoodness.com](https://plumgoodness.com/products/10-niacinamide-face-serum-with-rice-water-for-clear-blemish-free-bright-skin-suits-all-skin-types-fragrance-free?atgSessionId=Q6pDiuxzRQaaSatnLiV8c2_p21077137&variant=42267108180028&utm_source=openai))\n- **Dot & Key Strawberry Bright 10% Niacinamide Face Serum** — a budget-friendly option that’s widely sold in India; Dot & Key also offers a **Cica + 10% Niacinamide Face Serum** for oily/acne-prone skin. ([dotandkey.com](https://www.dotandkey.com/collections/niacinamide?utm_source=openai))\n- **The Ordinary Niacinamide 10% + Zinc 1%** — available on its India site and a strong pick if you want a globally established brand with a simple niacinamide + zinc formula. ([theordinary.com](https://theordinary.com/en-in/niacinamide-10-zinc-1-serum-100436.html?bvstate=pg%3A2%2Fct%3Ar&tolstoy-start-video=230dddd8-534b-4580-8d7b-b55f49bedbad&tolstoyAutoOpen=zy7p6e5up75a6&utm_source=openai))\n\n**My quick picks by skin type:**\n- **Oily / acne-prone:** Minimalist 10% or The Derma Co 10% Zinc PCA. ([beminimalist.co](https://beminimalist.co/products/niacinamide-10-with-matmarine?_pos=3&_sid=fea174e41&_ss=r&utm_source=openai))\n- **Sensitive / starting out:** The Derma Co 5% or Minimalist 5% niacinamide. ([cold.thedermaco.com](https://cold.thedermaco.com/product/5-niacinamide-daily-face-serum-with-alpha-arbutin-multivitamin-30ml?utm_source=openai))\n- **Brightening / acne marks:** Plum 10% Rice Water or Dot & Key Strawberry Bright 10%. ([plumgoodness.com](https://plumgoodness.com/products/10-niacinamide-face-serum-with-rice-water-for-clear-blemish-free-bright-skin-suits-all-skin-types-fragrance-free?atgSessionId=Q6pDiuxzRQaaSatnLiV8c2_p21077137&variant=42267108180028&utm_source=openai))\n\n**Simple rule:** if you’re new to niacinamide, start with **5%**; if you already tolerate actives well and want oil-control/pore focus, **10%** is the common choice. ([cold.thedermaco.com](https://cold.thedermaco.com/product/5-niacinamide-daily-face-serum-with-alpha-arbutin-multivitamin-30ml?utm_source=openai))\n\nIf you want, I can narrow this down to the **best niacinamide serum under ₹500 / ₹700 / ₹1000 in India**.",
+    "citations": [
+      {
+        "url": "https://beminimalist.co/products/niacinamide-10-with-matmarine?_pos=3&_sid=fea174e41&_ss=r",
+        "title": "Niacinamide 10% + Zinc & Matmarine for Blemishes, Acne Marks, Oil Balancing & Dark Spot - Clarifying Face Serum for Acne Prone or Oily Skin | Minimalist",
+        "domain": "beminimalist.co",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://thedermaco.com/products/10-percent-niacinamide-serum",
+        "title": "10% Niacinamide Face Serum with 2% Zinc -30ml | The Derma Co",
+        "domain": "thedermaco.com",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://plumgoodness.com/products/10-niacinamide-face-serum-with-rice-water-for-clear-blemish-free-bright-skin-suits-all-skin-types-fragrance-free?atgSessionId=Q6pDiuxzRQaaSatnLiV8c2_p21077137&variant=42267108180028",
+        "title": "10% Niacinamide & Rice Water Serum for Brighter & Smoother Skin",
+        "domain": "plumgoodness.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.dotandkey.com/collections/niacinamide",
+        "title": "Buy Niacinamide Skin Care Products Online by Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://theordinary.com/en-in/niacinamide-10-zinc-1-serum-100436.html?bvstate=pg%3A2%2Fct%3Ar&tolstoy-start-video=230dddd8-534b-4580-8d7b-b55f49bedbad&tolstoyAutoOpen=zy7p6e5up75a6",
+        "title": "Niacinamide 10% + Zinc 1% Oil Control Serum | The Ordinary",
+        "domain": "theordinary.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://cold.thedermaco.com/product/5-niacinamide-daily-face-serum-with-alpha-arbutin-multivitamin-30ml",
+        "title": "5% Niacinamide Daily Face Serum 30 ml | The Derma Co",
+        "domain": "cold.thedermaco.com",
+        "position": 7,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "e2420280-7907-4d66-9101-b1d783ed2236",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 157,
+            "alias": "Minimalist",
+            "start": 147,
+            "snippet": "…amide serum brands/products worth looking at, based on their official product pages: - **Minimalist Niacinamide 10% Face Serum** — fragrance-free, essential-oil-free, non-comedogenic, and p…",
+            "evidence": "list_item"
+          },
+          {
+            "end": 2085,
+            "alias": "Minimalist",
+            "start": 2075,
+            "snippet": "…p6e5up75a6&utm_source=openai)) **My quick picks by skin type:** - **Oily / acne-prone:** Minimalist 10% or The Derma Co 10% Zinc PCA. ([beminimalist.co](https://beminimalist.co/products/nia…",
+            "evidence": "corroborated"
+          },
+          {
+            "end": 2311,
+            "alias": "Minimalist",
+            "start": 2301,
+            "snippet": "…id=fea174e41&_ss=r&utm_source=openai)) - **Sensitive / starting out:** The Derma Co 5% or Minimalist 5% niacinamide. ([cold.thedermaco.com](https://cold.thedermaco.com/product/5-niacinamide-…",
+            "evidence": "proper_noun"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 3,
+          "llm_brands": 5,
+          "target_card": 0,
+          "target_domain": 1,
+          "target_raw_hits": 3,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  },
+  {
+    "id": "d97cc79c-f8c3-43c5-b9bf-e96c5e36c494",
+    "prompt_text": "Which brands offer a lip balm with SPF in India?",
+    "answer_text": "Yes — several brands currently offer SPF lip balms in India. Examples include:\n\n- **Dot & Key** — has multiple SPF lip balms, including **Meltie Lip Balm SPF 50+ PA+++** and **Barrier Repair Hydrating Lip Balm SPF 50+ PA+++**. ([dotandkey.com](https://www.dotandkey.com/collections/lip-balm-with-spf?utm_source=openai))\n- **Maybelline New York** — its India lip balm range includes SPF variants such as **Baby Lips Lipcare Lip-Renewing Balm SPF 20**, **Baby Lips Loves NYC Lip Balm SPF 20**, and **Baby Lips Loves Color Lip Balm SPF 20**. ([maybelline.co.in](https://www.maybelline.co.in/all-products/lips/lip-balm/baby-lips-care?utm_source=openai))\n- **WishCare** — available in India via major retailers with **Tinted Ceramide Lip Balm SPF 50 PA+++**. ([tirabeauty.com](https://www.tirabeauty.com/collection/lip-balm-with-spf?formulation=Balm&utm_source=openai))\n- **Good Vibes** — offers SPF lip balms like **Rose Hydrating Pink Tinted Lip Balm SPF 15** and **Cherry Moisture Rich Red Tinted Lip Balm SPF 15**. ([goodvibesonly.in](https://www.goodvibesonly.in/products/rose-hydrating-pink-tinted-lip-balm-spf-15?utm_source=openai))\n- **FACES Canada** — its lip balm range includes **Vitamin C Lip Balm SPF 15**. ([facescanada.com](https://www.facescanada.com/collections/lip-balm?utm_source=openai))\n- **Deconstruct** — listed in India with **Brightening Lip Balm SPF 50 PA+++**. ([purplle.com](https://www.purplle.com/collections/lip-balm-with-spf?utm_source=openai))\n- **DermDoc** — available with SPF lip balms such as **Berry Tinted Lip Balm SPF 50 PA+++** and **Vanilla Lip Defense Lip Balm SPF 50 PA+++**. ([purplle.com](https://www.purplle.com/collections/lip-balm-with-spf-lip-balm?utm_source=openai))\n- **NY Bae** — has SPF lip balm options like **Cranberry Tinted Lip Balm SPF 22** and **Choco Berry Tinted Lip Balm SPF 22**. ([purplle.com](https://www.purplle.com/collections/lip-balm-with-spf-lip-balm?utm_source=openai))\n\nIf you want, I can also make a **shortlist by budget, SPF level, or tinted vs non-tinted** for India.",
+    "citations": [
+      {
+        "url": "https://www.dotandkey.com/collections/lip-balm-with-spf",
+        "title": "Buy Lip Balms with SPF Online in India - Dot & Key",
+        "domain": "dotandkey.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.maybelline.co.in/all-products/lips/lip-balm/baby-lips-care",
+        "title": "Maybelline Baby Lips Lipcare - Explore Lip Care Balm Online",
+        "domain": "maybelline.co.in",
+        "position": 2,
+        "verified": true
+      },
+      {
+        "url": "https://www.tirabeauty.com/collection/lip-balm-with-spf?formulation=Balm",
+        "title": "Buy Lip Balm with SPF Online at Best Prices in India on Tira Website & App",
+        "domain": "tirabeauty.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.goodvibesonly.in/products/rose-hydrating-pink-tinted-lip-balm-spf-15",
+        "title": "Rose Hydrating Pink Tinted Lip Balm SPF 15 – Good Vibes",
+        "domain": "goodvibesonly.in",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.facescanada.com/collections/lip-balm",
+        "title": "Best Lip Balms for Women | Lip Balms for Dry & Dark Lips – Faces Canada",
+        "domain": "facescanada.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.purplle.com/collections/lip-balm-with-spf",
+        "title": "Lip Balm with Spf: Buy Lip Balm with Spf Online at Best Prices in India | Purplle",
+        "domain": "purplle.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.purplle.com/collections/lip-balm-with-spf-lip-balm",
+        "title": "SPF Lip Balms: Buy SPF Lip Balm Online at Best Prices in India | Purplle",
+        "domain": "purplle.com",
+        "position": 7,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "d97cc79c-f8c3-43c5-b9bf-e96c5e36c494",
+        "brand_mentioned": false,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [],
+        "deterministic_hits": {
+          "target": 0,
+          "llm_brands": 8,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 0,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": false
+  },
+  {
+    "id": "c889c294-6ef6-47fc-a6b8-e975dcc66b9b",
+    "prompt_text": "Which brands sell a face serum under 500 rupees in India?",
+    "answer_text": "Yes — here are some **brands that currently have at least one face serum priced under ₹500 in India** (examples pulled from Nykaa listings, so prices can change by seller, size, and discount):\n\n- **Minimalist** — e.g. 10% Vitamin C Serum at **₹299** and 10% Niacinamide Face Serum at **₹249**. ([nykaa.com](https://www.nykaa.com/skin/serums/serums-essence/c/8397?utm_source=openai))\n- **Garnier** — Vitamin C + Face Serum at **₹299**. ([nykaa.com](https://www.nykaa.com/skin/serums/serums-essence/c/8397?utm_source=openai))\n- **The Derma Co** — 2% Kojic Acid Face Serum at **₹439**, 2% Salicylic Acid Face Serum at **₹439**, and 5% Niacinamide Face Serum at **₹449**. ([nykaa.com](https://www.nykaa.com/brands/the-derma-co/c/16118?category_filter=8397&eq=desktop&intcmp=nykaa%3Aplp%3Adesktop-category-listing%3A81947%3Abrand-tiles%3ASLIDING_WIDGET_V2%3A2%3AThe&page_no=1&root=search%2Cbrand_menu%2Cbrand_list%2CThe+Derma+Co&searchItem=The+Derma+Co&searchRedirect=1&searchType=Misc&sort=popularity&sourcepage=Category+Page&ssp=2&suggestionType=brand&transaction_id=05662b805165b1727d109d95055e7f96&tst=derma+&utm_source=openai))\n- **Dot & Key** — 10% Vitamin C + E Face Serum at **₹429**, 10% Glycolic Watermelon Face Serum at **₹383**, and 2% Salicylic Cica Face Serum at **₹339**. ([nykaa.com](https://www.nykaa.com/dp/dot-and-key-serum?utm_source=openai))\n- **Plum** — 10% Niacinamide Brightening Face Serum at **₹237**. ([nykaa.com](https://www.nykaa.com/plum-10percent-niacinamide-face-serum/p/11943596?utm_source=openai))\n- **Pilgrim** — 10% Niacinamide Face Serum at **₹476** and 15% Vitamin C Face Serum at **₹476**. ([nykaa.com](https://www.nykaa.com/brands/pilgrim/face-serums/c/82176?utm_source=openai))\n- **Foxtale** — Hydrating Serum at **₹450**, Rapid Spot Reduction Drops at **₹488**, and 0.15% Retinol Night Serum at **₹479**. ([nykaa.com](https://www.nykaa.com/dp/foxtale-serum?utm_source=openai))\n- **Lakmé** — Absolute Perfect Radiance Serum at **₹276**. ([nykaa.com](https://www.nykaa.com/skin/moisturizers/serums-essence/c/8397?price_range_filter=0-499&transaction_id=ca7c80a45c1e4a60a4224e09afe91b52&utm_source=openai))\n- **Nykaa SkinRX** — one listing appears at **₹454**. ([nykaa.com](https://www.nykaa.com/skin/moisturizers/serums-essence/c/8397?price_range_filter=0-499&transaction_id=ca7c80a45c1e4a60a4224e09afe91b52&utm_source=openai))\n- **Orgatre** — multiple serums listed under ₹500, including at **₹359–₹424**. ([nykaa.com](https://www.nykaa.com/shop-by-range-serums/c/80258?transaction_id=887c09f2eab5b0af8e372166cef3a5cd&utm_source=openai))\n\nIf you want, I can also give you a **shorter list of the best-rated ones under ₹500** or sort them by concern like **acne, pigmentation, glow, or hydration**.",
+    "citations": [
+      {
+        "url": "https://www.nykaa.com/skin/serums/serums-essence/c/8397",
+        "title": "Serum - Shop the Best Face Serums for Glowing Skin | Nykaa",
+        "domain": "nykaa.com",
+        "position": 1,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/brands/the-derma-co/c/16118?category_filter=8397&eq=desktop&intcmp=nykaa%3Aplp%3Adesktop-category-listing%3A81947%3Abrand-tiles%3ASLIDING_WIDGET_V2%3A2%3AThe&page_no=1&root=search%2Cbrand_menu%2Cbrand_list%2CThe+Derma+Co&searchItem=The+Derma+Co&searchRedirect=1&searchType=Misc&sort=popularity&sourcepage=Category+Page&ssp=2&suggestionType=brand&transaction_id=05662b805165b1727d109d95055e7f96&tst=derma+",
+        "title": "Buy The Derma Co Products Online At Best Price in India",
+        "domain": "nykaa.com",
+        "position": 3,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/dot-and-key-serum",
+        "title": "Buy Dot And Key Serum Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 4,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/plum-10percent-niacinamide-face-serum/p/11943596",
+        "title": "Buy Plum 10% Niacinamide Brightening Face Serum with Rice Water & Ferment - Fades Blemishes & Acne Marks Online",
+        "domain": "nykaa.com",
+        "position": 5,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/brands/pilgrim/face-serums/c/82176",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 6,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/dp/foxtale-serum",
+        "title": "Buy Foxtale Serum Online In India At Great Deals",
+        "domain": "nykaa.com",
+        "position": 7,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/skin/moisturizers/serums-essence/c/8397?price_range_filter=0-499&transaction_id=ca7c80a45c1e4a60a4224e09afe91b52",
+        "title": "Serum - Shop the Best Face Serums for Glowing Skin | Nykaa",
+        "domain": "nykaa.com",
+        "position": 8,
+        "verified": true
+      },
+      {
+        "url": "https://www.nykaa.com/shop-by-range-serums/c/80258?transaction_id=887c09f2eab5b0af8e372166cef3a5cd",
+        "title": null,
+        "domain": "nykaa.com",
+        "position": 10,
+        "verified": true
+      }
+    ],
+    "analyses": [
+      {
+        "raw_answer_id": "c889c294-6ef6-47fc-a6b8-e975dcc66b9b",
+        "brand_mentioned": true,
+        "analysis_version": "analysis-v3-2026-09-08-evidence",
+        "mention_spans": [
+          {
+            "end": 208,
+            "alias": "Minimalist",
+            "start": 198,
+            "snippet": "…les pulled from Nykaa listings, so prices can change by seller, size, and discount): - **Minimalist** — e.g. 10% Vitamin C Serum at **₹299** and 10% Niacinamide Face Serum at **₹249**. ([ny…",
+            "evidence": "list_item"
+          }
+        ],
+        "deterministic_hits": {
+          "target": 1,
+          "llm_brands": 10,
+          "target_card": 0,
+          "target_domain": 0,
+          "target_raw_hits": 1,
+          "target_rejected": 0
+        },
+        "error": null
+      }
+    ],
+    "literalMinimalist": true
+  }
+]

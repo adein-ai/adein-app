@@ -1,0 +1,11 @@
+{
+  "generationErrors": {
+    "{\"engine\":\"claude\",\"status\":\"error\",\"error\":\"http (400)\"}": 17,
+    "{\"engine\":\"perplexity\",\"status\":\"error\",\"error\":\"rate_limit (429): {\\\"error\\\":{\\\"message\\\":\\\"Request rate limit exceeded, please try again later.\\\",\\\"type\\\":\\\"request_rate_limit_exceeded\\\",\\\"code\\\":429}}\"}": 3
+  },
+  "analysisErrors": {
+    "{\"status\":\"ok\",\"error\":\"anthropic_http_400\"}": 23,
+    "{\"status\":\"ok\",\"error\":\"unparseable_extraction\"}": 2
+  },
+  "firstAnswerSeconds": 15.429
+}

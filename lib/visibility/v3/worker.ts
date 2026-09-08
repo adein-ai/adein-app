@@ -620,12 +620,25 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   await accountSubmission(run, deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId }).flatMap(r => r.answer ? [r.answer] : []), deps);
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.
-  const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => ({
-    run,
-    job,
-    request: requestFor(run, job),
-    answer: answer ?? blankAnswer("error", "collector_missing", now),
-  }));
+  // Oxylabs buys one job per prompt, so each answer carries its OWN vendor job id. Without this
+  // every row is labelled with the run's first id and a single answer cannot be traced back to
+  // the job that produced it.
+  const jobIdByIndex = new Map<number, string>();
+  if (oxylabs) {
+    for (const record of records) {
+      const id = (record.raw as { oxylabs_job_id?: unknown }).oxylabs_job_id;
+      if (typeof id === "string" && id) jobIdByIndex.set(record.index, id);
+    }
+  }
+  const submittedIndex = new Map(submitted.map((j, i) => [j.promptHash, i + 1]));
+  const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => {
+    const resolved = answer ?? blankAnswer("error", "collector_missing", now);
+    if (oxylabs && answer) {
+      const perJobId = jobIdByIndex.get(submittedIndex.get(job.promptHash) ?? -1);
+      if (perJobId) resolved.vendorJobId = perJobId;
+    }
+    return { run, job, request: requestFor(run, job), answer: resolved };
+  });
   await storeAndRecord(run, inputs, deps);
   if (!brand) return closeWithoutBrand(run, deps);
 

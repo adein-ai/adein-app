@@ -1,0 +1,136 @@
+{
+  "workspace": "8393f92c-dc67-4dea-83dc-358b38427974",
+  "engines": [
+    "chatgpt",
+    "gemini",
+    "perplexity"
+  ],
+  "prompts": 40,
+  "rounds": [
+    {
+      "round": 1,
+      "days": [
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10"
+      ],
+      "wallClockMinutes": 8,
+      "visibilityPct": 86.67,
+      "mentionedAnswers": 104,
+      "analysedAnswers": 120,
+      "prominence": 52.21,
+      "positionUnavailable": 0,
+      "byEngine": {
+        "chatgpt": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 33,
+          "mentionRatePct": 82.5
+        },
+        "gemini": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 36,
+          "mentionRatePct": 90
+        },
+        "perplexity": {
+          "method": "api",
+          "answers": 40,
+          "mentioned": 35,
+          "mentionRatePct": 87.5
+        }
+      },
+      "spendByEngine": {
+        "chatgpt": 0.06,
+        "perplexity": 0.2173,
+        "analysis": 0.306,
+        "gemini": 0.06
+      },
+      "roundSpendUsd": 0.6425
+    },
+    {
+      "round": 2,
+      "days": [
+        "2026-09-11",
+        "2026-09-12",
+        "2026-09-13"
+      ],
+      "wallClockMinutes": 8.96,
+      "visibilityPct": 86.67,
+      "mentionedAnswers": 104,
+      "analysedAnswers": 120,
+      "prominence": 52.4,
+      "positionUnavailable": 0,
+      "byEngine": {
+        "chatgpt": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 36,
+          "mentionRatePct": 90
+        },
+        "gemini": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 35,
+          "mentionRatePct": 87.5
+        },
+        "perplexity": {
+          "method": "api",
+          "answers": 40,
+          "mentioned": 33,
+          "mentionRatePct": 82.5
+        }
+      },
+      "spendByEngine": {
+        "perplexity": 0.2164,
+        "analysis": 0.2989,
+        "gemini": 0.06,
+        "chatgpt": 0.06
+      },
+      "roundSpendUsd": 0.6361
+    },
+    {
+      "round": 3,
+      "days": [
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16"
+      ],
+      "wallClockMinutes": 7.89,
+      "visibilityPct": 84.17,
+      "mentionedAnswers": 101,
+      "analysedAnswers": 120,
+      "prominence": 53.94,
+      "positionUnavailable": 0,
+      "byEngine": {
+        "chatgpt": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 34,
+          "mentionRatePct": 85
+        },
+        "gemini": {
+          "method": "browser_collector",
+          "answers": 40,
+          "mentioned": 33,
+          "mentionRatePct": 82.5
+        },
+        "perplexity": {
+          "method": "api",
+          "answers": 40,
+          "mentioned": 34,
+          "mentionRatePct": 85
+        }
+      },
+      "spendByEngine": {
+        "chatgpt": 0.06,
+        "analysis": 0.3007,
+        "perplexity": 0.2166,
+        "gemini": 0.06
+      },
+      "roundSpendUsd": 0.6372
+    }
+  ],
+  "totalSpendUsd": 1.9158,
+  "totalAnswers": 360
+}
