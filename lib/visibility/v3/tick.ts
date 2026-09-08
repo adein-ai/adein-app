@@ -7,6 +7,7 @@ import { COLLECTOR_FAILURE_ALERT_RATIO, STALE_LOCK_MINUTES, STUCK_RUN_ALERT_HOUR
 import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
 import { fetchAllByIdKeyset, listInFlightRuns, listQueuedRuns } from "./runs-store";
+import { loadRecentScheduledRuns, publishCompletedBatches } from "./publish-job";
 import { runScheduledBatches } from "./scheduler";
 import type { RunRow } from "./types";
 import { completeRun, executeRun, expireRun, recoverClosedRuns } from "./worker";
@@ -15,6 +16,8 @@ export const TICK_BUDGET_MS = 40_000;
 export const TICK_OPEN_RUN_LIMIT = 25;
 export const TICK_QUEUED_RUN_LIMIT = 50;
 export const SCHEDULE_HOUR_UTC = 6;
+/** How far back the tick looks for a finished scheduled batch to publish. */
+export const PUBLISH_LOOKBACK_HOURS = 72;
 
 export interface TickReport {
   day: string;
@@ -27,6 +30,10 @@ export interface TickReport {
   expired: number;
   stuck: number;
   alerts: number;
+  /** Headlines published by this tick. */
+  published: number;
+  /** Verification holds opened by this tick. */
+  verifications: number;
   skipped: number;
   errors: number;
   extraJobs: number;
@@ -125,6 +132,8 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     expired: 0,
     stuck: 0,
     alerts: 0,
+    published: 0,
+    verifications: 0,
     skipped: 0,
     errors: 0,
     extraJobs: 0,
@@ -217,6 +226,19 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     report.alerts += await fallbackBudgetAlerts(now, deps);
   } catch {
     report.errors += 1;
+  }
+
+  // 4b) Publish any scheduled batch that finished. Idempotent, so a batch already published
+  // costs one rejected insert and nothing else.
+  if (!outOfTime()) {
+    try {
+      const scheduled = await loadRecentScheduledRuns(now, PUBLISH_LOOKBACK_HOURS, deps);
+      const published = await publishCompletedBatches(scheduled, now, deps);
+      report.published = published.published;
+      report.verifications = published.verifications;
+    } catch {
+      report.errors += 1;
+    }
   }
 
   // 5) Canary + shadow hook (owned by a later agent).
