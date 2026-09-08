@@ -1,5 +1,19 @@
 # Contradictions
 
+## 2026-09-08 — Decimal places: the founder's ruling supersedes the analysis note
+
+[[Scan v3 Scoring and Noise]] section 9 argues for **one** decimal place, on the grounds that at
+~360 answers the smallest possible move is 0.28 points, so a second decimal can never change on
+its own and reads as false precision.
+
+The founder ruled **two** decimal places, explicitly as a presentation choice and not a precision
+claim. Two decimals are implemented. The analysis note's objection is recorded here rather than
+deleted, because it is a real argument and the shipped UI mitigates it by printing the answer
+count and the period next to every figure.
+
+**Resolved by founder instruction 2026-09-08. No further decision needed.**
+
+
 ## 2026-09-07 — Verification scope supersedes earlier plan
 
 The earlier 80-prompt/seven-engine/Pro stress plan and separate three-day canary observation are superseded by the founder's two-account Standard-plus-Claude test and subsequent 14-day dry run. Local Supabase was used because a chargeable hosted branch was not authorized. Full fake-vendor concurrency covers 30 prompts per engine; live tests use seven configured prompts and accelerated scheduled slices to minimize spending. These are different evidence levels and must not be described as a completed hosted full-volume stress test.

@@ -1,5 +1,48 @@
 # Current Status
 
+## 2026-09-08 (later) — Scoring and publication rebuild built on `feature/scoring-v3`
+
+All ten founder-ruled changes are **implemented**, superseding the "nothing implemented yet" line
+below. Branch `feature/scoring-v3`, cut from `scan-rebuilt` at `2413f05`, six commits, not pushed.
+Gates: tsc clean, 331 tests, lint 0 errors, production build green. One adversarial pass each on
+logic and UI (single round, founder instruction).
+
+The composite is gone from every customer-visible number. Visibility is the mention rate;
+prominence is a separate, monotonic index; smoothing touches prominence only. The published
+headline is now a stored fact with a batch identity, so a refresh cannot move it and a fresh check
+cannot influence it. A 10-point movement opens one verification hold rather than publishing blind.
+
+**Open, needs the founder:**
+- Both-theme screenshots could not be taken: the dev server reads production Supabase, which has
+  neither the v3 migration nor the new one. Decide whether to point a dev environment at the local
+  database or to seed a staging workspace.
+- The focused validation test (Minimalist, 40 unbranded prompts, 4 engines, 3 rounds, 480 answers)
+  is estimated at **~$35** at the measured $0.073 four-engine per-answer rate. Needs budget
+  approval; it has not been run.
+- Production migrations remain unapplied: `shared_rate_limits`, `visibility_v3_pipeline`, and now
+  `visibility_published_headlines`. Production has 27 migrations and matches by name, not by
+  filename timestamp.
+
+
+## 2026-09-08 — Scoring formula ruled, noise quantified, nothing implemented yet
+
+Branch `scan-rebuilt` at `2413f05`, local in sync with origin, working tree clean of tracked edits.
+Gates green: tsc clean, 275/275 tests.
+
+The founder ruled the visibility formula (mention rate) and the SoV denominator (closed, minimum 3
+competitors at onboarding) — see [[Decision Log]]. **None of it is implemented.** The scoring audit
+found seven defects in the shipped composite, including a genuine inversion where more mentions can
+lower the score, and a 32-point single-answer cliff verified against real data.
+
+The volatility that triggered this (Minimalist 66.7% then 41.7%) is now explained and measured:
+**42% of brand mentions vanish between identical runs**, driven by position, and the answer's
+brand-list length varies by 2.9 brands. The structural finding is that **the 28-day window already
+reads ~360 answers and meets the industry precision bar** — the volatility came from comparing single
+24-answer rounds, which is not what a customer sees.
+
+Next session picks up from [[Scan v3 Scoring and Noise]] section 8 (ranked fixes). Verify the 28-day
+window aggregation first; it decides whether trends are reportable at all.
+
 ## 2026-09-07 — Scan v3 verification update (local, not deployed)
 
 `scan-rebuilt` at `6b6d982` plus local fixes: 272 automated tests pass, TypeScript and production build pass, production dependency audit reports zero known vulnerabilities. All 29 migrations apply on free local Supabase; all 10 database/security/recovery scenarios pass. Real four-engine IN/US tests are recorded in `dry-run/scan-v3-verification/`. Final UI screenshots, billing reconciliation and hosted configuration remain gates. Production migration is unapplied. See that folder's report for the latest live results.

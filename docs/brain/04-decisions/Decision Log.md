@@ -1,5 +1,32 @@
 # Decision Log
 
+## 2026-09-08 — Visibility metric and SoV denominator (founder rulings)
+
+**Visibility headline formula is locked:** `Visibility = mentioned answers / analysed answers × 100`.
+Peec-style pure mention rate. The 50/30/20 composite stops being the headline. `analysed` excludes
+branded prompts and indeterminate answers, and returns **null, never 0**, on an empty set. That
+definition is already implemented correctly at `lib/visibility/v3/read-model.ts:492`; the work is to
+demote the composite, which is currently returned alongside it at line 460.
+
+**Share of Voice stays a closed denominator:** `brandMentions / (brandMentions + tracked competitor
+mentions) × 100`, one mention per entity per answer. The founder chose closed over open after seeing
+that roster choice swings the number **6.7x** on the same answers (Dot & Key onboarding: 20.0% against
+an Indian D2C peer set, 8.9% against the top five most-named, 3.0% open). **Onboarding will require at
+least 3 competitors**, which is what removes the 100%-with-empty-roster failure. Discovered brands may
+be *suggested* to the customer but do not enter the denominator.
+
+**Display:** one decimal place, shown with the sample count and the period change. Two decimals were
+requested and rejected: at ~360 answers the smallest possible move is 0.28 points, so a second decimal
+cannot change on its own while the figure carries ±5 points of real uncertainty.
+
+**Rejected: adding repeats per prompt.** Profound measured an 11% visibility-precision gain for 10x
+the cost. Breadth and window pooling do the work instead.
+
+Superseded by evidence during the same session: an earlier recommendation in this session to strip
+position weighting out entirely. Position weighting **reduces** noise 3.6x when averaged over all
+answers with absent = 0. What was broken was averaging it over mentions only. Detail and the measured
+comparison in [[Scan v3 Scoring and Noise]].
+
 ## 2026-09-07 — Founder verification scope and rollout sequence
 
 The founder superseded the separate three-day canary observation. Verify two separate Standard accounts, Dot & Key (IN/en) and CeraVe (US/en), with the Claude add-on on both, then report readiness before a founder-structured 14-day dry run. Existing vendor credits may be used sparingly; no paid Supabase branch, upgrade or purchase. Production migration, merge and global activation remain separate. Accelerated scheduled test dates do not establish 14-day reliability.

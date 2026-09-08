@@ -71,6 +71,7 @@ verification status, code paths and screenshots.
 - [[Maintenance Runbook]] — routine checks, how to run them
 - [[Incident Runbook]] — when something is broken in production
 - [[Verification Standard]] — the adversarial-agent rule, zero-bug exit
+- [[Scan v3 Scoring and Noise]] — why visibility swings between identical runs, the 7 formula defects, the measured fix
 - [[Environment and Secrets]] — which env vars exist (never their values)
 - [[Content Agent]] — founder's social content system: one insight → a week of assets, rendered locally
 - [[Video Series]] - the video operating manual: Wednesday teaser + Saturday 30-90s story, the cast, the workflow

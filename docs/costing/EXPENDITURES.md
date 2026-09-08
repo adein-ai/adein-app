@@ -299,3 +299,31 @@ Free local Supabase: all 29 migrations and 10 database/security/recovery scenari
 Estimated vendor spend as of 2026-09-07T18:16:25.953Z: **$2.4405** from the operation/token ledger, across 107 stored answer rows. This is not an invoice or confirmed cash charge. Existing vendor credits used. Four uncertain collector submissions retain a combined $0.006 reservation; the current Bright Data token cannot read billing (403). The 20% actual-billing reconciliation gate is still pending. See `dry-run/scan-v3-verification/REPORT.md` for final results.
 
 | 2026-09-08 | Founder-requested Minimalist India quick test: seven prompts × four APIs, 28/28 completed, no errors | not separately timed | $0.7121 estimated vendor usage | $0 local infrastructure |
+
+
+## Feature 19: Scoring and publication rebuild (2026-09-08)
+
+The ten changes from the scan-rebuild ruling: brand-evidence detection, the mention-rate
+visibility formula, the prominence index, prominence smoothing, scheduled publication with a
+verification hold, cautious change reporting, two-decimal display, fresh-check isolation and a
+traceable dashboard. Branch `feature/scoring-v3`, cut from `scan-rebuilt`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-08 | Brand-evidence gate (`analysis/evidence.ts`), competitor alias parity, position from gate-cleared spans only, `ANALYSIS_VERSION` bump so historical rows are preserved | ~1 h | $0 | $0 (no extra vendor calls; the gate runs on stored text) |
+| 2026-09-08 | Visibility and prominence (`v3/metrics.ts`), publication state machine and change reporting (`v3/publication.ts`), fixed confidence margins removed | ~1 h | $0 | $0 |
+| 2026-09-08 | Migration `20260908120000_visibility_published_headlines.sql`, headline store, fresh-check isolation column, fresh replay + upgrade path tested locally | ~1 h | $0 | negligible: 2 small tables, roughly one row per workspace per publication (~52 rows/workspace/year on Standard) |
+| 2026-09-08 | Dashboard: metric toggle card, fresh-check panel, mention-evidence drill-down, two decimals, methodology tab rewrite | ~1.5 h | $0 | $0 |
+| 2026-09-08 | Publication step in the tick, bounded to 72 h / 2000 rows | ~0.5 h | $0 | one extra bounded query per 5-minute tick; no vendor cost |
+| 2026-09-08 | Adversarial review pass (2 agents, single round by founder instruction) | ~0.5 h wall | $0 | $0 |
+
+**Feature 19 subtotal: ~5.5 h · $0 one-time · no change to per-answer vendor cost.**
+
+Nothing in this feature changes how many answers are generated, so the per-plan LLM running cost
+is unchanged: Standard ~$9.52 and Pro ~$43.80 per brand per month at the 2026-09-06 measured rates.
+
+**Not included and not yet spent:** the focused validation test (Minimalist, 40 unbranded discovery
+prompts, 4 engines, 3 rounds, 480 answers, 500 generation-attempt ceiling). At the measured
+four-engine rate of $0.073 per answer including analysis, that is **~$35.04 for 480 answers and
+~$36.50 at the 500-attempt ceiling**. This needs founder budget approval before it is run, and it
+is a separate line from the full Pro-scale dry run that follows it.

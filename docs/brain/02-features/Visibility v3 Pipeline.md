@@ -2,6 +2,13 @@
 
 *Updated 2026-09-07 via Codex. Local fixes above `6b6d982`; 272 tests pass. All 29 migrations applied to local Supabase only. Real IN/US tests and remaining gates are in `dry-run/scan-v3-verification/`; production migration and rollout remain pending.*
 
+> **2026-09-08 — the scoring formula on this pipeline is defective and the metric is being changed.**
+> Seven confirmed defects, including an inversion where more mentions can lower the score, and a
+> 32-point single-answer cliff. The founder has ruled the replacement metric (mention rate) and the
+> SoV denominator. Run-to-run noise is now measured: 42% of brand mentions vanish between identical
+> runs. **Read [[Scan v3 Scoring and Noise]] before touching scoring, the read model or the
+> dashboard.** Nothing is implemented yet.
+
 ## What it is
 
 The neutral two-stage scan that replaces the primed v2 scan. Stage 1 sends an engine ONLY a neutral system line + market + language + the buyer prompt and stores the raw answer before anything brand-aware runs. Stage 2 (analysis) is the only stage that knows brand, aliases, domains and competitors; it never rewrites the answer. Every row carries `collection_method` (`api`, `browser_collector`, `api_fallback`) and the series never mix. Plan source: `~/.claude/plans/so-based-ont-eh-foamy-meteor.md` and `docs/Feature Plans/2026-09-07 Scan Rebuild and Collector.pdf`.
@@ -53,3 +60,9 @@ Paid work now uses `visibility_paid_operations`, with atomic budget reservations
 ## 2026-09-08 full-batch verification
 
 The collector download path now streams NDJSON with bounded per-record and total retained data, so large browser transport fields no longer require whole-snapshot JSON buffering. Real 36 MB and 49 MB seven-prompt Gemini snapshots were recovered without replacement generation. Tests: 274 passing. See the explicit API/hybrid comparison for scores and pricing; earlier tiny scheduled slices are not substituted.
+
+## 2026-09-08 visibility volatility audit — via Codex
+
+Read-only local-data investigation reproduced Minimalist hybrid mention rates 16/24 (66.7%) and 10/24 (41.7%) across identical six neutral prompts/four engines. Three confirmed adjective-only “minimalist” matches are false brand positives: one in round 1, two in round 2. Offline manual correction gives 15/24 (62.5%) and 8/24 (33.3%). Gemini contributes four genuine lost mentions; all 24 paired request hashes match, and both rounds have complete analysis. This is variation in observed responses, not proof of a corresponding market visibility decline or proof that all variation is random.
+
+Unfixed issues: common-word brand disambiguation, unvalidated LLM evidence spans, incomplete browser locale/model controls, fixed confidence margins in the payload, and method-cohort selection in the read model. The score-card hides the confidence margins, but the underlying constants are not statistical intervals. Checked-out aggregate/report code still uses the old composite; the new mention formula was calculated offline for this audit, not shipped. Detailed evidence and recommendations: `dry-run/visibility-volatility-audit/FINDINGS.md` and `minimalist-paired-evidence.json`. No new paid scans or database/code changes. Existing passing tests do not establish measurement validity or repeatability.

@@ -1,5 +1,27 @@
 # Open Questions
 
+## 2026-09-08 — Scoring and noise follow-up
+
+Raised by [[Scan v3 Scoring and Noise]]. Check the first item before trusting any trend line.
+
+- **Does the read model actually aggregate the full 28-day window, or surface the latest slice?**
+  This decides whether the headline is a ~360-answer figure (±5 pts) or a ~24-answer one (±20 pts),
+  and therefore whether week-over-week movement can be reported at all. Read-only check, do it first.
+- **Does `sovPct` guard the zero-roster case?** If not, an unseeded workspace shows 100% SoV. The
+  3-competitor onboarding minimum fixes it going forward, but existing workspaces need checking.
+- **`api_fallback` policy.** Fallback answers sit outside the headline denominator. In this data
+  Dot & Key's were 0 mentions of 19, so excluding them inflates the headline. Recommendation is to
+  keep them excluded and print the count alongside. Not ruled.
+- **Onboarding method confound, still unresolved.** Onboarding is API-only, scheduled is hybrid, so a
+  customer's first number and their week-two number come from different instruments (Dot & Key: 41
+  then 19.6). Recommendation is to match onboarding to the scheduled method. Not ruled.
+- **Does the reciprocal-rank result hold beyond 3 replicate pairs?** The 3.6x noise reduction is
+  measured but thin. The dry run should confirm it before it ships.
+- **Where does the unreproducible 61% figure come from?** Codex could not derive it from the selected
+  API baseline, which is 12/24 = 50%. Needs its source run and filter identified.
+- **Dry-run scale.** The founder wants Pro-like standards (80 prompts). Standard customers get 30, so
+  Pro's precision must not be reported as Standard's; compute Standard's error bars separately.
+
 ## 2026-09-07 — Scan v3 verification follow-up
 
 - The stale `recommendations/` mirror and topic-filter indeterminate asymmetry remain decisions from `dry-run/scan-v3-handoff/vault-open-items.md`.
