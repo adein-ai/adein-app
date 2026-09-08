@@ -3,6 +3,7 @@
 import { buildAliasList } from "../../parser";
 import { domainOf } from "../citations";
 import type { BrandContext, CanonicalCitation, MentionSpan, ShoppingItem } from "../types";
+import { gateSpans, type GateResult } from "./evidence";
 
 export interface DeterministicInput {
   answerText: string | null;
@@ -11,10 +12,15 @@ export interface DeterministicInput {
 }
 
 export interface DeterministicResult {
+  /** Raw alias matches before the evidence gate. Diagnostic only; never a mention count. */
   targetHits: number;
   targetSpans: MentionSpan[];
-  /** keyed by competitor id */
+  /** Evidence verdicts for the target. Pending spans are resolved in analyseAnswer. */
+  targetGate: GateResult;
+  /** keyed by competitor id, raw matches before the gate */
   competitorHits: Record<string, number>;
+  /** keyed by competitor id */
+  competitorGates: Record<string, GateResult>;
   domainHits: { target: boolean; competitors: string[] };
   cardHits: { target: boolean; competitors: string[] };
 }
@@ -107,11 +113,16 @@ export function deterministicMatch(answer: DeterministicInput, brand: BrandConte
   const targetSpans = findAliasSpans(text, targetAliases);
 
   const competitorHits: Record<string, number> = {};
+  const competitorGates: Record<string, GateResult> = {};
   const domainCompetitors: string[] = [];
   const cardCompetitors: string[] = [];
   for (const competitor of brand.competitors) {
-    const aliases = buildAliasList(competitor.name);
-    competitorHits[competitor.id] = findAliasSpans(text, aliases).length;
+    // Competitors run through the same alias builder and the same evidence gate as the target:
+    // a competitor named with an ordinary word would otherwise inflate the SoV denominator.
+    const aliases = buildAliasList(competitor.name, competitor.aliases ?? []);
+    const spans = findAliasSpans(text, aliases);
+    competitorHits[competitor.id] = spans.length;
+    competitorGates[competitor.id] = gateSpans(text, spans);
     if (competitor.domain && answer.citations.some((c) => domainMatchesAny(c.domain, [competitor.domain as string]))) {
       domainCompetitors.push(competitor.id);
     }
@@ -121,7 +132,9 @@ export function deterministicMatch(answer: DeterministicInput, brand: BrandConte
   return {
     targetHits: targetSpans.length,
     targetSpans,
+    targetGate: gateSpans(text, targetSpans),
     competitorHits,
+    competitorGates,
     domainHits: {
       target: answer.citations.some((c) => domainMatchesAny(c.domain, brand.domains)),
       competitors: domainCompetitors,

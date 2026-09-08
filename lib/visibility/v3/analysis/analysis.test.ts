@@ -255,7 +255,10 @@ test("analyse: error rows and empty answers are skipped without a fetch", async 
   assert.equal(stub.calls(), 0);
 });
 
-test("analyse: sentiment mapping and LLM-only target detection", async () => {
+// Changed 2026-09-08 (detection fix): an extractor claim is no longer sufficient on its own.
+// A mention must be locatable in the answer text and clear the evidence gate, so a brand the
+// model asserts but never names is reported as detected-without-a-prose-mention.
+test("analyse: sentiment mapping, and an unlocatable extractor claim is not a mention", async () => {
   const stub = stubFetch({
     text: '{"brands":[{"name":"Dot and Key","position":1,"sentiment":"negative"},{"name":"Minimalist","position":2,"sentiment":"positive"}],"answer_type":"list","complete":true}',
   });
@@ -264,12 +267,14 @@ test("analyse: sentiment mapping and LLM-only target detection", async () => {
     brand,
     { fetchImpl: stub.fetchImpl, sleepImpl: noSleep, apiKey: TEST_KEY }
   );
-  assert.equal(result.brandMentioned, true);
+  assert.equal(result.brandMentioned, false);
+  assert.equal(result.brandPosition, null);
+  // Sentiment follows detection, not the prose gate: it is extractor output, not a mention count.
   assert.equal(result.brandSentiment, "negative");
   const target = result.brands.find((b) => b.isTarget);
   assert.equal(target?.source, "llm");
-  // Not locatable in text, so the LLM position is the fallback.
-  assert.equal(target?.position, 1);
+  // Not locatable in the text, so no position may be asserted.
+  assert.equal(target?.position, null);
   const minimalist = result.brands.find((b) => b.competitorId === "comp_minimalist");
   assert.equal(minimalist?.sentiment, "positive");
   assert.equal(minimalist?.position, 1);

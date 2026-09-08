@@ -177,6 +177,14 @@ export interface MentionSpan {
   start: number;
   end: number;
   alias: string;
+  /**
+   * Why this match was counted as a brand mention. Present on every span written after the
+   * 2026-09-08 detection fix; absent on rows analysed before it, which is how the read model
+   * tells the two analysis versions apart.
+   */
+  evidence?: import("./analysis/evidence").EvidenceKind;
+  /** Surrounding text, so a customer can see the sentence the mention was counted from. */
+  snippet?: string;
 }
 
 export interface AnalysisResult {
@@ -230,7 +238,7 @@ export interface BrandContext {
   brandName: string;
   aliases: string[];
   domains: string[];
-  competitors: Array<{ id: string; name: string; domain: string | null }>;
+  competitors: Array<{ id: string; name: string; domain: string | null; aliases?: string[] }>;
   /** True when the customer itself is a marketplace; disables the marketplace exclusion for its own name. */
   isMarketplace: boolean;
 }

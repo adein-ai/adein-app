@@ -5,9 +5,10 @@ import type { AnalysisResult, BrandContext, DetectedBrand, RawAnswerRow } from "
 import {
   deterministicMatch,
   domainMatchesAny,
-  firstMentionIndex,
+  findAliasSpans,
   shoppingMatchesAny,
 } from "./deterministic";
+import { gateSpans, resolvePending, type AcceptedSpan, type GateResult } from "./evidence";
 import { extractBrandsWithLlm, type LlmBrand, type LlmDeps } from "./llm";
 import { isMarketplaceEntity } from "./marketplaces";
 
@@ -23,6 +24,12 @@ interface Entity {
   aliases: string[];
   isTarget: boolean;
   competitorId: string | null;
+  /** Raw alias matches before the evidence gate. Diagnostic only. */
+  rawHits: number;
+  /** Text-only gate verdicts, resolved against answer-level signals below. */
+  gate: GateResult;
+  /** Spans that cleared the gate. Empty means the brand is not present in the prose. */
+  accepted: AcceptedSpan[];
   deterministic: boolean;
   llm: LlmBrand | null;
   cardPresence: boolean;
@@ -98,17 +105,23 @@ export async function analyseAnswer(
     aliases: targetAliases,
     isTarget: true,
     competitorId: null,
-    deterministic: det.targetHits > 0,
+    rawHits: det.targetHits,
+    gate: det.targetGate,
+    accepted: [],
+    deterministic: false,
     llm: null,
     cardPresence: det.cardHits.target,
     citationPresence: det.domainHits.target,
   };
   const competitors: Entity[] = brand.competitors.map((c) => ({
     name: c.name,
-    aliases: buildAliasList(c.name),
+    aliases: buildAliasList(c.name, c.aliases ?? []),
     isTarget: false,
     competitorId: c.id,
-    deterministic: (det.competitorHits[c.id] ?? 0) > 0,
+    rawHits: det.competitorHits[c.id] ?? 0,
+    gate: det.competitorGates[c.id] ?? { accepted: [], pending: [], rejected: [] },
+    accepted: [],
+    deterministic: false,
     llm: null,
     cardPresence: det.cardHits.competitors.includes(c.id),
     citationPresence: det.domainHits.competitors.includes(c.id),
@@ -129,36 +142,66 @@ export async function analyseAnswer(
     unmatchedLlm.push(llmBrand);
   }
 
-  const discovered: Entity[] = unmatchedLlm.map((b) => ({
-    name: b.name,
-    aliases: [b.name],
-    isTarget: false,
-    competitorId: null,
-    deterministic: false,
-    llm: b,
-    cardPresence: shoppingMatchesAny(shopping, [b.name]),
-    citationPresence: citationLabelMatches(b.name, citations),
-  }));
+  const discovered: Entity[] = unmatchedLlm.map((b) => {
+    const spans = findAliasSpans(answerText, [b.name]);
+    return {
+      name: b.name,
+      aliases: [b.name],
+      isTarget: false,
+      competitorId: null,
+      rawHits: spans.length,
+      gate: gateSpans(answerText, spans),
+      accepted: [],
+      deterministic: false,
+      llm: b,
+      cardPresence: shoppingMatchesAny(shopping, [b.name]),
+      citationPresence: citationLabelMatches(b.name, citations),
+    };
+  });
+
+  // Answer-level corroboration. A name that is also an ordinary word only counts when an
+  // independent signal in the same answer agrees the brand is really there.
+  for (const entity of [target, ...competitors, ...discovered]) {
+    const resolved = resolvePending(entity.gate, {
+      llmNamed: entity.llm !== null,
+      domainHit: entity.citationPresence,
+      cardHit: entity.cardPresence,
+    });
+    entity.gate = resolved;
+    entity.accepted = resolved.accepted;
+    entity.deterministic = resolved.accepted.length > 0;
+  }
 
   // Marketplaces only survive as the target or as a competitor the customer tracks on purpose.
   const detected = [target, ...competitors, ...discovered].filter((entity) => {
     if (!entity.deterministic && !entity.llm) return false;
+    // The extractor must not reinstate a name the evidence gate rejected. When the only
+    // occurrences in the text are descriptive ("a minimalist formula"), the brand is absent
+    // unless its own domain or a product card says otherwise.
+    if (entity.rawHits > 0 && entity.accepted.length === 0 && !entity.cardPresence && !entity.citationPresence) {
+      return false;
+    }
     if (entity.isTarget || entity.competitorId) return true;
     return !isMarketplaceEntity(entity.name, brand);
   });
 
   // Position = order of first mention in the answer text across all detected brands.
+  // Only spans that cleared the evidence gate can set a position: a rejected descriptive use
+  // early in the answer must never hand the brand position 1.
   // LLM position is only a fallback for names we cannot locate in the text.
   const located = detected
-    .map((entity) => ({ entity, index: firstMentionIndex(answerText, entity.aliases) }))
+    .map((entity) => ({ entity, index: entity.accepted.length > 0 ? entity.accepted[0].start : null }))
     .filter((e): e is { entity: Entity; index: number } => e.index !== null)
     .sort((a, b) => a.index - b.index || (a.entity.llm?.position ?? Infinity) - (b.entity.llm?.position ?? Infinity));
   const positions = new Map<Entity, number>();
   located.forEach((e, i) => positions.set(e.entity, i + 1));
 
+  // Position comes only from located, gate-cleared text. An unvalidated position asserted by
+  // the extractor is not evidence, so a brand we cannot locate carries a null position, which
+  // downstream metrics must flag as unavailable rather than read as absence.
   const brands: DetectedBrand[] = detected.map((entity) => ({
     name: entity.name,
-    position: positions.get(entity) ?? entity.llm?.position ?? null,
+    position: positions.get(entity) ?? null,
     sentiment: entity.llm?.sentiment ?? null,
     source: entity.deterministic && entity.llm ? "both" : entity.deterministic ? "deterministic" : "llm",
     isTarget: entity.isTarget,
@@ -168,7 +211,9 @@ export async function analyseAnswer(
   }));
 
   const targetDetected = detected.includes(target);
-  const proseMention = targetDetected;
+  // A prose mention now requires text evidence that cleared the gate. Card and citation
+  // presence remain separate signals and are reported in their own fields.
+  const proseMention = target.accepted.length > 0;
   const citationVerified =
     det.domainHits.target && citations.some((c) => c.verified && domainMatchesAny(c.domain, brand.domains));
   const indeterminate = detected.length === 0 && isIndeterminateResponse(answerText);
@@ -184,6 +229,8 @@ export async function analyseAnswer(
     target_domain: det.domainHits.target ? 1 : 0,
     target_card: det.cardHits.target ? 1 : 0,
     ...det.competitorHits,
+    target_raw_hits: det.targetHits,
+    target_rejected: target.gate.rejected.length,
     llm_brands: llmBrands.length,
   };
   if (!llmOk) deterministicHits.llm_failed = 1;
@@ -191,7 +238,7 @@ export async function analyseAnswer(
   return {
     status: "ok",
     brandMentioned: proseMention,
-    brandPosition: targetDetected ? (positions.get(target) ?? target.llm?.position ?? null) : null,
+    brandPosition: proseMention ? (positions.get(target) ?? null) : null,
     brandSentiment: targetDetected ? (target.llm?.sentiment ?? null) : null,
     proseMention,
     cardPresence: det.cardHits.target,
@@ -201,7 +248,7 @@ export async function analyseAnswer(
     answerType: llmOk ? llm.answerType : null,
     brands,
     competitorNames,
-    mentionSpans: det.targetSpans,
+    mentionSpans: target.accepted,
     deterministicHits,
     model: llm.model,
     inputTokens: llm.inputTokens,

@@ -3,7 +3,17 @@
 
 export const SCORE_VERSION_V3 = "v3_neutral_two_stage";
 export const GENERATION_VERSION = "gen-v3-2026-09-07";
-export const ANALYSIS_VERSION = "analysis-v3-2026-09-07";
+// Bumped 2026-09-08 for the brand-evidence gate. Rows analysed under the previous version are
+// kept verbatim and simply stop being read, so a corrected result never destroys the original.
+export const ANALYSIS_VERSION = "analysis-v3-2026-09-08-evidence";
+export const PREVIOUS_ANALYSIS_VERSIONS = ["analysis-v3-2026-09-07"] as const;
+
+/**
+ * Identity of the measurement method as a whole: detection, formula, window and publication
+ * rules. Two periods computed under different methodology versions are not comparable and the
+ * dashboard must say so rather than drawing one line through the change.
+ */
+export const METHODOLOGY_VERSION = "method-2026-09-08-mention-rate";
 
 /** The only system line an engine ever sees. Market and language are appended by the request builder. */
 export const NEUTRAL_SYSTEM_LINE = "You are a helpful assistant.";

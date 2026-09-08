@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { onDemandQuotaError, parseAddons } from "../../billing/entitlements.ts";
 import { PLAN_BRANDED_QUOTA, PLAN_MARKETS, PLAN_ON_DEMAND_RUNS, PLAN_PROMPT_QUOTA } from "../../plan.ts";
+import { ANALYSIS_VERSION } from "./constants.ts";
 import type { CollectionMethod, EngineId, RawAnswerStatus, RunKind, RunStatus } from "./constants.ts";
 import { nextUtcMonthStart } from "./hash.ts";
 import { checkPromptCaps, isBrandedPrompt, resolveLanguageCode, resolveMarketCode } from "./prompt-classifier.ts";
@@ -101,7 +102,7 @@ function row(opts: RowOpts = {}): V3ReadRow {
         workspace_id: "ws",
         raw_answer_id: `raw-${seq}`,
         run_id: run.id,
-        analysis_version: "analysis-v3-2026-09-07",
+        analysis_version: ANALYSIS_VERSION,
         status: opts.analysisStatus ?? "ok",
         brand_mentioned: mentioned,
         brand_position: mentioned ? opts.position ?? 1 : null,
@@ -569,7 +570,7 @@ test("L6: analyses are chunked by raw id and every chunk is paged past the 1000-
     workspace_id: "ws",
     raw_answer_id: id,
     run_id: `run-${i % 3}`,
-    analysis_version: "analysis-v3-2026-09-07",
+    analysis_version: ANALYSIS_VERSION,
     status: "ok",
     brand_mentioned: i % 2 === 0,
   }));
