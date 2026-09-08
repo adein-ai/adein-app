@@ -159,6 +159,28 @@ export function analysisModel(): string {
 export function generationConcurrency(): number {
   return Math.max(1, Math.floor(parseNumber("VISIBILITY_GENERATION_CONCURRENCY", 4, 1)));
 }
+
+/**
+ * Per-engine ceiling on concurrent generation.
+ *
+ * Vendors do not share a rate limit. A single global knob set for the fastest engine will
+ * always shred the slowest: at concurrency 10 a 40-prompt run lost 21 of 40 Perplexity answers
+ * to `429 request_rate_limit_exceeded`, while ChatGPT, Gemini and Claude all delivered 40/40.
+ * The effective concurrency is the lower of the global setting and the engine's own cap, so
+ * raising the global knob speeds up the engines that can take it without breaking the others.
+ */
+const ENGINE_CONCURRENCY_CAP: Partial<Record<string, number>> = {
+  // Measured 2026-09-08: 10 concurrent produced 429s on 21 of 40 requests; 4 was clean.
+  perplexity: 4,
+};
+
+export function engineGenerationConcurrency(engine: string): number {
+  const global = generationConcurrency();
+  const cap = ENGINE_CONCURRENCY_CAP[engine];
+  const override = parseNumber(`VISIBILITY_GENERATION_CONCURRENCY_${engine.toUpperCase()}`, 0, 0);
+  if (override > 0) return Math.max(1, Math.floor(override));
+  return cap ? Math.min(global, cap) : global;
+}
 export function analysisConcurrency(): number {
   return Math.max(1, Math.floor(parseNumber("VISIBILITY_ANALYSIS_CONCURRENCY", 6, 1)));
 }

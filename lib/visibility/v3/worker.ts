@@ -8,7 +8,7 @@ import { fallbackBudgetState, globalSpendGuard } from "./budgets";
 import {
   analysisConcurrency,
   appBaseUrl,
-  generationConcurrency,
+  engineGenerationConcurrency,
   getBrightDataWebhookSecret,
   hasBrightDataWebhookSecret,
 } from "./config";
@@ -454,7 +454,7 @@ async function runInline(run: RunRow, jobs: PromptJob[], deps: PipelineDeps, gen
     const first = await generateOne(pending[0]);
     authStop = isAuthError(first.answer);
     if (!authStop && pending.length > 1) {
-      await pool(pending.slice(1), generationConcurrency(), generateOne);
+      await pool(pending.slice(1), engineGenerationConcurrency(run.engine), generateOne);
     }
   }
 

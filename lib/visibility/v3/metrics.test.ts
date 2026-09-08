@@ -9,6 +9,7 @@ import {
   smoothProminence,
 } from "./metrics.ts";
 import { analyseAnswer } from "./analysis/index.ts";
+import { engineGenerationConcurrency } from "./config.ts";
 import { extractionFromRow } from "./reanalysis.ts";
 import {
   COMPARABLE_SAMPLE_TOLERANCE,
@@ -336,4 +337,34 @@ test("re-analysis reuses the extraction, so correcting history costs nothing", a
   // The genuine mention counts; the adjectival one in the same answer does not.
   assert.equal(result.mentionSpans.length, 1);
   assert.equal(result.mentionSpans[0].evidence, "proper_noun");
+});
+
+// --- per-engine concurrency -------------------------------------------------------------
+
+test("perplexity is capped below the global generation concurrency", () => {
+  const prev = process.env.VISIBILITY_GENERATION_CONCURRENCY;
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = "10";
+  // Measured: 10 concurrent lost 21 of 40 Perplexity answers to 429s.
+  assert.equal(engineGenerationConcurrency("perplexity"), 4);
+  // Engines without a cap keep the global value, so raising it still speeds them up.
+  assert.equal(engineGenerationConcurrency("chatgpt"), 10);
+  assert.equal(engineGenerationConcurrency("gemini"), 10);
+  assert.equal(engineGenerationConcurrency("claude"), 10);
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = prev ?? "";
+});
+
+test("a lower global setting still wins over the engine cap", () => {
+  const prev = process.env.VISIBILITY_GENERATION_CONCURRENCY;
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = "2";
+  assert.equal(engineGenerationConcurrency("perplexity"), 2, "the cap is a ceiling, not a floor");
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = prev ?? "";
+});
+
+test("an explicit per-engine override beats both", () => {
+  const prevGlobal = process.env.VISIBILITY_GENERATION_CONCURRENCY;
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = "10";
+  process.env.VISIBILITY_GENERATION_CONCURRENCY_PERPLEXITY = "6";
+  assert.equal(engineGenerationConcurrency("perplexity"), 6);
+  delete process.env.VISIBILITY_GENERATION_CONCURRENCY_PERPLEXITY;
+  process.env.VISIBILITY_GENERATION_CONCURRENCY = prevGlobal ?? "";
 });
