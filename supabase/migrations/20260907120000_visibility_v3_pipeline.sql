@@ -26,8 +26,15 @@ create table if not exists public.visibility_runs (
     check (status in ('queued','submitted','running','analysing','completed','partial','failed','cancelled','expired')),
   run_key text not null,
   scheduled_for date not null,
-  vendor text check (vendor in ('brightdata','anthropic','openai','google','perplexity')),
+  vendor text check (vendor in ('brightdata','oxylabs','anthropic','openai','google','perplexity')),
+  -- One vendor job for the whole run: Bright Data's snapshot id, or a Claude Message Batch id.
   vendor_job_id text,
+  -- One vendor job PER PROMPT, in submission order, aligned index-for-index with submitted_jobs.
+  -- Oxylabs issues one job per prompt, so a run holds N ids. Kept in its own column rather than
+  -- folded into submitted_jobs: that column means "the prompts we asked for" and is read by the
+  -- recovery path, which must not have to know anything about vendors.
+  -- Empty for every single-job vendor, so vendor_job_id keeps its exact current meaning.
+  vendor_job_ids jsonb not null default '[]'::jsonb,
   deadline_at timestamptz,
   locked_at timestamptz,
   locked_by text,

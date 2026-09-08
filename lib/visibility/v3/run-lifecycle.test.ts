@@ -2,6 +2,7 @@
 // L5 / L7 / L12 (per-prompt storage, dead-run requeue, finish when rows exist, spend only for inserted rows),
 // L15 (transient download errors re-poll), L16 (analysis spend is method-agnostic), U2 (collector opt-out),
 // S2 (global alerts carry no tenant context). All in memory, nothing spends.
+import { collectorVendorFor } from "./config.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -37,7 +38,7 @@ async function seedRun(
     {
       workspaceId,
       kind: spec.kind,
-      engines: [{ engine: spec.engine, collectionMethod: spec.method, vendor: spec.method === "browser_collector" ? "brightdata" : "openai" }],
+      engines: [{ engine: spec.engine, collectionMethod: spec.method, vendor: spec.method === "browser_collector" ? collectorVendorFor(spec.engine) : "openai" }],
       market: "IN",
       language: "en",
       scheduledFor: "2026-09-07",
@@ -85,7 +86,7 @@ test("L2: a queued run is executed however old it is, never expired, and is not 
 test("L3: a 202 snapshot releases the run and re-polls; only the deadline turns it into a fallback", async () => {
   const h = makeHarness({ overrides: { fetchCollectorSnapshot: async () => null } });
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const first = await completeRun(run.id, h.deps);
   assert.equal(first?.status, "submitted");
@@ -206,7 +207,7 @@ test("L15: a transient snapshot download failure releases the run and re-polls; 
     },
   });
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const first = await completeRun(run.id, h.deps);
   assert.equal(first?.status, "submitted");
@@ -227,7 +228,7 @@ test("L15: a non-retryable download failure still closes the run", async () => {
     },
   });
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const done = await completeRun(run.id, h.deps);
   assert.equal(done?.status, "failed");
@@ -239,7 +240,7 @@ test("L15: a non-retryable download failure still closes the run", async () => {
 test("L16: analysis spend is recorded without a collection method so it never counts against the fallback budget", async () => {
   const h = makeHarness({ overrides: { fetchCollectorProgress: async () => ({ status: "failed", records: null, errors: 1, raw: {} }) } });
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   await completeRun(run.id, h.deps);
   const fb = fallbackOf(h, run.id);

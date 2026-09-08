@@ -9,6 +9,7 @@
 // workspace without a brand profile, and a profile deleted in flight never discards the answers we paid
 // for), R4-L4 (expireRun leaves a queued run alone), R4-L5 (a storage fault never degrades the
 // scheduler's branded classification). All in memory.
+import { collectorVendorFor } from "./config.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -49,7 +50,7 @@ async function seedRun(
     {
       workspaceId,
       kind: spec.kind,
-      engines: [{ engine: spec.engine, collectionMethod: spec.method, vendor: spec.method === "browser_collector" ? "brightdata" : "openai" }],
+      engines: [{ engine: spec.engine, collectionMethod: spec.method, vendor: spec.method === "browser_collector" ? collectorVendorFor(spec.engine) : "openai" }],
       market: "IN",
       language: "en",
       scheduledFor: "2026-09-07",
@@ -104,7 +105,7 @@ test("R2-L1: a prompt edited in flight keeps the text that was actually asked, u
   const prompts = ["old wording", "steady prompt"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const edited = h.db.rows("kb_prompts").find((r) => r.workspace_id === ws && r.prompt_text === "old wording");
   assert.ok(edited);
@@ -190,7 +191,7 @@ test("R2-L3: a 5-prompt scheduled collector run with one deleted prompt delivers
   const prompts = ["a1", "a2", "a3", "a4", "a5"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   assert.equal(run.expected_count, 5);
   await executeRun(run.id, h.deps);
   deletePrompt(h, ws, "a5");
@@ -265,7 +266,7 @@ test("R2-L5: a transient storage fault while storing a snapshot leaves the paid 
   const prompts = ["c1", "c2", "c3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const restore = failingInsert(h, "visibility_raw_answers", 2);
   const hurt = await completeRun(run.id, h.deps);
@@ -379,7 +380,7 @@ test("R2-L9: assertNeutral and the classifier agree: a substring is not the bran
   const profile = h.db.rows("brand_profiles").find((r) => r.workspace_id === ws);
   assert.ok(profile);
   profile.website_url = "https://www.getshop.io";
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   const submitted = await executeRun(run.id, h.deps);
   assert.equal(submitted?.status, "submitted");
   assert.deepEqual(submitted?.submitted_jobs?.map((j) => j.promptText), ["best crm tools"], "the violating prompt is not sent to the vendor");
@@ -536,7 +537,7 @@ test("R3-L1: a vendor transport fault past the deadline still falls back (the de
   const prompts = ["v1", "v2", "v3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "on_demand" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "on_demand" });
   await executeRun(run.id, h.deps);
   h.clock.now = new Date(h.clock.now.getTime() + hours(6));
   h.deps.fetchCollectorSnapshot = async () => {
@@ -552,7 +553,7 @@ test("R3-L2: a transient brand_profiles read error at completion leaves the paid
   const prompts = ["p1", "p2", "p3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const restore = failingRead(h, "brand_profiles", 1);
   const hurt = await completeRun(run.id, h.deps);
@@ -572,7 +573,7 @@ test("R3-L2: a failed competitors read is a storage fault, never a silent zero-c
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
   h.db.rows("competitors").push({ id: randomUUID(), workspace_id: ws, company_name: "Rival", website_url: "https://rival.com", created_at: h.clock.now.toISOString() });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   const seen: number[] = [];
   h.deps.analyseAnswer = async (_row, brand) => {
@@ -611,7 +612,7 @@ test("R3-L3: a Claude batch whose surviving prompt set is empty closes as failed
 test("R3-L4: a transient brand_profiles fault at submit leaves the run queued with nothing sent, instead of running without the neutrality gate", async () => {
   const h = makeHarness();
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "on_demand" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "on_demand" });
   const restore = failingRead(h, "brand_profiles", 1);
   const hurt = await executeRun(run.id, h.deps);
   assert.equal(hurt?.status, "queued");
@@ -628,7 +629,7 @@ test("R3-L4: a transient brand_profiles fault at submit leaves the run queued wi
 test("R3-L4: a workspace with no brand profile at all is a genuine not-found, not a storage fault: the run closes instead of retrying (superseded by R4-L3, which decides what closing means)", async () => {
   const h = makeHarness();
   const ws = seedWorkspace(h.db, { brandProfile: false });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "on_demand" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "on_demand" });
   const after = await executeRun(run.id, h.deps);
   assert.equal(after?.status, "failed", "not left queued to retry a read that will never succeed");
   assert.equal(after?.error, "no_brand_profile");
@@ -684,7 +685,7 @@ test("R4-L1: a storage fault that never clears terminates the run instead of re-
   const prompts = ["d1", "d2", "d3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   assert.equal((await executeRun(run.id, h.deps))?.status, "submitted");
 
   const restore = breakTable(h, "visibility_analyses");
@@ -724,7 +725,7 @@ test("R4-L2: a failed raw-answers read inside finishRun never closes a delivered
   const prompts = ["c1", "c2", "c3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
   // Reads 1..3 are the three inserts, 4 is loadUnanalysedRawAnswers, 5 is finishRun's own load.
   const restore = failingRead(h, "visibility_raw_answers", 5);
@@ -754,7 +755,7 @@ test("R4-L3: a workspace with no brand profile never buys a vendor job; every su
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts, brandProfile: false });
 
-  const collector = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const collector = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   const after = await executeRun(collector.id, h.deps);
   assert.equal(after?.status, "failed");
   assert.equal(after?.error, "no_brand_profile");
@@ -775,7 +776,7 @@ test("R4-L3: a brand profile deleted between submit and completion keeps the pai
   const prompts = ["e1", "e2", "e3"];
   const h = makeHarness({ overrides: echoingCollector(prompts) });
   const ws = seedWorkspace(h.db, { prompts });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   assert.equal((await executeRun(run.id, h.deps))?.status, "submitted");
   assert.equal(triggers(h), 1);
 

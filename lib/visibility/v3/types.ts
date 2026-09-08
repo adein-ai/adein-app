@@ -89,6 +89,12 @@ export interface RunRow {
   scheduled_for: string; // YYYY-MM-DD UTC
   vendor: string | null;
   vendor_job_id: string | null;
+  /**
+   * One vendor job per prompt, in submission order, index-aligned with submitted_jobs.
+   * Populated only by vendors that issue a job per prompt (Oxylabs); empty for Bright Data and
+   * Claude batches, which have a single vendor_job_id for the whole run.
+   */
+  vendor_job_ids: string[];
   deadline_at: string | null;
   locked_at: string | null;
   locked_by: string | null;

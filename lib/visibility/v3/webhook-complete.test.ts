@@ -27,7 +27,7 @@ async function submittedCollectorRun(h: Harness, workspaceId: string) {
     {
       workspaceId,
       kind: "scheduled",
-      engines: [{ engine: "chatgpt", collectionMethod: "browser_collector", vendor: "brightdata" }],
+      engines: [{ engine: "gemini", collectionMethod: "browser_collector", vendor: "brightdata" }],
       market: "IN",
       language: "en",
       scheduledFor: "2026-09-07",

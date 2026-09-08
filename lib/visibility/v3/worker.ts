@@ -9,6 +9,7 @@ import {
   analysisConcurrency,
   appBaseUrl,
   engineGenerationConcurrency,
+  collectorVendorFor,
   getBrightDataWebhookSecret,
   hasBrightDataWebhookSecret,
 } from "./config";
@@ -284,6 +285,18 @@ async function closeMissingBrand(run: RunRow, deps: PipelineDeps): Promise<RunRo
  * Re-executing such a run would buy the job again (R2-L2), so it is never requeued; the inline
  * methods (API, api_fallback, SERP AI Overviews) resume from their stored rows instead.
  */
+/**
+ * True when a vendor job exists for this run, whichever shape it takes.
+ *
+ * Recovery turns on this: a false negative re-submits a run whose jobs are already bought, which
+ * is a double spend, and a false positive expires a run that could still be polled. Oxylabs fills
+ * vendor_job_ids and leaves vendor_job_id null, so checking only the singular column is wrong.
+ */
+export function hasVendorJob(run: Pick<RunRow, "vendor_job_id" | "vendor_job_ids">): boolean {
+  if (run.vendor_job_id) return true;
+  return (run.vendor_job_ids ?? []).some((id) => Boolean(id));
+}
+
 export function isAsyncSubmission(run: Pick<RunRow, "collection_method" | "engine" | "kind">): boolean {
   if (run.collection_method === "browser_collector") return run.engine !== "ai_overview";
   return run.collection_method === "api" && run.engine === "claude" && run.kind === "scheduled";
@@ -510,9 +523,12 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
   // that is then discarded (R4-L3). Fail before the spend, as the Claude batch path does.
   const brand = await brandOrNull(run.workspace_id, deps);
   if (!brand) return closeMissingBrand(run, deps);
+  const vendor = collectorVendorFor(run.engine);
   const base = appBaseUrl();
+  // Bright Data's callback URL and secret must never be handed to another vendor. Oxylabs is
+  // polled by the tick instead, which is why it gets no webhook at all.
   const webhook =
-    base && hasBrightDataWebhookSecret()
+    vendor === "brightdata" && base && hasBrightDataWebhookSecret()
       ? { url: `${base}/api/webhooks/brightdata`, authHeader: `Bearer ${getBrightDataWebhookSecret()}` }
       : undefined;
   const clean = run.submission_uncertain && run.submitted_jobs ? run.submitted_jobs : await splitNeutral(run, jobs, brand, deps);
@@ -522,19 +538,30 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
   }
   try {
     await markRun(run.id, { status: "running", submission_uncertain: true, submitted_jobs: clean }, deps);
-    const trigger = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
-      () => deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook }),
+    // One reservation for the whole submit, whichever vendor: the ceiling is per record either way.
+    const submission = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
+      async () => {
+        if (vendor === "oxylabs") {
+          const result = await deps.submitOxylabsJobs(clean, run.market);
+          return { vendorJobId: null, vendorJobIds: result.jobIds, submittedAt: result.submittedAt };
+        }
+        const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
+        return { vendorJobId: trigger.vendorJobId, vendorJobIds: [] as string[], submittedAt: trigger.submittedAt };
+      },
       () => null, deps);
     const now = deps.now();
     await persistSubmission(
       run,
       {
         status: "submitted",
-        vendor: "brightdata",
-        vendor_job_id: trigger.vendorJobId,
+        vendor,
+        // Single-job vendors fill vendor_job_id; one-job-per-prompt vendors fill vendor_job_ids.
+        // Exactly one of the two is populated, so neither reader has to guess.
+        vendor_job_id: submission.vendorJobId,
+        vendor_job_ids: submission.vendorJobIds,
         // The list the vendor indexes against, persisted (R2-L1): completion never re-reads prompts for mapping.
         submitted_jobs: clean,
-        started_at: trigger.submittedAt,
+        started_at: submission.submittedAt,
         deadline_at: new Date(now.getTime() + collectorWindowMinutes(run.kind) * 60_000).toISOString(),
       },
       deps
@@ -547,15 +574,22 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
 }
 
 async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
-  const vendorJobId = run.vendor_job_id;
+  const oxylabs = run.vendor === "oxylabs";
+  const jobIds = run.vendor_job_ids ?? [];
+  // Identifies the run to the vendor, and the label stamped on stored answers.
+  const vendorJobId = oxylabs ? (jobIds.find((id) => id) ?? null) : run.vendor_job_id;
   if (!vendorJobId) return (await triggerFallback(run, "collector_failed", deps)).original;
 
-  const progress = await deps.fetchCollectorProgress(vendorJobId);
-  if (progress.status === "failed") return (await triggerFallback(run, "collector_failed", deps)).original;
-  if (progress.status !== "ready") {
-    if (isPastDeadline(run, deps.now())) return (await triggerFallback(run, "deadline", deps)).original;
-    await releaseRun(run.id, {}, deps);
-    return current(run, deps);
+  // Bright Data reports one snapshot's readiness; Oxylabs has no aggregate progress endpoint, so
+  // readiness is decided by fetching, which returns null while any job is still running.
+  if (!oxylabs) {
+    const progress = await deps.fetchCollectorProgress(vendorJobId);
+    if (progress.status === "failed") return (await triggerFallback(run, "collector_failed", deps)).original;
+    if (progress.status !== "ready") {
+      if (isPastDeadline(run, deps.now())) return (await triggerFallback(run, "deadline", deps)).original;
+      await releaseRun(run.id, {}, deps);
+      return current(run, deps);
+    }
   }
 
   // The profile can be deleted between submit and completion (R4-L3): the snapshot is paid for, so it is
@@ -563,7 +597,9 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   const brand = await brandOrNull(run.workspace_id, deps);
   const { submitted, kept } = await submittedJobsFor(run, brand, deps);
   const keptKeys = new Set(kept.map((job) => job.promptHash));
-  const records = await deps.fetchCollectorSnapshot(vendorJobId);
+  const records = oxylabs
+    ? await deps.fetchOxylabsRecords(jobIds, run.market)
+    : await deps.fetchCollectorSnapshot(vendorJobId);
   if (records === null) {
     // The vendor answers 202 while the snapshot is still being written (L3): poll again, this is not
     // a missing delivery. Only the deadline turns a slow snapshot into a fallback.
@@ -831,6 +867,7 @@ export async function completeRun(runId: string, deps?: PipelineDeps): Promise<R
   }
   try {
     if (run.vendor === "anthropic") return await completeClaudeBatch(run, deps);
+    if (run.vendor === "oxylabs") return await completeCollector(run, deps);
     if (run.vendor === "brightdata") return await completeCollector(run, deps);
     await releaseRun(run.id, { status: "failed", error: "unknown_vendor", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
@@ -904,12 +941,12 @@ async function resumeRun(run: RunRow, deps: PipelineDeps): Promise<RunRow | null
   if (!brand && rows.length > 0) return closeWithoutBrand(run, deps);
 
   if (isAsyncSubmission(run)) {
-    if (!run.vendor_job_id && run.submission_uncertain) {
+    if (!hasVendorJob(run) && run.submission_uncertain) {
       const jobs = run.submitted_jobs ?? await loadPromptJobs(run.workspace_id, run.prompt_ids, deps, brand);
       return run.vendor === "anthropic" ? submitClaudeBatch(run, jobs, deps) : submitCollector(run, jobs, deps);
     }
     if (rows.length > 0 && brand) return finishRun(run, brand, deps);
-    if (run.vendor_job_id) {
+    if (hasVendorJob(run)) {
       // Analysing with nothing stored: the snapshot / batch was paid for, so poll it again rather than buy it twice.
       await releaseRun(run.id, { status: "submitted" }, deps);
       return completeRun(runId, deps);

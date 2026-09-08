@@ -1,5 +1,5 @@
 // Env getters for visibility v3. Keys are read here and nowhere else; values never appear in errors or logs.
-import { ENGINE_IDS, type EngineId } from "./constants";
+import { COLLECTOR_VENDORS, ENGINE_IDS, type CollectorVendor, type EngineId } from "./constants";
 import {
   getAnthropicApiKey as getAnthropicApiKeyChecked,
   getOpenAIApiKey as getOpenAIApiKeyChecked,
@@ -63,8 +63,43 @@ export function disabledEngines(): EngineId[] {
     .filter((s): s is EngineId => set.has(s));
 }
 
+/**
+ * The collector feature switch. True when collection is enabled AND at least one vendor is
+ * credentialed, so a workspace does not lose every collector engine because one vendor's key is
+ * missing. Per-vendor readiness is isCollectorVendorConfigured.
+ */
 export function isCollectorEnabled(): boolean {
-  return parseBool("VISIBILITY_COLLECTOR_ENABLED", true) && trimmed("BRIGHT_DATA_API_TOKEN").length > 0;
+  if (!parseBool("VISIBILITY_COLLECTOR_ENABLED", true)) return false;
+  return isCollectorVendorConfigured("brightdata") || isCollectorVendorConfigured("oxylabs");
+}
+
+export function isCollectorVendorConfigured(vendor: CollectorVendor): boolean {
+  if (vendor === "oxylabs") return trimmed("OXYLABS_USERNAME").length > 0 && trimmed("OXYLABS_PASSWORD").length > 0;
+  return trimmed("BRIGHT_DATA_API_TOKEN").length > 0;
+}
+
+/**
+ * Which vendor collects a given engine. Bright Data is the default, so an engine absent from this
+ * map keeps its existing behaviour exactly. Oxylabs is 2x faster on ChatGPT and returns citations,
+ * shopping products and the model id (measured 2026-09-08), but supports none of the other
+ * collector engines, so this map is deliberately narrow.
+ */
+const DEFAULT_COLLECTOR_VENDOR_BY_ENGINE: Partial<Record<EngineId, CollectorVendor>> = {
+  chatgpt: "oxylabs",
+};
+
+export function collectorVendorFor(engine: EngineId): CollectorVendor {
+  const override = trimmed(`VISIBILITY_COLLECTOR_VENDOR_${engine.toUpperCase()}`).toLowerCase();
+  if (override && (COLLECTOR_VENDORS as readonly string[]).includes(override)) return override as CollectorVendor;
+  return DEFAULT_COLLECTOR_VENDOR_BY_ENGINE[engine] ?? "brightdata";
+}
+
+/** Oxylabs authenticates with an API user, not a key: HTTP Basic username + password. */
+export function getOxylabsUsername(): string {
+  return trimmed("OXYLABS_USERNAME");
+}
+export function getOxylabsPassword(): string {
+  return trimmed("OXYLABS_PASSWORD");
 }
 
 export function getBrightDataToken(): string {

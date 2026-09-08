@@ -15,6 +15,7 @@ import {
   type EngineId,
   type RunKind,
 } from "./constants";
+import { collectorVendorFor } from "./config";
 import type { PipelineDeps } from "./deps";
 import { promptHash } from "./hash";
 import { isBrandedPrompt } from "./prompt-classifier";
@@ -99,7 +100,9 @@ export function isUniqueViolation(error: { code?: string; message?: string } | n
 }
 
 export function vendorFor(engine: EngineId, method: CollectionMethod): string | null {
-  if (method === "browser_collector") return "brightdata";
+  // Must agree with what submitCollector stamps at submission time (worker.ts), or a run is
+  // created under one vendor and completed under another.
+  if (method === "browser_collector") return collectorVendorFor(engine);
   switch (engine) {
     case "chatgpt":
       return "openai";
@@ -174,6 +177,7 @@ export function buildRunRow(spec: NewRunSpec): RunInsert {
     scheduled_for: spec.scheduledFor,
     vendor: spec.vendor,
     vendor_job_id: null,
+    vendor_job_ids: [],
     deadline_at: spec.deadlineAt ?? null,
     locked_at: null,
     locked_by: null,

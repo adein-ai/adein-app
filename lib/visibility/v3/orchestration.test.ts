@@ -110,6 +110,12 @@ function harness(overrides: Partial<PipelineDeps> = {}): Harness {
     },
     fetchCollectorProgress: async () => ({ status: "ready", records: null, errors: null, raw: {} }),
     fetchCollectorSnapshot: async () => [],
+    // Oxylabs: one job per prompt, ids aligned index-for-index with the submitted jobs.
+    submitOxylabsJobs: async (jobs) => {
+      calls.push(`oxylabs:submit:${jobs.length}`);
+      return { jobIds: jobs.map((_, i) => `70000000000000000${i}`), submittedAt: clock.now.toISOString() };
+    },
+    fetchOxylabsRecords: async (jobIds) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
     mapSnapshotToJobs: (records, jobs) =>
       jobs.map((job, i) => ({ job, answer: records[i] ? okAnswer(`Collected ${job.promptText}`, clock.now) : null })),
     runSerpAiOverview: async (input) => okAnswer(`Overview ${input.promptText}`, clock.now),
@@ -358,7 +364,7 @@ test("duplicate normalised prompt text collapses to one job so delivery ratios s
     fetchCollectorSnapshot: async () => [1, 2].map((index) => ({ index, raw: { answer_text: "x" } })),
   });
   const ws = seedWorkspace(h.db, { prompts: ["best crm for small teams", "Best CRM for small teams", "top project tools 2026"] });
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   assert.equal(run.expected_count, 2);
   await executeRun(run.id, h.deps);
   const done = await completeRun(run.id, h.deps);
@@ -373,7 +379,7 @@ test("collector run submits, then completes with collector-labelled rows", async
     fetchCollectorSnapshot: async () => [1, 2, 3].map((index) => ({ index, raw: { answer_text: "x" } })),
   });
   const ws = seedWorkspace(h.db);
-  const run = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "scheduled" });
+  const run = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "scheduled" });
   const submitted = await executeRun(run.id, h.deps);
   assert.equal(submitted?.status, "submitted");
   assert.equal(submitted?.vendor_job_id, "sd_testjob0001");
@@ -385,7 +391,9 @@ test("collector run submits, then completes with collector-labelled rows", async
   assert.equal(h.db.rows("visibility_runs").length, 1);
 });
 
-async function submittedCollectorRun(h: Harness, engine: RunRow["engine"] = "chatgpt") {
+// Bright Data collector lifecycle. Gemini, not ChatGPT: ChatGPT routes to Oxylabs, which is
+// polled by fetching results rather than by fetchCollectorProgress.
+async function submittedCollectorRun(h: Harness, engine: RunRow["engine"] = "gemini") {
   const ws = seedWorkspace(h.db, { prompts: Array.from({ length: 10 }, (_, i) => `prompt number ${i}`), addons: ["ai_mode"] });
   const run = await seedRun(h, ws, { engine, method: "browser_collector", kind: "scheduled" });
   await executeRun(run.id, h.deps);
@@ -604,7 +612,7 @@ test("runTick executes queued runs, polls submitted ones, requeues dead ones and
     h.clock.now = new Date("2026-09-07T05:00:00.000Z");
     const ws = seedWorkspace(h.db);
     const queued = await seedRun(h, ws, { engine: "gemini", method: "api", kind: "on_demand" });
-    const submitted = await seedRun(h, ws, { engine: "chatgpt", method: "browser_collector", kind: "on_demand" });
+    const submitted = await seedRun(h, ws, { engine: "gemini", method: "browser_collector", kind: "on_demand" });
     await executeRun(submitted.id, h.deps);
     const dead = await seedRun(h, ws, { engine: "perplexity", method: "api", kind: "on_demand" });
     await markRun(

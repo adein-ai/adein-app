@@ -31,6 +31,15 @@ export type EngineId = (typeof ENGINE_IDS)[number];
 
 /** Engines with an official API. On-demand and onboarding runs use these only. */
 export const API_ENGINES: readonly EngineId[] = ["chatgpt", "gemini", "perplexity", "claude"];
+/**
+ * Collector vendors. Orthogonal to CollectionMethod: "browser_collector" says HOW an answer is
+ * collected, this says BY WHOM. Bright Data serves ai_overview, ai_mode and copilot; Oxylabs
+ * serves chatgpt and supports none of those three (verified 2026-09-08: copilot,
+ * microsoft_copilot, bing_copilot and google_ai_overview all return 400 Unsupported source).
+ */
+export const COLLECTOR_VENDORS = ["brightdata", "oxylabs"] as const;
+export type CollectorVendor = (typeof COLLECTOR_VENDORS)[number];
+
 /** Engines that exist only on the browser collector (no API; fallback = mark missing). */
 export const COLLECTOR_ONLY_ENGINES: readonly EngineId[] = ["ai_overview", "ai_mode", "copilot"];
 /** Engines the scheduled path collects through the browser collector by default. */

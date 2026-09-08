@@ -110,6 +110,12 @@ export function makeHarness(options: HarnessOptions = {}): Harness {
     },
     fetchCollectorProgress: async () => ({ status: "ready", records: null, errors: null, raw: {} }),
     fetchCollectorSnapshot: async () => Array.from({ length: 50 }, (_, i) => ({ index: i + 1, raw: {} })),
+    // Oxylabs: one job id per prompt, indexes aligned with the submitted jobs.
+    submitOxylabsJobs: async (jobs) => {
+      calls.push(`oxylabs:submit:${jobs.length}`);
+      return { jobIds: jobs.map((_, i) => `70000000000000000${i}`), submittedAt: clock.now.toISOString() };
+    },
+    fetchOxylabsRecords: async (jobIds) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
     mapSnapshotToJobs: (records, jobs) =>
       jobs.map((job, i) => ({
         job,

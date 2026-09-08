@@ -16,6 +16,7 @@ import {
   runSerpAiOverview,
   triggerCollectorJob,
 } from "./collector";
+import { fetchOxylabsRecords, submitOxylabsJobs, type OxylabsSubmission } from "./collector/oxylabs";
 import type { EngineId } from "./constants";
 import { generateAnswer, isApiEngineConfigured } from "./engines";
 import { buildBatchRequest, fetchBatchResults, fetchBatchStatus, submitBatch } from "./engines/anthropic";
@@ -89,6 +90,9 @@ export interface PipelineDeps {
   triggerCollectorJob: (input: CollectorTriggerInput) => Promise<CollectorTriggerResult>;
   fetchCollectorProgress: (vendorJobId: string) => Promise<CollectorProgress>;
   fetchCollectorSnapshot: (vendorJobId: string) => Promise<CollectorJobRecord[] | null>;
+  /** Oxylabs is one job per prompt, so these take and return lists rather than one snapshot id. */
+  submitOxylabsJobs: (jobs: PromptJob[], market: string) => Promise<OxylabsSubmission>;
+  fetchOxylabsRecords: (jobIds: string[], market: string) => Promise<CollectorJobRecord[] | null>;
   mapSnapshotToJobs: (
     records: CollectorJobRecord[],
     jobs: PromptJob[],
@@ -128,6 +132,8 @@ export function defaultDeps(overrides: Partial<PipelineDeps> = {}): PipelineDeps
     triggerCollectorJob: (input) => triggerCollectorJob(input),
     fetchCollectorProgress: (vendorJobId) => fetchCollectorProgress(vendorJobId),
     fetchCollectorSnapshot: (vendorJobId) => fetchCollectorSnapshot(vendorJobId),
+    submitOxylabsJobs: (jobs, market) => submitOxylabsJobs(jobs, market),
+    fetchOxylabsRecords: (jobIds, market) => fetchOxylabsRecords(jobIds, market),
     mapSnapshotToJobs,
     runSerpAiOverview: (input) => runSerpAiOverview(input),
     isCollectorEngineConfigured,
