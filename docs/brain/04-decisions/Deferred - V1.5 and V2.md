@@ -4,6 +4,45 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-09-08) — a small model for brand-span disambiguation
+
+**Not now. Pre-launch, and the regex gate handles the brands we actually have.**
+
+The `AMBIGUOUS_SINGLE_WORDS` list in `lib/visibility/v3/analysis/evidence.ts` is hand-written: a set
+of ordinary words that are also brand names, plus rules for "name or adjective?". It works, and the
+2026-09-08 validation run proved it on live data (887 raw alias hits, 5 rejected as descriptive).
+Its problem is maintenance: every customer whose brand is an ordinary word (Clean, Pure, Simple,
+Native, Method, Function) needs the list extended by hand, so the tax grows with the customer count.
+
+A token-classification model tagging brand-mention spans would learn that boundary instead.
+
+**Why it fits our design rather than fighting it:**
+- `resolvePending` already takes multiple corroboration sources, so a model becomes ONE MORE
+  corroborator, never a replacement. A model that is unsure falls through to the existing rules and
+  can never silently count a mention.
+- `ANALYSIS_VERSION` already versions detection, and the re-analysis backfill in `reanalysis.ts`
+  re-scores history for free by reusing the stored extraction. A model version is just another
+  analysis version.
+
+**Hard constraint:** rule 1 requires supporting text evidence per counted mention. A sentence
+classifier returns a probability, which is not evidence. The model must emit SPANS so the Mentions
+drill-down still shows the customer the sentence and why it counted. That rules out the simplest
+approaches.
+
+**Training data already exists and keeps accruing:** every validation run stores answers with
+labelled evidence spans and rejection reasons. As of 2026-09-08 that is 360+ analysed answers. Keep
+running, keep labelling; this is a warm start whenever we choose to take it.
+
+**Where it does NOT help:** speed. Vendor latency dominates (Bright Data ~5 min, Oxylabs ~2.3 min
+for 60 prompts); analysis is a couple of minutes of an eight-minute round. And sentiment and
+answer-type are already Haiku's job.
+
+**Economics:** analysis is ~47% of per-round cost ($0.299 of $0.64 measured). Real money at 60
+brands, thirty cents a round at five.
+
+**Trigger to revisit:** when we extend `AMBIGUOUS_SINGLE_WORDS` for the third or fourth customer,
+or when analysis cost becomes annoying. Not before.
+
 ## V1.5 — next after launch
 
 **⚠️ OPEN BEFORE V1.5 OR V2 STARTS — raise this with the founder first, every time (added 2026-09-07):**
