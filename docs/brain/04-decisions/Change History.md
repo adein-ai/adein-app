@@ -1,5 +1,24 @@
 # Change History
 
+## 2026-09-08 (evening) — Oxylabs added as the ChatGPT collector; Perplexity rate-limit fixed
+
+**Measured, then built.** A four-way vendor benchmark on 40-60 real prompts: Bright Data 344s at 30 prompts and 313s at 60 (flat in prompt count, a fixed ~5 min queue); Cloro 13.5 min at 30 on its free tier (concurrency 1, and its async batch queue executes serially too, so the batch endpoint helps submission only); **Oxylabs 55s at 30 and 135s at 60**. Oxylabs also returns more: 495 citations and 195 shopping products across 40 answers, the model id (`gpt-5-6`), and `geo_location: "India"` demonstrably applied (rupee pricing, Indian brands) — which closes the vault's open question about whether a country parameter actually reaches the engine. Sharding Bright Data into 4 concurrent jobs made it *worse* (254s vs 189s): the floor is its queue, not our submission shape.
+
+**Run now, measured end to end.** Four engines in parallel, ChatGPT on the collector: **3.15 min**, versus 6.94 min sequential and ~8 min for the original hybrid rounds. ChatGPT is the critical path; everything else finishes inside 106s. Claude works fine on the DIRECT path (40/40 in 106s) — its earlier failure was entirely `isAsyncSubmission` routing scheduled Claude through Anthropic Message Batches, which sat at 0 of 13 processed after 9 hours.
+
+**Perplexity was never broken, it was rate limited.** 21 of 40 answers returned 429 at concurrency 10, and the partial run silently shrank the visibility denominator, which read as its mention rate collapsing from 82-92% to 30-40%. Generation concurrency is now capped per engine (Perplexity 4), since four vendors do not share a rate limit. Verified against the exact failing configuration: 40/40, zero rate limits.
+
+**Oxylabs adapter.** ChatGPT collects through Oxylabs Push-Pull; Bright Data keeps ai_overview, ai_mode and copilot, which Oxylabs cannot serve (verified: 400 Unsupported source for all three, plus every Copilot name variant). The vendors differ structurally — Bright Data sends one job for N prompts, Oxylabs one job per prompt — so `visibility_runs` gained `vendor_job_ids`, a jsonb list index-aligned with `submitted_jobs`. It is a separate column rather than folded into `submitted_jobs`, on the founder's call, because that column means "the prompts we asked for" and is read by the recovery path.
+
+**The adversarial review earned its keep again: 19 confirmed defects, all fixed.** The critical one was routing sending ChatGPT to Oxylabs without checking Oxylabs could do the work. With credentials unset — the state of every environment, since `.env.example` did not mention them — the submit threw inside `paidOperation`, which by design converts a thrown call into a stranded reservation; `triggerFallback` was never reached, so no fallback was bought, the run died as a "storage" fault, and the budget hold counted against the monthly guard forever. The canary runs on ChatGPT and would have broken identically. **This is observed, not theoretical: $47.56 of exactly these holds leaked during the day's benchmarking and blocked further work.** Routing now refuses a vendor that is uncredentialed, cannot serve the engine, or has no country name for the market, and falls back rather than committing. Also fixed: the country table covered 9 of the 12 markets the product sells (NL, JP, BR would have bricked ChatGPT); no per-job error isolation, so one unreadable job discarded every answer already bought; a partial delivery at the deadline was discarded whole rather than kept; the engine guard; the tile status reading only the singular id column; and a migration edited in place that was a no-op on already-migrated databases.
+
+**Verified live, not only under test:** a 5-prompt run through the real worker resolves to oxylabs, persists 5 ids with `vendor_job_id` null, completes in 122s with 5/5 answers, 86 citations, 18 shopping products, evidence-bearing analyses, every answer traceable to its own job id, and every paid operation published with none stranded.
+
+370 tests, tsc clean, lint 0 errors, build green, all 31 migrations replay clean plus the upgrade path.
+
+**Open:** Oxylabs' ChatGPT price per 1K is not published (JS-rendered is $1.35/1K, so ~$0.00135/answer inferred, roughly level with Bright Data) and the pricing module still uses one rate for both vendors. The canary's `collector_build_changed` alert is permanently dead for ChatGPT, since Oxylabs records carry no page build id.
+
+
 ## 2026-09-08 — Scoring and publication rebuild implemented on `feature/scoring-v3`
 
 Branch cut from `scan-rebuilt` at `2413f05`. Implements all ten founder-ruled changes. Gates: tsc clean, **331 tests pass**, lint 0 errors and 55 pre-existing warnings (none added), production build succeeds. One adversarial logic pass and one adversarial UI pass, single round by founder instruction; independent verification is being run separately by the founder.
