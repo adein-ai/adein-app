@@ -2,6 +2,8 @@
 
 import { apiFetch } from "@/lib/auth-client";
 import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
+import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
+import { MetricTrendCard } from "@/app/components/dashboard/MetricTrendCard";
 import { EngineRoster } from "@/app/components/dashboard/EngineRoster";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type {
@@ -650,6 +652,14 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           under it, measured separately and never in the headline. */}
       {v3 ? (
         <>
+          <MetricTrendCard
+            points={v3.publishedSeries ?? []}
+            verifying={v3.headlineVerifying}
+            changeLabel={v3.publishedChange?.label}
+            changeDetail={v3.publishedChange?.detail}
+            changeConfirmed={v3.publishedChange?.confirmed}
+          />
+          {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} /> : null}
           <EngineRoster
             roster={v3.roster}
             cadenceCopy={v3.cadenceCopy}

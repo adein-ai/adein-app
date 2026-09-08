@@ -631,8 +631,8 @@ test("U3: an unmeasured headline is words, never 0% or Low presence", () => {
   assert.equal(formatScorePercent(null), "not measured yet");
   assert.equal(formatScorePercent(undefined), "not measured yet");
   assert.equal(formatScorePercent(Number.NaN), "not measured yet");
-  assert.equal(formatScorePercent(0), "0.0%", "a real zero still prints as a zero");
-  assert.equal(formatScorePercent(42.35), "42.4%");
+  assert.equal(formatScorePercent(0), "0.00%", "a real zero still prints as a zero, now to two decimals");
+  assert.equal(formatScorePercent(42.35), "42.35%");
   assert.deepEqual(presenceTierCopy(null), { label: "Not measured yet", cls: "is-unmeasured" });
   assert.equal(presenceTierCopy(0).label, "Low presence");
   assert.equal(presenceTierCopy(70).label, "Strong presence");

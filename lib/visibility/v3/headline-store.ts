@@ -4,6 +4,9 @@
 // the database, not by a read-then-write in the application: two concurrent ticks, a replayed
 // webhook and a page refresh must all converge on exactly one published row per batch.
 import type { PipelineDeps } from "./deps";
+
+/** The store only ever needs the client. Narrowing it keeps read paths off the full pipeline. */
+export type HeadlineDeps = Pick<PipelineDeps, "supabase">;
 import { smoothProminence } from "./metrics";
 import { StorageUnavailableError, StorageWriteError } from "./runs-store";
 import type { CandidateHeadline, HeadlineState, PublishedHeadline } from "./publication";
@@ -60,7 +63,7 @@ export function toPublishedHeadline(row: HeadlineDbRow): PublishedHeadline & { i
 /** The figure currently on the customer's screen: the newest published period. */
 export async function loadCurrentHeadline(
   workspaceId: string,
-  deps: PipelineDeps
+  deps: HeadlineDeps
 ): Promise<(PublishedHeadline & { id: string; positionUnavailable: number }) | null> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
@@ -78,7 +81,7 @@ export async function loadCurrentHeadline(
 /** The published period before the current one, for the change indicator. */
 export async function loadPreviousHeadline(
   workspaceId: string,
-  deps: PipelineDeps
+  deps: HeadlineDeps
 ): Promise<(PublishedHeadline & { id: string; positionUnavailable: number }) | null> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
@@ -109,7 +112,7 @@ export interface PublishResult {
 export async function publishHeadline(
   headline: PublishedHeadline,
   positionUnavailable: number,
-  deps: PipelineDeps
+  deps: HeadlineDeps
 ): Promise<PublishResult> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const previous = await loadCurrentHeadline(headline.workspaceId, deps);
@@ -160,7 +163,7 @@ export interface OpenVerificationInput {
  * Opens a verification hold. Idempotent on (workspace_id, batch_key), so repeated ticks over
  * the same candidate do not open a second check or re-notify.
  */
-export async function openVerification(input: OpenVerificationInput, deps: PipelineDeps): Promise<{ opened: boolean }> {
+export async function openVerification(input: OpenVerificationInput, deps: HeadlineDeps): Promise<{ opened: boolean }> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { candidate } = input;
   const { data, error } = await deps.supabase
@@ -200,7 +203,7 @@ export interface OpenVerificationRow {
 
 export async function loadOpenVerification(
   workspaceId: string,
-  deps: PipelineDeps
+  deps: HeadlineDeps
 ): Promise<OpenVerificationRow | null> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
@@ -245,7 +248,7 @@ export async function closeVerification(
   resolution: string,
   checks: unknown,
   resolvedAt: Date,
-  deps: PipelineDeps
+  deps: HeadlineDeps
 ): Promise<void> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { error } = await deps.supabase
@@ -262,7 +265,7 @@ export async function closeVerification(
 }
 
 /** Holds past their reporting cycle. A headline may not sit in verification indefinitely. */
-export async function loadOverdueVerifications(now: Date, deps: PipelineDeps): Promise<OpenVerificationRow[]> {
+export async function loadOverdueVerifications(now: Date, deps: HeadlineDeps): Promise<OpenVerificationRow[]> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
     .from(VERIFICATION_TABLE)
@@ -294,4 +297,26 @@ export async function loadOverdueVerifications(now: Date, deps: PipelineDeps): P
       observedAt: String(row.opened_at),
     },
   }));
+}
+
+/**
+ * The published history, oldest first. This is the chart's own data: one point per published
+ * period, not per day, so the line only ever moves when something was actually published.
+ */
+export async function loadHeadlineSeries(
+  workspaceId: string,
+  limit: number,
+  deps: HeadlineDeps
+): Promise<Array<PublishedHeadline & { id: string; positionUnavailable: number }>> {
+  if (!deps.supabase) throw new StorageUnavailableError();
+  const { data, error } = await deps.supabase
+    .from(HEADLINE_TABLE)
+    .select(HEADLINE_COLUMNS)
+    .eq("workspace_id", workspaceId)
+    .eq("state", "published")
+    .order("period_end", { ascending: false })
+    .limit(limit);
+  if (error) throw new StorageWriteError(HEADLINE_TABLE, error.code);
+  const rows = ((data ?? []) as HeadlineDbRow[]).map(toPublishedHeadline);
+  return rows.reverse();
 }

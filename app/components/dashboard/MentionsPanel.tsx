@@ -5,7 +5,14 @@ import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import type { V3DashboardExtras, V3VerbatimAnswer } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
-import { brandHitCopy, engineLogoId, flagCopy, verbatimVerdict } from "@/lib/visibility/v3/ui-labels";
+import {
+  EVIDENCE_COPY,
+  POSITION_UNAVAILABLE_NOTE,
+  brandHitCopy,
+  engineLogoId,
+  flagCopy,
+  verbatimVerdict,
+} from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 interface MentionsPanelProps {
@@ -528,6 +535,8 @@ function VerbatimMentions({ v3, brandName }: { v3: V3DashboardExtras; brandName:
 
 function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: string }) {
   const [open, setOpen] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
+  const evidence = row.mentionEvidence ?? [];
   const long = row.answerText.length > VERBATIM_COLLAPSED_CHARS;
   const text = open || !long ? row.answerText : `${row.answerText.slice(0, VERBATIM_COLLAPSED_CHARS)}…`;
   const verified = row.citations.filter((c) => c.verified).length;
@@ -551,6 +560,8 @@ function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: str
             {brandHitCopy(row.brandMentioned)}
           </span>
           {row.brandMentioned && row.brandPosition ? <span className="mn-chip mn-chip-rank">position {row.brandPosition}</span> : null}
+          {row.positionUnavailable ? <span className="mn-chip mn-chip-off">position unavailable</span> : null}
+          {row.headlineEligible === false ? <span className="mn-chip mn-chip-neutral">fresh check</span> : null}
           <span className={`mn-chip ${row.cardPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
             {flagCopy(row.cardPresence, "card shown", "no card", "card: analysing")}
           </span>
@@ -569,6 +580,32 @@ function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: str
           </button>
         ) : null}
       </div>
+      {evidence.length > 0 ? (
+        <div className="mv-evidence">
+          <button
+            type="button"
+            className="sh-rule-toggle"
+            aria-expanded={showEvidence}
+            onClick={() => setShowEvidence((v) => !v)}
+          >
+            {showEvidence ? "− Hide mention evidence" : `+ Why this counts as a mention (${evidence.length})`}
+          </button>
+          {showEvidence ? (
+            <ul className="me-list">
+              {evidence.map((e, i) => (
+                <li key={`${e.alias}-${i}`} className="me-item">
+                  <p className="me-snippet">{e.snippet || "No snippet stored for this mention."}</p>
+                  <span className="me-meta">
+                    <span className="me-flag">{e.alias}</span>
+                    <span>{EVIDENCE_COPY[e.kind] ?? "Counted before the current detection rules; not re-checked."}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {row.positionUnavailable ? <p className="me-meta">{POSITION_UNAVAILABLE_NOTE}</p> : null}
       {row.citations.length > 0 ? (
         <div className="mv-cites">
           <span className="mv-cites-label">

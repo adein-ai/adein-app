@@ -12,6 +12,16 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
+import { buildFreshCheck } from "@/lib/visibility/v3/headline";
+import {
+  loadCurrentHeadline,
+  loadHeadlineSeries,
+  loadOpenVerification,
+} from "@/lib/visibility/v3/headline-store";
+import { describeChange } from "@/lib/visibility/v3/publication";
+
+/** Published periods the charts keep in view. About a year of weekly publications. */
+const PUBLISHED_SERIES_LIMIT = 52;
 import {
   buildPlatformScoresFromSamples,
   buildRankingFromSamples,
@@ -1011,7 +1021,6 @@ export async function loadDashboardPayload(
     scoreDisplay,
     confidence: {
       tier: headline.confidence,
-      margin: headline.confidenceMargin,
       message: headline.message,
     },
     scoreVersion: headline.scoreVersion,
@@ -1252,6 +1261,41 @@ async function loadV3DashboardPayload(
   });
   v3.citationSummary = { totalCount: citationSummary.totalCount, sourceCount: citationSummary.sourceCount, ownedSourceCount: citationSummary.ownedSourceCount };
 
+  // The published rolling headline and its own history. Read separately from the window
+  // aggregate above: what a customer sees as "their number" is a published fact with an
+  // identity, not something recomputed on every page load.
+  const headlineDeps = { supabase, now: () => now };
+  const [publishedSeries, openVerification, currentPublished] = await Promise.all([
+    loadHeadlineSeries(workspaceId, PUBLISHED_SERIES_LIMIT, headlineDeps),
+    loadOpenVerification(workspaceId, headlineDeps),
+    loadCurrentHeadline(workspaceId, headlineDeps),
+  ]);
+  v3.publishedSeries = publishedSeries.map((point) => ({
+    periodStart: point.periodStart,
+    periodEnd: point.periodEnd,
+    visibility: point.visibility,
+    mentionedAnswers: point.mentionedAnswers,
+    analysedAnswers: point.analysedAnswers,
+    prominence: point.prominence,
+    smoothedProminence: point.smoothedProminence,
+    positionUnavailable: point.positionUnavailable,
+    methodologyVersion: point.methodologyVersion,
+    batchKey: point.batchKey,
+    verifiedAt: point.verifiedAt,
+  }));
+  v3.headlineVerifying = openVerification !== null;
+  if (currentPublished) {
+    const previousPublished = publishedSeries.length > 1 ? publishedSeries[publishedSeries.length - 2] : null;
+    v3.publishedChange = describeChange({
+      current: currentPublished,
+      previous: previousPublished,
+      verifying: openVerification !== null,
+    });
+  }
+  // The newest manual run, reported on its own. Never merged into anything above.
+  const freshCheck = buildFreshCheck(rows, now);
+  v3.latestFreshCheck = freshCheck.analysedAnswers > 0 ? freshCheck : null;
+
   return {
     workspaceSlug,
     brandName,
@@ -1259,7 +1303,6 @@ async function loadV3DashboardPayload(
     scoreDisplay,
     confidence: {
       tier: headline.confidence,
-      margin: headline.confidenceMargin,
       message: headline.message,
     },
     scoreVersion: SCORE_VERSION_V3,

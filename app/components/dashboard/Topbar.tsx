@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
 import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { NotificationBell } from "@/app/components/dashboard/NotificationBell";
@@ -116,7 +117,9 @@ export function Topbar({
               />
             )
           ) : (
-            "Run now"
+            /* Named a fresh check, not a scan: it reports its own result and does not move the
+               published visibility figure. The hint under the button says the same thing. */
+            FRESH_CHECK_LABEL
           )}
         </button>
         {runNowDisabledReason || runNowHint ? (

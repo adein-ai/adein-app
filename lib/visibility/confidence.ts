@@ -1,9 +1,4 @@
-import {
-  CONFIDENCE_HIGH_MARGIN,
-  CONFIDENCE_LOW_MAX_DAYS,
-  CONFIDENCE_MEDIUM_MARGIN,
-  CONFIDENCE_MEDIUM_MAX_DAYS,
-} from "./constants";
+import { CONFIDENCE_LOW_MAX_DAYS, CONFIDENCE_MEDIUM_MAX_DAYS } from "./constants";
 import type { ConfidenceTier } from "./types";
 
 export function countDistinctDays(
@@ -23,39 +18,30 @@ export function countDistinctDays(
   return days.size;
 }
 
+/**
+ * How much history stands behind a figure. A data-sufficiency label only.
+ *
+ * The fixed +/- margins this used to return were removed on 2026-09-08: they were constants,
+ * not statistical intervals, and printing them implied a precision we had not established.
+ * Nothing here may be presented as a confidence interval or a significance test.
+ */
 export function computeConfidence(
   daysOfData: number,
   sampleCount: number
-): { tier: ConfidenceTier; margin: number | null; message: string | null } {
+): { tier: ConfidenceTier; message: string | null } {
   if (sampleCount === 0) {
-    return {
-      tier: "low",
-      margin: null,
-      message: "Collecting baseline...",
-    };
+    return { tier: "low", message: "Collecting baseline..." };
   }
 
   if (daysOfData <= CONFIDENCE_LOW_MAX_DAYS && sampleCount < 5) {
-    return {
-      tier: "low",
-      margin: null,
-      message: "Collecting baseline...",
-    };
+    return { tier: "low", message: "Collecting baseline..." };
   }
 
   if (daysOfData <= CONFIDENCE_MEDIUM_MAX_DAYS) {
-    return {
-      tier: "medium",
-      margin: CONFIDENCE_MEDIUM_MARGIN,
-      message: null,
-    };
+    return { tier: "medium", message: null };
   }
 
-  return {
-    tier: "high",
-    margin: CONFIDENCE_HIGH_MARGIN,
-    message: null,
-  };
+  return { tier: "high", message: null };
 }
 
 export function formatDeltaDisplay(delta: number): {

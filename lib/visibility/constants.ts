@@ -24,8 +24,8 @@ export const INDETERMINATE_PHRASES = [
 
 export const CONFIDENCE_LOW_MAX_DAYS = 2;
 export const CONFIDENCE_MEDIUM_MAX_DAYS = 6;
-export const CONFIDENCE_MEDIUM_MARGIN = 6;
-export const CONFIDENCE_HIGH_MARGIN = 3;
+// CONFIDENCE_MEDIUM_MARGIN and CONFIDENCE_HIGH_MARGIN were removed on 2026-09-08. They were
+// fixed constants presented as measurement margins, which they never were.
 
 export const DELTA_DISPLAY_THRESHOLD = 5;
 export const MATRIX_MIN_DAYS = 5;

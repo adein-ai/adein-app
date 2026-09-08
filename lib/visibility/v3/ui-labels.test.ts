@@ -99,12 +99,12 @@ describe("missingEnginesCopy", () => {
 describe("onDemandCopy", () => {
   it("prints remaining runs and the reset date", () => {
     assert.deepEqual(onDemandCopy({ used: 2, limit: 4, resetsOn: "2026-10-01" }), {
-      text: "2 of 4 runs left this month, resets 1 Oct",
+      text: "2 of 4 fresh checks left this month, resets 1 Oct",
       remaining: 2,
       exhausted: false,
     });
     assert.deepEqual(onDemandCopy({ used: 4, limit: 4, resetsOn: "2026-10-01T00:00:00.000Z" }), {
-      text: "No on-demand runs left this month, resets 1 Oct",
+      text: "No fresh checks left this month, resets 1 Oct",
       remaining: 0,
       exhausted: true,
     });

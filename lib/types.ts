@@ -38,7 +38,6 @@ export type ConfidenceTier = "low" | "medium" | "high";
 
 export interface VisibilityConfidence {
   tier: ConfidenceTier;
-  margin: number | null;
   message: string | null;
 }
 
@@ -326,6 +325,23 @@ export interface V3VerbatimAnswer {
   /** Branded prompt: shown for reading, excluded from the Mentions verdict (Brand Battle owns it). */
   isBranded: boolean;
   generatedAt: string;
+  /** Why each mention in this answer was counted, so the verdict can be inspected rather than trusted. */
+  mentionEvidence?: V3MentionEvidence[];
+  /** True when the brand was mentioned but no position could be determined. */
+  positionUnavailable?: boolean;
+  /** Whether this answer is eligible to feed the published headline, and why not when it is not. */
+  headlineEligible?: boolean;
+  runKind?: string;
+}
+
+/** One counted mention, with the sentence it was counted from. */
+export interface V3MentionEvidence {
+  /** unambiguous | proper_noun | possessive | brand_marker | list_item | corroborated */
+  kind: string;
+  /** The matched alias, as it appears in the text. */
+  alias: string;
+  /** Surrounding sentence, trimmed. */
+  snippet: string;
 }
 
 export interface V3DashboardExtras {
@@ -357,4 +373,46 @@ export interface V3DashboardExtras {
   onDemand: { used: number; limit: number; resetsOn: string };
   /** Shown while only preview (onboarding / on-demand API) rows exist */
   previewNotice: string | null;
+  /** Published rolling headlines, oldest first. One point per published period, never per day. */
+  publishedSeries?: V3PublishedPoint[];
+  /** How the published headline changed, worded for display. Never says "significant". */
+  publishedChange?: V3PublishedChange;
+  /** Set while a completed batch is being checked before it may be published. */
+  headlineVerifying?: boolean;
+  /** The most recent manual fresh check. Reported on its own, never merged into the headline. */
+  latestFreshCheck?: V3FreshCheck | null;
+}
+
+/** One published period. The unit the charts and the change indicators are built from. */
+export interface V3PublishedPoint {
+  periodStart: string;
+  periodEnd: string;
+  visibility: number;
+  mentionedAnswers: number;
+  analysedAnswers: number;
+  prominence: number | null;
+  smoothedProminence: number | null;
+  /** Mentions in this period whose position could not be determined. */
+  positionUnavailable: number;
+  methodologyVersion: string;
+  batchKey: string;
+  verifiedAt: string;
+}
+
+export interface V3PublishedChange {
+  /** Percentage points. Always available, even when the direction is not asserted. */
+  deltaPoints: number | null;
+  confirmed: boolean;
+  label: string;
+  detail: string;
+}
+
+/** A manual run. Its own result, its own timestamp, no effect on the published figure. */
+export interface V3FreshCheck {
+  observedAt: string;
+  visibility: number | null;
+  mentionedAnswers: number;
+  analysedAnswers: number;
+  prominence: number | null;
+  positionUnavailable: number;
 }

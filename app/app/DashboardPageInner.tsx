@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
 import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
 import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
@@ -650,7 +651,6 @@ export default function DashboardPageInner() {
           scoreDisplay = null;
           confidence = {
             tier: "low",
-            margin: null,
             message: engineFilterNoScoreMessage({
               label: platformLabel(platform),
               sampleCount: tile?.sampleCount ?? 0,
@@ -693,7 +693,6 @@ export default function DashboardPageInner() {
         scoreDisplay = null;
         confidence = {
           tier: "low",
-          margin: null,
           message: `${platformLabel(platform)} is not connected, no scan has ever queried it.`,
         };
         deltaDisplay = { value: null, label: "flat" };
@@ -1131,7 +1130,7 @@ export default function DashboardPageInner() {
                 // in another tab) is as open as one started here (U14).
                 scanning={scanning || Boolean(activeBatchId)}
                 queuedLabel={data?.v3 || pipeline === "v3" ? "Run queued" : null}
-                runNowHint={onDemand?.text ?? null}
+                runNowHint={[onDemand?.text, FRESH_CHECK_BLURB].filter(Boolean).join(" ") || null}
                 runNowDisabledReason={onDemand?.exhausted ? onDemand.text : null}
                 onDateRangeChange={setDateRange}
                 onPlatformChange={setPlatform}

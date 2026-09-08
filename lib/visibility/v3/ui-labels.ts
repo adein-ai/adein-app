@@ -89,7 +89,7 @@ export function observedEngineCount(roster: readonly V3EngineTile[]): number {
 }
 
 /** Headline percentage: "42.0%" or "not measured yet". A null never prints as 0%. */
-export function formatScorePercent(scoreDisplay: number | null | undefined, digits = 1): string {
+export function formatScorePercent(scoreDisplay: number | null | undefined, digits = 2): string {
   if (typeof scoreDisplay !== "number" || !Number.isFinite(scoreDisplay)) return "not measured yet";
   return `${scoreDisplay.toFixed(digits)}%`;
 }
@@ -176,10 +176,12 @@ export function onDemandCopy(onDemand: { used: number; limit: number; resetsOn: 
   const reset = shortDate(onDemand.resetsOn);
   const resetPart = reset ? `, resets ${reset}` : "";
   if (remaining === 0) {
-    return { text: `No on-demand runs left this month${resetPart}`, remaining, exhausted: true };
+    return { text: `No fresh checks left this month${resetPart}`, remaining, exhausted: true };
   }
   return {
-    text: `${remaining} of ${onDemand.limit} run${onDemand.limit === 1 ? "" : "s"} left this month${resetPart}`,
+    // The allowance is unchanged (4 on Standard, 8 on Pro); only the name is, so the button,
+    // the counter and the plan description all call the same thing a fresh check.
+    text: `${remaining} of ${onDemand.limit} fresh check${onDemand.limit === 1 ? "" : "s"} left this month${resetPart}`,
     remaining,
     exhausted: false,
   };
@@ -306,3 +308,75 @@ export function sampleLineFor(v3: {
   }
   return { sampleCount: v3.sampleCount, engineCount: observedEngineCount(v3.roster) };
 }
+
+// --- v3 metric copy (2026-09-08 scan rebuild) --------------------------------------------
+
+/**
+ * The two headline metrics answer different questions and must never be described as one.
+ * Prominence is the one people misread, so its explanation says what it is NOT.
+ */
+export const METRIC_COPY = {
+  visibility: {
+    label: "Visibility",
+    unit: "%",
+    blurb: "How often your brand appears at all: the share of analysed answers that mention it.",
+  },
+  prominence: {
+    label: "Prominence",
+    unit: " pts",
+    blurb:
+      "How often your brand appears near the beginning of answers, not how often it appears overall. An earlier mention counts for more; an answer with no mention counts as zero.",
+  },
+} as const;
+
+export type MetricKey = keyof typeof METRIC_COPY;
+
+export const SMOOTHED_PROMINENCE_LABEL = "Smoothed prominence trend";
+
+/**
+ * Deliberately does not say "28-day rolling average". Smoothing carries a share of every
+ * previous published value forward; it is not an average over a fixed number of days.
+ */
+export const SMOOTHED_PROMINENCE_NOTE =
+  "Each published value carries 30% of the newest reading and 70% of the previous trend, so a single unusual period moves the line a little rather than a lot. The unsmoothed values stay available.";
+
+/** "28-day period to 8 Sep 2026 · 360 answers" */
+export function periodLine(periodStart: string, periodEnd: string, analysedAnswers: number): string {
+  const start = new Date(periodStart);
+  const end = new Date(periodEnd);
+  const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000));
+  const endLabel = end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const answers = `${analysedAnswers} answer${analysedAnswers === 1 ? "" : "s"}`;
+  return `${days}-day period to ${endLabel} · ${answers} analysed`;
+}
+
+/**
+ * A reporting window is how far back we look, not how much history exists. A two-week-old
+ * account on a 28-day window has 28 days of window and far less than 28 days of answers, and
+ * the dashboard must say so rather than implying the period is full.
+ */
+export function windowCoverageNote(analysedAnswers: number, expectedAnswers: number): string | null {
+  if (expectedAnswers <= 0 || analysedAnswers >= expectedAnswers) return null;
+  return `This period is still filling: ${analysedAnswers} of about ${expectedAnswers} expected answers so far.`;
+}
+
+/** What a mention's evidence kind means, for the drill-down. */
+export const EVIDENCE_COPY: Record<string, string> = {
+  unambiguous: "The brand name appeared and is not an ordinary word.",
+  proper_noun: "Capitalised mid-sentence, so it is being used as a name.",
+  possessive: "Used possessively, as in \"the brand's serum\".",
+  brand_marker: "Introduced as a brand, for example \"by\" or \"offers\".",
+  list_item: "Heads a recommendation in a list.",
+  corroborated: "Confirmed by another signal in the same answer.",
+};
+
+export const POSITION_UNAVAILABLE_NOTE =
+  "Mentioned, but we could not determine where in the answer. Counted in visibility and left out of prominence rather than scored as absent.";
+
+/** Fresh checks report themselves. This is the wording the button and the result share. */
+export const FRESH_CHECK_LABEL = "Run a fresh check";
+export const FRESH_CHECK_BLURB =
+  "A fresh check queries the engines now and shows you its own result, with its own timestamp and evidence. It does not change your published visibility, which updates on schedule from a complete batch.";
+
+export const METHODOLOGY_BREAK_NOTE =
+  "How this is measured changed here. Periods on either side of this point are not directly comparable.";

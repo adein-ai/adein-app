@@ -33,6 +33,7 @@ import {
   ENGINE_IDS,
   ENGINE_LABELS,
   OPEN_RUN_STATUSES,
+  feedsPublishedHeadline,
   SCORE_VERSION_V3,
   type CollectionMethod,
   type EngineId,
@@ -630,6 +631,17 @@ export function buildVerbatim(rows: V3ReadRow[], limit = VERBATIM_LIMIT): V3Verb
         sentiment: mentioned ? row.analysis?.brand_sentiment ?? null : null,
         isBranded: Boolean(row.raw.is_branded),
         generatedAt: row.raw.generated_at,
+        // The evidence behind the verdict, so a customer can check it rather than trust it.
+        // Rows analysed before the 2026-09-08 detection fix carry spans without an evidence
+        // kind; those are surfaced as "legacy" rather than dressed up as verified.
+        mentionEvidence: (row.analysis?.mention_spans ?? []).map((span) => ({
+          kind: span.evidence ?? "legacy",
+          alias: span.alias,
+          snippet: span.snippet ?? "",
+        })),
+        positionUnavailable: mentioned === true && (row.analysis?.brand_position ?? null) === null,
+        headlineEligible: feedsPublishedHeadline(row.run.kind),
+        runKind: row.run.kind,
       };
     });
 }

@@ -31,7 +31,6 @@ export interface VisibilityAggregateResult {
   scoreVersion: string;
   components: VisibilityComponents;
   confidence: ConfidenceTier;
-  confidenceMargin: number | null;
   sampleCount: number;
   eligibleCount: number;
   daysOfData: number;
