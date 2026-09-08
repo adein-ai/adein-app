@@ -104,7 +104,7 @@ export function MetricTrendCard({
     metric === "visibility" ? formatPercent(value) : formatIndex(value);
 
   return (
-    <div className="ov8-card mt-card">
+    <div className="ov8-card mtc-card">
       <div className="ov8-card-head">
         <div>
           <div className="ov8-eyebrow">
@@ -113,14 +113,14 @@ export function MetricTrendCard({
           </div>
           <div className="ov8-card-hint">{copy.blurb}</div>
         </div>
-        <div className="mt-toggle" role="tablist" aria-label="Choose a metric">
+        <div className="mtc-toggle" role="tablist" aria-label="Choose a metric">
           {(Object.keys(METRIC_COPY) as MetricKey[]).map((key) => (
             <button
               key={key}
               type="button"
               role="tab"
               aria-selected={metric === key}
-              className={`mt-toggle-btn${metric === key ? " is-on" : ""}`}
+              className={`mtc-toggle-btn${metric === key ? " is-on" : ""}`}
               onClick={() => setMetric(key)}
             >
               {METRIC_COPY[key].label}
@@ -135,54 +135,54 @@ export function MetricTrendCard({
         </p>
       ) : (
         <>
-          <div className="mt-value-row">
-            <span className={`mt-value${currentValue === null ? " is-empty" : ""}`}>{formatValue(currentValue)}</span>
-            <span className={`mt-delta${changeConfirmed ? "" : " is-unconfirmed"}`}>
+          <div className="mtc-value-row">
+            <span className={`mtc-value${currentValue === null ? " is-empty" : ""}`}>{formatValue(currentValue)}</span>
+            <span className={`mtc-delta${changeConfirmed ? "" : " is-unconfirmed"}`}>
               {metric === "visibility" && changeLabel ? changeLabel : formatPointsDelta(delta, "No earlier period")}
             </span>
           </div>
           {latest ? (
-            <div className="mt-period">{periodLine(latest.periodStart, latest.periodEnd, latest.analysedAnswers)}</div>
+            <div className="mtc-period">{periodLine(latest.periodStart, latest.periodEnd, latest.analysedAnswers)}</div>
           ) : null}
           {verifying ? (
-            <p className="mt-verifying">
+            <p className="mtc-verifying">
               Update being verified. The figure above is the last verified result, from{" "}
               {latest ? new Date(latest.verifiedAt).toLocaleString("en-GB", { timeZone: "UTC" }) : "the previous period"} UTC.
             </p>
           ) : null}
 
-          <svg className="mt-chart" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`${copy.label} by published period`}>
-            <line x1={PAD_X} y1={VIEW_H - PAD_Y} x2={VIEW_W - PAD_X} y2={VIEW_H - PAD_Y} className="mt-axis" />
-            {smoothingAvailable && showSmoothed ? <path d={pathFor(smoothed)} className="mt-line is-smoothed" /> : null}
-            <path d={pathFor(raw)} className="mt-line" />
+          <svg className="mtc-chart" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`${copy.label} by published period`}>
+            <line x1={PAD_X} y1={VIEW_H - PAD_Y} x2={VIEW_W - PAD_X} y2={VIEW_H - PAD_Y} className="mtc-axis" />
+            {smoothingAvailable && showSmoothed ? <path d={pathFor(smoothed)} className="mtc-line is-smoothed" /> : null}
+            <path d={pathFor(raw)} className="mtc-line" />
           </svg>
 
           {smoothingAvailable ? (
-            <label className="mt-check">
+            <label className="mtc-check">
               <input type="checkbox" checked={showSmoothed} onChange={(e) => setShowSmoothed(e.target.checked)} />
               <span>{SMOOTHED_PROMINENCE_LABEL}</span>
             </label>
           ) : null}
-          {smoothingAvailable && showSmoothed ? <p className="mt-note">{SMOOTHED_PROMINENCE_NOTE}</p> : null}
+          {smoothingAvailable && showSmoothed ? <p className="mtc-note">{SMOOTHED_PROMINENCE_NOTE}</p> : null}
           {metric === "prominence" && latest && latest.positionUnavailable > 0 ? (
-            <p className="mt-note">
+            <p className="mtc-note">
               {latest.positionUnavailable} mention{latest.positionUnavailable === 1 ? "" : "s"} in this period had no
               determinable position and are excluded from prominence.
             </p>
           ) : null}
-          {methodologyBreak ? <p className="mt-note is-break">{METHODOLOGY_BREAK_NOTE}</p> : null}
+          {methodologyBreak ? <p className="mtc-note is-break">{METHODOLOGY_BREAK_NOTE}</p> : null}
 
-          <button type="button" className="mt-detail-toggle" onClick={() => setShowDetail((v) => !v)}>
+          <button type="button" className="mtc-detail-toggle" onClick={() => setShowDetail((v) => !v)}>
             {showDetail ? "Hide details" : "Details"}
           </button>
           {showDetail ? (
-            <div className="mt-detail">
+            <div className="mtc-detail">
               {metric === "visibility" && changeDetail ? <p>{changeDetail}</p> : null}
               <p>
                 Exact change: {formatPointsDelta(delta, "no earlier published period")}. Percentage points, not a
                 relative percentage.
               </p>
-              <ul className="mt-detail-list">
+              <ul className="mtc-detail-list">
                 {[...points].reverse().slice(0, 6).map((p) => (
                   <li key={p.batchKey}>
                     <span>{new Date(p.periodEnd).toLocaleDateString("en-GB", { timeZone: "UTC" })}</span>

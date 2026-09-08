@@ -12,7 +12,8 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
-import { buildFreshCheck } from "@/lib/visibility/v3/headline";
+import { buildFreshCheck, headlineEligibleRows, toObservations } from "@/lib/visibility/v3/headline";
+import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
   loadCurrentHeadline,
   loadHeadlineSeries,
@@ -1112,6 +1113,8 @@ async function loadV3DashboardPayload(
   const previousSamples = loaded.samples.filter((s) => !inWindow(s.sampledAt));
   const brandBattle = loaded.brandBattle.filter((s) => inWindow(s.sampledAt));
   const rows = loaded.rows.filter((row) => inWindow(row.raw.generated_at));
+  // The window immediately before this one, for the change indicator on an unpublished figure.
+  const priorWindowRows = loaded.rows.filter((row) => !inWindow(row.raw.generated_at));
   const series = {
     ...loaded.series,
     primary: loaded.series.primary.filter((row) => inWindow(row.raw.generated_at)),
@@ -1119,12 +1122,19 @@ async function loadV3DashboardPayload(
   };
 
   const headline = buildVisibilityHeadline(samples, windowDays, tracked, now);
-  const previousHeadline = buildVisibilityHeadline(previousSamples, windowDays, tracked, windowStart);
-  const score = headline.score ?? 0;
-  const scoreDisplay = headline.score;
+
+  // v3 headline = mention rate over the window, not the 0.5/0.3/0.2 composite. The composite
+  // is still computed above because the coverage, confidence and per-engine surfaces read it,
+  // but it no longer defines the number a customer is shown.
+  const windowVisibility = computeVisibility(toObservations(headlineEligibleRows(rows)));
+  const previousWindowVisibility = computeVisibility(
+    toObservations(headlineEligibleRows(priorWindowRows))
+  );
+  const score = windowVisibility.visibility ?? 0;
+  const scoreDisplay = windowVisibility.visibility;
   const rawDelta =
-    headline.score !== null && previousHeadline.score !== null
-      ? Number((headline.score - previousHeadline.score).toFixed(1))
+    windowVisibility.visibility !== null && previousWindowVisibility.visibility !== null
+      ? Number((windowVisibility.visibility - previousWindowVisibility.visibility).toFixed(2))
       : 0;
 
   const trend = buildTrendPoints(samples, windowDays, tracked, now);
@@ -1325,19 +1335,9 @@ async function loadV3DashboardPayload(
     platformScores,
     lastScanAt,
     scanCount,
-    scoreBreakdown:
-      headline.score !== null
-        ? {
-            mentionRate: Math.round(headline.components.mentionRate * 10) / 10,
-            positionQuality: Math.round(headline.components.positionQuality * 10) / 10,
-            llmCoverage: Math.round(headline.components.llmCoverage * 10) / 10,
-            weights: {
-              mention: WEIGHT_MENTION,
-              position: WEIGHT_POSITION,
-              coverage: WEIGHT_LLM_COVERAGE,
-            },
-          }
-        : null,
+    // No composite breakdown on v3: the headline is a mention rate, and a strip explaining
+    // 0.5/0.3/0.2 weights would describe a formula this number is not computed from.
+    scoreBreakdown: null,
     v3,
   };
 }

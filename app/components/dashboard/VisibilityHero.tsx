@@ -10,6 +10,7 @@ import {
   formatScorePercent,
   missingEnginesCopy,
   presenceTierCopy,
+  periodLine,
   sampleLineFor,
   sampleSentence,
 } from "@/lib/visibility/v3/ui-labels";
@@ -155,6 +156,9 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   // v3 read model: the headline carries its denominator, and coverage names
   // the engines that did not report rather than folding them into a zero.
   const v3 = viewData.v3 ?? null;
+  // The newest published period, when there is one. Everything the hero says about counts and
+  // the period comes from this row, so the headline and its explanation cannot disagree.
+  const published = v3?.publishedSeries?.length ? v3.publishedSeries[v3.publishedSeries.length - 1] : null;
   const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
   const sampleLine = v3 ? sampleLineFor(v3) : { sampleCount: 0, engineCount: 0 };
 
@@ -368,6 +372,23 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             <span className="vhero-v3-missing">{missingEngines}</span>
           ) : null}
           <span className="vhero-v3-cadence">{v3.cadenceCopy}</span>
+        </div>
+      ) : null}
+
+      {/* v3 states the arithmetic plainly instead of publishing composite weights: the number
+          is a share of answers, and the counts behind it are on screen next to it. */}
+      {v3 && published ? (
+        <div className="vhero-breakdown" aria-label="How this figure is calculated">
+          <span className="vhero-breakdown-label">Why this figure</span>
+          <span className="vhero-breakdown-part">
+            {published.mentionedAnswers} of {published.analysedAnswers} analysed answers mentioned {viewData.brandName}
+          </span>
+          <span className="vhero-breakdown-part">
+            {periodLine(published.periodStart, published.periodEnd, published.analysedAnswers)}
+          </span>
+          {v3.publishedChange ? (
+            <span className="vhero-breakdown-part">{v3.publishedChange.label}</span>
+          ) : null}
         </div>
       ) : null}
 

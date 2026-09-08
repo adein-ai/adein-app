@@ -91,6 +91,65 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       </div>
 
       <div className="dash-card mt-card">
+        <div className="dash-card-title">The two numbers, and how they are published</div>
+        <p className="mt-p">
+          <b>Visibility</b> is the share of analysed answers that mention you:{" "}
+          <code>mentioned answers ÷ analysed answers × 100</code>, over discovery prompts only, inside the reporting
+          window. It says how often you appear at all.
+        </p>
+        <p className="mt-p">
+          <b>Prominence</b> is a separate index:{" "}
+          <code>100 × Σ(1 ÷ position) ÷ analysed answers</code>. An earlier mention counts for more, an answer with no
+          mention counts as zero. It measures how often you appear near the beginning of answers, not how often you
+          appear overall. The two are never blended into one score.
+        </p>
+        <p className="mt-p">
+          A mention we can see but cannot place in the answer is counted in visibility and left out of prominence,
+          with the count shown, rather than being scored as if you were absent.
+        </p>
+        <p className="mt-p">
+          The published figure updates on schedule, from a complete batch. A fresh check you run yourself has its own
+          result, its own timestamp and its own evidence, and does not move it, so repeating a check cannot drift your
+          published number.
+        </p>
+        <p className="mt-p">
+          A movement of ten percentage points or more is checked before it is published: sample composition,
+          completion, collection method, detection and the raw answers. While that happens the previous verified
+          result stays on screen with its timestamp, marked <b>Update being verified</b>. A movement the answers
+          support is then published in full; it is never capped or hidden. If the check finds a collection problem
+          instead, we say so.
+        </p>
+        <p className="mt-p">
+          Where a change rests on periods measured on very different numbers of answers, the value is shown and the
+          direction is not asserted: it reads <b>Change not yet confirmed</b>, with the exact difference in the
+          details. We do not describe any change as statistically significant, because we have not yet implemented a
+          comparison that would justify the phrase.
+        </p>
+        <p className="mt-p">
+          The smoothed prominence trend carries 30% of the newest published value and 70% of the previous trend. It is
+          not a rolling average over a fixed number of days, and the unsmoothed values stay available.
+        </p>
+        <p className="mt-p">
+          Figures print to two decimal places so a small real move is visible. That is a display choice, not a claim of
+          precision to a hundredth of a point: the answer counts behind every figure are shown next to it.
+        </p>
+      </div>
+
+      <div className="dash-card mt-card">
+        <div className="dash-card-title">Detecting a mention</div>
+        <p className="mt-p">
+          A brand name that is also an ordinary word only counts when the text supports reading it as a name. &ldquo;A
+          minimalist formula&rdquo; is not a mention of a brand called Minimalist. Capitalisation alone is not enough,
+          because a sentence can start with the ordinary word too.
+        </p>
+        <p className="mt-p">
+          Every counted mention keeps the sentence it came from and the reason it counted. You can open any answer on
+          the Mentions page and check it. When we correct how detection works, previous results are kept as they were
+          rather than rewritten, and the periods either side of the change are marked as not directly comparable.
+        </p>
+      </div>
+
+      <div className="dash-card mt-card">
         <div className="dash-card-title">Branded prompts and causation</div>
         <p className="mt-p">
           Prompts that already name your brand or compare it with a competitor are measured in Brand Battle, a

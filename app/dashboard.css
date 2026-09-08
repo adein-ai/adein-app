@@ -7147,9 +7147,9 @@
 /* ── Metric trend card: Visibility / Prominence toggle ───────────────────────
    Each metric owns its own history, value and change indicator. Tokens only,
    so the card follows the theme in both light and dark. */
-.mt-card { display: grid; gap: 10px; }
+.mtc-card { display: grid; gap: 10px; }
 
-.mt-toggle {
+.mtc-toggle {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -7157,7 +7157,7 @@
   border-radius: 999px;
   background: var(--ink-50);
 }
-.mt-toggle-btn {
+.mtc-toggle-btn {
   appearance: none;
   border: 0;
   cursor: pointer;
@@ -7169,18 +7169,18 @@
   color: var(--ink-500);
   background: transparent;
 }
-.mt-toggle-btn:hover { color: var(--ink-700); }
-.mt-toggle-btn.is-on { background: var(--white); color: var(--ink-900); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
-.mt-toggle-btn:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 1px; }
+.mtc-toggle-btn:hover { color: var(--ink-700); }
+.mtc-toggle-btn.is-on { background: var(--white); color: var(--ink-900); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.mtc-toggle-btn:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 1px; }
 
-.mt-value-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.mt-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-900); font-variant-numeric: tabular-nums; }
-.mt-value.is-empty { font-size: 15px; font-weight: 500; color: var(--ink-500); }
-.mt-delta { font-size: 13px; font-weight: 600; color: var(--ink-700); font-variant-numeric: tabular-nums; }
-.mt-delta.is-unconfirmed { font-weight: 500; color: var(--ink-500); }
+.mtc-value-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mtc-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+.mtc-value.is-empty { font-size: 15px; font-weight: 500; color: var(--ink-500); }
+.mtc-delta { font-size: 13px; font-weight: 600; color: var(--ink-700); font-variant-numeric: tabular-nums; }
+.mtc-delta.is-unconfirmed { font-weight: 500; color: var(--ink-500); }
 
-.mt-period { font-size: 12px; color: var(--ink-500); }
-.mt-verifying {
+.mtc-period { font-size: 12px; color: var(--ink-500); }
+.mtc-verifying {
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
@@ -7190,16 +7190,16 @@
   color: var(--ink-700);
 }
 
-.mt-chart { width: 100%; height: auto; overflow: visible; }
-.mt-axis { stroke: var(--ink-200); stroke-width: 1; }
-.mt-line { fill: none; stroke: var(--dv-rank); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mt-line.is-smoothed { stroke: var(--ink-500); stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.75; }
+.mtc-chart { width: 100%; height: auto; overflow: visible; }
+.mtc-axis { stroke: var(--ink-200); stroke-width: 1; }
+.mtc-line { fill: none; stroke: var(--dv-rank); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mtc-line.is-smoothed { stroke: var(--ink-500); stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.75; }
 
-.mt-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-700); cursor: pointer; }
-.mt-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-500); }
-.mt-note.is-break { color: var(--ink-700); border-left: 2px solid var(--ink-200); padding-left: 8px; }
+.mtc-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-700); cursor: pointer; }
+.mtc-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-500); }
+.mtc-note.is-break { color: var(--ink-700); border-left: 2px solid var(--ink-200); padding-left: 8px; }
 
-.mt-detail-toggle {
+.mtc-detail-toggle {
   appearance: none;
   border: 0;
   background: none;
@@ -7211,11 +7211,11 @@
   color: var(--dv-rank);
   justify-self: start;
 }
-.mt-detail-toggle:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 2px; border-radius: 4px; }
-.mt-detail { display: grid; gap: 8px; font-size: 12px; color: var(--ink-700); }
-.mt-detail p { margin: 0; }
-.mt-detail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.mt-detail-list li {
+.mtc-detail-toggle:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 2px; border-radius: 4px; }
+.mtc-detail { display: grid; gap: 8px; font-size: 12px; color: var(--ink-700); }
+.mtc-detail p { margin: 0; }
+.mtc-detail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mtc-detail-list li {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 10px;
