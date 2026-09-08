@@ -107,19 +107,37 @@ export const AMBIGUOUS_SINGLE_WORDS = new Set([
   "derma",
 ]);
 
-/** Phrases that, immediately before a name, mark it as an entity rather than a description. */
+/**
+ * Phrases that, immediately before a lowercase name, mark it as an entity.
+ *
+ * Only consulted after the descriptive tests have run. An earlier version checked these first
+ * and, because they contain ordinary English, accepted "come from minimalist formulations" and
+ * "like minimalist packaging" as brand mentions.
+ */
 const MARKER_BEFORE =
-  /(?:\bby|\bfrom|\btry|\bsuch as|\blike|\bincluding|\bbrands?|\bcheck out|\bconsider|\brecommend(?:s|ed)?|\boffered by)\s*[:,-]?\s*$/i;
+  /(?:\bby|\bfrom|\btry|\bsuch as|\bbrands like|\bincluding|\bcheck out|\brecommend(?:s|ed)?|\boffered by)\s*[:,-]?\s*$/i;
 
-/** Phrases that, immediately after a name, mark it as an entity. */
+/**
+ * Phrases that, immediately after a lowercase name, mark it as an entity.
+ *
+ * Deliberately excludes "products", "line", "range" and "has": those follow an adjective at
+ * least as often as they follow a brand, and a brand called Clean or Pure would otherwise be
+ * credited with every "clean products" in the corpus.
+ */
 const MARKER_AFTER =
-  /^\s*(?:brand\b|offers?\b|sells?\b|makes?\b|launched\b|has\b|is a\b|is an\b|range\b|line\b|products?\b|'s\b|’s\b|\(|,\s*(?:a|an|the)\s+(?:brand|company|label))/i;
+  /^\s*(?:offers?\b|sells?\b|launched\b|'s\b|’s\b|,\s*(?:a|an|the)\s+(?:brand|company|label))/i;
 
 /** Determiners and intensifiers that mark the following word as a description. */
 const DESCRIPTIVE_BEFORE = /(?:\ba|\ban|\bthe|\bvery|\bmore|\bmost|\bless|\bquite|\bso|\btruly|\bfairly|\bits|\btheir|\bmy|\byour|\bour)\s+$/i;
 
-/** A following noun phrase, which makes a lowercase match adjectival: "minimalist formula". */
-const DESCRIPTIVE_AFTER = /^\s+[a-z]{3,}/;
+/**
+ * Nouns an ordinary-word brand name commonly modifies. "minimalist formula", "clean products",
+ * "natural ingredients": in each the word is doing an adjective's job, not naming a company.
+ * A specific list, because the earlier rule (any lowercase word) was both too broad in one
+ * direction and never reached in the other.
+ */
+const DESCRIPTIVE_AFTER =
+  /^\s+(?:formul\w*|product\w*|ingredient\w*|packaging|routine\w*|skincare|approach\w*|design\w*|brand\w*|option\w*|pick\w*|line\w*|range\w*|label\w*|aesthetic\w*|look\w*|style\w*|blend\w*|serum\w*|cream\w*|moisturi[sz]er\w*|cleanser\w*|alternative\w*|choice\w*|version\w*|way\w*|option|feel|vibe\w*)\b/i;
 
 const LIST_HEAD = /(?:^|\n)\s*(?:[-*•–]|\d+[.)])\s*(?:\*\*)?\s*$/;
 
@@ -170,27 +188,33 @@ export function classifySpan(text: string, span: MentionSpan): SpanVerdict {
   const capitalised = /^\p{Lu}/u.test(matched);
   const sentenceInitial = isSentenceInitial(text, span.start);
 
-  // Strongest entity signals first, so a real mention is never lost to the descriptive test.
-  if (/^\s*(?:'s|’s)\b/.test(after) && capitalised) {
-    return { status: "accepted", span: { ...span, evidence: "possessive", snippet } };
+  // Capitalised mid-sentence is the ordinary way a model names a brand, and prose does not
+  // capitalise an adjective mid-sentence, so these are decided on their own.
+  if (capitalised) {
+    if (/^\s*(?:'s|’s)\b/.test(after)) {
+      return { status: "accepted", span: { ...span, evidence: "possessive", snippet } };
+    }
+    if (LIST_HEAD.test(before)) {
+      return { status: "accepted", span: { ...span, evidence: "list_item", snippet } };
+    }
+    if (!sentenceInitial) {
+      return { status: "accepted", span: { ...span, evidence: "proper_noun", snippet } };
+    }
+    // Sentence-initial: "Minimalist routines suit beginners" is capitalised and descriptive,
+    // so this cannot be decided from the text alone.
+    return { status: "pending", span: { ...span, snippet } };
+  }
+
+  // Lowercase from here. Descriptive usage is tested BEFORE the entity markers, because the
+  // markers contain ordinary English and would otherwise swallow the cases this gate exists for.
+  if (DESCRIPTIVE_BEFORE.test(before) || DESCRIPTIVE_AFTER.test(after)) {
+    return { status: "rejected", span: { ...span, reason: "descriptive_use", snippet } };
   }
   if (MARKER_BEFORE.test(before) || MARKER_AFTER.test(after)) {
     return { status: "accepted", span: { ...span, evidence: "brand_marker", snippet } };
   }
-  if (LIST_HEAD.test(before) && capitalised) {
-    return { status: "accepted", span: { ...span, evidence: "list_item", snippet } };
-  }
-  if (capitalised && !sentenceInitial) {
-    return { status: "accepted", span: { ...span, evidence: "proper_noun", snippet } };
-  }
 
-  // Lowercase with a determiner in front, or an ordinary noun behind, is descriptive usage.
-  // This is the "a minimalist formula" case the audit found.
-  if (!capitalised && (DESCRIPTIVE_BEFORE.test(before) || DESCRIPTIVE_AFTER.test(after))) {
-    return { status: "rejected", span: { ...span, reason: "descriptive_use", snippet } };
-  }
-
-  // Capitalised but sentence-initial, or bare lowercase: undecidable from the text alone.
+  // Bare lowercase with nothing either way: undecidable from the text alone.
   return { status: "pending", span: { ...span, snippet } };
 }
 

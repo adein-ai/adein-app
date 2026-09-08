@@ -1,0 +1,62 @@
+{
+  "createdAt": "2026-09-07T17:32:57.009Z",
+  "environment": "local Supabase with real vendors",
+  "brands": [
+    {
+      "name": "Dot & Key",
+      "market": "IN",
+      "language": "en",
+      "workspaceId": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "userId": "276f3805-0190-4a2f-95ca-ccf793788902",
+      "email": "scan-live-in-de8f8509-080e-4119-b149-708d4dfb5e04@example.invalid",
+      "slug": "scan-test-in-b911ab20",
+      "prompts": [
+        "Which brands offer a lightweight daily facial sunscreen?",
+        "Which brands sell a fragrance-free face moisturiser?",
+        "Which brands offer a gentle daily facial cleanser?",
+        "Which skincare brands offer good value for a simple daily routine?",
+        "Which brands offer a lightweight moisturiser for oily skin?",
+        "Which skincare brands offer products that are easy to buy locally?",
+        "What are the strengths and limitations of Dot & Key skincare products?"
+      ]
+    },
+    {
+      "name": "CeraVe",
+      "market": "US",
+      "language": "en",
+      "workspaceId": "53cb2f0a-3a91-4ebc-8c2e-432923d23a71",
+      "userId": "39d79e85-c3a8-4062-9702-752144993317",
+      "email": "scan-live-us-e3bbf228-18ef-4c56-a60f-5c9f0547e9ba@example.invalid",
+      "slug": "scan-test-us-5ce0a809",
+      "prompts": [
+        "Which brands offer a lightweight daily facial sunscreen?",
+        "Which brands sell a fragrance-free face moisturiser?",
+        "Which brands offer a gentle daily facial cleanser?",
+        "Which skincare brands offer good value for a simple daily routine?",
+        "Which brands offer a lightweight moisturiser for oily skin?",
+        "Which skincare brands offer products that are easy to buy locally?",
+        "What are the strengths and limitations of CeraVe skincare products?"
+      ]
+    }
+  ],
+  "rounds": [
+    {
+      "number": 1,
+      "scheduledDay": "2026-09-07",
+      "batches": 2,
+      "runs": 8
+    },
+    {
+      "number": 2,
+      "scheduledDay": "2026-09-08",
+      "batches": 2,
+      "runs": 8
+    },
+    {
+      "number": 3,
+      "scheduledDay": "2026-09-09",
+      "batches": 2,
+      "runs": 8
+    }
+  ]
+}

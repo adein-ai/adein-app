@@ -35,7 +35,6 @@ export function VisibilityScoreCard({
   const showScore = confidence.tier !== "low" || scoreDisplay !== null;
   // Margin intentionally not shown in the headline (UI_Fixes.md #2);
   // confidence tier/message still renders below.
-  const marginLabel = "";
 
   return (
     <div className="dash-card">
@@ -47,7 +46,7 @@ export function VisibilityScoreCard({
       <div className="dash-score-row">
         {showScore ? (
           <div className="dash-score-value">
-            {displayScore.toFixed(1)}%{marginLabel}
+            {displayScore.toFixed(2)}%
           </div>
         ) : (
           <div className="dash-score-value collecting">
@@ -62,7 +61,8 @@ export function VisibilityScoreCard({
               className={`dash-delta ${deltaDisplay.label === "up" ? "pos" : "neg"}`}
             >
               {deltaDisplay.label === "up" ? "+" : ""}
-              {deltaDisplay.value?.toFixed(1)}%
+              {/* Percentage points, not a relative percentage change. */}
+              {deltaDisplay.value?.toFixed(2)} pts
             </span>
           )}
           <span className="dash-delta-text">vs previous period</span>

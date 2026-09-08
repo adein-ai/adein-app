@@ -38,6 +38,12 @@ create table if not exists public.visibility_published_headlines (
   -- replaying a batch, or refreshing a page, cannot create a second row or advance smoothing.
   batch_key text not null,
 
+  -- How much of the triggering batch actually delivered. Stored rather than inferred so a figure
+  -- produced while an engine was failing is inspectable, and so the verification check on
+  -- completeness has something to read.
+  batch_runs_total integer not null default 0 check (batch_runs_total >= 0),
+  batch_runs_completed integer not null default 0 check (batch_runs_completed >= 0),
+
   state text not null default 'published' check (state in ('published','verifying','superseded')),
   verified_at timestamptz not null default now(),
   created_at timestamptz not null default now()
@@ -70,12 +76,19 @@ create table if not exists public.visibility_headline_verifications (
   candidate_mentioned_answers integer not null,
   candidate_analysed_answers integer not null,
   candidate_prominence numeric(7,3),
+  candidate_position_unavailable integer not null default 0 check (candidate_position_unavailable >= 0),
   candidate_period_start timestamptz not null,
   candidate_period_end timestamptz not null,
   methodology_version text not null,
 
   -- Signed, in percentage points, against the retained headline.
   delta_points numeric(6,3) not null,
+
+  -- Completeness of the triggering batch, so the completion check has a fact to read rather
+  -- than re-deriving it from runs that may have been cleaned up by the time the hold resolves.
+  batch_runs_total integer not null default 0 check (batch_runs_total >= 0),
+  batch_runs_completed integer not null default 0 check (batch_runs_completed >= 0),
+
   retained_headline_id uuid references public.visibility_published_headlines(id) on delete set null,
 
   state text not null default 'open' check (state in ('open','published','explained')),

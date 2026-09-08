@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {parseEnv} from 'node:util';
+const env=parseEnv(readFileSync('.env.local','utf8'));
+const response=await fetch('https://api.brightdata.com/customer/balance',{headers:{Authorization:`Bearer ${env.BRIGHT_DATA_API_TOKEN}`}});
+const data=response.ok?await response.json():{};
+const file='dry-run/scan-v3-verification/brightdata-balance.json';
+const rows=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):[];
+rows.push({at:new Date().toISOString(),status:response.status,...(response.ok?{balance:data.balance,pendingBalance:data.pending_balance}:{available:false})});
+writeFileSync(file,JSON.stringify(rows,null,2));
+console.log('Bright Data balance snapshot:',response.status,response.ok?'saved (account-level; not isolated test billing)':'unavailable');

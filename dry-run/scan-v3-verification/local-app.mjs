@@ -1,0 +1,10 @@
+import {spawn} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {localEnv} from './local-env.mjs';
+localEnv({vendors:true});
+const state=JSON.parse(readFileSync('dry-run/scan-v3-verification/live-state.json','utf8'));
+process.env.VISIBILITY_V3_ENABLED='false';process.env.VISIBILITY_V3_WORKSPACES=state.brands.map(b=>b.workspaceId).join(',');
+const action=process.argv[2];
+if(!['build','start'].includes(action))throw new Error('Use build or start');
+const child=spawn('npm',['run',action,...(action==='start'?['--','--hostname','127.0.0.1','--port','3001']:[])],{stdio:'inherit',env:process.env});
+child.on('exit',code=>process.exit(code??1));

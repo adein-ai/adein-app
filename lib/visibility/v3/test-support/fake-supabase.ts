@@ -14,6 +14,9 @@ export const UNIQUE_KEYS: Record<string, string[][]> = {
   visibility_analyses: [["raw_answer_id", "analysis_version"]],
   visibility_alerts: [["dedupe_key"]],
   visibility_canary_daily: [["canary_date", "engine", "collection_method", "prompt_hash"]],
+  // 20260908120000_visibility_published_headlines.sql
+  visibility_published_headlines: [["workspace_id", "batch_key"]],
+  visibility_headline_verifications: [["workspace_id", "batch_key"]],
 };
 
 export class FakeDb {
@@ -29,7 +32,11 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 type Scalar = string | number;
 
 export class FakeQuery {
-  private op: "select" | "insert" | "update" = "select";
+  private op: "select" | "insert" | "update" | "upsert" = "select";
+  private conflictKeys: string[] = [];
+  private ignoreDuplicates = false;
+  private rangeFrom = 0;
+  private rangeTo: number | null = null;
   private payload: unknown;
   private filters: Array<(r: Row) => boolean> = [];
   private orderKey: string | null = null;
@@ -54,6 +61,19 @@ export class FakeQuery {
   update(p: unknown) {
     this.op = "update";
     this.payload = p;
+    return this;
+  }
+  /** Mirrors PostgREST: on a unique-index conflict, ignoreDuplicates writes and returns nothing. */
+  upsert(p: unknown, opts?: { onConflict?: string; ignoreDuplicates?: boolean }) {
+    this.op = "upsert";
+    this.payload = p;
+    this.conflictKeys = (opts?.onConflict ?? "").split(",").map((k) => k.trim()).filter(Boolean);
+    this.ignoreDuplicates = Boolean(opts?.ignoreDuplicates);
+    return this;
+  }
+  range(from: number, to: number) {
+    this.rangeFrom = from;
+    this.rangeTo = to;
     return this;
   }
   eq(c: string, v: unknown) {
@@ -118,6 +138,24 @@ export class FakeQuery {
   private exec() {
     const rows = this.db.rows(this.table);
     const nowIso = this.db.clock().toISOString();
+    if (this.op === "upsert") {
+      const list = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Row[];
+      const written: Row[] = [];
+      for (const p of list) {
+        const keys = this.conflictKeys.length > 0 ? this.conflictKeys : (UNIQUE_KEYS[this.table]?.[0] ?? []);
+        const existing = keys.length > 0 ? rows.find((r) => keys.every((k) => r[k] === p[k])) : undefined;
+        if (existing) {
+          if (this.ignoreDuplicates) continue;
+          Object.assign(existing, clone(p), { updated_at: nowIso });
+          written.push(existing);
+          continue;
+        }
+        const row: Row = { id: randomUUID(), created_at: nowIso, updated_at: nowIso, ...clone(p) };
+        rows.push(row);
+        written.push(row);
+      }
+      return this.finish(written);
+    }
     if (this.op === "insert") {
       const list = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Row[];
       const inserted: Row[] = [];
@@ -147,6 +185,7 @@ export class FakeQuery {
         return (av < bv ? -1 : av > bv ? 1 : 0) * (this.ascending ? 1 : -1);
       });
     }
+    if (this.rangeTo !== null) matched = matched.slice(this.rangeFrom, this.rangeTo + 1);
     if (this.limitN !== null) matched = matched.slice(0, this.limitN);
     return this.finish(matched);
   }

@@ -62,16 +62,16 @@ describe("formatSampleCount / formatScore / formatMentionRate", () => {
     assert.equal(formatSampleCount(0, 0), "no samples yet");
     assert.equal(formatSampleCount(1, 0), "1 sample");
     assert.equal(formatScore(null), "not measured yet");
-    assert.equal(formatScore(63.4), "63");
+    assert.equal(formatScore(63.4), "63.40");
     assert.equal(formatMentionRate(null), "not measured yet");
-    assert.equal(formatMentionRate(0.25), "25% of answers");
-    assert.equal(formatMentionRate(40), "40% of answers");
+    assert.equal(formatMentionRate(0.25), "25.00% of answers");
+    assert.equal(formatMentionRate(40), "40.00% of answers");
   });
 });
 
 describe("formatCoverage", () => {
-  it("rounds the ratio and refuses to print coverage for an empty denominator", () => {
-    assert.equal(formatCoverage({ observed: 87, expected: 100, ratio: 0.87, windowDays: 28 }), "coverage 87% of expected observations");
+  it("prints the ratio to two decimals and refuses to print coverage for an empty denominator", () => {
+    assert.equal(formatCoverage({ observed: 87, expected: 100, ratio: 0.87, windowDays: 28 }), "coverage 87.00% of expected observations");
     assert.equal(formatCoverage({ observed: 0, expected: 0, ratio: null, windowDays: 28 }), "coverage not measured yet");
     assert.equal(formatCoverage(null), "coverage not measured yet");
   });

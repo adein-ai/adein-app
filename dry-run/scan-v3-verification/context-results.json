@@ -1,0 +1,16 @@
+{
+  "at": "2026-09-07T18:40:08.600Z",
+  "result": [
+    {
+      "brand": "Dot & Key",
+      "market": "IN",
+      "samples": 21
+    },
+    {
+      "brand": "CeraVe",
+      "market": "US",
+      "samples": 31
+    }
+  ],
+  "disabledV3DoesNotReadV3": true
+}

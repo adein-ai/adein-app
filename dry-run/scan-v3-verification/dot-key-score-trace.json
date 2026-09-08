@@ -1,0 +1,207 @@
+{
+  "at": "2026-09-07T18:46:04.185Z",
+  "overall": {
+    "score": 19.6,
+    "scoreVersion": "v2_1_visibility",
+    "components": {
+      "mentionRate": 14.285714285714285,
+      "positionQuality": 8.302005012531328,
+      "llmCoverage": 50
+    },
+    "confidence": "medium",
+    "confidenceMargin": 6,
+    "sampleCount": 21,
+    "eligibleCount": 21,
+    "daysOfData": 1,
+    "message": null,
+    "trackedLlmCount": 4,
+    "llmsWithMention": 2
+  },
+  "engines": [
+    {
+      "engine": "chatgpt",
+      "score": 0,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 0,
+        "positionQuality": 0,
+        "llmCoverage": 0
+      },
+      "confidence": "low",
+      "confidenceMargin": null,
+      "sampleCount": 2,
+      "eligibleCount": 2,
+      "daysOfData": 1,
+      "message": "Collecting baseline...",
+      "trackedLlmCount": 1,
+      "llmsWithMention": 0,
+      "mentions": []
+    },
+    {
+      "engine": "gemini",
+      "score": 0,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 0,
+        "positionQuality": 0,
+        "llmCoverage": 0
+      },
+      "confidence": "low",
+      "confidenceMargin": null,
+      "sampleCount": 1,
+      "eligibleCount": 1,
+      "daysOfData": 1,
+      "message": "Collecting baseline...",
+      "trackedLlmCount": 1,
+      "llmsWithMention": 0,
+      "mentions": []
+    },
+    {
+      "engine": "perplexity",
+      "score": 29.3,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 11.11111111111111,
+        "positionQuality": 12.5,
+        "llmCoverage": 100
+      },
+      "confidence": "medium",
+      "confidenceMargin": 6,
+      "sampleCount": 9,
+      "eligibleCount": 9,
+      "daysOfData": 1,
+      "message": null,
+      "trackedLlmCount": 1,
+      "llmsWithMention": 1,
+      "mentions": [
+        {
+          "platform": "perplexity",
+          "topic": "Daily skincare",
+          "prompt": "Which brands offer a lightweight moisturiser for oily skin?",
+          "brandMentioned": true,
+          "position": 8,
+          "indeterminate": false,
+          "sampledAt": "2026-09-07T17:35:15.375+00:00",
+          "citedUrls": [
+            "https://dermapproved.com/best/best-lightweight-moisturizer-for-oily-skin/",
+            "https://www.vogue.in/beauty/content/best-lightweight-moisturisers-for-oily-skin",
+            "https://nymag.com/strategist/article/best-moisturizers-for-oily-skin.html",
+            "https://smytten.com/blogs/skincare/7-best-lightweight-moisturizers-for-oily-skin",
+            "https://www.allure.com/gallery/best-moisturizers-for-oily-skin",
+            "https://www.nykaa.com/dp/lightweight-moisturizers-for-oily-skin",
+            "https://www.goodhousekeeping.com/beauty/anti-aging/g27192702/best-moisturizer-for-oily-acne-prone-skin/",
+            "https://www.today.com/shop/lightweight-moisturizers-t185765",
+            "https://www.marieclaire.co.uk/beauty/skincare/best-moisturiser-for-oily-skin-204789",
+            "https://www.today.com/shop/best-moisturizers-oily-skin-rcna331981",
+            "https://people.com/best-face-moisturizers-for-oily-skin-6748521",
+            "https://www.healthline.com/health/beauty-skin-care/best-moisturizer-for-oily-skin",
+            "https://www.marieclaire.com/beauty/g27288529/lightweight-moisturizers/",
+            "https://deyga.in/blogs/news/best-moisturizer-for-oily-skin-dermatologist-recommended",
+            "https://www.arelaxedgal.com/2022/04/best-drugstore-moisturizers-for-oily-skin.html",
+            "https://www.nykaa.com/dp/fragrance-free-moisturizers-for-oily-skin",
+            "https://www.ceraveindia.com/skin-smart/skincare-tips-advice/best-moisturizer-for-oily-skin",
+            "https://www.reddit.com/r/IndianSkincareAddicts/comments/11woiw9/oil_skin_people_what_is_your_favourite_moisturiser/",
+            "https://plumgoodness.com/collections/facial-moisturizers",
+            "https://www.dotandkey.com/collections/moisturizer-for-oily-skin"
+          ],
+          "competitorNames": [
+            "CeraVe",
+            "Neutrogena",
+            "Clinique",
+            "Paula's Choice",
+            "La Roche-Posay",
+            "Tatcha",
+            "Shani Darden",
+            "Plum"
+          ],
+          "collectionMethod": "api",
+          "sourceId": "9fbc4957-0a88-47f1-b0a6-508ac685694b",
+          "sentiment": "positive"
+        }
+      ]
+    },
+    {
+      "engine": "claude",
+      "score": 33,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 22.22222222222222,
+        "positionQuality": 6.203007518796992,
+        "llmCoverage": 100
+      },
+      "confidence": "medium",
+      "confidenceMargin": 6,
+      "sampleCount": 9,
+      "eligibleCount": 9,
+      "daysOfData": 1,
+      "message": null,
+      "trackedLlmCount": 1,
+      "llmsWithMention": 1,
+      "mentions": [
+        {
+          "platform": "claude",
+          "topic": "Daily skincare",
+          "prompt": "Which skincare brands offer products that are easy to buy locally?",
+          "brandMentioned": true,
+          "position": 19,
+          "indeterminate": false,
+          "sampledAt": "2026-09-07T17:33:47.845+00:00",
+          "citedUrls": [],
+          "competitorNames": [
+            "Nivea",
+            "Ponds",
+            "Lakmé",
+            "Garnier",
+            "Himalaya Herbals",
+            "Patanjali",
+            "Vaseline",
+            "Dove",
+            "Cetaphil",
+            "Neutrogena",
+            "The Body Shop",
+            "Biotique",
+            "Mamaearth",
+            "Plum",
+            "Health & Glow",
+            "Sephora",
+            "Minimalist",
+            "The Derma Co."
+          ],
+          "collectionMethod": "api",
+          "sourceId": "4b85e5f3-9345-442d-96c4-72e57b5ba7de",
+          "sentiment": "positive"
+        },
+        {
+          "platform": "claude",
+          "topic": "Daily skincare",
+          "prompt": "Which brands sell a fragrance-free face moisturiser?",
+          "brandMentioned": true,
+          "position": 14,
+          "indeterminate": false,
+          "sampledAt": "2026-09-07T17:33:28.403+00:00",
+          "citedUrls": [],
+          "competitorNames": [
+            "Cetaphil",
+            "CeraVe",
+            "Neutrogena",
+            "Vanicream",
+            "Aveeno",
+            "La Roche-Posay",
+            "Eucerin",
+            "The Ordinary",
+            "Paula's Choice",
+            "Clinique",
+            "First Aid Beauty",
+            "Kiehl's",
+            "Minimalist",
+            "Re'equil",
+            "Plum"
+          ],
+          "collectionMethod": "api",
+          "sourceId": "38884f8d-8743-4568-8e4e-dae1263ec56b",
+          "sentiment": "positive"
+        }
+      ]
+    }
+  ]
+}

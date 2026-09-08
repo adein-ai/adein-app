@@ -1,0 +1,22 @@
+[
+  {
+    "runId": "c12a291d-7f1b-4c07-a2c1-64c4b798dcc5",
+    "snapshot": "sd_mtrlvptq9a48ywe1s",
+    "before": "failed",
+    "error": "parse",
+    "records": 7,
+    "retainedBytes": 552826,
+    "after": "completed",
+    "delivered": 7
+  },
+  {
+    "runId": "1d278757-7404-4649-b235-f93aa504f849",
+    "snapshot": "sd_mtrlwprkw4l1tv5fv",
+    "before": "failed",
+    "error": "parse",
+    "records": 7,
+    "retainedBytes": 446759,
+    "after": "completed",
+    "delivered": 7
+  }
+]

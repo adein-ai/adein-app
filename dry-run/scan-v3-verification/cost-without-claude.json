@@ -1,0 +1,224 @@
+[
+  {
+    "scheduledRates": {
+      "chatgpt": 0.0041659999999999996,
+      "gemini": 0.004633,
+      "perplexity": 0.007879
+    },
+    "apiBundleCost": 0.06741728571428572,
+    "monthlyScheduled30Prompts": 2.144314285714286,
+    "monthlyFourFullRunNow30Prompts": 8.090074285714287,
+    "monthlyWithOldInfrastructureShare": 12.564388571428573,
+    "brand": "Dot & Key",
+    "market": "IN",
+    "total": 0.9077090000000001,
+    "claudeIncludingAnalysis": 0.37712399999999996,
+    "withoutClaude": 0.5305850000000001,
+    "unattributedEvents": 0,
+    "groups": [
+      {
+        "engine": "chatgpt",
+        "kind": "scheduled",
+        "method": "browser_collector",
+        "generation": 0.003,
+        "analysis": 0.004576,
+        "events": 4
+      },
+      {
+        "engine": "claude",
+        "kind": "scheduled",
+        "method": "api",
+        "generation": 0.06778200000000001,
+        "analysis": 0.007942000000000001,
+        "events": 6
+      },
+      {
+        "engine": "gemini",
+        "kind": "scheduled",
+        "method": "browser_collector",
+        "generation": 0.003,
+        "analysis": 0.003133,
+        "events": 3
+      },
+      {
+        "engine": "perplexity",
+        "kind": "scheduled",
+        "method": "api",
+        "generation": 0.01614,
+        "analysis": 0.006546,
+        "events": 6
+      },
+      {
+        "engine": "gemini",
+        "kind": "scheduled",
+        "method": "api_fallback",
+        "generation": 0.018138,
+        "analysis": 0.004131,
+        "events": 2
+      },
+      {
+        "engine": "perplexity",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.03775,
+        "analysis": 0.014271999999999998,
+        "events": 14
+      },
+      {
+        "engine": "gemini",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.096569,
+        "analysis": 0.024374000000000003,
+        "events": 14
+      },
+      {
+        "engine": "chatgpt",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.286586,
+        "analysis": 0.012369999999999999,
+        "events": 14
+      },
+      {
+        "engine": "claude",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.28243399999999996,
+        "analysis": 0.018966000000000004,
+        "events": 14
+      }
+    ]
+  },
+  {
+    "scheduledRates": {
+      "chatgpt": 0.003467,
+      "gemini": 0.0048660000000000005,
+      "perplexity": 0.008202
+    },
+    "apiBundleCost": 0.05684171428571427,
+    "monthlyScheduled30Prompts": 2.1259285714285716,
+    "monthlyFourFullRunNow30Prompts": 6.821005714285713,
+    "monthlyWithOldInfrastructureShare": 11.276934285714285,
+    "brand": "CeraVe",
+    "market": "US",
+    "total": 1.5328030000000001,
+    "claudeIncludingAnalysis": 0.6910190000000002,
+    "withoutClaude": 0.841784,
+    "unattributedEvents": 0,
+    "groups": [
+      {
+        "engine": "claude",
+        "kind": "on_demand",
+        "method": "api",
+        "generation": 0.288918,
+        "analysis": 0.017355,
+        "events": 14
+      },
+      {
+        "engine": "chatgpt",
+        "kind": "scheduled",
+        "method": "browser_collector",
+        "generation": 0.003,
+        "analysis": 0.001967,
+        "events": 3
+      },
+      {
+        "engine": "claude",
+        "kind": "scheduled",
+        "method": "api",
+        "generation": 0.045974,
+        "analysis": 0.007327,
+        "events": 6
+      },
+      {
+        "engine": "gemini",
+        "kind": "on_demand",
+        "method": "api",
+        "generation": 0.041315,
+        "analysis": 0.022722999999999997,
+        "events": 14
+      },
+      {
+        "engine": "chatgpt",
+        "kind": "on_demand",
+        "method": "api",
+        "generation": 0.268864,
+        "analysis": 0.011849,
+        "events": 14
+      },
+      {
+        "engine": "perplexity",
+        "kind": "on_demand",
+        "method": "api",
+        "generation": 0.03812,
+        "analysis": 0.015021000000000001,
+        "events": 14
+      },
+      {
+        "engine": "gemini",
+        "kind": "scheduled",
+        "method": "browser_collector",
+        "generation": 0.003,
+        "analysis": 0.003366,
+        "events": 3
+      },
+      {
+        "engine": "perplexity",
+        "kind": "scheduled",
+        "method": "api",
+        "generation": 0.01619,
+        "analysis": 0.008303,
+        "events": 6
+      },
+      {
+        "engine": "chatgpt",
+        "kind": "scheduled",
+        "method": "api_fallback",
+        "generation": 0.016823,
+        "analysis": 0.002436,
+        "events": 2
+      },
+      {
+        "engine": "gemini",
+        "kind": "scheduled",
+        "method": "api_fallback",
+        "generation": 0.002912,
+        "analysis": 0.003335,
+        "events": 2
+      },
+      {
+        "engine": "gemini",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.05459599999999999,
+        "analysis": 0.024089,
+        "events": 14
+      },
+      {
+        "engine": "chatgpt",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.246077,
+        "analysis": 0.012402,
+        "events": 14
+      },
+      {
+        "engine": "claude",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.31441800000000003,
+        "analysis": 0.017027,
+        "events": 14
+      },
+      {
+        "engine": "perplexity",
+        "kind": "onboarding",
+        "method": "api",
+        "generation": 0.032479999999999995,
+        "analysis": 0.012916,
+        "events": 13
+      }
+    ]
+  }
+]

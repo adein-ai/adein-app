@@ -1,0 +1,76 @@
+{
+  "at": "2026-09-07T18:53:43.451Z",
+  "runs": [
+    {
+      "id": "02dde74c-21a4-401f-9f3b-b84c655d00c7",
+      "workspace": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "3cd2221c-8fcb-4722-b59d-f02f3f82f605",
+      "workspace": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "b27d0324-f85b-4d7b-8827-8dfc23c8d835",
+      "workspace": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "fa5fcf29-f859-4dd5-bbed-0027812297b0",
+      "workspace": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    }
+  ],
+  "answers": 28,
+  "estimatedSpendUsd": 0.712084,
+  "unpublishedOperations": [],
+  "spendByEngine": {
+    "chatgpt": 0.27233799999999997,
+    "analysis": 0.07085,
+    "gemini": 0.055130000000000005,
+    "perplexity": 0.037860000000000005,
+    "claude": 0.275906
+  },
+  "rawErrors": [],
+  "samples": [
+    {
+      "brand": "Minimalist",
+      "market": "IN",
+      "discovery": 24,
+      "brandBattle": 4
+    }
+  ]
+}

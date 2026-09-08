@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {localEnv} from './local-env.mjs';
+import {createClient} from '@supabase/supabase-js';
+const cfg=localEnv();const db=createClient(cfg.API_URL,cfg.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const {loadV3Samples}=await import('../../lib/visibility/v3/read-model.ts');
+const {aggregateVisibility,aggregateByPlatform}=await import('../../lib/visibility/aggregator.ts');
+const b=JSON.parse(readFileSync('dry-run/scan-v3-verification/live-state.json','utf8')).brands.find(b=>b.market==='IN');
+const now=new Date();const loaded=await loadV3Samples(b.workspaceId,28,{supabase:db,now:()=>now});
+const opts={windowDays:28,trackedPlatforms:['chatgpt','gemini','perplexity','claude'],allowSliceScore:true,now};
+const result={at:now.toISOString(),overall:aggregateVisibility(loaded.samples,opts),engines:opts.trackedPlatforms.map(engine=>({engine,...aggregateByPlatform(loaded.samples,engine,opts),mentions:loaded.samples.filter(s=>s.platform===engine&&s.brandMentioned)}))};
+writeFileSync('dry-run/scan-v3-verification/dot-key-score-trace.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));

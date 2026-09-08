@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-09-07T18:06:18.299Z",
+  "checks": [
+    {
+      "engine": "gemini",
+      "market": "US",
+      "snapshot": "sd_mtrj04tm2meo8me9da",
+      "status": "ok",
+      "retainedBytes": 27475
+    },
+    {
+      "engine": "chatgpt",
+      "market": "US",
+      "snapshot": "sd_mtrj05nw1v2ru69lhv",
+      "status": "ok",
+      "retainedBytes": 80981
+    },
+    {
+      "engine": "chatgpt",
+      "market": "IN",
+      "snapshot": "sd_mtrj0cki10boutkaji",
+      "status": "ok",
+      "retainedBytes": 27736
+    },
+    {
+      "engine": "gemini",
+      "market": "IN",
+      "snapshot": "sd_mtrj06eb2260orxwp6",
+      "status": "ok",
+      "retainedBytes": 64503
+    }
+  ]
+}

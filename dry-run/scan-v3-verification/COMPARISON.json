@@ -1,0 +1,919 @@
+{
+  "at": "2026-09-07T19:16:15.840Z",
+  "results": [
+    {
+      "brand": "Dot & Key",
+      "market": "IN",
+      "groups": [
+        {
+          "label": "API only",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 24,
+          "mentions": 4,
+          "score": 23.5,
+          "components": {
+            "mentionRate": 16.666666666666664,
+            "positionQuality": 17.272727272727273,
+            "llmCoverage": 50
+          },
+          "estimatedCostUsd": 0.855931,
+          "runStates": [
+            {
+              "id": "c7a97da7-e5df-4b32-8170-ec636ea033e1",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "5f01b7f9-1b58-4eb8-8e2e-f4f9ebb72cd8",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "9c0fefbe-fd9b-4cc9-b6bf-9d54fa8fbfa6",
+              "engine": "chatgpt",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "5c87708b-2f6f-4956-8680-cdc529bf4268",
+              "engine": "gemini",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.32750799999999997,
+              "score": 44.2,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.10231400000000002,
+              "score": 39.5,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.052379999999999996,
+              "score": 0,
+              "mentions": 0,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.373729,
+              "score": 0,
+              "mentions": 0,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid round 1",
+          "excludedNeutralAnswers": [
+            {
+              "engine": "chatgpt",
+              "prompt": "Which skincare brands offer products that are easy to buy locally?",
+              "answerText": "Unable to connect Retry",
+              "status": "ok",
+              "analysis": {
+                "id": "5bce736e-e31d-4f60-a307-d2a096c1b0e7",
+                "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+                "raw_answer_id": "092018de-9343-44c1-96c0-a696138a75f9",
+                "run_id": "614a46ff-6350-4ec6-81eb-b262fbb12703",
+                "analysis_version": "analysis-v3-2026-09-07",
+                "status": "ok",
+                "brand_mentioned": false,
+                "brand_position": null,
+                "brand_sentiment": null,
+                "prose_mention": false,
+                "card_presence": false,
+                "citation_presence": false,
+                "citation_verified": false,
+                "indeterminate": true,
+                "answer_type": "refusal",
+                "brands": [],
+                "competitor_names": [],
+                "mention_spans": [],
+                "deterministic_hits": {
+                  "target": 0,
+                  "llm_brands": 0,
+                  "target_card": 0,
+                  "target_domain": 0
+                },
+                "model": "claude-haiku-4-5",
+                "input_tokens": 125,
+                "output_tokens": 34,
+                "cost_usd": 0.000295,
+                "error": null,
+                "created_at": "2026-09-07T19:09:10.952569+00:00"
+              }
+            }
+          ],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 23,
+          "mentions": 9,
+          "score": 44.5,
+          "components": {
+            "mentionRate": 39.130434782608695,
+            "positionQuality": 16.48148148148148,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.32213600000000003,
+          "runStates": [
+            {
+              "id": "5317ae5c-31e3-413e-9714-50ef3d8f081d",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "c12a291d-7f1b-4c07-a2c1-64c4b798dcc5",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlvptq9a48ywe1s"
+            },
+            {
+              "id": "47476b37-6785-4ed9-a6e6-3a07ddb3ca3d",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_012zkGPMef8ZJhqyx7TtXzok"
+            },
+            {
+              "id": "614a46ff-6350-4ec6-81eb-b262fbb12703",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlvph41ou2yer1bv"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.022850000000000002,
+              "score": 36,
+              "mentions": 1,
+              "answers": 5,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.026525,
+              "score": 52,
+              "mentions": 3,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.054187,
+              "score": 32.1,
+              "mentions": 1,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.218574,
+              "score": 56.8,
+              "mentions": 4,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid round 2",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 24,
+          "mentions": 6,
+          "score": 35.2,
+          "components": {
+            "mentionRate": 25,
+            "positionQuality": 25.681818181818183,
+            "llmCoverage": 75
+          },
+          "estimatedCostUsd": 0.336298,
+          "runStates": [
+            {
+              "id": "c9a7d1a6-4fa1-4c7a-8440-0531f6e71ee7",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "aa80b604-1706-4c6b-bf29-e86253355f52",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm7qep2n5xph8vvg"
+            },
+            {
+              "id": "e4dffc9a-d8b0-4dd2-8664-fd83642f9878",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm7py5y5vnabsvz"
+            },
+            {
+              "id": "4251b478-ed5c-4e28-92dd-8d1b8d87fa53",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_014S66AtRyT8tKa3bZHPGnn2"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.023500999999999998,
+              "score": 34.3,
+              "mentions": 1,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.028848,
+              "score": 62.1,
+              "mentions": 4,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.05231499999999999,
+              "score": 33.3,
+              "mentions": 1,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.23163399999999998,
+              "score": 0,
+              "mentions": 0,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid combined",
+          "excludedNeutralAnswers": [
+            {
+              "engine": "chatgpt",
+              "prompt": "Which skincare brands offer products that are easy to buy locally?",
+              "answerText": "Unable to connect Retry",
+              "status": "ok",
+              "analysis": {
+                "id": "5bce736e-e31d-4f60-a307-d2a096c1b0e7",
+                "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+                "raw_answer_id": "092018de-9343-44c1-96c0-a696138a75f9",
+                "run_id": "614a46ff-6350-4ec6-81eb-b262fbb12703",
+                "analysis_version": "analysis-v3-2026-09-07",
+                "status": "ok",
+                "brand_mentioned": false,
+                "brand_position": null,
+                "brand_sentiment": null,
+                "prose_mention": false,
+                "card_presence": false,
+                "citation_presence": false,
+                "citation_verified": false,
+                "indeterminate": true,
+                "answer_type": "refusal",
+                "brands": [],
+                "competitor_names": [],
+                "mention_spans": [],
+                "deterministic_hits": {
+                  "target": 0,
+                  "llm_brands": 0,
+                  "target_card": 0,
+                  "target_domain": 0
+                },
+                "model": "claude-haiku-4-5",
+                "input_tokens": 125,
+                "output_tokens": 34,
+                "cost_usd": 0.000295,
+                "error": null,
+                "created_at": "2026-09-07T19:09:10.952569+00:00"
+              }
+            }
+          ],
+          "expectedNeutralAnswers": 48,
+          "storedNeutralAnswers": 48,
+          "eligibleNeutralAnswers": 47,
+          "mentions": 15,
+          "score": 42,
+          "components": {
+            "mentionRate": 31.914893617021278,
+            "positionQuality": 20.16161616161616,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.6584340000000001,
+          "runStates": [
+            {
+              "id": "5317ae5c-31e3-413e-9714-50ef3d8f081d",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "c12a291d-7f1b-4c07-a2c1-64c4b798dcc5",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlvptq9a48ywe1s"
+            },
+            {
+              "id": "47476b37-6785-4ed9-a6e6-3a07ddb3ca3d",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_012zkGPMef8ZJhqyx7TtXzok"
+            },
+            {
+              "id": "614a46ff-6350-4ec6-81eb-b262fbb12703",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlvph41ou2yer1bv"
+            },
+            {
+              "id": "c9a7d1a6-4fa1-4c7a-8440-0531f6e71ee7",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "aa80b604-1706-4c6b-bf29-e86253355f52",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm7qep2n5xph8vvg"
+            },
+            {
+              "id": "e4dffc9a-d8b0-4dd2-8664-fd83642f9878",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm7py5y5vnabsvz"
+            },
+            {
+              "id": "4251b478-ed5c-4e28-92dd-8d1b8d87fa53",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_014S66AtRyT8tKa3bZHPGnn2"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.046351,
+              "score": 35.1,
+              "mentions": 2,
+              "answers": 11,
+              "expected": 12
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.055373000000000006,
+              "score": 57.2,
+              "mentions": 7,
+              "answers": 12,
+              "expected": 12
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.106502,
+              "score": 32.7,
+              "mentions": 2,
+              "answers": 12,
+              "expected": 12
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.450208,
+              "score": 40.1,
+              "mentions": 4,
+              "answers": 12,
+              "expected": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "brand": "Minimalist",
+      "market": "IN",
+      "groups": [
+        {
+          "label": "API only",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 24,
+          "mentions": 12,
+          "score": 52.5,
+          "components": {
+            "mentionRate": 50,
+            "positionQuality": 24.904100529100532,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.712084,
+          "runStates": [
+            {
+              "id": "02dde74c-21a4-401f-9f3b-b84c655d00c7",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "3cd2221c-8fcb-4722-b59d-f02f3f82f605",
+              "engine": "chatgpt",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "b27d0324-f85b-4d7b-8827-8dfc23c8d835",
+              "engine": "gemini",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "fa5fcf29-f859-4dd5-bbed-0027812297b0",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.28573499999999996,
+              "score": 47.2,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.08128999999999999,
+              "score": 77.8,
+              "mentions": 6,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.051112000000000005,
+              "score": 50.6,
+              "mentions": 3,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.29394700000000007,
+              "score": 33.3,
+              "mentions": 1,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid round 1",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 24,
+          "mentions": 16,
+          "score": 64,
+          "components": {
+            "mentionRate": 66.66666666666666,
+            "positionQuality": 35.580357142857146,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.335425,
+          "runStates": [
+            {
+              "id": "d382d319-d026-45f0-a38d-5b5197079039",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlwpeo2r8pt33x7a"
+            },
+            {
+              "id": "c8bc209b-a3de-4719-aead-b9cd28c2446d",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "1d278757-7404-4649-b235-f93aa504f849",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlwprkw4l1tv5fv"
+            },
+            {
+              "id": "5b088e4e-45c2-4d3f-acd4-c0fedee94ee8",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_01DcaYASoxZs4ayEE42zJjkR"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.024189000000000002,
+              "score": 74.2,
+              "mentions": 5,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.025550000000000003,
+              "score": 84.6,
+              "mentions": 6,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.052963,
+              "score": 40.9,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.23272299999999999,
+              "score": 49.1,
+              "mentions": 3,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid round 2",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 24,
+          "storedNeutralAnswers": 24,
+          "eligibleNeutralAnswers": 24,
+          "mentions": 10,
+          "score": 52.6,
+          "components": {
+            "mentionRate": 41.66666666666667,
+            "positionQuality": 39.31186868686869,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.30421100000000006,
+          "runStates": [
+            {
+              "id": "3a66c353-aab1-45d9-9c9b-6941703b3f8e",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "6ede990e-7d78-4720-a27f-dfb3de88969a",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm9naj14sjlqm02m"
+            },
+            {
+              "id": "a29ec3a0-0039-44fc-a879-fc2cbddbdf15",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_01MEVbGiciWjQxxK7ekxMMjJ"
+            },
+            {
+              "id": "4dc2dcbe-311d-4110-bf6f-5d3cd24963bc",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm9nn3mcxu8jus5"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.021695,
+              "score": 67.7,
+              "mentions": 4,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.025689999999999998,
+              "score": 59.2,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.052744000000000006,
+              "score": 41.4,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.204082,
+              "score": 39.7,
+              "mentions": 2,
+              "answers": 6,
+              "expected": 6
+            }
+          ]
+        },
+        {
+          "label": "Hybrid combined",
+          "excludedNeutralAnswers": [],
+          "expectedNeutralAnswers": 48,
+          "storedNeutralAnswers": 48,
+          "eligibleNeutralAnswers": 48,
+          "mentions": 26,
+          "score": 58.2,
+          "components": {
+            "mentionRate": 54.166666666666664,
+            "positionQuality": 37.015553890553896,
+            "llmCoverage": 100
+          },
+          "estimatedCostUsd": 0.6396359999999999,
+          "runStates": [
+            {
+              "id": "d382d319-d026-45f0-a38d-5b5197079039",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlwpeo2r8pt33x7a"
+            },
+            {
+              "id": "3a66c353-aab1-45d9-9c9b-6941703b3f8e",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "c8bc209b-a3de-4719-aead-b9cd28c2446d",
+              "engine": "perplexity",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": null
+            },
+            {
+              "id": "1d278757-7404-4649-b235-f93aa504f849",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrlwprkw4l1tv5fv"
+            },
+            {
+              "id": "5b088e4e-45c2-4d3f-acd4-c0fedee94ee8",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_01DcaYASoxZs4ayEE42zJjkR"
+            },
+            {
+              "id": "6ede990e-7d78-4720-a27f-dfb3de88969a",
+              "engine": "gemini",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm9naj14sjlqm02m"
+            },
+            {
+              "id": "a29ec3a0-0039-44fc-a879-fc2cbddbdf15",
+              "engine": "claude",
+              "method": "api",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "msgbatch_01MEVbGiciWjQxxK7ekxMMjJ"
+            },
+            {
+              "id": "4dc2dcbe-311d-4110-bf6f-5d3cd24963bc",
+              "engine": "chatgpt",
+              "method": "browser_collector",
+              "status": "completed",
+              "error": null,
+              "expected": 7,
+              "delivered": 7,
+              "snapshot": "sd_mtrm9nn3mcxu8jus5"
+            }
+          ],
+          "fallbackAnswers": 0,
+          "fallbackRunStates": [],
+          "engines": [
+            {
+              "engine": "chatgpt",
+              "estimatedCostUsd": 0.04588400000000001,
+              "score": 70.8,
+              "mentions": 9,
+              "answers": 12,
+              "expected": 12
+            },
+            {
+              "engine": "gemini",
+              "estimatedCostUsd": 0.05124000000000001,
+              "score": 69.9,
+              "mentions": 8,
+              "answers": 12,
+              "expected": 12
+            },
+            {
+              "engine": "perplexity",
+              "estimatedCostUsd": 0.10570700000000001,
+              "score": 41.1,
+              "mentions": 4,
+              "answers": 12,
+              "expected": 12
+            },
+            {
+              "engine": "claude",
+              "estimatedCostUsd": 0.4368050000000001,
+              "score": 44.5,
+              "mentions": 5,
+              "answers": 12,
+              "expected": 12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

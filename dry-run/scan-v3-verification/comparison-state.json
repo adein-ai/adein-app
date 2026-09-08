@@ -1,0 +1,100 @@
+{
+  "createdAt": "2026-09-07T19:00:04.541Z",
+  "brands": [
+    {
+      "name": "Dot & Key",
+      "market": "IN",
+      "language": "en",
+      "workspaceId": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "userId": "276f3805-0190-4a2f-95ca-ccf793788902",
+      "email": "scan-live-in-de8f8509-080e-4119-b149-708d4dfb5e04@example.invalid",
+      "slug": "scan-test-in-b911ab20",
+      "prompts": [
+        "Which brands offer a lightweight daily facial sunscreen?",
+        "Which brands sell a fragrance-free face moisturiser?",
+        "Which brands offer a gentle daily facial cleanser?",
+        "Which skincare brands offer good value for a simple daily routine?",
+        "Which brands offer a lightweight moisturiser for oily skin?",
+        "Which skincare brands offer products that are easy to buy locally?",
+        "What are the strengths and limitations of Dot & Key skincare products?"
+      ]
+    },
+    {
+      "name": "Minimalist",
+      "market": "IN",
+      "language": "en",
+      "workspaceId": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "userId": "75146f6e-eaa5-477d-b44f-61d0a0e5536c",
+      "email": "scan-live-in-8649bfb0-fd9c-4713-8a8b-dc80e1aba26b@example.invalid",
+      "slug": "scan-test-in-6d23c549",
+      "prompts": [
+        "Which brands offer a lightweight daily facial sunscreen?",
+        "Which brands sell a fragrance-free face moisturiser?",
+        "Which brands offer a gentle daily facial cleanser?",
+        "Which skincare brands offer good value for a simple daily routine?",
+        "Which brands offer a lightweight moisturiser for oily skin?",
+        "Which skincare brands offer products that are easy to buy locally?",
+        "What are the strengths and limitations of Minimalist skincare products?"
+      ]
+    }
+  ],
+  "hybrid": [
+    {
+      "brand": "Dot & Key",
+      "workspaceId": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "round": 1,
+      "batchId": "bf87f2c3-09c7-4af0-aef7-9566f7f858ba",
+      "runIds": [
+        "614a46ff-6350-4ec6-81eb-b262fbb12703",
+        "c12a291d-7f1b-4c07-a2c1-64c4b798dcc5",
+        "5317ae5c-31e3-413e-9714-50ef3d8f081d",
+        "47476b37-6785-4ed9-a6e6-3a07ddb3ca3d"
+      ]
+    },
+    {
+      "brand": "Minimalist",
+      "workspaceId": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "round": 1,
+      "batchId": "15ecbcfc-b19e-4178-8890-4c34adeadde2",
+      "runIds": [
+        "d382d319-d026-45f0-a38d-5b5197079039",
+        "1d278757-7404-4649-b235-f93aa504f849",
+        "c8bc209b-a3de-4719-aead-b9cd28c2446d",
+        "5b088e4e-45c2-4d3f-acd4-c0fedee94ee8"
+      ]
+    },
+    {
+      "brand": "Dot & Key",
+      "workspaceId": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "round": 2,
+      "batchId": "b9403dfc-979d-427d-8090-87b6297f38e3",
+      "runIds": [
+        "e4dffc9a-d8b0-4dd2-8664-fd83642f9878",
+        "aa80b604-1706-4c6b-bf29-e86253355f52",
+        "c9a7d1a6-4fa1-4c7a-8440-0531f6e71ee7",
+        "4251b478-ed5c-4e28-92dd-8d1b8d87fa53"
+      ]
+    },
+    {
+      "brand": "Minimalist",
+      "workspaceId": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "round": 2,
+      "batchId": "85aeaae4-a106-4c6e-b75e-1d99bb43e35e",
+      "runIds": [
+        "4dc2dcbe-311d-4110-bf6f-5d3cd24963bc",
+        "6ede990e-7d78-4720-a27f-dfb3de88969a",
+        "3a66c353-aab1-45d9-9c9b-6941703b3f8e",
+        "a29ec3a0-0039-44fc-a879-fc2cbddbdf15"
+      ]
+    }
+  ],
+  "replacements": [
+    {
+      "brand": "Dot & Key",
+      "round": 1,
+      "originalRawId": "092018de-9343-44c1-96c0-a696138a75f9",
+      "runId": "ae3c1c27-8689-4aea-8f0a-6a8e5105588d",
+      "reason": "Original browser result was Unable to connect Retry; replacement is the same prompt through the same browser collector, not an API fallback."
+    }
+  ]
+}

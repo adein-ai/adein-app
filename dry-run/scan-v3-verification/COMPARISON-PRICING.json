@@ -1,0 +1,63 @@
+{
+  "sourceAt": "2026-09-07T19:16:15.840Z",
+  "assumptions": {
+    "monthlyPrompts": 30,
+    "scheduledRefreshes": 4.285714285714286,
+    "runNowCount": 4,
+    "infrastructurePlanningShare": 2.33
+  },
+  "rows": [
+    {
+      "brand": "Dot & Key",
+      "includeClaude": false,
+      "measuredApiSevenPrompts": 0.48220199999999996,
+      "measuredTwoHybridRounds": 0.20822600000000002,
+      "apiPerPromptAllIncludedEngines": 0.06888599999999999,
+      "hybridPerPromptAllIncludedEngines": 0.014873285714285716,
+      "scheduledMonthlyVendor": 1.9122795918367348,
+      "fourRunNowMonthlyVendor": 8.266319999999999,
+      "scheduledPlusInfrastructure": 4.242279591836735,
+      "fullUsageMonthlyProductCost": 12.508599591836733,
+      "firstScan30PromptOneTime": 2.0665799999999996
+    },
+    {
+      "brand": "Dot & Key",
+      "includeClaude": true,
+      "measuredApiSevenPrompts": 0.855931,
+      "measuredTwoHybridRounds": 0.658434,
+      "apiPerPromptAllIncludedEngines": 0.12227585714285714,
+      "hybridPerPromptAllIncludedEngines": 0.047030999999999996,
+      "scheduledMonthlyVendor": 6.046842857142856,
+      "fourRunNowMonthlyVendor": 14.673102857142858,
+      "scheduledPlusInfrastructure": 8.376842857142856,
+      "fullUsageMonthlyProductCost": 23.049945714285712,
+      "firstScan30PromptOneTime": 3.6682757142857145
+    },
+    {
+      "brand": "Minimalist",
+      "includeClaude": false,
+      "measuredApiSevenPrompts": 0.4181369999999999,
+      "measuredTwoHybridRounds": 0.20283100000000004,
+      "apiPerPromptAllIncludedEngines": 0.05973385714285713,
+      "hybridPerPromptAllIncludedEngines": 0.014487928571428573,
+      "scheduledMonthlyVendor": 1.8627336734693878,
+      "fourRunNowMonthlyVendor": 7.168062857142855,
+      "scheduledPlusInfrastructure": 4.192733673469387,
+      "fullUsageMonthlyProductCost": 11.360796530612243,
+      "firstScan30PromptOneTime": 1.7920157142857138
+    },
+    {
+      "brand": "Minimalist",
+      "includeClaude": true,
+      "measuredApiSevenPrompts": 0.7120839999999999,
+      "measuredTwoHybridRounds": 0.6396360000000001,
+      "apiPerPromptAllIncludedEngines": 0.1017262857142857,
+      "hybridPerPromptAllIncludedEngines": 0.04568828571428572,
+      "scheduledMonthlyVendor": 5.874208163265307,
+      "fourRunNowMonthlyVendor": 12.207154285714283,
+      "scheduledPlusInfrastructure": 8.204208163265307,
+      "fullUsageMonthlyProductCost": 20.411362448979588,
+      "firstScan30PromptOneTime": 3.051788571428571
+    }
+  ]
+}

@@ -47,8 +47,9 @@ test("genuine brand mentions survive the gate", () => {
   // A marker phrase carries a lowercase mention that capitalisation alone would have missed.
   const marker = resolvePending(gate("Try the serum by minimalist for oily skin.", "Minimalist"), NO_CORROBORATION);
   assert.equal(marker.accepted[0].evidence, "brand_marker");
+  // Capitalisation is decided before any marker, so this is a proper noun, not a marker hit.
   const verbMarker = resolvePending(gate("For budget picks, Minimalist has a 10% serum.", "Minimalist"), NO_CORROBORATION);
-  assert.equal(verbMarker.accepted[0].evidence, "brand_marker");
+  assert.equal(verbMarker.accepted[0].evidence, "proper_noun");
 
   const possessive = resolvePending(gate("Minimalist's serum is well reviewed.", "Minimalist"), NO_CORROBORATION);
   assert.equal(possessive.accepted[0].evidence, "possessive");
@@ -103,6 +104,33 @@ test("a rejected descriptive use never contributes a position", () => {
   const resolved = resolvePending(gate(text, "Minimalist"), NO_CORROBORATION);
   assert.equal(resolved.accepted.length, 1);
   assert.ok(resolved.accepted[0].start > text.indexOf("minimalist formula"));
+});
+
+// Every one of these was accepted as a brand mention by the first version of this gate, because
+// the marker regexes were checked before the descriptive tests and contained ordinary English.
+test("ordinary-word brands are not credited with adjectival usage", () => {
+  const cases: Array<[string, string]> = [
+    ["Benefits come from minimalist formulations.", "Minimalist"],
+    ["Many people like minimalist packaging.", "Minimalist"],
+    ["Look for clean products with niacinamide.", "clean"],
+    ["Choose natural products for sensitive skin.", "natural"],
+    ["Stick to essential products only.", "essential"],
+    ["Use a pure line of skincare.", "pure"],
+    ["Her skin has improved.", "skin"],
+    ["Try the ordinary routine first.", "ordinary"],
+    ["A simple approach works best.", "simple"],
+  ];
+  for (const [text, alias] of cases) {
+    const resolved = resolvePending(gate(text, alias), NO_CORROBORATION);
+    assert.equal(resolved.accepted.length, 0, `must not count as a mention: ${text}`);
+  }
+});
+
+test("a lowercase mention still survives when the sentence names it as a brand", () => {
+  const byMarker = resolvePending(gate("Try the serum by minimalist for oily skin.", "Minimalist"), NO_CORROBORATION);
+  assert.equal(byMarker.accepted[0]?.evidence, "brand_marker");
+  const sells = resolvePending(gate("In India, minimalist sells a 10% niacinamide serum.", "Minimalist"), NO_CORROBORATION);
+  assert.equal(sells.accepted[0]?.evidence, "brand_marker");
 });
 
 test("every accepted span carries inspectable evidence", () => {

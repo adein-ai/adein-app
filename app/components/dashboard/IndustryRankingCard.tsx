@@ -91,7 +91,7 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                     </div>
                   </td>
                   <td>{row.mentions}</td>
-                  <td>{row.position > 0 ? row.position.toFixed(1) : "—"}</td>
+                  <td>{row.position > 0 ? row.position.toFixed(2) : "—"}</td>
                   <td>
                     {typeof row.sov === "number" ? `${row.sov}%` : "—"}
                   </td>
@@ -100,7 +100,7 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                       className={`dash-change ${changePositive ? "pos" : "neg"}`}
                     >
                       {changePositive ? "+" : ""}
-                      {row.change.toFixed(1)}
+                      {row.change.toFixed(2)}
                     </span>
                   </td>
                   <td className="dash-td-visibility">
@@ -124,7 +124,7 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                             transform="rotate(-90 14 14)"
                           />
                         </svg>
-                        {row.visibility.toFixed(1)}%
+                        {row.visibility.toFixed(2)}%
                       </span>
                     )}
                     {"insufficientData" in row && row.insufficientData ? (

@@ -187,7 +187,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
     loop.push({
       eyebrow: "Progress",
       tone: delta > 0 ? "pos" : "neg",
-      text: `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(1)} visibility ${dateRangeLabel.toLowerCase()}`,
+      text: `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(2)} pts visibility ${dateRangeLabel.toLowerCase()}`,
     });
   }
 
@@ -201,7 +201,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
           </div>
           <div className="vhero-headline">
             <span className={`vhero-pct${unmeasured ? " is-unmeasured" : ""}`}>
-              {unmeasured ? formatScorePercent(null) : `${score.toFixed(1)}%`}
+              {unmeasured ? formatScorePercent(null) : `${score.toFixed(2)}%`}
             </span>
             {typeof delta === "number" && delta !== 0 ? (
               <span className={`vhero-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>

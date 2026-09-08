@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {localEnv} from './local-env.mjs';
+import {createClient} from '@supabase/supabase-js';
+const cfg=localEnv({vendors:true});process.env.VISIBILITY_MONTHLY_SPEND_GUARD_USD='50';process.env.VISIBILITY_GENERATION_CONCURRENCY='1';process.env.VISIBILITY_ANALYSIS_CONCURRENCY='2';
+const db=createClient(cfg.API_URL,cfg.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const {defaultDeps}=await import('../../lib/visibility/v3/deps.ts');const {executeRun}=await import('../../lib/visibility/v3/worker.ts');
+const id='c7a97da7-e5df-4b32-8170-ec636ea033e1';
+const {data:before,error}=await db.from('visibility_runs').select('id,status,error,delivered_count,expected_count,locked_at').eq('id',id).single();if(error)throw error;
+assert.equal(before.status,'partial');assert.equal(before.error,'spend_guard');assert.equal(before.locked_at,null);
+writeFileSync('dry-run/scan-v3-verification/dot-api-budget-resume.json',JSON.stringify({before,reason:'Local test budget guard was reached while other test batches held reservations. Explicit operator resume; existing raw answers retained; only missing prompts generated.',localTestGuardUsd:50},null,2));
+const {error:ue}=await db.from('visibility_runs').update({status:'queued',completed_at:null}).eq('id',id).eq('status','partial').eq('error','spend_guard').is('locked_at',null);if(ue)throw ue;
+const r=await executeRun(id,defaultDeps({supabase:db,extraTickJobs:[]}));console.log({status:r.status,delivered:r.delivered_count,expected:r.expected_count,error:r.error});

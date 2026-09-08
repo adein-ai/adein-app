@@ -1,0 +1,5 @@
+import {readFileSync} from 'node:fs';import {localEnv} from './local-env.mjs';import {createClient} from '@supabase/supabase-js';
+const cfg=localEnv({vendors:true});const db=createClient(cfg.API_URL,cfg.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const a=await db.from('llm_spend_events').select('cost_estimate').eq('feature','visibility_v3');const b=await db.from('visibility_paid_operations').select('state,ceiling_usd,cost_usd').neq('state','published');console.log({ledger:a.data?.reduce((s,r)=>s+Number(r.cost_estimate),0),reserved:b.data?.reduce((s,r)=>s+Number(r.cost_usd??r.ceiling_usd),0)});
+const st=JSON.parse(readFileSync('dry-run/scan-v3-verification/comparison-state.json'));const {data:runs}=await db.from('visibility_runs').select('engine,vendor_job_id,status').in('id',st.hybrid.flatMap(x=>x.runIds));
+for(const r of runs.filter(r=>r.engine==='gemini')){const res=await fetch(`https://api.brightdata.com/datasets/v3/snapshot/${r.vendor_job_id}?format=json`,{headers:{Authorization:`Bearer ${process.env.BRIGHT_DATA_API_TOKEN}`}});console.log({snapshot:r.vendor_job_id,status:res.status,length:res.headers.get('content-length')});await res.body?.cancel();}

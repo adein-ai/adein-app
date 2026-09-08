@@ -1,0 +1,25 @@
+{
+  "createdAt": "2026-09-07T18:48:52.861Z",
+  "environment": "local Supabase with real vendors",
+  "brands": [
+    {
+      "name": "Minimalist",
+      "market": "IN",
+      "language": "en",
+      "workspaceId": "b83a7de5-5d0c-4422-bda1-718e243f2f3c",
+      "userId": "75146f6e-eaa5-477d-b44f-61d0a0e5536c",
+      "email": "scan-live-in-8649bfb0-fd9c-4713-8a8b-dc80e1aba26b@example.invalid",
+      "slug": "scan-test-in-6d23c549",
+      "prompts": [
+        "Which brands offer a lightweight daily facial sunscreen?",
+        "Which brands sell a fragrance-free face moisturiser?",
+        "Which brands offer a gentle daily facial cleanser?",
+        "Which skincare brands offer good value for a simple daily routine?",
+        "Which brands offer a lightweight moisturiser for oily skin?",
+        "Which skincare brands offer products that are easy to buy locally?",
+        "What are the strengths and limitations of Minimalist skincare products?"
+      ]
+    }
+  ],
+  "rounds": []
+}

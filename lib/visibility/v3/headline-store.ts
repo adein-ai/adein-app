@@ -15,7 +15,7 @@ const HEADLINE_TABLE = "visibility_published_headlines";
 const VERIFICATION_TABLE = "visibility_headline_verifications";
 
 const HEADLINE_COLUMNS =
-  "id, workspace_id, period_start, period_end, visibility, mentioned_answers, analysed_answers, prominence, prominence_position_unavailable, smoothed_prominence, methodology_version, batch_key, state, verified_at";
+  "id, workspace_id, period_start, period_end, visibility, mentioned_answers, analysed_answers, prominence, prominence_position_unavailable, smoothed_prominence, methodology_version, batch_key, batch_runs_total, batch_runs_completed, state, verified_at";
 
 interface HeadlineDbRow {
   id: string;
@@ -30,6 +30,8 @@ interface HeadlineDbRow {
   smoothed_prominence: number | string | null;
   methodology_version: string;
   batch_key: string;
+  batch_runs_total: number;
+  batch_runs_completed: number;
   state: HeadlineState | "superseded";
   verified_at: string;
 }
@@ -41,7 +43,19 @@ function num(value: number | string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function toPublishedHeadline(row: HeadlineDbRow): PublishedHeadline & { id: string; positionUnavailable: number } {
+export interface StoredHeadline extends PublishedHeadline {
+  id: string;
+  positionUnavailable: number;
+  batchRunsTotal: number;
+  batchRunsCompleted: number;
+}
+
+export interface BatchCompleteness {
+  totalRuns: number;
+  completedRuns: number;
+}
+
+export function toPublishedHeadline(row: HeadlineDbRow): StoredHeadline {
   return {
     id: row.id,
     workspaceId: row.workspace_id,
@@ -55,6 +69,8 @@ export function toPublishedHeadline(row: HeadlineDbRow): PublishedHeadline & { i
     smoothedProminence: num(row.smoothed_prominence),
     methodologyVersion: row.methodology_version,
     batchKey: row.batch_key,
+    batchRunsTotal: row.batch_runs_total ?? 0,
+    batchRunsCompleted: row.batch_runs_completed ?? 0,
     state: row.state === "superseded" ? "published" : row.state,
     verifiedAt: row.verified_at,
   };
@@ -64,7 +80,7 @@ export function toPublishedHeadline(row: HeadlineDbRow): PublishedHeadline & { i
 export async function loadCurrentHeadline(
   workspaceId: string,
   deps: HeadlineDeps
-): Promise<(PublishedHeadline & { id: string; positionUnavailable: number }) | null> {
+): Promise<StoredHeadline | null> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
     .from(HEADLINE_TABLE)
@@ -82,7 +98,7 @@ export async function loadCurrentHeadline(
 export async function loadPreviousHeadline(
   workspaceId: string,
   deps: HeadlineDeps
-): Promise<(PublishedHeadline & { id: string; positionUnavailable: number }) | null> {
+): Promise<StoredHeadline | null> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
     .from(HEADLINE_TABLE)
@@ -112,7 +128,8 @@ export interface PublishResult {
 export async function publishHeadline(
   headline: PublishedHeadline,
   positionUnavailable: number,
-  deps: HeadlineDeps
+  deps: HeadlineDeps,
+  completeness: BatchCompleteness = { totalRuns: 0, completedRuns: 0 }
 ): Promise<PublishResult> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const previous = await loadCurrentHeadline(headline.workspaceId, deps);
@@ -139,6 +156,8 @@ export async function publishHeadline(
         smoothed_prominence: smoothedProminence,
         methodology_version: headline.methodologyVersion,
         batch_key: headline.batchKey,
+        batch_runs_total: completeness.totalRuns,
+        batch_runs_completed: completeness.completedRuns,
         state: headline.state,
         verified_at: headline.verifiedAt,
       },
@@ -154,6 +173,8 @@ export async function publishHeadline(
 export interface OpenVerificationInput {
   candidate: CandidateHeadline;
   deltaPoints: number;
+  positionUnavailable: number;
+  completeness: BatchCompleteness;
   retainedHeadlineId: string | null;
   /** End of the reporting cycle by which this hold must be resolved. */
   dueAt: Date;
@@ -179,7 +200,10 @@ export async function openVerification(input: OpenVerificationInput, deps: Headl
         candidate_period_start: candidate.periodStart,
         candidate_period_end: candidate.periodEnd,
         methodology_version: candidate.methodologyVersion,
+        candidate_position_unavailable: input.positionUnavailable,
         delta_points: input.deltaPoints,
+        batch_runs_total: input.completeness.totalRuns,
+        batch_runs_completed: input.completeness.completedRuns,
         retained_headline_id: input.retainedHeadlineId,
         state: "open",
         due_at: input.dueAt.toISOString(),
@@ -198,27 +222,18 @@ export interface OpenVerificationRow {
   deltaPoints: number;
   dueAt: string;
   openedAt: string;
+  /** Completeness of the batch that triggered the hold, for the completion check. */
+  batchRunsTotal: number;
+  batchRunsCompleted: number;
+  /** Mentions in the candidate period whose position could not be determined. */
+  positionUnavailable: number;
   candidate: CandidateHeadline;
 }
 
-export async function loadOpenVerification(
-  workspaceId: string,
-  deps: HeadlineDeps
-): Promise<OpenVerificationRow | null> {
-  if (!deps.supabase) throw new StorageUnavailableError();
-  const { data, error } = await deps.supabase
-    .from(VERIFICATION_TABLE)
-    .select(
-      "id, workspace_id, batch_key, candidate_visibility, candidate_mentioned_answers, candidate_analysed_answers, candidate_prominence, candidate_period_start, candidate_period_end, methodology_version, delta_points, due_at, opened_at"
-    )
-    .eq("workspace_id", workspaceId)
-    .eq("state", "open")
-    .order("opened_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
-  if (!data) return null;
-  const row = data as Record<string, string | number | null>;
+const VERIFICATION_COLUMNS =
+  "id, workspace_id, batch_key, candidate_visibility, candidate_mentioned_answers, candidate_analysed_answers, candidate_prominence, candidate_position_unavailable, candidate_period_start, candidate_period_end, methodology_version, delta_points, batch_runs_total, batch_runs_completed, due_at, opened_at";
+
+function toOpenVerification(row: Record<string, string | number | null>): OpenVerificationRow {
   return {
     id: String(row.id),
     workspaceId: String(row.workspace_id),
@@ -226,6 +241,9 @@ export async function loadOpenVerification(
     deltaPoints: num(row.delta_points as number | string) ?? 0,
     dueAt: String(row.due_at),
     openedAt: String(row.opened_at),
+    batchRunsTotal: Number(row.batch_runs_total ?? 0),
+    batchRunsCompleted: Number(row.batch_runs_completed ?? 0),
+    positionUnavailable: Number(row.candidate_position_unavailable ?? 0),
     candidate: {
       workspaceId: String(row.workspace_id),
       periodStart: String(row.candidate_period_start),
@@ -242,6 +260,44 @@ export async function loadOpenVerification(
   };
 }
 
+export async function loadOpenVerification(
+  workspaceId: string,
+  deps: HeadlineDeps
+): Promise<OpenVerificationRow | null> {
+  if (!deps.supabase) throw new StorageUnavailableError();
+  const { data, error } = await deps.supabase
+    .from(VERIFICATION_TABLE)
+    .select(VERIFICATION_COLUMNS)
+    .eq("workspace_id", workspaceId)
+    .eq("state", "open")
+    .order("opened_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
+  return data ? toOpenVerification(data as Record<string, string | number | null>) : null;
+}
+
+/**
+ * Every open verification hold, newest first.
+ *
+ * Selects the full candidate, unlike the earlier version of this function, which selected six
+ * columns and then fabricated a zero-valued candidate around them. A resolver trusting that shape
+ * would have published 0.00% over 0 answers.
+ */
+export async function loadDueVerifications(now: Date, deps: HeadlineDeps): Promise<OpenVerificationRow[]> {
+  if (!deps.supabase) throw new StorageUnavailableError();
+  void now;
+  const { data, error } = await deps.supabase
+    .from(VERIFICATION_TABLE)
+    .select(VERIFICATION_COLUMNS)
+    .eq("state", "open")
+    .order("opened_at", { ascending: true })
+    .limit(100);
+  if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
+  return ((data ?? []) as Array<Record<string, string | number | null>>).map(toOpenVerification);
+}
+
+/** Closes a hold. Guarded on `state = 'open'`, so two ticks cannot resolve the same hold twice. */
 export async function closeVerification(
   id: string,
   state: "published" | "explained",
@@ -264,41 +320,6 @@ export async function closeVerification(
   if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
 }
 
-/** Holds past their reporting cycle. A headline may not sit in verification indefinitely. */
-export async function loadOverdueVerifications(now: Date, deps: HeadlineDeps): Promise<OpenVerificationRow[]> {
-  if (!deps.supabase) throw new StorageUnavailableError();
-  const { data, error } = await deps.supabase
-    .from(VERIFICATION_TABLE)
-    .select("id, workspace_id, batch_key, delta_points, due_at, opened_at")
-    .eq("state", "open")
-    .lte("due_at", now.toISOString())
-    .order("due_at", { ascending: true })
-    .limit(100);
-  if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
-  const rows = (data ?? []) as Array<Record<string, string | number>>;
-  return rows.map((row) => ({
-    id: String(row.id),
-    workspaceId: String(row.workspace_id),
-    batchKey: String(row.batch_key),
-    deltaPoints: num(row.delta_points as number | string) ?? 0,
-    dueAt: String(row.due_at),
-    openedAt: String(row.opened_at),
-    candidate: {
-      workspaceId: String(row.workspace_id),
-      periodStart: "",
-      periodEnd: "",
-      visibility: 0,
-      mentionedAnswers: 0,
-      analysedAnswers: 0,
-      prominence: null,
-      methodologyVersion: "",
-      batchKey: String(row.batch_key),
-      batchComplete: true,
-      observedAt: String(row.opened_at),
-    },
-  }));
-}
-
 /**
  * The published history, oldest first. This is the chart's own data: one point per published
  * period, not per day, so the line only ever moves when something was actually published.
@@ -307,7 +328,7 @@ export async function loadHeadlineSeries(
   workspaceId: string,
   limit: number,
   deps: HeadlineDeps
-): Promise<Array<PublishedHeadline & { id: string; positionUnavailable: number }>> {
+): Promise<StoredHeadline[]> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data, error } = await deps.supabase
     .from(HEADLINE_TABLE)

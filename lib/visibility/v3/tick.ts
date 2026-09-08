@@ -7,7 +7,7 @@ import { COLLECTOR_FAILURE_ALERT_RATIO, STALE_LOCK_MINUTES, STUCK_RUN_ALERT_HOUR
 import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
 import { fetchAllByIdKeyset, listInFlightRuns, listQueuedRuns } from "./runs-store";
-import { loadRecentScheduledRuns, publishCompletedBatches } from "./publish-job";
+import { loadRecentScheduledRuns, publishCompletedBatches, resolveOpenVerifications } from "./publish-job";
 import { runScheduledBatches } from "./scheduler";
 import type { RunRow } from "./types";
 import { completeRun, executeRun, expireRun, recoverClosedRuns } from "./worker";
@@ -34,6 +34,8 @@ export interface TickReport {
   published: number;
   /** Verification holds opened by this tick. */
   verifications: number;
+  /** Verification holds settled by this tick, whether published or explained. */
+  verificationsResolved: number;
   skipped: number;
   errors: number;
   extraJobs: number;
@@ -134,6 +136,7 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     alerts: 0,
     published: 0,
     verifications: 0,
+    verificationsResolved: 0,
     skipped: 0,
     errors: 0,
     extraJobs: 0,
@@ -236,6 +239,11 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
       const published = await publishCompletedBatches(scheduled, now, deps);
       report.published = published.published;
       report.verifications = published.verifications;
+      // A hold may not outlive one reporting cycle, so resolve every open one each tick rather
+      // than waiting for its deadline. Without this the headline freezes on the first big move.
+      const resolved = await resolveOpenVerifications(now, deps);
+      report.published += resolved.published;
+      report.verificationsResolved = resolved.published + resolved.explained;
     } catch {
       report.errors += 1;
     }

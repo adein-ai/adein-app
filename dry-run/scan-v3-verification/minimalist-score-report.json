@@ -1,0 +1,106 @@
+[
+  {
+    "brand": "Minimalist",
+    "market": "IN",
+    "method": "API onboarding only; neutral prompts",
+    "overall": {
+      "score": 52.5,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 50,
+        "positionQuality": 24.904100529100532,
+        "llmCoverage": 100
+      },
+      "confidence": "medium",
+      "confidenceMargin": 6,
+      "sampleCount": 24,
+      "eligibleCount": 24,
+      "daysOfData": 1,
+      "message": null,
+      "trackedLlmCount": 4,
+      "llmsWithMention": 4
+    },
+    "engines": [
+      {
+        "engine": "chatgpt",
+        "score": 47.2,
+        "answers": 6,
+        "mentions": 2,
+        "mentionRate": 33.333333333333336
+      },
+      {
+        "engine": "gemini",
+        "score": 77.8,
+        "answers": 6,
+        "mentions": 6,
+        "mentionRate": 100
+      },
+      {
+        "engine": "perplexity",
+        "score": 50.6,
+        "answers": 6,
+        "mentions": 3,
+        "mentionRate": 50
+      },
+      {
+        "engine": "claude",
+        "score": 33.3,
+        "answers": 6,
+        "mentions": 1,
+        "mentionRate": 16.666666666666668
+      }
+    ]
+  },
+  {
+    "brand": "Dot & Key",
+    "market": "IN",
+    "method": "API onboarding only; neutral prompts",
+    "overall": {
+      "score": 41,
+      "scoreVersion": "v2_1_visibility",
+      "components": {
+        "mentionRate": 33.33333333333333,
+        "positionQuality": 14.342647484094854,
+        "llmCoverage": 100
+      },
+      "confidence": "medium",
+      "confidenceMargin": 6,
+      "sampleCount": 24,
+      "eligibleCount": 24,
+      "daysOfData": 1,
+      "message": null,
+      "trackedLlmCount": 4,
+      "llmsWithMention": 4
+    },
+    "engines": [
+      {
+        "engine": "chatgpt",
+        "score": 44.2,
+        "answers": 6,
+        "mentions": 2,
+        "mentionRate": 33.333333333333336
+      },
+      {
+        "engine": "gemini",
+        "score": 49,
+        "answers": 6,
+        "mentions": 3,
+        "mentionRate": 50
+      },
+      {
+        "engine": "perplexity",
+        "score": 32.1,
+        "answers": 6,
+        "mentions": 1,
+        "mentionRate": 16.666666666666668
+      },
+      {
+        "engine": "claude",
+        "score": 38.5,
+        "answers": 6,
+        "mentions": 2,
+        "mentionRate": 33.333333333333336
+      }
+    ]
+  }
+]

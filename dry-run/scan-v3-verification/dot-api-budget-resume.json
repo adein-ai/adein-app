@@ -1,0 +1,12 @@
+{
+  "before": {
+    "id": "c7a97da7-e5df-4b32-8170-ec636ea033e1",
+    "status": "partial",
+    "error": "spend_guard",
+    "delivered_count": 4,
+    "expected_count": 7,
+    "locked_at": null
+  },
+  "reason": "Local test budget guard was reached while other test batches held reservations. Explicit operator resume; existing raw answers retained; only missing prompts generated.",
+  "localTestGuardUsd": 50
+}

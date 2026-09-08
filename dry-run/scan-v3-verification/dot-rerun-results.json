@@ -1,0 +1,392 @@
+{
+  "at": "2026-09-07T19:01:26.243Z",
+  "runs": [
+    {
+      "id": "0195bd33-ae5f-483a-bfa0-004712011773",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "352e9cf7-8883-45ed-b996-1ea9b1e5768e",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "28c3b7ba-a2df-43c3-a4b7-19b6aa04fee6",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "53d56619-50f1-4747-990e-e408817243b0",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "onboarding",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "d1b5d9ec-0a2f-4cd0-ad98-7b0dcf33aabc",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": null
+    },
+    {
+      "id": "8bb05677-2cd6-4339-89d5-6e02b52fd64a",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "msgbatch_01MRxt6bYs8bnU2j81JXib1y"
+    },
+    {
+      "id": "d778dbf0-9da2-468a-8fcf-55e2f6d742f6",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "sd_mtrj0cki10boutkaji"
+    },
+    {
+      "id": "fcdb95a5-fa33-4239-9842-e141be10080e",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "failed",
+      "error": "low_delivery",
+      "expected": 1,
+      "delivered": 0,
+      "vendorJobId": "sd_mtrj06eb2260orxwp6"
+    },
+    {
+      "id": "dcaa6da1-f9d3-4257-ae47-26c02b52ae19",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api_fallback",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": null
+    },
+    {
+      "id": "135c67f9-ae0b-4161-90cd-5c650d103fcc",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "failed",
+      "error": "storage",
+      "expected": 1,
+      "delivered": 0,
+      "vendorJobId": null
+    },
+    {
+      "id": "667c4af0-502b-45a4-b68f-a5be9ff65fa5",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "msgbatch_012D9XSkdiqKKNVS7Cm7j4xV"
+    },
+    {
+      "id": "340d049d-9ff6-4929-aa27-bc3efc8b3cc0",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": null
+    },
+    {
+      "id": "d2c0f794-4809-4efc-aae4-d9b0faa622b7",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "failed",
+      "error": "storage",
+      "expected": 1,
+      "delivered": 0,
+      "vendorJobId": null
+    },
+    {
+      "id": "4549f030-e98c-4b3b-8508-22aa8d257206",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "msgbatch_0113YiYNjcpry8u7XtMQK37R"
+    },
+    {
+      "id": "e1dbe9b6-1098-4ee3-91d6-c91829a29335",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": null
+    },
+    {
+      "id": "2bba88ef-a1d2-4d3d-abfd-b9e3d31aad94",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "sd_mtrk2h0d1s4oor8rv"
+    },
+    {
+      "id": "4fc52262-e3aa-42a5-8a91-94d1cda83533",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "completed",
+      "error": null,
+      "expected": 1,
+      "delivered": 1,
+      "vendorJobId": "sd_mtrk2hfsua3mnecq0"
+    },
+    {
+      "id": "5c87708b-2f6f-4956-8680-cdc529bf4268",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "on_demand",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "c7a97da7-e5df-4b32-8170-ec636ea033e1",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "on_demand",
+      "method": "api",
+      "status": "partial",
+      "error": "spend_guard",
+      "expected": 7,
+      "delivered": 4,
+      "vendorJobId": null
+    },
+    {
+      "id": "5f01b7f9-1b58-4eb8-8e2e-f4f9ebb72cd8",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "on_demand",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "9c0fefbe-fd9b-4cc9-b6bf-9d54fa8fbfa6",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "on_demand",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    },
+    {
+      "id": "614a46ff-6350-4ec6-81eb-b262fbb12703",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "chatgpt",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "submitted",
+      "error": null,
+      "expected": 7,
+      "delivered": 0,
+      "vendorJobId": "sd_mtrlvph41ou2yer1bv"
+    },
+    {
+      "id": "47476b37-6785-4ed9-a6e6-3a07ddb3ca3d",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "claude",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "submitted",
+      "error": null,
+      "expected": 7,
+      "delivered": 0,
+      "vendorJobId": "msgbatch_012zkGPMef8ZJhqyx7TtXzok"
+    },
+    {
+      "id": "c12a291d-7f1b-4c07-a2c1-64c4b798dcc5",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "gemini",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "browser_collector",
+      "status": "submitted",
+      "error": null,
+      "expected": 7,
+      "delivered": 0,
+      "vendorJobId": "sd_mtrlvptq9a48ywe1s"
+    },
+    {
+      "id": "5317ae5c-31e3-413e-9714-50ef3d8f081d",
+      "workspace": "bee15524-0dd7-4b23-83d6-31230cfd720e",
+      "engine": "perplexity",
+      "market": "IN",
+      "kind": "scheduled",
+      "method": "api",
+      "status": "completed",
+      "error": null,
+      "expected": 7,
+      "delivered": 7,
+      "vendorJobId": null
+    }
+  ],
+  "answers": 71,
+  "estimatedSpendUsd": 1.6474979999999997,
+  "unpublishedOperations": [
+    {
+      "state": "reserved",
+      "ceiling_usd": 0.0015,
+      "cost_usd": null,
+      "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e"
+    },
+    {
+      "state": "reserved",
+      "ceiling_usd": 0.0015,
+      "cost_usd": null,
+      "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e"
+    },
+    {
+      "state": "ready",
+      "ceiling_usd": 0.0105,
+      "cost_usd": null,
+      "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e"
+    },
+    {
+      "state": "ready",
+      "ceiling_usd": 0.0105,
+      "cost_usd": null,
+      "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e"
+    },
+    {
+      "state": "ready",
+      "ceiling_usd": 7.02095,
+      "cost_usd": null,
+      "workspace_id": "bee15524-0dd7-4b23-83d6-31230cfd720e"
+    }
+  ],
+  "spendByEngine": {
+    "claude": 0.5536160000000001,
+    "analysis": 0.16048899999999997,
+    "chatgpt": 0.604794,
+    "gemini": 0.19846899999999998,
+    "perplexity": 0.13012999999999997
+  },
+  "rawErrors": [
+    {
+      "engine": "gemini",
+      "market": "IN",
+      "error": "vendor_error: record_too_large"
+    }
+  ],
+  "samples": [
+    {
+      "brand": "Dot & Key",
+      "market": "IN",
+      "discovery": 33,
+      "brandBattle": 4
+    },
+    {
+      "brand": "CeraVe",
+      "market": "US",
+      "discovery": 31,
+      "brandBattle": 4
+    }
+  ]
+}

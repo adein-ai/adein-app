@@ -60,24 +60,28 @@ export function formatSampleCount(sampleCount: number, expectedCount: number): s
   return `${n} of ${total} samples`;
 }
 
-/** A score is a number or "not measured yet". Never a zero for a null. */
+/**
+ * A score or index is a number to two decimal places, or "not measured yet". Never a zero for a
+ * null. Two decimals are a presentation choice so a small real move is visible; the sample count
+ * always travels alongside, so this is not read as precision we do not have.
+ */
 export function formatScore(score: number | null | undefined): string {
   if (typeof score !== "number" || !Number.isFinite(score)) return "not measured yet";
-  return String(Math.round(score));
+  return score.toFixed(2);
 }
 
 /** Mention rate is stored 0..1 (or already a percentage above 1); null is "not measured yet". */
 export function formatMentionRate(rate: number | null | undefined): string {
   if (typeof rate !== "number" || !Number.isFinite(rate)) return "not measured yet";
   const pct = rate <= 1 ? rate * 100 : rate;
-  return `${Math.round(pct)}% of answers`;
+  return `${pct.toFixed(2)}% of answers`;
 }
 
 /** "coverage 87% of expected observations"; "coverage not measured yet" before anything was expected. */
 export function formatCoverage(coverage: V3Coverage | null | undefined): string {
   if (!coverage || coverage.ratio === null || coverage.expected <= 0) return "coverage not measured yet";
-  const pct = Math.round(Math.max(0, Math.min(1, coverage.ratio)) * 100);
-  return `coverage ${pct}% of expected observations`;
+  const pct = Math.max(0, Math.min(1, coverage.ratio)) * 100;
+  return `coverage ${pct.toFixed(2)}% of expected observations`;
 }
 
 export const COVERAGE_DENOMINATOR_NOTE =
