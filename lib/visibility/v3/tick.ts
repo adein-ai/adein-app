@@ -8,6 +8,7 @@ import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
 import { fetchAllByIdKeyset, listInFlightRuns, listQueuedRuns } from "./runs-store";
 import { loadRecentScheduledRuns, publishCompletedBatches, resolveOpenVerifications } from "./publish-job";
+import { runReanalysisPass } from "./reanalysis";
 import { runScheduledBatches } from "./scheduler";
 import type { RunRow } from "./types";
 import { completeRun, executeRun, expireRun, recoverClosedRuns } from "./worker";
@@ -18,6 +19,8 @@ export const TICK_QUEUED_RUN_LIMIT = 50;
 export const SCHEDULE_HOUR_UTC = 6;
 /** How far back the tick looks for a finished scheduled batch to publish. */
 export const PUBLISH_LOOKBACK_HOURS = 72;
+/** The longest reporting window any plan uses, so a backfill covers every plan's window. */
+export const REANALYSIS_WINDOW_DAYS = 28;
 
 export interface TickReport {
   day: string;
@@ -36,6 +39,8 @@ export interface TickReport {
   verifications: number;
   /** Verification holds settled by this tick, whether published or explained. */
   verificationsResolved: number;
+  /** Answers rescored under the current detection version by this tick. */
+  reanalysed: number;
   skipped: number;
   errors: number;
   extraJobs: number;
@@ -137,6 +142,7 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     published: 0,
     verifications: 0,
     verificationsResolved: 0,
+    reanalysed: 0,
     skipped: 0,
     errors: 0,
     extraJobs: 0,
@@ -229,6 +235,18 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
     report.alerts += await fallbackBudgetAlerts(now, deps);
   } catch {
     report.errors += 1;
+  }
+
+  // 4a) Re-analyse answers still scored under an older detection version, before publishing, so
+  // a batch completing mid-backfill is scored on corrected data. Costs nothing: the stored
+  // extraction is reused and only the deterministic half re-runs.
+  if (!outOfTime()) {
+    try {
+      const reanalysed = await runReanalysisPass(now, REANALYSIS_WINDOW_DAYS, deps);
+      report.reanalysed = reanalysed.rewritten;
+    } catch {
+      report.errors += 1;
+    }
   }
 
   // 4b) Publish any scheduled batch that finished. Idempotent, so a batch already published

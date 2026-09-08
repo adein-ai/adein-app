@@ -9,7 +9,7 @@ import {
   shoppingMatchesAny,
 } from "./deterministic";
 import { gateSpans, resolvePending, type AcceptedSpan, type GateResult } from "./evidence";
-import { extractBrandsWithLlm, type LlmBrand, type LlmDeps } from "./llm";
+import { extractBrandsWithLlm, type LlmBrand, type LlmDeps, type LlmExtraction } from "./llm";
 import { isMarketplaceEntity } from "./marketplaces";
 
 export type AnalyseInput = Pick<
@@ -18,6 +18,19 @@ export type AnalyseInput = Pick<
 >;
 
 export type AnalyseDeps = LlmDeps;
+
+/**
+ * A stored extraction, reused instead of paying for a new one.
+ *
+ * The re-analysis path uses this: when detection rules change, the brand-agnostic extraction of
+ * an answer has not changed, only what we do with it. Re-running the deterministic half against
+ * the stored extraction corrects historical results without a single new vendor call.
+ */
+export interface StoredExtraction {
+  brands: LlmBrand[];
+  answerType: LlmExtraction["answerType"];
+  model: string | null;
+}
 
 interface Entity {
   name: string;
@@ -78,7 +91,8 @@ function citationLabelMatches(name: string, citations: AnalyseInput["citations"]
 export async function analyseAnswer(
   raw: AnalyseInput,
   brand: BrandContext,
-  deps: AnalyseDeps = {}
+  deps: AnalyseDeps = {},
+  storedExtraction?: StoredExtraction
 ): Promise<AnalysisResult> {
   if (raw.status === "no_surface") {
     return emptyResult({ answerType: "no_surface" });
@@ -94,7 +108,19 @@ export async function analyseAnswer(
   const citations = raw.citations ?? [];
   const shopping = raw.shopping ?? [];
   const det = deterministicMatch({ answerText, citations, shopping }, brand);
-  const llm = await extractBrandsWithLlm({ promptText: raw.prompt_text, answerText }, deps);
+  const llm: LlmExtraction = storedExtraction
+    ? {
+        brands: storedExtraction.brands,
+        answerType: storedExtraction.answerType,
+        complete: null,
+        model: storedExtraction.model ?? "",
+        inputTokens: null,
+        outputTokens: null,
+        costUsd: 0,
+        status: "ok",
+        error: null,
+      }
+    : await extractBrandsWithLlm({ promptText: raw.prompt_text, answerText }, deps);
   const llmOk = llm.status === "ok";
   const llmBrands = llmOk ? llm.brands : [];
 

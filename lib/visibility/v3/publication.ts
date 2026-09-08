@@ -86,12 +86,6 @@ export function decidePublication(
       : { action: "noop", reason: "already_published" };
   }
 
-  // One verification per candidate publication: while a candidate is being verified, later
-  // replays of the same batch do not open a second check.
-  if (previous && previous.state === "verifying" && previous.batchKey === candidate.batchKey) {
-    return { action: "noop", reason: "verification_in_progress" };
-  }
-
   const methodologyChanged = previous !== null && previous.methodologyVersion !== candidate.methodologyVersion;
 
   // A methodology change makes the two figures incomparable, so there is no delta to verify.

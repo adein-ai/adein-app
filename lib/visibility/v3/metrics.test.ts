@@ -8,6 +8,8 @@ import {
   formatPointsDelta,
   smoothProminence,
 } from "./metrics.ts";
+import { analyseAnswer } from "./analysis/index.ts";
+import { extractionFromRow } from "./reanalysis.ts";
 import {
   COMPARABLE_SAMPLE_TOLERANCE,
   decidePublication,
@@ -274,4 +276,64 @@ test("no significance language is ever produced", () => {
     assert.ok(!text.includes("significant"), `must not claim significance: ${text}`);
     assert.ok(!text.includes("confidence interval"), `must not imply an interval: ${text}`);
   }
+});
+
+// --- re-analysis ------------------------------------------------------------------------
+
+test("a stored extraction is reusable, and only the extractor's own opinions survive", () => {
+  const extraction = extractionFromRow({
+    brands: [
+      { name: "Minimalist", position: 1, sentiment: "positive", source: "llm", isTarget: true, competitorId: null, cardPresence: false, citationPresence: false },
+      { name: "Dot & Key", position: 2, sentiment: null, source: "both", isTarget: false, competitorId: "c1", cardPresence: false, citationPresence: false },
+      { name: "Cetaphil", position: 3, sentiment: null, source: "deterministic", isTarget: false, competitorId: "c2", cardPresence: false, citationPresence: false },
+    ],
+    answer_type: "list",
+    model: "claude-haiku",
+  } as unknown as Parameters<typeof extractionFromRow>[0]);
+
+  // A deterministic-only match was never an extractor opinion, so it is not fabricated into one.
+  assert.deepEqual(
+    extraction.brands.map((b) => b.name),
+    ["Minimalist", "Dot & Key"]
+  );
+  assert.equal(extraction.answerType, "list");
+  assert.equal(extraction.model, "claude-haiku");
+});
+
+test("re-analysis reuses the extraction, so correcting history costs nothing", async () => {
+  // Reusing the stored extraction means analyseAnswer makes no vendor call at all.
+  let calls = 0;
+  const fetchImpl = (async () => {
+    calls += 1;
+    throw new Error("no network call may happen during re-analysis");
+  }) as unknown as typeof fetch;
+
+  const result = await analyseAnswer(
+    {
+      status: "ok",
+      prompt_text: "best niacinamide serum",
+      answer_text: "For budget picks, Minimalist works well. Look for a minimalist formula generally.",
+      citations: [],
+      shopping: [],
+      ads: [],
+      engine: "chatgpt",
+    },
+    {
+      workspaceId: "ws1",
+      brandName: "Minimalist",
+      aliases: [],
+      domains: [],
+      competitors: [],
+      isMarketplace: false,
+    },
+    { fetchImpl },
+    { brands: [{ name: "Minimalist", position: 1, sentiment: "positive" }], answerType: "list", model: "stored" }
+  );
+
+  assert.equal(calls, 0, "no extraction call may be made");
+  assert.equal(result.costUsd, 0);
+  assert.equal(result.brandMentioned, true);
+  // The genuine mention counts; the adjectival one in the same answer does not.
+  assert.equal(result.mentionSpans.length, 1);
+  assert.equal(result.mentionSpans[0].evidence, "proper_noun");
 });

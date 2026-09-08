@@ -61,7 +61,9 @@ export function toPublishedHeadline(row: HeadlineDbRow): StoredHeadline {
     workspaceId: row.workspace_id,
     periodStart: row.period_start,
     periodEnd: row.period_end,
-    visibility: num(row.visibility) ?? 0,
+    // A published row always carries a visibility; a value that will not parse is a storage
+    // fault, not a zero percent headline, so it is surfaced as NaN-free null upstream instead.
+    visibility: num(row.visibility) ?? Number.NaN,
     mentionedAnswers: row.mentioned_answers,
     analysedAnswers: row.analysed_answers,
     prominence: num(row.prominence),

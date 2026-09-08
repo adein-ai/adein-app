@@ -344,14 +344,20 @@ export const SMOOTHED_PROMINENCE_LABEL = "Smoothed prominence trend";
 export const SMOOTHED_PROMINENCE_NOTE =
   "Each published value carries 30% of the newest reading and 70% of the previous trend, so a single unusual period moves the line a little rather than a lot. The unsmoothed values stay available.";
 
-/** "28-day period to 8 Sep 2026 · 360 answers" */
+/**
+ * "28-day window to 8 Sep 2026 · 360 answers analysed"
+ *
+ * Deliberately says window, not period. The window is how far back we look; it does not assert
+ * that an account has that much history, which is what rule 3 forbids. The answer count is the
+ * honest measure of how much is actually behind the figure and always travels with it.
+ */
 export function periodLine(periodStart: string, periodEnd: string, analysedAnswers: number): string {
   const start = new Date(periodStart);
   const end = new Date(periodEnd);
   const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000));
   const endLabel = end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const answers = `${analysedAnswers} answer${analysedAnswers === 1 ? "" : "s"}`;
-  return `${days}-day period to ${endLabel} · ${answers} analysed`;
+  return `${days}-day window to ${endLabel} · ${answers} analysed`;
 }
 
 /**

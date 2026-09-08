@@ -7258,3 +7258,6 @@
 .mtc-dot { fill: var(--dv-rank); }
 .mtc-break { stroke: var(--ink-400); stroke-width: 1; stroke-dasharray: 3 3; }
 .mtc-check input { accent-color: var(--accent); }
+
+/* Mention evidence wrapper. Defined rather than left to inherit the row's flex gap. */
+.mv-evidence { display: grid; gap: 6px; }
