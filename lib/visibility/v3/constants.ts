@@ -40,6 +40,31 @@ export const API_ENGINES: readonly EngineId[] = ["chatgpt", "gemini", "perplexit
 export const COLLECTOR_VENDORS = ["brightdata", "oxylabs"] as const;
 export type CollectorVendor = (typeof COLLECTOR_VENDORS)[number];
 
+/**
+ * Oxylabs takes a country NAME where our market column is ISO alpha-2. Every market the product
+ * sells (app/components/dashboard/BrandPanel.tsx MARKET_OPTIONS) must appear here: an unmapped
+ * market cannot be submitted at all, so routing checks this before choosing the vendor.
+ * Lives in constants because config needs it and the adapter imports config.
+ */
+export const OXYLABS_COUNTRY_NAMES: Record<string, string> = {
+  IN: "India",
+  US: "United States",
+  GB: "United Kingdom",
+  CA: "Canada",
+  AU: "Australia",
+  DE: "Germany",
+  FR: "France",
+  NL: "Netherlands",
+  SG: "Singapore",
+  AE: "United Arab Emirates",
+  JP: "Japan",
+  BR: "Brazil",
+};
+
+export function oxylabsSupportsMarket(market: string): boolean {
+  return Boolean(OXYLABS_COUNTRY_NAMES[market.toUpperCase()]);
+}
+
 /** Engines that exist only on the browser collector (no API; fallback = mark missing). */
 export const COLLECTOR_ONLY_ENGINES: readonly EngineId[] = ["ai_overview", "ai_mode", "copilot"];
 /** Engines the scheduled path collects through the browser collector by default. */

@@ -42,6 +42,7 @@ import {
 } from "./constants";
 import { nextUtcMonthStart, utcDay } from "./hash";
 import { cadenceCopy, v3LimitsForPlan } from "./plans";
+import { hasVendorJob } from "./worker";
 import { methodFor } from "./roster";
 import type { AnalysisRow, RawAnswerRow, RunRow, WorkspaceRoster } from "./types";
 
@@ -67,6 +68,7 @@ export type V3RunLite = Pick<
   | "engine"
   | "collection_method"
   | "vendor_job_id"
+  | "vendor_job_ids"
   | "market"
   | "created_at"
   | "expected_count"
@@ -130,7 +132,9 @@ const RAW_COLUMNS = [
 ].join(", ");
 
 const RUN_COLUMNS = [
-  "id", "batch_id", "kind", "status", "engine", "collection_method", "vendor_job_id", "market", "created_at",
+  // vendor_job_ids as well as vendor_job_id: an Oxylabs run carries its ids in the list column,
+  // and the tile status asks whether a vendor job exists in EITHER shape.
+  "id", "batch_id", "kind", "status", "engine", "collection_method", "vendor_job_id", "vendor_job_ids", "market", "created_at",
   "expected_count", "delivered_count", "ok_count",
 ].join(", ");
 
@@ -382,7 +386,10 @@ export function tileStatusFor(input: {
   if (input.observed.length > 0) {
     return input.observed.every((row) => row.raw.status === "no_surface") ? "no_surface" : "active";
   }
-  if (input.openRuns.some((run) => Boolean(run.vendor_job_id))) return "pending";
+  // A vendor job exists in either shape: one id (Bright Data, Claude batches) or a list of them
+  // (Oxylabs). Testing only the singular column left an in-flight Oxylabs run reading "Queued"
+  // for its entire collection window.
+  if (input.openRuns.some((run) => hasVendorJob(run))) return "pending";
   if (input.openRuns.length > 0) return "queued";
   return "missing";
 }

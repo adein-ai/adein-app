@@ -9,6 +9,13 @@
 // workspace without a brand profile, and a profile deleted in flight never discards the answers we paid
 // for), R4-L4 (expireRun leaves a queued run alone), R4-L5 (a storage fault never degrades the
 // scheduler's branded classification). All in memory.
+// Collector routing asks whether the serving vendor is credentialed. Without both vendors present
+// every collector engine falls back to the API and these tests stop testing the collector.
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+process.env.BRIGHT_DATA_SERP_ZONE = process.env.BRIGHT_DATA_SERP_ZONE || "test-zone";
+process.env.OXYLABS_USERNAME = process.env.OXYLABS_USERNAME || "test-user";
+process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
+
 import { collectorVendorFor } from "./config.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

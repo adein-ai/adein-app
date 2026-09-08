@@ -2,6 +2,13 @@
 // L5 / L7 / L12 (per-prompt storage, dead-run requeue, finish when rows exist, spend only for inserted rows),
 // L15 (transient download errors re-poll), L16 (analysis spend is method-agnostic), U2 (collector opt-out),
 // S2 (global alerts carry no tenant context). All in memory, nothing spends.
+// Collector routing asks whether the serving vendor is credentialed. Without both vendors present
+// every collector engine falls back to the API and these tests stop testing the collector.
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+process.env.BRIGHT_DATA_SERP_ZONE = process.env.BRIGHT_DATA_SERP_ZONE || "test-zone";
+process.env.OXYLABS_USERNAME = process.env.OXYLABS_USERNAME || "test-user";
+process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
+
 import { collectorVendorFor } from "./config.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

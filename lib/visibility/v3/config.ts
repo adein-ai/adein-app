@@ -1,5 +1,5 @@
 // Env getters for visibility v3. Keys are read here and nowhere else; values never appear in errors or logs.
-import { COLLECTOR_VENDORS, ENGINE_IDS, type CollectorVendor, type EngineId } from "./constants";
+import { COLLECTOR_VENDORS, ENGINE_IDS, oxylabsSupportsMarket, type CollectorVendor, type EngineId } from "./constants";
 import {
   getAnthropicApiKey as getAnthropicApiKeyChecked,
   getOpenAIApiKey as getOpenAIApiKeyChecked,
@@ -88,10 +88,43 @@ const DEFAULT_COLLECTOR_VENDOR_BY_ENGINE: Partial<Record<EngineId, CollectorVend
   chatgpt: "oxylabs",
 };
 
-export function collectorVendorFor(engine: EngineId): CollectorVendor {
+/**
+ * The vendor this engine WOULD use, ignoring readiness. Routing must not use this directly:
+ * see collectorVendorFor, which will not hand work to a vendor that cannot do it.
+ */
+export function preferredCollectorVendorFor(engine: EngineId): CollectorVendor {
   const override = trimmed(`VISIBILITY_COLLECTOR_VENDOR_${engine.toUpperCase()}`).toLowerCase();
   if (override && (COLLECTOR_VENDORS as readonly string[]).includes(override)) return override as CollectorVendor;
   return DEFAULT_COLLECTOR_VENDOR_BY_ENGINE[engine] ?? "brightdata";
+}
+
+/**
+ * The vendor that will actually serve this engine, in this market.
+ *
+ * Falls back to Bright Data when the preferred vendor is not credentialed, cannot serve the
+ * engine, or has no country name for the market. Without this, an environment missing
+ * OXYLABS_USERNAME/PASSWORD routes ChatGPT to Oxylabs anyway, the submit throws INSIDE the paid
+ * reservation, the budget hold is stranded, no API fallback is bought, and the engine silently
+ * produces nothing. Returning null means no collector vendor can serve it at all.
+ */
+export function collectorVendorFor(engine: EngineId, market?: string): CollectorVendor | null {
+  const preferred = preferredCollectorVendorFor(engine);
+  if (canCollectorVendorServe(preferred, engine, market)) return preferred;
+  const other: CollectorVendor = preferred === "oxylabs" ? "brightdata" : "oxylabs";
+  if (canCollectorVendorServe(other, engine, market)) return other;
+  return null;
+}
+
+/** Credentials, engine support and market support, in one place. */
+export function canCollectorVendorServe(vendor: CollectorVendor, engine: EngineId, market?: string): boolean {
+  if (!isCollectorVendorConfigured(vendor)) return false;
+  if (vendor === "oxylabs") {
+    // Oxylabs serves ChatGPT only; copilot, ai_overview and ai_mode all 400 there.
+    if (engine !== "chatgpt") return false;
+    return market === undefined || oxylabsSupportsMarket(market);
+  }
+  // Bright Data needs a dataset for the engine, or a SERP zone for AI Overviews.
+  return engine === "ai_overview" ? brightDataSerpZone() !== null : collectorDatasetId(engine) !== null;
 }
 
 /** Oxylabs authenticates with an API user, not a key: HTTP Basic username + password. */

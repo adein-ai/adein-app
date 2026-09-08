@@ -1,3 +1,11 @@
+// Collector routing now asks whether the serving vendor is credentialed, so the harness needs a
+// credentialed environment or every collector engine falls back to the API and the lifecycle
+// tests stop exercising the collector at all.
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+process.env.BRIGHT_DATA_SERP_ZONE = process.env.BRIGHT_DATA_SERP_ZONE || "test-zone";
+process.env.OXYLABS_USERNAME = process.env.OXYLABS_USERNAME || "test-user";
+process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
+
 import { fakePaidJournal } from "./paid-journal";
 // Fake PipelineDeps for the operations tests (canary, shadow, alerts). Nothing here touches the
 // network or Supabase: every stage function is an in-memory stub and the store is FakeDb.
@@ -115,7 +123,7 @@ export function makeHarness(options: HarnessOptions = {}): Harness {
       calls.push(`oxylabs:submit:${jobs.length}`);
       return { jobIds: jobs.map((_, i) => `70000000000000000${i}`), submittedAt: clock.now.toISOString() };
     },
-    fetchOxylabsRecords: async (jobIds) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
+    fetchOxylabsRecords: async (jobIds: string[]) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
     mapSnapshotToJobs: (records, jobs) =>
       jobs.map((job, i) => ({
         job,

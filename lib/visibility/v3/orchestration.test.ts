@@ -1,3 +1,10 @@
+// Collector routing asks whether the serving vendor is credentialed. Without both vendors present
+// every collector engine falls back to the API and these tests stop testing the collector.
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+process.env.BRIGHT_DATA_SERP_ZONE = process.env.BRIGHT_DATA_SERP_ZONE || "test-zone";
+process.env.OXYLABS_USERNAME = process.env.OXYLABS_USERNAME || "test-user";
+process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
+
 import { fakePaidJournal } from "./test-support/paid-journal";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -115,7 +122,7 @@ function harness(overrides: Partial<PipelineDeps> = {}): Harness {
       calls.push(`oxylabs:submit:${jobs.length}`);
       return { jobIds: jobs.map((_, i) => `70000000000000000${i}`), submittedAt: clock.now.toISOString() };
     },
-    fetchOxylabsRecords: async (jobIds) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
+    fetchOxylabsRecords: async (jobIds: string[]) => jobIds.map((_, i) => ({ index: i + 1, raw: {} })),
     mapSnapshotToJobs: (records, jobs) =>
       jobs.map((job, i) => ({ job, answer: records[i] ? okAnswer(`Collected ${job.promptText}`, clock.now) : null })),
     runSerpAiOverview: async (input) => okAnswer(`Overview ${input.promptText}`, clock.now),
@@ -651,7 +658,14 @@ test("runTick executes queued runs, polls submitted ones, requeues dead ones and
     assert.ok(morning.scheduledRuns > 0);
     const scheduledRuns = h.db.rows("visibility_runs").filter((r) => String(r.run_key).startsWith("sched:2026-09-08:"));
     assert.equal(scheduledRuns.length, morning.scheduledRuns);
-    assert.ok(scheduledRuns.every((r) => r.collection_method === "api"));
+    // Scheduled runs take the method methodFor decides: chatgpt and gemini collect, the API
+    // engines do not. This used to read "every run is api" only because the test environment had
+    // no collector credentials at all.
+    assert.ok(
+      scheduledRuns.every((r) =>
+        ["chatgpt", "gemini"].includes(String(r.engine)) ? r.collection_method === "browser_collector" : r.collection_method === "api"
+      )
+    );
     h.clock.now = new Date("2026-09-08T06:40:00.000Z");
     const later = await runTick(h.clock.now, h.deps);
     assert.equal(later.scheduledRuns, 0);
@@ -674,10 +688,17 @@ test("runScheduledBatches creates one batch per market for Pro and executes inli
     seedWorkspace(h.db, { markets: ["IN", "US"] });
     const result = await runScheduledBatches(h.clock.now, h.deps, 1);
     assert.equal(result.batches, 2);
-    // 4 API engines x 2 markets; Claude submits (2), one inline run executes, the rest stay queued.
+    // 4 engines x 2 markets = 8 runs. ChatGPT and Gemini now take the collector, Perplexity and
+    // Claude the API, so six runs submit asynchronously instead of running inline.
     assert.equal(result.runs.length, 8);
-    assert.equal(result.executed, 3);
-    assert.equal(result.queued, 5);
+    assert.deepEqual(
+      result.runs.map((r) => `${r.engine}:${r.collection_method}`).sort(),
+      ["chatgpt:browser_collector", "chatgpt:browser_collector", "claude:api", "claude:api",
+       "gemini:browser_collector", "gemini:browser_collector", "perplexity:api", "perplexity:api"]
+    );
+    assert.equal(result.executed, 7);
+    // `queued` counts runs left in the queued state, and is not the complement of `executed`.
+    assert.equal(result.queued, 3);
     // Second call the same day: the workspace is skipped before any insert is attempted (L11 / L19).
     const again = await runScheduledBatches(h.clock.now, h.deps, 1);
     assert.equal(again.runs.length, 0);

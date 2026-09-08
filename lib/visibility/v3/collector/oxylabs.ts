@@ -22,6 +22,8 @@
 import { getOxylabsPassword, getOxylabsUsername } from "../config";
 import type { EngineDeps } from "../engines/base";
 import { EngineHttpError, fetchWithRetry, readJson } from "../engines/base";
+import { OXYLABS_COUNTRY_NAMES, oxylabsSupportsMarket, type EngineId } from "../constants";
+export { oxylabsSupportsMarket };
 import type { CollectorJobRecord, PromptJob } from "../types";
 import { CollectorInputError, CollectorNotConfiguredError } from "./client";
 
@@ -50,20 +52,8 @@ export function assertOxylabsJobId(value: unknown): string {
  * ISO alpha-2 to the country NAME Oxylabs expects. Our market column stays ISO everywhere; this
  * translation happens at request-build time only and is never written back.
  */
-const COUNTRY_NAMES: Record<string, string> = {
-  IN: "India",
-  US: "United States",
-  GB: "United Kingdom",
-  AE: "United Arab Emirates",
-  AU: "Australia",
-  CA: "Canada",
-  DE: "Germany",
-  FR: "France",
-  SG: "Singapore",
-};
-
 export function oxylabsCountry(market: string): string {
-  const name = COUNTRY_NAMES[market.toUpperCase()];
+  const name = OXYLABS_COUNTRY_NAMES[market.toUpperCase()];
   if (!name) throw new CollectorInputError(`no Oxylabs country name for market ${market}`);
   return name;
 }
@@ -94,9 +84,15 @@ export interface OxylabsSubmission {
 export async function submitOxylabsJobs(
   jobs: PromptJob[],
   market: string,
-  deps: EngineDeps = {}
+  deps: EngineDeps = {},
+  engine: EngineId = "chatgpt"
 ): Promise<OxylabsSubmission> {
   if (jobs.length === 0) throw new CollectorInputError("no jobs to submit");
+  // The request body hardcodes source:"chatgpt". Routing an engine here that Oxylabs cannot serve
+  // would collect ChatGPT answers and store them under another engine's name.
+  if (!(OXYLABS_SUPPORTED_ENGINES as readonly string[]).includes(engine)) {
+    throw new CollectorNotConfiguredError(engine, "oxylabs does not serve this engine");
+  }
   const headers = authHeaders();
   const geo = oxylabsCountry(market);
   const jobIds: string[] = [];
@@ -173,7 +169,8 @@ export async function fetchOxylabsProgress(jobIds: string[], deps: EngineDeps = 
 export async function fetchOxylabsRecords(
   jobIds: string[],
   market: string,
-  deps: EngineDeps = {}
+  deps: EngineDeps = {},
+  options: { allowPartial?: boolean } = {}
 ): Promise<CollectorJobRecord[] | null> {
   const headers = authHeaders();
   const records: CollectorJobRecord[] = [];
@@ -181,6 +178,7 @@ export async function fetchOxylabsRecords(
 
   for (const [i, id] of jobIds.entries()) {
     if (!id) continue;
+    try {
     const status = await fetchWithRetry(
       `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}`,
       { method: "GET", headers },
@@ -206,9 +204,16 @@ export async function fetchOxylabsRecords(
       // The submission index, not the loop index of finished jobs: mapSnapshotToJobs pairs on it.
       records.push({ index: i + 1, raw: toBrightDataShape(content as Record<string, unknown>, market, id) });
     }
+    } catch {
+      // One unreadable job must not discard every answer already bought. Treat it as this job
+      // failing, not the run failing, and let the delivery ratio decide.
+      continue;
+    }
   }
 
-  if (pending) return null;
+  // allowPartial is passed once the run is past its deadline: taking the answers we have beats
+  // throwing away paid work and buying the whole run again on the API.
+  if (pending && !options.allowPartial) return null;
   return records;
 }
 

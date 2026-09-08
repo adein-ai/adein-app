@@ -1,3 +1,8 @@
+// chatgpt collects through Oxylabs, so its readiness gate needs these credentials.
+process.env.OXYLABS_USERNAME = process.env.OXYLABS_USERNAME || "test-user";
+process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { raiseAlert } from "./alerts.ts";

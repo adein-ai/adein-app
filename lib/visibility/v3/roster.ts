@@ -1,6 +1,6 @@
 // Which engines a workspace runs, and through which method. Entitlement minus kill switch
 // minus "not configured" (no key / no dataset); the method is decided per run kind.
-import { disabledEngines, isCollectorEnabled } from "./config";
+import { collectorVendorFor, disabledEngines, isCollectorEnabled } from "./config";
 import {
   API_ENGINES,
   COLLECTOR_ONLY_ENGINES,
@@ -104,7 +104,11 @@ export function methodFor(
   if (COLLECTOR_ONLY_ENGINES.includes(engine)) return "browser_collector";
   if (kind !== "scheduled") return "api";
   if (COLLECTOR_SCHEDULED_ENGINES.includes(engine) && collectorEnabled && !roster.collectorOptOut) {
-    return "browser_collector";
+    // A vendor must actually be able to serve this engine. Routing to the collector when none can
+    // sends the run into a submit that throws inside its paid reservation, stranding the budget
+    // hold and buying no fallback.
+    if (collectorVendorFor(engine) !== null) return "browser_collector";
+    return "api";
   }
   return "api";
 }

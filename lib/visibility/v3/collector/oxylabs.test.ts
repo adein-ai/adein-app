@@ -4,6 +4,9 @@ import test from "node:test";
 
 process.env.OXYLABS_USERNAME = "test-user";
 process.env.OXYLABS_PASSWORD = "test-pass";
+// Both vendors credentialed, so these tests assert ROUTING rather than readiness.
+process.env.BRIGHT_DATA_API_TOKEN = process.env.BRIGHT_DATA_API_TOKEN || "test-bd-token";
+process.env.BRIGHT_DATA_SERP_ZONE = process.env.BRIGHT_DATA_SERP_ZONE || "test-zone";
 
 import { recordToAnswer } from "./ingest.ts";
 import {
@@ -11,9 +14,11 @@ import {
   fetchOxylabsRecords,
   isValidOxylabsJobId,
   oxylabsCountry,
+  oxylabsSupportsMarket,
   submitOxylabsJobs,
   toBrightDataShape,
 } from "./oxylabs.ts";
+import { hasVendorJob } from "../worker.ts";
 import { collectorVendorFor } from "../config.ts";
 import type { PromptJob } from "../types.ts";
 
@@ -203,4 +208,94 @@ test("an env override can move an engine between vendors without a deploy", () =
   process.env.VISIBILITY_COLLECTOR_VENDOR_GEMINI = "nonsense";
   assert.equal(collectorVendorFor("gemini"), "brightdata");
   delete process.env.VISIBILITY_COLLECTOR_VENDOR_GEMINI;
+});
+
+// --- the double-spend guard ---------------------------------------------------------------
+
+test("hasVendorJob sees a job in either shape, so an Oxylabs run is never re-submitted", () => {
+  // Reverting this to a bare vendor_job_id check is what would buy every answer twice.
+  assert.equal(hasVendorJob({ vendor_job_id: "sd_abc1234567", vendor_job_ids: [] }), true);
+  assert.equal(hasVendorJob({ vendor_job_id: null, vendor_job_ids: ["7503206470301794305"] }), true);
+  // A submission where every prompt was refused holds only empty slots: nothing was bought.
+  assert.equal(hasVendorJob({ vendor_job_id: null, vendor_job_ids: ["", ""] }), false);
+  assert.equal(hasVendorJob({ vendor_job_id: null, vendor_job_ids: [] }), false);
+  // A partially refused submission DID buy something and must not be re-submitted.
+  assert.equal(hasVendorJob({ vendor_job_id: null, vendor_job_ids: ["", "7503206470301794305"] }), true);
+});
+
+// --- market and engine routing guards ------------------------------------------------------
+
+test("every market the product sells has an Oxylabs country name", () => {
+  // BrandPanel.tsx MARKET_OPTIONS. A market missing here used to throw inside the paid call.
+  for (const market of ["IN", "US", "GB", "CA", "AU", "DE", "FR", "NL", "SG", "AE", "JP", "BR"]) {
+    assert.equal(oxylabsSupportsMarket(market), true, `${market} must be collectable`);
+    assert.ok(oxylabsCountry(market).length > 0);
+  }
+});
+
+test("an engine Oxylabs cannot serve is refused rather than collected as ChatGPT", async () => {
+  const { fetchImpl } = stubFetch(() => ({ status: 202, body: { id: "1234567890" } }));
+  // The request body hardcodes source:"chatgpt"; routing gemini here would store ChatGPT answers
+  // under Gemini's name.
+  await assert.rejects(
+    () => submitOxylabsJobs([job("one", 0)], "IN", { fetchImpl, sleepImpl: noSleep }, "gemini"),
+    /does not serve this engine/
+  );
+});
+
+test("routing refuses a vendor that cannot serve the engine or market", () => {
+  // Oxylabs has no country name for ZZ, so ChatGPT falls back to Bright Data rather than
+  // submitting into a throw that would strand the budget reservation.
+  assert.equal(collectorVendorFor("chatgpt", "ZZ"), "brightdata");
+  assert.equal(collectorVendorFor("chatgpt", "IN"), "oxylabs");
+});
+
+test("with no Oxylabs credentials ChatGPT falls back to Bright Data instead of stranding a reservation", () => {
+  const user = process.env.OXYLABS_USERNAME;
+  const pass = process.env.OXYLABS_PASSWORD;
+  delete process.env.OXYLABS_USERNAME;
+  delete process.env.OXYLABS_PASSWORD;
+  assert.equal(collectorVendorFor("chatgpt"), "brightdata");
+  process.env.OXYLABS_USERNAME = user;
+  process.env.OXYLABS_PASSWORD = pass;
+});
+
+test("with neither vendor credentialed no collector is offered at all", () => {
+  const saved = { u: process.env.OXYLABS_USERNAME, p: process.env.OXYLABS_PASSWORD, b: process.env.BRIGHT_DATA_API_TOKEN };
+  delete process.env.OXYLABS_USERNAME;
+  delete process.env.OXYLABS_PASSWORD;
+  delete process.env.BRIGHT_DATA_API_TOKEN;
+  // null, not a vendor that will fail at submit time inside a paid reservation.
+  assert.equal(collectorVendorFor("chatgpt"), null);
+  assert.equal(collectorVendorFor("copilot"), null);
+  process.env.OXYLABS_USERNAME = saved.u;
+  process.env.OXYLABS_PASSWORD = saved.p;
+  process.env.BRIGHT_DATA_API_TOKEN = saved.b;
+});
+
+// --- partial delivery ----------------------------------------------------------------------
+
+test("at the deadline a partial delivery is taken rather than every paid answer discarded", async () => {
+  const { fetchImpl } = stubFetch((url) => {
+    if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
+    return { body: { status: url.includes("111") ? "done" : "running" } };
+  });
+  const ids = ["1111111", "2222222"];
+  // Before the deadline: null, meaning poll again.
+  assert.equal(await fetchOxylabsRecords(ids, "IN", { fetchImpl, sleepImpl: noSleep }), null);
+  // At the deadline: take what finished. Discarding it would re-buy the whole run on the API.
+  const partial = await fetchOxylabsRecords(ids, "IN", { fetchImpl, sleepImpl: noSleep }, { allowPartial: true });
+  assert.ok(partial);
+  assert.deepEqual(partial.map((r) => r.index), [1]);
+});
+
+test("one unreadable job does not discard the answers already fetched", async () => {
+  const { fetchImpl } = stubFetch((url) => {
+    if (url.includes("2222222")) throw new Error("network");
+    if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
+    return { body: { status: "done" } };
+  });
+  const records = await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep });
+  assert.ok(records);
+  assert.deepEqual(records.map((r) => r.index), [1, 3]);
 });

@@ -92,7 +92,7 @@ export interface PipelineDeps {
   fetchCollectorSnapshot: (vendorJobId: string) => Promise<CollectorJobRecord[] | null>;
   /** Oxylabs is one job per prompt, so these take and return lists rather than one snapshot id. */
   submitOxylabsJobs: (jobs: PromptJob[], market: string) => Promise<OxylabsSubmission>;
-  fetchOxylabsRecords: (jobIds: string[], market: string) => Promise<CollectorJobRecord[] | null>;
+  fetchOxylabsRecords: (jobIds: string[], market: string, options?: { allowPartial?: boolean }) => Promise<CollectorJobRecord[] | null>;
   mapSnapshotToJobs: (
     records: CollectorJobRecord[],
     jobs: PromptJob[],
@@ -133,7 +133,7 @@ export function defaultDeps(overrides: Partial<PipelineDeps> = {}): PipelineDeps
     fetchCollectorProgress: (vendorJobId) => fetchCollectorProgress(vendorJobId),
     fetchCollectorSnapshot: (vendorJobId) => fetchCollectorSnapshot(vendorJobId),
     submitOxylabsJobs: (jobs, market) => submitOxylabsJobs(jobs, market),
-    fetchOxylabsRecords: (jobIds, market) => fetchOxylabsRecords(jobIds, market),
+    fetchOxylabsRecords: (jobIds, market, options) => fetchOxylabsRecords(jobIds, market, {}, options),
     mapSnapshotToJobs,
     runSerpAiOverview: (input) => runSerpAiOverview(input),
     isCollectorEngineConfigured,

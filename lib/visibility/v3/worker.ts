@@ -597,8 +597,12 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   const brand = await brandOrNull(run.workspace_id, deps);
   const { submitted, kept } = await submittedJobsFor(run, brand, deps);
   const keptKeys = new Set(kept.map((job) => job.promptHash));
+  // Past the deadline an Oxylabs run takes whatever finished rather than discarding every answer
+  // already bought and re-buying the whole run on the API. The delivery ratio below still decides
+  // whether what arrived is enough.
+  const pastDeadline = isPastDeadline(run, deps.now());
   const records = oxylabs
-    ? await deps.fetchOxylabsRecords(jobIds, run.market)
+    ? await deps.fetchOxylabsRecords(jobIds, run.market, { allowPartial: pastDeadline })
     : await deps.fetchCollectorSnapshot(vendorJobId);
   if (records === null) {
     // The vendor answers 202 while the snapshot is still being written (L3): poll again, this is not
