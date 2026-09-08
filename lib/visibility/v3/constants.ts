@@ -64,6 +64,19 @@ export const COLLECTION_METHOD_LABELS: Record<CollectionMethod, string> = {
 export const RUN_KINDS = ["scheduled", "on_demand", "onboarding", "canary", "shadow"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 
+/**
+ * Only a scheduled run can move the published rolling headline.
+ *
+ * on_demand is a fresh check: a sold allowance (4 on Standard, 8 on Pro) that reports its own
+ * result with its own timestamp and evidence. Repeating it must not drag the headline around,
+ * which is the whole reason the published figure is trustworthy.
+ * onboarding is a first look before any window exists; canary and shadow never reach a
+ * customer surface at all.
+ */
+export function feedsPublishedHeadline(kind: RunKind): boolean {
+  return kind === "scheduled";
+}
+
 export const RUN_STATUSES = [
   "queued",
   "submitted",

@@ -78,6 +78,8 @@ export interface RunRow {
   workspace_id: string;
   batch_id: string;
   kind: RunKind;
+  /** True for fresh checks and every non-scheduled kind; they never move the published headline. */
+  excluded_from_headline: boolean;
   engine: EngineId;
   collection_method: CollectionMethod;
   market: string;

@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { METHODOLOGY_VERSION } from "./constants.ts";
+import { buildCandidateHeadline, buildFreshCheck, headlineEligibleRows, toObservations } from "./headline.ts";
+import { loadCurrentHeadline, publishHeadline } from "./headline-store.ts";
+import type { PipelineDeps } from "./deps.ts";
+import type { PublishedHeadline } from "./publication.ts";
+import type { V3ReadRow } from "./read-model.ts";
+
+interface RowSpec {
+  kind?: string;
+  mentioned?: boolean;
+  position?: number | null;
+  branded?: boolean;
+  status?: string;
+  indeterminate?: boolean;
+  method?: string;
+  engine?: string;
+  noAnalysis?: boolean;
+}
+
+/** Only the fields the headline path reads; the rest of the row shape is irrelevant here. */
+function row(spec: RowSpec = {}): V3ReadRow {
+  const status = spec.status ?? "ok";
+  return {
+    raw: {
+      id: `raw-${Math.random()}`,
+      engine: spec.engine ?? "chatgpt",
+      status,
+      collection_method: spec.method ?? "api",
+      is_branded: spec.branded ?? false,
+      prompt_text: "best vitamin c serum",
+      prompt_id: "p1",
+      generated_at: "2026-09-08T00:00:00Z",
+      citations: [],
+    },
+    analysis: spec.noAnalysis
+      ? null
+      : {
+          status: "ok",
+          brand_mentioned: spec.mentioned ?? false,
+          brand_position: spec.position ?? null,
+          indeterminate: spec.indeterminate ?? false,
+          competitor_names: [],
+          brand_sentiment: null,
+        },
+    run: { kind: spec.kind ?? "scheduled", status: "done" },
+  } as unknown as V3ReadRow;
+}
+
+// --- eligibility ------------------------------------------------------------------------
+
+test("only scheduled runs can feed the published headline", () => {
+  const rows = [
+    row({ kind: "scheduled", mentioned: true, position: 1 }),
+    row({ kind: "on_demand", mentioned: true, position: 1 }),
+    row({ kind: "onboarding", mentioned: true, position: 1 }),
+    row({ kind: "canary", mentioned: true, position: 1 }),
+    row({ kind: "shadow", mentioned: true, position: 1 }),
+  ];
+  assert.equal(headlineEligibleRows(rows).length, 1);
+});
+
+test("repeated fresh checks cannot move the published figure", () => {
+  const scheduled = [row({ mentioned: false }), row({ mentioned: false }), row({ mentioned: false })];
+  const withChecks = [...scheduled, ...Array.from({ length: 20 }, () => row({ kind: "on_demand", mentioned: true, position: 1 }))];
+  const before = buildCandidateHeadline(candidateInput(scheduled));
+  const after = buildCandidateHeadline(candidateInput(withChecks));
+  assert.equal(before.candidate?.visibility, 0);
+  assert.equal(after.candidate?.visibility, 0, "twenty positive fresh checks change nothing");
+  assert.equal(after.candidate?.analysedAnswers, 3);
+});
+
+// --- observations -----------------------------------------------------------------------
+
+test("indeterminate answers leave the denominator, no_surface stays in it", () => {
+  const rows = [
+    row({ mentioned: true, position: 1 }),
+    row({ indeterminate: true }),
+    row({ status: "no_surface" }),
+  ];
+  const observations = toObservations(rows);
+  assert.equal(observations.length, 2);
+  assert.equal(observations.filter((o) => o.mentioned).length, 1);
+});
+
+test("a row with no analysis yet is not counted as an absence", () => {
+  const observations = toObservations([row({ mentioned: true, position: 1 }), row({ noAnalysis: true })]);
+  assert.equal(observations.length, 1);
+});
+
+test("branded answers are carried through but marked, so visibility excludes them", () => {
+  const observations = toObservations([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]);
+  assert.equal(observations.filter((o) => o.branded).length, 1);
+  const build = buildCandidateHeadline(candidateInput([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]));
+  assert.equal(build.candidate?.analysedAnswers, 1);
+  assert.equal(build.candidate?.visibility, 0);
+});
+
+// --- candidate --------------------------------------------------------------------------
+
+function candidateInput(rows: V3ReadRow[], overrides: Partial<Parameters<typeof buildCandidateHeadline>[0]> = {}) {
+  return {
+    workspaceId: "ws1",
+    rows,
+    periodStart: new Date("2026-08-11T00:00:00Z"),
+    periodEnd: new Date("2026-09-08T00:00:00Z"),
+    batchKey: "batch-1",
+    batchComplete: true,
+    observedAt: new Date("2026-09-08T06:00:00Z"),
+    ...overrides,
+  };
+}
+
+test("an empty window yields no candidate, never a zero percent headline", () => {
+  const build = buildCandidateHeadline(candidateInput([]));
+  assert.equal(build.candidate, null);
+  assert.equal(build.reason, "no_analysed_answers");
+});
+
+test("a candidate carries the period, the counts and the methodology identity", () => {
+  const rows = [row({ mentioned: true, position: 1 }), row({ mentioned: false }), row({ mentioned: true, position: 4 }), row({ mentioned: false })];
+  const build = buildCandidateHeadline(candidateInput(rows));
+  assert.equal(build.candidate?.visibility, 50);
+  assert.equal(build.candidate?.mentionedAnswers, 2);
+  assert.equal(build.candidate?.analysedAnswers, 4);
+  assert.equal(build.candidate?.methodologyVersion, METHODOLOGY_VERSION);
+  assert.equal(build.candidate?.periodStart, "2026-08-11T00:00:00.000Z");
+});
+
+test("a mention without a determinable position is reported, not hidden", () => {
+  const build = buildCandidateHeadline(candidateInput([row({ mentioned: true, position: null }), row({ mentioned: false })]));
+  assert.equal(build.positionUnavailable, 1);
+  assert.equal(build.candidate?.visibility, 50, "visibility still counts the mention");
+});
+
+test("a fresh check reports itself with its own counts", () => {
+  const rows = [row({ kind: "on_demand", mentioned: true, position: 2 }), row({ kind: "on_demand", mentioned: false }), row({ mentioned: true, position: 1 })];
+  const check = buildFreshCheck(rows, new Date("2026-09-09T10:00:00Z"));
+  assert.equal(check.analysedAnswers, 2, "the scheduled row is not part of a fresh check");
+  assert.equal(check.visibility, 50);
+  assert.equal(check.observedAt, "2026-09-09T10:00:00.000Z");
+});
+
+// --- store ------------------------------------------------------------------------------
+
+/** Minimal PostgREST stand-in: enough select/order/upsert to exercise the unique constraint. */
+function stubDeps(): { deps: PipelineDeps; rows: Array<Record<string, unknown>> } {
+  const rows: Array<Record<string, unknown>> = [];
+  function table(name: string) {
+    const filters: Array<(r: Record<string, unknown>) => boolean> = [];
+    let orderKey: string | null = null;
+    let ascending = true;
+    let sliceFrom = 0;
+    let sliceTo: number | null = null;
+    const q: Record<string, unknown> = {
+      select: () => q,
+      eq: (c: string, v: unknown) => {
+        filters.push((r) => r[c] === v);
+        return q;
+      },
+      lte: (c: string, v: string) => {
+        filters.push((r) => String(r[c]) <= v);
+        return q;
+      },
+      order: (c: string, o?: { ascending?: boolean }) => {
+        orderKey = c;
+        ascending = o?.ascending !== false;
+        return q;
+      },
+      limit: (n: number) => {
+        sliceTo = sliceFrom + n;
+        return q;
+      },
+      range: (from: number, to: number) => {
+        sliceFrom = from;
+        sliceTo = to + 1;
+        return q;
+      },
+      update: () => ({ eq: () => ({ eq: () => ({ error: null }) }) }),
+      upsert: (values: Record<string, unknown>, opts: { onConflict: string; ignoreDuplicates: boolean }) => {
+        const keys = opts.onConflict.split(",");
+        const clash = rows.some((r) => keys.every((k) => r[k] === values[k]));
+        if (clash && opts.ignoreDuplicates) return { select: () => ({ data: [], error: null }) };
+        const inserted = { id: `id-${rows.length + 1}`, ...values };
+        rows.push(inserted);
+        return { select: () => ({ data: [{ id: inserted.id }], error: null }) };
+      },
+      then: undefined,
+    };
+    function resolve() {
+      let out = rows.filter((r) => filters.every((f) => f(r)));
+      if (orderKey) {
+        const key = orderKey;
+        out = [...out].sort((a, b) => String(a[key]).localeCompare(String(b[key])) * (ascending ? 1 : -1));
+      }
+      return out.slice(sliceFrom, sliceTo ?? undefined);
+    }
+    (q as { maybeSingle: () => unknown }).maybeSingle = () => ({ data: resolve()[0] ?? null, error: null });
+    // A range() query is awaited directly rather than through maybeSingle.
+    (q as { then: unknown }).then = (fn: (v: unknown) => unknown) => fn({ data: resolve(), error: null });
+    void name;
+    return q;
+  }
+  return { deps: { supabase: { from: table } } as unknown as PipelineDeps, rows };
+}
+
+function headline(overrides: Partial<PublishedHeadline> = {}): PublishedHeadline {
+  return {
+    workspaceId: "ws1",
+    periodStart: "2026-08-11T00:00:00Z",
+    periodEnd: "2026-09-08T00:00:00Z",
+    visibility: 40,
+    mentionedAnswers: 144,
+    analysedAnswers: 360,
+    prominence: 20,
+    smoothedProminence: null,
+    methodologyVersion: METHODOLOGY_VERSION,
+    batchKey: "batch-1",
+    state: "published",
+    verifiedAt: "2026-09-08T06:00:00Z",
+    ...overrides,
+  };
+}
+
+test("publishing the same batch twice writes once and does not advance smoothing", async () => {
+  const { deps, rows } = stubDeps();
+  const first = await publishHeadline(headline(), 0, deps);
+  assert.equal(first.written, true);
+  assert.equal(first.smoothedProminence, 20, "the first publication seeds the series");
+
+  const replay = await publishHeadline(headline(), 0, deps);
+  assert.equal(replay.written, false);
+  assert.equal(rows.length, 1, "a refresh must not create a second published row");
+  assert.equal(replay.smoothedProminence, 20, "and must not advance the trend");
+});
+
+test("a later batch advances the smoothed trend by the smoothing rule", async () => {
+  const { deps } = stubDeps();
+  await publishHeadline(headline(), 0, deps);
+  const next = await publishHeadline(
+    headline({ batchKey: "batch-2", periodEnd: "2026-09-15T00:00:00Z", prominence: 60 }),
+    0,
+    deps
+  );
+  assert.equal(next.written, true);
+  assert.equal(next.smoothedProminence, 0.3 * 60 + 0.7 * 20);
+});
+
+test("a methodology change restarts the smoothing series rather than blending", async () => {
+  const { deps } = stubDeps();
+  await publishHeadline(headline(), 0, deps);
+  const next = await publishHeadline(
+    headline({ batchKey: "batch-2", periodEnd: "2026-09-15T00:00:00Z", prominence: 60, methodologyVersion: "method-next" }),
+    0,
+    deps
+  );
+  assert.equal(next.smoothedProminence, 60, "the new series starts at its own first value");
+});
+
+test("the current headline reads back with its counts intact", async () => {
+  const { deps } = stubDeps();
+  await publishHeadline(headline(), 3, deps);
+  const current = await loadCurrentHeadline("ws1", deps);
+  assert.equal(current?.visibility, 40);
+  assert.equal(current?.analysedAnswers, 360);
+  assert.equal(current?.positionUnavailable, 3);
+});

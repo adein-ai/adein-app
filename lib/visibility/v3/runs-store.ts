@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import {
   ANALYSIS_VERSION,
+  feedsPublishedHeadline,
   CLAUDE_BATCH_DEADLINE_HOURS,
   COLLECTOR_ON_DEMAND_WINDOW_MINUTES,
   COLLECTOR_SCHEDULED_WINDOW_MINUTES,
@@ -161,6 +162,9 @@ export function buildRunRow(spec: NewRunSpec): RunInsert {
     workspace_id: spec.workspaceId,
     batch_id: spec.batchId,
     kind: spec.kind,
+    // Recorded at queue time so headline aggregation can filter in SQL and a later change to
+    // the run kind cannot retroactively pull a fresh check into a published period.
+    excluded_from_headline: !feedsPublishedHeadline(spec.kind),
     engine: spec.engine,
     collection_method: spec.collectionMethod,
     market: spec.market,
