@@ -1,5 +1,20 @@
 # Open Questions
 
+## 2026-09-08 — raised by the scoring rebuild
+
+- **Competitor aliases have no home in the schema.** The analysis stage accepts competitor
+  aliases and applies the same evidence gate to them as to the target, but `competitors` stores
+  only `company_name`, so in production every competitor is matched on its name alone. A
+  competitor whose name is an ordinary word is therefore matched more loosely than the customer's
+  own brand. Needs a column and an editor, or the plumbing should be removed as dead.
+- **A collection-method switch silently shrinks the window.** `splitSeries` keeps one method per
+  engine, so when an engine moves between the collector and the API mid-window the losing rows
+  leave the denominator with no notice on screen. The verification check catches it when the
+  headline moves ten points, and not otherwise.
+- **Is 0.3 the right smoothing parameter?** Chosen for a roughly three-publication response, never
+  fitted against our own series. The founder's validation test is the first chance to check it.
+
+
 ## 2026-09-08 — Scoring and noise follow-up
 
 Raised by [[Scan v3 Scoring and Noise]]. Check the first item before trusting any trend line.
