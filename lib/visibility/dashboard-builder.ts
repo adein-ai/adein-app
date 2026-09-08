@@ -369,7 +369,11 @@ export function buildPlatformScoresFromSamples(
         : null;
     // The engine ran, but its slice can still be unscoreable — keep that null
     // rather than reporting a zero it never earned.
-    const score = aggregate.score;
+    //
+    // The engine tile prints a mention rate, the same definition as the headline. It used to
+    // print the 0.5/0.3/0.2 composite, so a tile reading 61 sat beside a headline reading 42
+    // with both labelled visibility.
+    const score = aggregate.score === null ? null : aggregate.components.mentionRate;
     const previous = previousScores[platform];
 
     output[platform] = {
@@ -380,7 +384,7 @@ export function buildPlatformScoresFromSamples(
       delta:
         score === null || previous === undefined
           ? 0
-          : Number((score - previous).toFixed(1)),
+          : Number((score - previous).toFixed(2)),
       hasData: true,
       hasPrevious: score !== null && previous !== undefined,
     };

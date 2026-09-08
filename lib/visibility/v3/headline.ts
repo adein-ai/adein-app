@@ -109,18 +109,34 @@ export interface FreshCheckResult {
 }
 
 /**
- * Scores a single fresh check. Deliberately a separate function from the headline path: these
- * numbers share a formula with the headline but never share its storage, its smoothing state
- * or its change indicator.
+ * Scores the most recent fresh check: one run batch, not every manual run in the window.
+ *
+ * Pooling four separate checks into one figure and stamping it with the current time would make
+ * "Latest scan" neither latest nor a scan, and would hand the customer a timestamp that belongs
+ * to no observation. The batch's own newest answer supplies the timestamp.
  */
-export function buildFreshCheck(rows: V3ReadRow[], observedAt: Date): FreshCheckResult {
-  const observed = rows.filter((row) => row.run.kind === "on_demand").filter(isObservedRow);
-  const observations = toObservations(splitSeries(observed).primary);
+export function buildFreshCheck(rows: V3ReadRow[]): FreshCheckResult | null {
+  const manual = rows.filter((row) => row.run.kind === "on_demand").filter(isObservedRow);
+  if (manual.length === 0) return null;
+
+  // Newest batch wins. Batch, not run, so a check that fanned out across four engines stays one
+  // result rather than four.
+  let newestBatch: string | null = null;
+  let newestAt = "";
+  for (const row of manual) {
+    if (row.raw.generated_at > newestAt) {
+      newestAt = row.raw.generated_at;
+      newestBatch = row.run.batch_id;
+    }
+  }
+  const batchRows = manual.filter((row) => row.run.batch_id === newestBatch);
+  const observations = toObservations(splitSeries(batchRows).primary);
   const visibility = computeVisibility(observations);
   const prominence = computeProminence(observations);
   return {
     runKind: "on_demand",
-    observedAt: observedAt.toISOString(),
+    // The check's own time, taken from its newest stored answer.
+    observedAt: newestAt,
     visibility: visibility.visibility,
     mentionedAnswers: visibility.mentionedAnswers,
     analysedAnswers: visibility.analysedAnswers,

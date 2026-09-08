@@ -145,6 +145,19 @@ export function formatIndex(value: number | null, placeholder = "Not measured"):
  */
 export function formatPointsDelta(delta: number | null, placeholder = "Not measured"): string {
   if (delta === null || !Number.isFinite(delta)) return placeholder;
-  const sign = delta > 0 ? "+" : delta < 0 ? "-" : "";
-  return `${sign}${Math.abs(delta).toFixed(2)} pts`;
+  // Round before choosing the sign, so a delta of -0.001 prints "0.00 pts", not "-0.00 pts".
+  const rounded = Number(delta.toFixed(2));
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "-" : "";
+  return `${sign}${Math.abs(rounded).toFixed(2)} pts`;
+}
+
+/**
+ * A prominence change is not a percentage-point change: prominence is an index, not a share of
+ * anything. It gets its own unit so the two are never confused on one card.
+ */
+export function formatProminenceDelta(delta: number | null, placeholder = "Not measured"): string {
+  if (delta === null || !Number.isFinite(delta)) return placeholder;
+  const rounded = Number(delta.toFixed(2));
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "-" : "";
+  return `${sign}${Math.abs(rounded).toFixed(2)} prominence points`;
 }

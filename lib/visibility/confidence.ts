@@ -44,13 +44,17 @@ export function computeConfidence(
   return { tier: "high", message: null };
 }
 
+/**
+ * The measured change, always. The 5-point dead band this used to apply hid any real movement
+ * under five points completely: no number, no wording, nothing in a details drawer. Whether a
+ * change is worth asserting a direction for is decided in publication.ts, which keeps the value
+ * on screen and withholds only the claim.
+ */
 export function formatDeltaDisplay(delta: number): {
   value: number | null;
   label: "up" | "down" | "flat";
 } {
-  const abs = Math.abs(delta);
-  if (abs < 5) {
-    return { value: null, label: "flat" };
-  }
-  return { value: Number(delta.toFixed(1)), label: delta >= 0 ? "up" : "down" };
+  const value = Number(delta.toFixed(2));
+  if (value === 0) return { value, label: "flat" };
+  return { value, label: value > 0 ? "up" : "down" };
 }

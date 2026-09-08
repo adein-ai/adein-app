@@ -800,7 +800,9 @@ export function buildTrendPoints(
     points.push({
       date: day,
       label: new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
-      score: aggregate.score,
+      // Mention rate, the same definition as the headline. Plotting the old composite here made
+      // the sparkline fall on a day the headline rose.
+      score: aggregate.components.mentionRate,
     });
   }
   return points;

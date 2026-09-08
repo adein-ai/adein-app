@@ -213,7 +213,7 @@ export function YourPromptsPanel({
         <h1 className="dash-page-title">Prompt Portfolio</h1>
         <p className="dash-page-sub">
           Every tracked question is a slot that either earns AI visibility or
-          wastes a scan. Grades update on every Run now.
+          wastes a scan. Grades update on every fresh check.
         </p>
       </header>
 
@@ -231,7 +231,7 @@ export function YourPromptsPanel({
             </h2>
             <p>
               {portfolio.scansCount === 0
-                ? "No completed scans yet. Grades, engine results and the Swap Advisor appear after your first Run now."
+                ? "No completed scans yet. Grades, engine results and the Swap Advisor appear after your first fresh check."
                 : [
                     portfolio.weak > 0 ? `${portfolio.weak} underperform` : null,
                     portfolio.dead > 0
@@ -501,7 +501,7 @@ export function YourPromptsPanel({
         <div className="dash-card-header">
           <div className="dash-card-title">Add prompt</div>
           <div className="dash-card-sub">
-            Discovery-style questions scanned on every Run now
+            Discovery-style questions scanned on every fresh check
           </div>
         </div>
         <label className="dash-prompts-field">

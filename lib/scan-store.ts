@@ -1130,8 +1130,10 @@ async function loadV3DashboardPayload(
   const previousWindowVisibility = computeVisibility(
     toObservations(headlineEligibleRows(priorWindowRows))
   );
-  const score = windowVisibility.visibility ?? 0;
-  const scoreDisplay = windowVisibility.visibility;
+  // Placeholder: replaced below by the published figure once it has been read. The window
+  // recompute is only ever the fallback for a workspace that has published nothing yet.
+  let score = windowVisibility.visibility ?? 0;
+  let scoreDisplay = windowVisibility.visibility;
   const rawDelta =
     windowVisibility.visibility !== null && previousWindowVisibility.visibility !== null
       ? Number((windowVisibility.visibility - previousWindowVisibility.visibility).toFixed(2))
@@ -1294,6 +1296,10 @@ async function loadV3DashboardPayload(
     verifiedAt: point.verifiedAt,
   }));
   v3.headlineVerifying = openVerification !== null;
+  // The headline a customer sees is the PUBLISHED figure when one exists. Recomputing the window
+  // on every page load would let a half-landed batch move the number, which is exactly what the
+  // publication rules exist to prevent, and would contradict the counts printed beside it.
+  v3.headlineIsPublished = currentPublished !== null;
   if (currentPublished) {
     const previousPublished = publishedSeries.length > 1 ? publishedSeries[publishedSeries.length - 2] : null;
     v3.publishedChange = describeChange({
@@ -1303,8 +1309,13 @@ async function loadV3DashboardPayload(
     });
   }
   // The newest manual run, reported on its own. Never merged into anything above.
-  const freshCheck = buildFreshCheck(rows, now);
-  v3.latestFreshCheck = freshCheck.analysedAnswers > 0 ? freshCheck : null;
+  if (currentPublished) {
+    scoreDisplay = currentPublished.visibility;
+    score = currentPublished.visibility;
+  }
+
+  const freshCheck = buildFreshCheck(rows);
+  v3.latestFreshCheck = freshCheck && freshCheck.analysedAnswers > 0 ? freshCheck : null;
 
   return {
     workspaceSlug,

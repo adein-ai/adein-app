@@ -110,9 +110,13 @@ test("parser uses best mention position", () => {
   assert.equal(parsed.position, 3);
 });
 
-test("delta display threshold", () => {
-  assert.deepEqual(formatDeltaDisplay(2.4), { value: null, label: "flat" });
+// Changed 2026-09-08: the 5-point dead band hid any real movement under five points entirely.
+// The measured value is always shown; whether a direction is asserted is decided elsewhere.
+test("delta display keeps the measured change, however small", () => {
+  assert.deepEqual(formatDeltaDisplay(2.4), { value: 2.4, label: "up" });
   assert.deepEqual(formatDeltaDisplay(-6), { value: -6, label: "down" });
+  assert.deepEqual(formatDeltaDisplay(0.004), { value: 0, label: "flat" });
+  assert.deepEqual(formatDeltaDisplay(0), { value: 0, label: "flat" });
 });
 
 test("platform filter uses same aggregator", () => {

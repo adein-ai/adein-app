@@ -7170,7 +7170,15 @@
   background: transparent;
 }
 .mtc-toggle-btn:hover { color: var(--ink-700); }
-.mtc-toggle-btn.is-on { background: var(--white); color: var(--ink-900); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+/* --white and --ink-50 are the same value in both themes, so the selected pill cannot rely on
+   background alone. A border plus weight carries it, and the state is not colour-only. */
+.mtc-toggle-btn.is-on {
+  background: var(--white);
+  color: var(--ink-900);
+  border: 1px solid var(--ink-300);
+  font-weight: 700;
+}
+.mtc-toggle-btn { border: 1px solid transparent; }
 .mtc-toggle-btn:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 1px; }
 
 .mtc-value-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -7208,7 +7216,10 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--dv-rank);
+  /* Ink rather than the purple accent: the accent fails AA at this size in both themes. */
+  color: var(--ink-900);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   justify-self: start;
 }
 .mtc-detail-toggle:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 2px; border-radius: 4px; }
@@ -7238,3 +7249,12 @@
 .fc-title { font-size: 12px; font-weight: 700; color: var(--ink-900); }
 .fc-value { font-size: 20px; font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; }
 .fc-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-500); }
+
+/* Metric trend card, second pass: shared scale, visible break, readable copy. */
+.mtc-headings { display: grid; gap: 4px; min-width: 0; }
+/* The prominence explanation is required copy, so it takes a readable ink, not the hint ink. */
+.mtc-blurb { font-size: 12px; line-height: 1.5; color: var(--ink-500); }
+.mtc-toggle { flex: none; }
+.mtc-dot { fill: var(--dv-rank); }
+.mtc-break { stroke: var(--ink-400); stroke-width: 1; stroke-dasharray: 3 3; }
+.mtc-check input { accent-color: var(--accent); }

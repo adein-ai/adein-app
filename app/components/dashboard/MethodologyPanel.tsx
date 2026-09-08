@@ -122,8 +122,8 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
         <p className="mt-p">
           Where a change rests on periods measured on very different numbers of answers, the value is shown and the
           direction is not asserted: it reads <b>Change not yet confirmed</b>, with the exact difference in the
-          details. We do not describe any change as statistically significant, because we have not yet implemented a
-          comparison that would justify the phrase.
+          details. We do not claim that any change is or is not meaningful beyond what the answer counts
+          support.
         </p>
         <p className="mt-p">
           The smoothed prominence trend carries 30% of the newest published value and 70% of the previous trend. It is
@@ -143,9 +143,10 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           because a sentence can start with the ordinary word too.
         </p>
         <p className="mt-p">
-          Every counted mention keeps the sentence it came from and the reason it counted. You can open any answer on
-          the Mentions page and check it. When we correct how detection works, previous results are kept as they were
-          rather than rewritten, and the periods either side of the change are marked as not directly comparable.
+          Every counted mention keeps the sentence it came from and the reason it counted. The Mentions page shows the
+          most recent answers with that evidence attached; older answers stay stored and are not shown there. When we
+          correct how detection works, previous results are kept as they were rather than rewritten, and the periods
+          either side of the change are marked as not directly comparable.
         </p>
       </div>
 

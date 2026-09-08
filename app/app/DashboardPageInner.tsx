@@ -1,6 +1,6 @@
 "use client";
 
-import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
+import { FRESH_CHECK_BLURB, FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
 import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
 import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
@@ -954,12 +954,12 @@ export default function DashboardPageInner() {
         <h1 className="dash-page-title">{kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}</h1>
         <p className="dash-page-sub">
           {kickoffTimedOut
-            ? "Your first scan hasn't finished yet, use Run now or check back shortly."
+            ? "Your first scan hasn't finished yet, run a fresh check or check back shortly."
             : "Run your first scan to populate visibility cards with live results."}
         </p>
         {scanError ? <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p> : null}
         <button type="button" className="dash-btn dash-btn-primary" onClick={handleRunNow} disabled={scanning}>
-          {scanning ? "Scanning…" : "Run now"}
+          {scanning ? "Scanning…" : FRESH_CHECK_LABEL}
         </button>
       </div>
     );
@@ -1222,7 +1222,7 @@ export default function DashboardPageInner() {
                         days old, scans don&apos;t run automatically
                       </b>
                       <span>
-                        Press Run now to refresh. We recommend one scan a week
+                        Run a fresh check to refresh. We recommend one scan a week
                         so your trend line stays honest.
                       </span>
                     </div>
@@ -1232,7 +1232,7 @@ export default function DashboardPageInner() {
                       onClick={handleRunNow}
                       disabled={scanning}
                     >
-                      {scanning ? "Scanning…" : "Run now"}
+                      {scanning ? "Scanning…" : FRESH_CHECK_LABEL}
                     </button>
                   </div>
                 ) : null}

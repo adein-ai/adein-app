@@ -203,7 +203,7 @@ export function buildCompetitorWeakness(
     rows: rows.sort((a, b) => b.gapVsBest - a.gapVsBest),
     emptyMessage:
       rows.length === 0
-        ? "No significant weaknesses detected among tracked competitors this period."
+        ? "No clear weaknesses found among tracked competitors this period."
         : null,
     trustCopy,
     confidence: `${eligible.length} samples, ${trackedCompetitors.length} competitors, ${platforms.length} platforms`,

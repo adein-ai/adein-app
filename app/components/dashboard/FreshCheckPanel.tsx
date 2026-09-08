@@ -12,17 +12,17 @@ import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
 export function FreshCheckPanel({ check }: { check: V3FreshCheck }) {
   const when = new Date(check.observedAt);
   return (
-    <section className="fc-panel" aria-label="Latest fresh check">
+    <section className="fc-panel" aria-label="Latest scan">
       <div className="fc-head">
         <span className="fc-title">Latest scan</span>
-        <span className="ov8-card-hint">
+        <span className="fc-note">
           {when.toLocaleString("en-GB", { timeZone: "UTC" })} UTC · {check.analysedAnswers} answer
           {check.analysedAnswers === 1 ? "" : "s"}
         </span>
       </div>
       <div className="fc-head">
         <span className="fc-value">{formatPercent(check.visibility)}</span>
-        <span className="ov8-card-hint">
+        <span className="fc-note">
           Prominence {formatIndex(check.prominence)}
           {check.positionUnavailable > 0
             ? ` · ${check.positionUnavailable} mention${check.positionUnavailable === 1 ? "" : "s"} without a position`

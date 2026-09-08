@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/auth-client";
 import type { DashboardPayload } from "@/lib/types";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
+import { formatPointsDelta } from "@/lib/visibility/v3/metrics";
 import {
   COVERAGE_DENOMINATOR_NOTE,
   formatCoverage,
@@ -159,6 +160,9 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   // The newest published period, when there is one. Everything the hero says about counts and
   // the period comes from this row, so the headline and its explanation cannot disagree.
   const published = v3?.publishedSeries?.length ? v3.publishedSeries[v3.publishedSeries.length - 1] : null;
+  // The explanation may only describe the number above it. Under an engine filter the headline is
+  // that engine's own figure while the published row is all-engine, so the block stands down.
+  const explainsHeadline = Boolean(published && v3?.headlineIsPublished && !v3?.engineFilter);
   const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
   const sampleLine = v3 ? sampleLineFor(v3) : { sampleCount: 0, engineCount: 0 };
 
@@ -187,7 +191,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
     loop.push({
       eyebrow: "Progress",
       tone: delta > 0 ? "pos" : "neg",
-      text: `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(2)} pts visibility ${dateRangeLabel.toLowerCase()}`,
+      text: `${delta > 0 ? "▲" : "▼"} ${formatPointsDelta(Math.abs(delta))} visibility ${dateRangeLabel.toLowerCase()}`,
     });
   }
 
@@ -201,11 +205,11 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
           </div>
           <div className="vhero-headline">
             <span className={`vhero-pct${unmeasured ? " is-unmeasured" : ""}`}>
-              {unmeasured ? formatScorePercent(null) : `${score.toFixed(2)}%`}
+              {unmeasured ? formatScorePercent(null) : formatScorePercent(score)}
             </span>
             {typeof delta === "number" && delta !== 0 ? (
               <span className={`vhero-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>
-                {delta > 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}
+                {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))}
               </span>
             ) : null}
           </div>
@@ -342,11 +346,11 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         <span className={`vhero-tier ${tier.cls}`}>{tier.label}</span>
         {typeof delta === "number" && delta !== 0 ? (
           <span className={`vhero-status-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>
-            {delta > 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)} this week
+            {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))} this week
           </span>
         ) : null}
         <span className="vhero-status-meta">
-          {unmeasured ? "appearance not measured yet" : `${score.toFixed(1)}% appearance`}
+          {unmeasured ? "appearance not measured yet" : `${formatScorePercent(score)} appearance`}
           {rank && !unmeasured ? ` · #${rank} among tracked` : ""}
           {promptCount > 0 ? ` · ${promptCount} prompt${promptCount === 1 ? "" : "s"}` : ""}
         </span>
@@ -377,7 +381,16 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
 
       {/* v3 states the arithmetic plainly instead of publishing composite weights: the number
           is a share of answers, and the counts behind it are on screen next to it. */}
-      {v3 && published ? (
+      {v3 && !v3.headlineIsPublished && !v3.engineFilter ? (
+        <div className="vhero-breakdown" aria-label="How this figure is calculated">
+          <span className="vhero-breakdown-label">Not published yet</span>
+          <span className="vhero-breakdown-part">
+            This is the period so far. Your first published figure appears once a scheduled batch
+            completes.
+          </span>
+        </div>
+      ) : null}
+      {v3 && published && explainsHeadline ? (
         <div className="vhero-breakdown" aria-label="How this figure is calculated">
           <span className="vhero-breakdown-label">Why this figure</span>
           <span className="vhero-breakdown-part">

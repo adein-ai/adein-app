@@ -561,7 +561,10 @@ function VerbatimRow({ row, brandName }: { row: V3VerbatimAnswer; brandName: str
           </span>
           {row.brandMentioned && row.brandPosition ? <span className="mn-chip mn-chip-rank">position {row.brandPosition}</span> : null}
           {row.positionUnavailable ? <span className="mn-chip mn-chip-off">position unavailable</span> : null}
-          {row.headlineEligible === false ? <span className="mn-chip mn-chip-neutral">fresh check</span> : null}
+          {/* Name the run kind. "Not headline eligible" also covers onboarding, canary and
+              shadow, and labelling an onboarding answer a fresh check contradicts the counter. */}
+          {row.runKind === "on_demand" ? <span className="mn-chip mn-chip-neutral">fresh check</span> : null}
+          {row.runKind === "onboarding" ? <span className="mn-chip mn-chip-neutral">first look</span> : null}
           <span className={`mn-chip ${row.cardPresence ? "mn-chip-neutral" : "mn-chip-off"}`}>
             {flagCopy(row.cardPresence, "card shown", "no card", "card: analysing")}
           </span>

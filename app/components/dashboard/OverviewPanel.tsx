@@ -655,9 +655,8 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           <MetricTrendCard
             points={v3.publishedSeries ?? []}
             verifying={v3.headlineVerifying}
-            changeLabel={v3.publishedChange?.label}
-            changeDetail={v3.publishedChange?.detail}
-            changeConfirmed={v3.publishedChange?.confirmed}
+            change={v3.publishedChange}
+            engineFilterLabel={v3.engineFilter?.label ?? null}
           />
           {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} /> : null}
           <EngineRoster

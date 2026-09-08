@@ -379,6 +379,11 @@ export interface V3DashboardExtras {
   publishedChange?: V3PublishedChange;
   /** Set while a completed batch is being checked before it may be published. */
   headlineVerifying?: boolean;
+  /**
+   * True when the headline on screen is the published figure. False means nothing has been
+   * published yet and the number is the window so far, which must be labelled as such.
+   */
+  headlineIsPublished?: boolean;
   /** The most recent manual fresh check. Reported on its own, never merged into the headline. */
   latestFreshCheck?: V3FreshCheck | null;
 }

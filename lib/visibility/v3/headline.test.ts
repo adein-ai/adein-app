@@ -14,6 +14,8 @@ interface RowSpec {
   branded?: boolean;
   status?: string;
   indeterminate?: boolean;
+  batchId?: string;
+  at?: string;
   method?: string;
   engine?: string;
   noAnalysis?: boolean;
@@ -31,7 +33,7 @@ function row(spec: RowSpec = {}): V3ReadRow {
       is_branded: spec.branded ?? false,
       prompt_text: "best vitamin c serum",
       prompt_id: "p1",
-      generated_at: "2026-09-08T00:00:00Z",
+      generated_at: spec.at ?? "2026-09-08T00:00:00Z",
       citations: [],
     },
     analysis: spec.noAnalysis
@@ -44,7 +46,7 @@ function row(spec: RowSpec = {}): V3ReadRow {
           competitor_names: [],
           brand_sentiment: null,
         },
-    run: { kind: spec.kind ?? "scheduled", status: "done" },
+    run: { kind: spec.kind ?? "scheduled", status: "completed", batch_id: spec.batchId ?? "batch-1" },
   } as unknown as V3ReadRow;
 }
 
@@ -134,12 +136,33 @@ test("a mention without a determinable position is reported, not hidden", () => 
   assert.equal(build.candidate?.visibility, 50, "visibility still counts the mention");
 });
 
-test("a fresh check reports itself with its own counts", () => {
-  const rows = [row({ kind: "on_demand", mentioned: true, position: 2 }), row({ kind: "on_demand", mentioned: false }), row({ mentioned: true, position: 1 })];
-  const check = buildFreshCheck(rows, new Date("2026-09-09T10:00:00Z"));
-  assert.equal(check.analysedAnswers, 2, "the scheduled row is not part of a fresh check");
-  assert.equal(check.visibility, 50);
-  assert.equal(check.observedAt, "2026-09-09T10:00:00.000Z");
+test("a fresh check reports itself with its own counts and its own timestamp", () => {
+  const rows = [
+    row({ kind: "on_demand", mentioned: true, position: 2, batchId: "check-2", at: "2026-09-09T10:00:00Z" }),
+    row({ kind: "on_demand", mentioned: false, batchId: "check-2", at: "2026-09-09T10:00:01Z" }),
+    row({ mentioned: true, position: 1 }),
+  ];
+  const check = buildFreshCheck(rows);
+  assert.equal(check?.analysedAnswers, 2, "the scheduled row is not part of a fresh check");
+  assert.equal(check?.visibility, 50);
+  // The check's own newest answer, never the current time.
+  assert.equal(check?.observedAt, "2026-09-09T10:00:01Z");
+});
+
+test("only the newest fresh check is reported, never a blend of the month's checks", () => {
+  const rows = [
+    row({ kind: "on_demand", mentioned: true, position: 1, batchId: "check-1", at: "2026-09-01T10:00:00Z" }),
+    row({ kind: "on_demand", mentioned: true, position: 1, batchId: "check-1", at: "2026-09-01T10:00:01Z" }),
+    row({ kind: "on_demand", mentioned: false, batchId: "check-2", at: "2026-09-08T10:00:00Z" }),
+  ];
+  const check = buildFreshCheck(rows);
+  assert.equal(check?.analysedAnswers, 1, "the older check is a separate result");
+  assert.equal(check?.visibility, 0);
+  assert.equal(check?.observedAt, "2026-09-08T10:00:00Z");
+});
+
+test("no manual run means no fresh check panel at all", () => {
+  assert.equal(buildFreshCheck([row({ mentioned: true, position: 1 })]), null);
 });
 
 // --- store ------------------------------------------------------------------------------
