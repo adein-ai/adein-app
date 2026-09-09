@@ -90,3 +90,5 @@ verification status, code paths and screenshots.
 
 *Vault created 2026-08-05 from the repo, product-docs, the external ClerAEO folders and
 32 Claude Code session transcripts. Maintenance rules in [[START-HERE]].*
+
+- [[Measurement Records 2026-09]] — raw numbers from every measured run: dry runs, vendor benchmarks, concurrency sweep, rate-limit headers
