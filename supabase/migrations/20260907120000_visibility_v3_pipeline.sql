@@ -420,3 +420,14 @@ language sql security definer set search_path=public stable as $$
       where o.state <> 'published'
   ) x where p_workspace_id is null or x.workspace_id=p_workspace_id group by x.method,x.engine;
 $$;
+
+-- Re-assert the ACL after the final redefinition above. `create or replace` preserves an
+-- existing function's privileges, so the earlier revoke/grant normally carries over - but that
+-- makes the file's safety depend on statement ORDER. If the function is ever created fresh by
+-- the last definition (a trimmed replay, a reorder), PostgreSQL's default of EXECUTE to PUBLIC
+-- applies and the function becomes reachable at /rest/v1/rpc/visibility_v3_monthly_spend, where
+-- a null p_workspace_id aggregates spend across every workspace. This happened once, on
+-- 2026-09-10, and was caught by the Supabase security advisor. Repeating the grant is idempotent
+-- and removes the ordering dependency.
+revoke all on function public.visibility_v3_monthly_spend(timestamptz, uuid) from public, anon, authenticated;
+grant execute on function public.visibility_v3_monthly_spend(timestamptz, uuid) to service_role;
