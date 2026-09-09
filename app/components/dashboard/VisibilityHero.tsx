@@ -1,5 +1,6 @@
 "use client";
 
+import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication";
 import { apiFetch } from "@/lib/auth-client";
 import type { DashboardPayload } from "@/lib/types";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
@@ -12,8 +13,6 @@ import {
   missingEnginesCopy,
   presenceTierCopy,
   periodLine,
-  sampleLineFor,
-  sampleSentence,
 } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useState } from "react";
 
@@ -164,7 +163,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   // that engine's own figure while the published row is all-engine, so the block stands down.
   const explainsHeadline = Boolean(published && v3?.headlineIsPublished && !v3?.engineFilter);
   const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
-  const sampleLine = v3 ? sampleLineFor(v3) : { sampleCount: 0, engineCount: 0 };
 
   // The loop, from real signals only, cards without data are hidden.
   const loop: LoopCard[] = [];
@@ -191,7 +189,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
     loop.push({
       eyebrow: "Progress",
       tone: delta > 0 ? "pos" : "neg",
-      text: `${delta > 0 ? "▲" : "▼"} ${formatPointsDelta(Math.abs(delta))} visibility ${dateRangeLabel.toLowerCase()}`,
+      text: `${delta > 0 ? "▲" : "▼"} ${formatPointsDelta(Math.abs(delta))} visibility ${explainsHeadline ? "since previous publication" : dateRangeLabel.toLowerCase()}`,
     });
   }
 
@@ -346,7 +344,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         <span className={`vhero-tier ${tier.cls}`}>{tier.label}</span>
         {typeof delta === "number" && delta !== 0 ? (
           <span className={`vhero-status-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>
-            {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))} this week
+            {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))} {explainsHeadline ? "since previous publication" : dateRangeLabel.toLowerCase()}
           </span>
         ) : null}
         <span className="vhero-status-meta">
@@ -360,7 +358,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         <div className="vhero-v3" aria-label="Sample and coverage">
           <span className="vhero-v3-sample">
             {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
-            {sampleSentence(sampleLine.sampleCount, sampleLine.engineCount, v3.windowDays)}
+            {headlineSampleCaption(v3)}
           </span>
           {v3.engineFilter ? (
             // Coverage is a workspace-wide ratio (every collectable engine); under a single-engine
@@ -368,7 +366,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             <span className="vhero-v3-coverage is-filtered">coverage is shown for all engines</span>
           ) : (
             <span className="vhero-v3-coverage" title={COVERAGE_DENOMINATOR_NOTE}>
-              {formatCoverage(v3.coverage)}
+              Live window: {formatCoverage(v3.coverage)}
               <i className="ti ti-info-circle" aria-hidden="true" />
             </span>
           )}

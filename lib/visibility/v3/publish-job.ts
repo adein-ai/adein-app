@@ -8,7 +8,7 @@
 // Safe to run repeatedly: the unique index on (workspace_id, batch_key) means a batch that was
 // already published writes nothing, and an open verification is not reopened.
 import type { PipelineDeps } from "./deps";
-import { buildCandidateHeadline } from "./headline";
+import { buildCandidateHeadline, settledScheduledRows } from "./headline";
 import {
   closeVerification,
   loadCurrentHeadline,
@@ -22,6 +22,7 @@ import { runVerificationChecks } from "./verification-checks";
 import { v3LimitsForPlan } from "./plans";
 import { loadV3Samples, windowStartFor } from "./read-model";
 import { loadWorkspaceRoster } from "./roster";
+import { findStaleAnalyses } from "./reanalysis";
 import type { RunRow } from "./types";
 import type { RunStatus } from "./constants";
 
@@ -170,19 +171,36 @@ export async function resolveOpenVerifications(now: Date, deps: PipelineDeps): P
   const out = { published: 0, explained: 0 };
   const open = await loadDueVerifications(now, deps);
   for (const hold of open) {
-    const roster = await loadWorkspaceRoster(hold.workspaceId, deps);
-    const limits = v3LimitsForPlan(roster.plan);
-    const loaded = await loadV3Samples(hold.workspaceId, limits.windowDays, { supabase: deps.supabase, now: () => now });
+    // Verify the frozen candidate interval, regardless of delay or a subsequent plan change.
+    const periodStart = new Date(hold.candidate.periodStart);
+    const periodEnd = new Date(hold.candidate.periodEnd);
+    const windowDays = Math.ceil((periodEnd.getTime() - periodStart.getTime()) / 86_400_000);
+    const loaded = await loadV3Samples(hold.workspaceId, windowDays,
+      { supabase: deps.supabase, now: () => periodEnd }, periodStart);
+    const rebuilt = buildCandidateHeadline({
+      workspaceId: hold.workspaceId, rows: loaded.rows, runs: loaded.runs,
+      periodStart, periodEnd, batchKey: hold.batchKey, batchComplete: true, observedAt: periodEnd,
+    });
     const previous = await loadCurrentHeadline(hold.workspaceId, deps);
 
     const outcome = runVerificationChecks({
-      rows: loaded.rows,
+      rows: settledScheduledRows(loaded.rows, loaded.runs),
       batchRunsTotal: hold.batchRunsTotal,
       batchRunsCompleted: hold.batchRunsCompleted,
       previousAnalysedAnswers: previous?.analysedAnswers ?? null,
       candidateAnalysedAnswers: hold.candidate.analysedAnswers,
     });
 
+    const actual = rebuilt.candidate;
+    if (!actual || actual.methodologyVersion !== hold.candidate.methodologyVersion
+      || actual.analysedAnswers !== hold.candidate.analysedAnswers
+      || actual.mentionedAnswers !== hold.candidate.mentionedAnswers
+      || Math.abs(actual.visibility - hold.candidate.visibility) > 0.000501
+      || (actual.prominence === null) !== (hold.candidate.prominence === null)
+      || (actual.prominence !== null && hold.candidate.prominence !== null
+        && Math.abs(actual.prominence - hold.candidate.prominence) > 0.000501)) {
+      outcome.failed.push({ check: "raw_answers", detail: "The stored candidate no longer matches its reporting-window evidence." });
+    }
     const resolution = resolveVerification(hold.candidate, outcome, now.toISOString());
     if (resolution.action === "publish") {
       await publishHeadline(resolution.headline, hold.positionUnavailable, deps, {
@@ -230,11 +248,18 @@ export async function publishCompletedBatches(
       continue;
     }
 
+    // A version backfill is bounded per tick. Wait for the whole window, rather than publish
+    // the first corrected page as though the remaining stored answers did not exist.
+    if ((await findStaleAnalyses(batch.workspaceId, windowStartFor(now, windowDays), 1, deps)).length > 0) {
+      report.held += 1;
+      continue;
+    }
     const loaded = await loadV3Samples(batch.workspaceId, windowDays, { supabase: deps.supabase, now: () => now });
 
     const build = buildCandidateHeadline({
       workspaceId: batch.workspaceId,
       rows: loaded.rows,
+      runs: loaded.runs,
       periodStart: windowStartFor(now, windowDays),
       periodEnd: now,
       batchKey: batch.batchId,

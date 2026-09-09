@@ -1,0 +1,18 @@
+{
+  "at": "2026-09-09T12:53:43.401Z",
+  "environment": "local Supabase; real Postgres/Auth/PostgREST, fake vendors",
+  "checks": [
+    "two real Auth users: own workspace access, cross-account reads/writes blocked, service-only tables/RPC denied",
+    "simultaneous Run Now requests create one complete four-engine onboarding batch",
+    "12 concurrent database claim attempts produce exactly one lock owner",
+    "two overlapping cron ticks complete 30 prompts x four engines without duplicate generation",
+    "database reservation gate denies new operations after budget exhaustion",
+    "forced collector failure creates one separately labelled API fallback",
+    "real webhook event unique constraint deduplicates concurrent inserts; unsigned webhook denied",
+    "10 simultaneous real reservation RPCs admit exactly two calls within available budget",
+    "real database raw-write failure recovers journalled answers without buying replacements",
+    "closed analysis-failed run recovers on real SQL storage without regenerating answers"
+  ],
+  "generated": 129,
+  "vendorSpend": 0
+}

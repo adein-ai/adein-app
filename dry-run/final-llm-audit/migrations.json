@@ -1,0 +1,20 @@
+{
+  "at": "2026-09-09T12:53:17.290Z",
+  "environment": "isolated local PostgreSQL databases with real local Supabase auth schema; no production access",
+  "results": [
+    {
+      "mode": "fresh",
+      "database": "audit_llm_fresh_1788958394872",
+      "migrations": 31,
+      "baselineMigrations": 0,
+      "evidence": " v3_tables \n-----------\n        11\n(1 row)\n\n tablename \n-----------\n(0 rows)\n\n"
+    },
+    {
+      "mode": "upgrade",
+      "database": "audit_llm_upgrade_1788958396091",
+      "migrations": 31,
+      "baselineMigrations": 27,
+      "evidence": " v3_tables \n-----------\n        11\n(1 row)\n\n tablename \n-----------\n(0 rows)\n\n"
+    }
+  ]
+}

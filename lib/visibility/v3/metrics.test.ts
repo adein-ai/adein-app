@@ -372,3 +372,39 @@ test("an explicit per-engine override beats both", () => {
   delete process.env.VISIBILITY_GENERATION_CONCURRENCY_PERPLEXITY;
   process.env.VISIBILITY_GENERATION_CONCURRENCY = prevGlobal ?? "";
 });
+
+test("reanalysis pages past corrected history and out-of-window rows", async () => {
+  const { findStaleAnalyses } = await import("./reanalysis.ts");
+  const { FakeDb, fakeSupabase } = await import("./test-support/fake-supabase.ts");
+  const { ANALYSIS_VERSION } = await import("./constants.ts");
+  const now = new Date("2026-09-09T12:00:00Z");
+  const db = new FakeDb(() => now);
+  for (let i = 0; i < 160; i++) {
+    const id = `r${String(i).padStart(4, "0")}`;
+    db.rows("visibility_analyses").push({ id, workspace_id: "ws", raw_answer_id: id, analysis_version: "old", status: "ok", created_at: now.toISOString() });
+    db.rows("visibility_raw_answers").push({ id, workspace_id: "ws", generated_at: i < 10 ? "2025-01-01" : now.toISOString() });
+    if (i >= 60) db.rows("visibility_analyses").push({ id: `current-${id}`, workspace_id: "ws", raw_answer_id: id, analysis_version: ANALYSIS_VERSION, status: "ok" });
+  }
+  const result = await findStaleAnalyses("ws", new Date("2026-08-01"), 50, { supabase: fakeSupabase(db) } as Parameters<typeof findStaleAnalyses>[3]);
+  assert.equal(result.length, 50);
+  assert.ok(result.every((r) => Number(r.raw.id.slice(1)) >= 10 && Number(r.raw.id.slice(1)) < 60));
+});
+
+test("reanalysis reaches workspaces beyond the first three after their corrections finish", async () => {
+  const { runReanalysisPass } = await import("./reanalysis.ts");
+  const { FakeDb, fakeSupabase } = await import("./test-support/fake-supabase.ts");
+  const { ANALYSIS_VERSION } = await import("./constants.ts");
+  const now = new Date("2026-09-09T12:00:00Z");
+  const db = new FakeDb(() => now);
+  for (let i = 0; i < 5; i++) {
+    const workspace_id = `ws${i}`, id = `raw${i}`;
+    db.rows("brand_profiles").push({ workspace_id, brand_name: "Acme", website_url: "https://acme.test" });
+    db.rows("visibility_raw_answers").push({ id, workspace_id, run_id: `run${i}`, status: "ok", engine: "chatgpt", answer_text: "Acme makes tools.", prompt_text: "Which tools?", generated_at: now.toISOString() });
+    db.rows("visibility_analyses").push({ id: `old${i}`, workspace_id, raw_answer_id: id, run_id: `run${i}`, analysis_version: "old", status: "ok", brands: [], created_at: now.toISOString() });
+  }
+  const deps = { supabase: fakeSupabase(db) } as Parameters<typeof runReanalysisPass>[2];
+  assert.equal((await runReanalysisPass(now, 28, deps)).rewritten, 3);
+  assert.equal((await runReanalysisPass(now, 28, deps)).rewritten, 2);
+  assert.equal((await runReanalysisPass(now, 28, deps)).examined, 0);
+  assert.equal(db.rows("visibility_analyses").filter((r) => r.analysis_version === ANALYSIS_VERSION).length, 5);
+});

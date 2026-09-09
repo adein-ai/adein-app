@@ -12,10 +12,23 @@ import type { CandidateHeadline } from "./publication";
 import { analysisIndeterminate, isObservedRow, splitSeries, type V3ReadRow } from "./read-model";
 
 /** Rows a published headline may be computed from. */
-export function headlineEligibleRows(rows: V3ReadRow[]): V3ReadRow[] {
+export function settledScheduledRows(
+  rows: V3ReadRow[],
+  runs: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">> = rows.map((row) => row.run)
+): V3ReadRow[] {
   // Only scheduled runs. A fresh check reports itself and never the rolling figure.
-  const scheduled = rows.filter((row) => feedsPublishedHeadline(row.run.kind));
-  const observed = scheduled.filter(isObservedRow);
+  const settled = new Set(["completed", "partial", "failed", "cancelled", "expired"]);
+  const blocked = new Set(runs.filter((run) => feedsPublishedHeadline(run.kind) && !settled.has(run.status)).map((run) => run.batch_id));
+  const scheduled = rows.filter((row) => feedsPublishedHeadline(row.run.kind)
+    && settled.has(row.run.status) && !blocked.has(row.run.batch_id));
+  return scheduled.filter(isObservedRow);
+}
+
+export function headlineEligibleRows(
+  rows: V3ReadRow[],
+  runs?: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">>
+): V3ReadRow[] {
+  const observed = settledScheduledRows(rows, runs);
   // One collection method per engine, so an API fallback series is never merged into the
   // collector trend and cannot silently change the headline's instrument mid-window.
   return splitSeries(observed).primary;
@@ -47,6 +60,8 @@ export function toObservations(rows: V3ReadRow[]): AnswerObservation[] {
 export interface CandidateInput {
   workspaceId: string;
   rows: V3ReadRow[];
+  /** Full run inventory includes queued siblings with no answer yet. */
+  runs?: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">>;
   periodStart: Date;
   periodEnd: Date;
   /** batch_id of the scheduled batch whose completion triggered this publication. */
@@ -69,7 +84,7 @@ export interface CandidateBuild {
  * fill it, and that must read as "not measured", never as 0%.
  */
 export function buildCandidateHeadline(input: CandidateInput): CandidateBuild {
-  const eligible = headlineEligibleRows(input.rows);
+  const eligible = headlineEligibleRows(input.rows, input.runs);
   const observations = toObservations(eligible);
   const visibility = computeVisibility(observations);
   const prominence = computeProminence(observations);

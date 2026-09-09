@@ -1,0 +1,31 @@
+{
+  "baseCommit": "87999c008b5308067ff919392fb963b1261c4271",
+  "files": {
+    "app/components/dashboard/FreshCheckPanel.tsx": "ef0ab475c2cf1ae508a26c1370d51ff3d6e8cef1706eeac2cfda9d95c030cfb6",
+    "app/components/dashboard/OverviewPanel.tsx": "447ac167e40d43cda8b86a4ce4ee6bfd23b5ebb0871ef84904e109205c8a0eb9",
+    "app/components/dashboard/VisibilityHero.tsx": "083ba3f92bf16087f64d5459af13b782b012ec7bba87bbc18915367374dc1bb0",
+    "lib/scan-store.ts": "4c4bd9f633f1a99e93914b0f0b337fc397365bf80cff29a12a5a2d41b3f7c5eb",
+    "lib/visibility/v3/canary.ts": "c0ca7804f72b69000bf2ca852a7004ba006640c05d75ce220c0a3a6ab9cd5a7d",
+    "lib/visibility/v3/collector/oxylabs.test.ts": "599f6538b44d248b950fc3072cd3ff32fe8038d5210f16997ea9334fe6bcf3fa",
+    "lib/visibility/v3/collector/oxylabs.ts": "7c1f7b4b82ad0ebee2c84705e44b6699f82dfc0c12212b3b2a108691b2c31426",
+    "lib/visibility/v3/headline.test.ts": "026e7b03ac6642a3c532969d1c27976802607d0ba49e2d1f2d8242c847eee225",
+    "lib/visibility/v3/headline.ts": "bc5f248cf60aac0df4a2104f4960f2f5a7950a9de5a34bc21cab6dc37aec560e",
+    "lib/visibility/v3/metrics.test.ts": "4fedee1aed88201a08c5f9f29dfe36f488660ae48d0f28f44dc031e4b212cad5",
+    "lib/visibility/v3/on-demand.ts": "ed29d09594d039f05644c52eeaeb76383df6b165861ae02f98d8babe4c8f1a7c",
+    "lib/visibility/v3/paid-work.ts": "c4bc85d517511ffec55216bc50238cac32d1a1f2aef56d19734e7a13b9a6b7dc",
+    "lib/visibility/v3/publish-job.test.ts": "62041284c90c74c7ac49a819b528858e350d092597a00d682bcdb99e050018a8",
+    "lib/visibility/v3/publish-job.ts": "9855f0bfacc2b246c9e6fedb6af7442d9cf3ca60a4f6fbc20191b2885a8de939",
+    "lib/visibility/v3/read-model.ts": "f4f0b37b28473e3c050b5b34490f47e4d325fff98fa8347f4f122d0a469568ce",
+    "lib/visibility/v3/reanalysis.ts": "8a13860b7d32ea9aa89a5b0bd8dc0bf4c2de20bc3bf12653fcd2292e3de823d4",
+    "lib/visibility/v3/roster.ts": "081bf4168c6673646e647fa45e095ecda011023342b0dbf6531cf2f75f208680",
+    "lib/visibility/v3/runs-store.ts": "19ca8f41f12d3ad78333d4283025de75e9068373057a9f428dfa46bf82233345",
+    "lib/visibility/v3/scheduler.ts": "c58a2f743f9a8c424f7287deaacc604a2cee1ef656ce6f751550ab0cf51937ca",
+    "lib/visibility/v3/test-support/paid-journal.ts": "d69099ad1084df15750d29eebee68939c2680b4c763fcd7c6f8760645d4c9a9e",
+    "lib/visibility/v3/ui-labels.test.ts": "f7f2ef1d75994a34ab6f72236e060780f81e95bcd1fd313206194037f464c322",
+    "lib/visibility/v3/worker.ts": "a1c9514e829fd8e490ec34df5a63aa11d861510fc771ef23c2bbd7375c093163",
+    "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+    "package-lock.json": "5cef0950cff940fc84dcbc8f671f64c207e4113d1ba6c0f5b5758aab9cc74634",
+    "package.json": "99873bf4900ac57e36bef396ad1e5afaeeab2769926a6f29f14823c37d0c9d34",
+    "lib/visibility/v3/dashboard-publication.ts": "3a35a480a398675f128cc50c8bb93f7201bbed4c8515d91eb6737d770e6b6e7f"
+  }
+}

@@ -10,6 +10,10 @@ export function fakePaidJournal(getDeps: () => PipelineDeps): PaidJournal {
   let admission: Promise<unknown> = Promise.resolve();
   let publication: Promise<void> = Promise.resolve();
   return {
+    async read(key) {
+      const op = operations.get(key);
+      return op ? { ready: op.ready, result: op.result } : null;
+    },
     reserve(input) {
       const next = admission.then(async () => {
         const existing = operations.get(input.key);

@@ -214,7 +214,7 @@ export async function runDailyCanary(now: Date, deps: PipelineDeps): Promise<Can
       engines: CANARY_METHODS.map((collectionMethod) => ({
         engine: CANARY_ENGINE,
         collectionMethod,
-        vendor: vendorFor(CANARY_ENGINE, collectionMethod),
+        vendor: vendorFor(CANARY_ENGINE, collectionMethod, canaryMarket()),
       })),
       market: canaryMarket(),
       language: CANARY_LANGUAGE,

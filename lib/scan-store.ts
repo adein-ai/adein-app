@@ -1,3 +1,4 @@
+import { publishedDeltaDisplay } from "@/lib/visibility/v3/dashboard-publication";
 import { normalizeCompetitorName } from "@/lib/brand";
 import {
   WEIGHT_LLM_COVERAGE,
@@ -15,7 +16,6 @@ import { buildAliasList } from "@/lib/visibility/parser";
 import { buildFreshCheck, headlineEligibleRows, toObservations } from "@/lib/visibility/v3/headline";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
-  loadCurrentHeadline,
   loadHeadlineSeries,
   loadOpenVerification,
 } from "@/lib/visibility/v3/headline-store";
@@ -1277,11 +1277,12 @@ async function loadV3DashboardPayload(
   // aggregate above: what a customer sees as "their number" is a published fact with an
   // identity, not something recomputed on every page load.
   const headlineDeps = { supabase, now: () => now };
-  const [publishedSeries, openVerification, currentPublished] = await Promise.all([
+  const [publishedSeries, openVerification] = await Promise.all([
     loadHeadlineSeries(workspaceId, PUBLISHED_SERIES_LIMIT, headlineDeps),
     loadOpenVerification(workspaceId, headlineDeps),
-    loadCurrentHeadline(workspaceId, headlineDeps),
   ]);
+  // Read the headline and its denominator/history from one database snapshot.
+  const currentPublished = publishedSeries.at(-1) ?? null;
   v3.publishedSeries = publishedSeries.map((point) => ({
     periodStart: point.periodStart,
     periodEnd: point.periodEnd,
@@ -1327,8 +1328,8 @@ async function loadV3DashboardPayload(
       message: headline.message,
     },
     scoreVersion: SCORE_VERSION_V3,
-    delta: rawDelta,
-    deltaDisplay: formatScoreDelta(rawDelta),
+    delta: currentPublished ? (v3.publishedChange?.deltaPoints ?? 0) : rawDelta,
+    deltaDisplay: currentPublished ? publishedDeltaDisplay(v3.publishedChange) : formatScoreDelta(rawDelta),
     trend,
     matrixReady: isMatrixReady(samples),
     ranking,

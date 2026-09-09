@@ -41,6 +41,7 @@ import {
   getRun,
   insertRun,
   isStorageError,
+  StorageUnavailableError,
   listBatchRuns,
   loadPromptJobs,
   markRun,
@@ -163,7 +164,16 @@ async function accountSubmission(run: RunRow, answers: EngineAnswer[], deps: Pip
   // Rows created before paid journalling (including fixtures) may have no journal. New submissions
   // always have submitted_jobs and a reservation; their accounting is mandatory.
   if (!run.submission_uncertain) return;
-  await deps.paidJournal.save(`${run.id}:submission`, null, generationEvent(run, answers));
+  if (run.vendor === "oxylabs" && !await deps.paidJournal.read(`${run.id}:submission`)) {
+    for (const [index, job] of (run.submitted_jobs ?? []).entries()) {
+      const id = run.vendor_job_ids?.[index];
+      const answer = id ? answers.find((answer) => answer.vendorJobId === id) : undefined;
+      // Missing/unreadable jobs keep their full holds until their vendor charge is reconciled.
+      if (answer) await deps.paidJournal.save(`${run.id}:submission:${job.promptHash}`, null, generationEvent(run, [answer]));
+    }
+  } else {
+    await deps.paidJournal.save(`${run.id}:submission`, null, generationEvent(run, answers));
+  }
   try { await deps.paidJournal.flush(); }
   catch { await raiseAlert({ workspaceId: run.workspace_id, kind: "spend_accounting_pending", severity: "critical",
     message: "Vendor results retained; spend export awaits reconciliation.", context: { runId: run.id },
@@ -523,7 +533,7 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
   // that is then discarded (R4-L3). Fail before the spend, as the Claude batch path does.
   const brand = await brandOrNull(run.workspace_id, deps);
   if (!brand) return closeMissingBrand(run, deps);
-  const vendor = collectorVendorFor(run.engine);
+  const vendor = collectorVendorFor(run.engine, run.market);
   const base = appBaseUrl();
   // Bright Data's callback URL and secret must never be handed to another vendor. Oxylabs is
   // polled by the tick instead, which is why it gets no webhook at all.
@@ -538,17 +548,32 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
   }
   try {
     await markRun(run.id, { status: "running", submission_uncertain: true, submitted_jobs: clean }, deps);
-    // One reservation for the whole submit, whichever vendor: the ceiling is per record either way.
-    const submission = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
-      async () => {
-        if (vendor === "oxylabs") {
-          const result = await deps.submitOxylabsJobs(clean, run.market);
-          return { vendorJobId: null, vendorJobIds: result.jobIds, submittedAt: result.submittedAt };
+    // Old runs may already own a bulk reservation. Never replace an uncertain old purchase.
+    const legacy = vendor === "oxylabs" ? await deps.paidJournal.read(`${run.id}:submission`) : null;
+    let submission: { vendorJobId: string | null; vendorJobIds: string[]; submittedAt: string };
+    if (vendor === "oxylabs" && !legacy) {
+      const ids: string[] = [];
+      for (const job of clean) {
+        try {
+          // Each accepted id is durable before the next POST. Recovery replays this journal,
+          // while a lost response keeps its own reservation and never repeats its purchase.
+          const result = await paidOperation(run, `submission:${job.promptHash}`, collectorRecordCostUsd(),
+            run.collection_method, () => deps.submitOxylabsJobs([job], run.market), () => null, deps);
+          ids.push(result.jobIds[0] ?? "");
+        } catch (error) {
+          if (!isStorageError(error) && !(error instanceof SpendBlockedError)) throw error;
+          ids.push("");
         }
-        const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
-        return { vendorJobId: trigger.vendorJobId, vendorJobIds: [] as string[], submittedAt: trigger.submittedAt };
-      },
-      () => null, deps);
+      }
+      if (!ids.some(Boolean)) throw new StorageUnavailableError("Collector submissions require reconciliation");
+      submission = { vendorJobId: null, vendorJobIds: ids, submittedAt: deps.now().toISOString() };
+    } else {
+      submission = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
+        async () => {
+          const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
+          return { vendorJobId: trigger.vendorJobId, vendorJobIds: [] as string[], submittedAt: trigger.submittedAt };
+        }, () => null, deps);
+    }
     const now = deps.now();
     await persistSubmission(
       run,
@@ -617,7 +642,7 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
     .filter(({ job }) => keptKeys.has(job.promptHash))
     .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
-  await accountSubmission(run, deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId }).flatMap(r => r.answer ? [r.answer] : []), deps);
+
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.
   // Oxylabs buys one job per prompt, so each answer carries its OWN vendor job id. Without this
@@ -630,6 +655,12 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
       if (typeof id === "string" && id) jobIdByIndex.set(record.index, id);
     }
   }
+  const billed = deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId });
+  await accountSubmission(run, billed.flatMap(({ answer }, index) => {
+    if (!answer) return [];
+    if (oxylabs) answer.vendorJobId = run.vendor_job_ids?.[index] ?? null;
+    return [answer];
+  }), deps);
   const submittedIndex = new Map(submitted.map((j, i) => [j.promptHash, i + 1]));
   const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => {
     const resolved = answer ?? blankAnswer("error", "collector_missing", now);
@@ -646,6 +677,13 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   const expected = Math.max(1, kept.length);
   const delivered = inputs.filter((i) => i.answer.status !== "error").length;
   if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO) {
+    if (oxylabs && jobIds.some((id) => !id)) {
+      // An empty slot may be a paid POST with a lost response. Never buy a replacement for
+      // those unresolved purchases; their individual journal holds remain available to operators.
+      await releaseRun(run.id, { status: "failed", error: "submission_reconciliation_required",
+        completed_at: deps.now().toISOString() }, deps);
+      return current(run, deps);
+    }
     return (await triggerFallback(run, "low_delivery", deps)).original;
   }
   return finishRun(run, brand, deps);

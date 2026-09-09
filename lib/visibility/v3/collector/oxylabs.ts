@@ -205,8 +205,9 @@ export async function fetchOxylabsRecords(
       records.push({ index: i + 1, raw: toBrightDataShape(content as Record<string, unknown>, market, id) });
     }
     } catch {
-      // One unreadable job must not discard every answer already bought. Treat it as this job
-      // failing, not the run failing, and let the delivery ratio decide.
+      // A transport/read failure does not establish a vendor failure. Keep polling until the
+      // deadline; otherwise a temporary outage buys a fallback while the paid job still exists.
+      pending = true;
       continue;
     }
   }

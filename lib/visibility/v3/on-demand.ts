@@ -98,7 +98,7 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
     // collector-only engines in `entitledEngines` (U2), so nothing is queued for them here.
     const engines: BatchEngine[] = roster.entitledEngines.map((engine) => {
       const collectionMethod = COLLECTOR_ONLY_ENGINES.includes(engine) ? "browser_collector" : methodFor(engine, input.kind, roster);
-      return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod) };
+      return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod, roster.market) };
     });
 
     const batchId = randomUUID();

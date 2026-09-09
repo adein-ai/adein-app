@@ -787,3 +787,13 @@ the master engineering spec, and pricing/unit-economics work. → [[Competitive 
 
 ---
 *Sources: `docs/UI_Fixes.md`, git log, `docs/costing/EXPENDITURES.md`, session transcripts.*
+
+
+## 2026-09-09 — via Codex: final LLM audit
+
+Audited final-llm-setup at 87999c0, corrected confirmed security/collector/scoring/UI findings locally, and completed automated and local SQL verification. See [[Final LLM Audit 2026-09-09]] and dry-run/final-llm-audit/REPORT.md. Production remains NO-GO; no commit/push/merge/deploy/paid scans.
+
+
+## 2026-09-10 — via Codex: focused hosted launch check
+
+Verified unchanged audited source and read-only Vercel/Supabase state. Identified production branch/settings/schema setup blockers; no deployment or paid checks. See [[Final LLM Audit 2026-09-09]].

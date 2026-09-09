@@ -149,7 +149,7 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
 
       const engines: BatchEngine[] = roster.entitledEngines.map((engine: EngineId) => {
         const collectionMethod = methodFor(engine, "scheduled", roster);
-        return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod) };
+        return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod, roster.market) };
       });
       const markets = roster.plan === "pro" ? roster.markets.slice(0, limits.markets) : [roster.market];
       for (const market of markets) {

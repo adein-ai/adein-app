@@ -289,13 +289,84 @@ test("at the deadline a partial delivery is taken rather than every paid answer 
   assert.deepEqual(partial.map((r) => r.index), [1]);
 });
 
-test("one unreadable job does not discard the answers already fetched", async () => {
+test("one unreadable job waits until the deadline and then preserves fetched answers", async () => {
   const { fetchImpl } = stubFetch((url) => {
     if (url.includes("2222222")) throw new Error("network");
     if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
     return { body: { status: "done" } };
   });
   const records = await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep });
-  assert.ok(records);
-  assert.deepEqual(records.map((r) => r.index), [1, 3]);
+  assert.equal(records, null);
+  const partial = await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep }, { allowPartial: true });
+  assert.ok(partial);
+  assert.deepEqual(partial.map((r) => r.index), [1, 3]);
+});
+
+// Offline release regressions: run the actual worker and journal with in-memory storage.
+import { makeHarness, seedWorkspace } from "../test-support/pipeline-harness.ts";
+import { createBatch, getRun, markRun, vendorFor } from "../runs-store.ts";
+import { executeRun, completeRun } from "../worker.ts";
+import { promptHash } from "../hash.ts";
+import { methodFor } from "../roster.ts";
+
+async function auditRun(h: ReturnType<typeof makeHarness>, market = "IN") {
+  const ws = seedWorkspace(h.db, { prompts: ["best project tools", "best team software"] });
+  const jobs = h.db.rows("kb_prompts").map(row => ({ promptId: String(row.id), promptText: String(row.prompt_text), promptHash: promptHash(String(row.prompt_text)), isBranded: false }));
+  const batch = await createBatch({ workspaceId: ws, kind: "scheduled", engines: [{ engine: "chatgpt", collectionMethod: "browser_collector", vendor: vendorFor("chatgpt", "browser_collector", market) }], market, language: "en", scheduledFor: "2026-09-09", promptJobs: jobs, runKeyPrefix: "audit-oxy" }, h.deps);
+  return { run: batch.runs[0], jobs };
+}
+
+test("uncertain per-prompt purchases retain their holds and do not buy a fallback", async () => {
+  const h = makeHarness();
+  let calls = 0;
+  h.deps.submitOxylabsJobs = async () => {
+    calls++;
+    if (calls === 2) throw new Error("response lost after acceptance");
+    return { jobIds: ["1111111"], submittedAt: h.clock.now.toISOString() };
+  };
+  h.deps.fetchOxylabsRecords = async () => [{ index: 1, raw: { oxylabs_job_id: "1111111" } }];
+  const { run, jobs } = await auditRun(h);
+  await executeRun(run.id, h.deps);
+  assert.deepEqual((await getRun(run.id, h.deps))?.vendor_job_ids, ["1111111", ""]);
+  await completeRun(run.id, h.deps);
+  assert.equal((await h.deps.paidJournal.read(`${run.id}:submission:${jobs[1].promptHash}`))?.ready, false);
+  assert.equal(h.db.rows("visibility_runs").some(row => row.fallback_of === run.id), false);
+  assert.equal(calls, 2);
+});
+
+test("recovery reuses each durable prompt id without another vendor purchase", async () => {
+  const h = makeHarness();
+  let calls = 0;
+  h.deps.submitOxylabsJobs = async () => ({ jobIds: [`111111${++calls}`], submittedAt: h.clock.now.toISOString() });
+  const { run } = await auditRun(h);
+  await executeRun(run.id, h.deps);
+  const ids = (await getRun(run.id, h.deps))?.vendor_job_ids;
+  // Simulate lost aggregate run-row persistence after individual ids were journalled.
+  await markRun(run.id, { status: "queued", vendor_job_ids: [], locked_at: null }, h.deps);
+  await executeRun(run.id, h.deps);
+  assert.equal(calls, 2);
+  assert.deepEqual((await getRun(run.id, h.deps))?.vendor_job_ids, ids);
+});
+
+test("worker routes an unmapped Oxylabs market to Bright Data before reserving spend", async () => {
+  const h = makeHarness();
+  const { run } = await auditRun(h, "NZ");
+  await executeRun(run.id, h.deps);
+  assert.equal((await getRun(run.id, h.deps))?.vendor, "brightdata");
+  assert.ok(h.calls.includes("trigger:chatgpt"));
+  assert.equal(h.calls.some(call => call.startsWith("oxylabs:submit")), false);
+  assert.equal(methodFor("chatgpt", "scheduled", { collectorOptOut: false, market: "NZ" }, true), "browser_collector");
+});
+
+test("all uncertain submissions remain recoverable without repeating a POST", async () => {
+  const h = makeHarness();
+  let calls = 0;
+  h.deps.submitOxylabsJobs = async () => { calls++; throw new Error("lost response"); };
+  const { run, jobs } = await auditRun(h);
+  await executeRun(run.id, h.deps);
+  await markRun(run.id, { status: "queued", locked_at: null }, h.deps);
+  await executeRun(run.id, h.deps);
+  assert.equal(calls, 2);
+  for (const job of jobs) assert.equal((await h.deps.paidJournal.read(`${run.id}:submission:${job.promptHash}`))?.ready, false);
+  assert.equal(h.db.rows("visibility_runs").some(row => row.fallback_of === run.id), false);
 });

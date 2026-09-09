@@ -99,10 +99,10 @@ export function isUniqueViolation(error: { code?: string; message?: string } | n
   return error.code === "23505" || (error.message ?? "").toLowerCase().includes("duplicate");
 }
 
-export function vendorFor(engine: EngineId, method: CollectionMethod): string | null {
+export function vendorFor(engine: EngineId, method: CollectionMethod, market?: string): string | null {
   // Must agree with what submitCollector stamps at submission time (worker.ts), or a run is
   // created under one vendor and completed under another.
-  if (method === "browser_collector") return collectorVendorFor(engine);
+  if (method === "browser_collector") return collectorVendorFor(engine, market);
   switch (engine) {
     case "chatgpt":
       return "openai";

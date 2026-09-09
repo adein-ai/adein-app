@@ -60,42 +60,50 @@ export async function findStaleAnalyses(
   deps: PipelineDeps
 ): Promise<StaleAnswer[]> {
   if (!deps.supabase) throw new StorageUnavailableError();
-  const { data: stale, error } = await deps.supabase
-    .from("visibility_analyses")
-    .select("id, raw_answer_id, run_id, analysis_version, status, brands, answer_type, model")
-    .eq("workspace_id", workspaceId)
-    .neq("analysis_version", ANALYSIS_VERSION)
-    .eq("status", "ok")
-    .order("created_at", { ascending: false })
-    .limit(limit * 2);
-  if (error || !stale || stale.length === 0) return [];
-
-  const rows = stale as unknown as AnalysisRow[];
-  const rawIds = [...new Set(rows.map((r) => r.raw_answer_id))];
-
-  // Anything already carrying a current-version row is done; re-running it would be wasted work.
-  const { data: current } = await deps.supabase
-    .from("visibility_analyses")
-    .select("raw_answer_id")
-    .eq("analysis_version", ANALYSIS_VERSION)
-    .in("raw_answer_id", rawIds);
-  const done = new Set(((current ?? []) as Array<{ raw_answer_id: string }>).map((r) => r.raw_answer_id));
-
-  const wanted = rawIds.filter((id) => !done.has(id)).slice(0, limit);
-  if (wanted.length === 0) return [];
-
-  const { data: raws } = await deps.supabase
-    .from("visibility_raw_answers")
-    .select("id, run_id, workspace_id, engine, status, prompt_text, prompt_id, prompt_hash, answer_text, citations, shopping, ads, collection_method, generated_at, is_branded")
-    .in("id", wanted)
-    .gte("generated_at", since.toISOString());
-  const rawById = new Map(((raws ?? []) as unknown as RawAnswerRow[]).map((r) => [r.id, r]));
-
   const out: StaleAnswer[] = [];
-  for (const id of wanted) {
-    const raw = rawById.get(id);
-    const previous = rows.find((r) => r.raw_answer_id === id);
-    if (raw && previous) out.push({ raw, previous });
+  const seen = new Set<string>();
+  const pageSize = Math.max(100, limit * 2);
+  // Historical rows remain after correction. Page past them instead of repeatedly selecting
+  // the same already-corrected prefix and starving the rest of the reporting window.
+  for (let from = 0; out.length < limit; from += pageSize) {
+    const { data: stale, error } = await deps.supabase
+      .from("visibility_analyses")
+      .select("id, raw_answer_id, run_id, analysis_version, status, brands, answer_type, model")
+      .eq("workspace_id", workspaceId)
+      .neq("analysis_version", ANALYSIS_VERSION)
+      .eq("status", "ok")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error("Unable to read stale visibility analyses");
+    const rows = (stale ?? []) as unknown as AnalysisRow[];
+    const rawIds = [...new Set(rows.map((r) => r.raw_answer_id))].filter((id) => !seen.has(id));
+    for (const id of rawIds) seen.add(id);
+    if (rawIds.length > 0) {
+      const { data: current, error: currentError } = await deps.supabase
+        .from("visibility_analyses").select("raw_answer_id")
+        .eq("workspace_id", workspaceId).eq("analysis_version", ANALYSIS_VERSION)
+        .in("raw_answer_id", rawIds);
+      if (currentError) throw new Error("Unable to read current visibility analyses");
+      const done = new Set(((current ?? []) as Array<{ raw_answer_id: string }>).map((r) => r.raw_answer_id));
+      const wanted = rawIds.filter((id) => !done.has(id));
+      if (wanted.length > 0) {
+        const { data: raws, error: rawError } = await deps.supabase
+          .from("visibility_raw_answers")
+          .select("id, run_id, workspace_id, engine, status, prompt_text, prompt_id, prompt_hash, answer_text, citations, shopping, ads, collection_method, generated_at, is_branded")
+          .eq("workspace_id", workspaceId).in("id", wanted)
+          .gte("generated_at", since.toISOString());
+        if (rawError) throw new Error("Unable to read stored visibility answers");
+        const rawById = new Map(((raws ?? []) as unknown as RawAnswerRow[]).map((r) => [r.id, r]));
+        for (const id of wanted) {
+          const raw = rawById.get(id);
+          const previous = rows.find((r) => r.raw_answer_id === id);
+          if (raw && previous) out.push({ raw, previous });
+          if (out.length === limit) break;
+        }
+      }
+    }
+    if (rows.length < pageSize) break;
   }
   return out;
 }
@@ -188,31 +196,34 @@ export async function runReanalysisPass(
   const total: ReanalysisReport = { examined: 0, rewritten: 0, skipped: 0 };
   if (!deps.supabase) return total;
 
-  const { data, error } = await deps.supabase
-    .from("visibility_analyses")
-    .select("workspace_id")
-    .neq("analysis_version", ANALYSIS_VERSION)
-    .eq("status", "ok")
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error || !data) return total;
-
-  const workspaces = [...new Set((data as Array<{ workspace_id: string }>).map((r) => r.workspace_id))].slice(
-    0,
-    workspaceLimit
-  );
   const since = new Date(now.getTime() - windowDays * 86_400_000);
-
-  for (const workspaceId of workspaces) {
-    try {
-      const report = await reanalyseWorkspace(workspaceId, since, deps);
-      total.examined += report.examined;
-      total.rewritten += report.rewritten;
-      total.skipped += report.skipped;
-    } catch {
-      // A workspace with no brand profile, or an unreadable row, must not stop the others.
-      total.skipped += 1;
+  const seen = new Set<string>();
+  let attempted = 0;
+  // Discover workspaces from in-window answers, paging beyond completed workspaces.
+  for (let from = 0; attempted < workspaceLimit; from += 500) {
+    const { data, error } = await deps.supabase.from("visibility_raw_answers")
+      .select("id, workspace_id").gte("generated_at", since.toISOString())
+      .order("id", { ascending: true }).range(from, from + 499);
+    if (error) throw new Error("Unable to discover visibility reanalysis workspaces");
+    const rows = (data ?? []) as Array<{ workspace_id: string }>;
+    for (const row of rows) {
+      const workspaceId = row.workspace_id;
+      if (seen.has(workspaceId)) continue;
+      seen.add(workspaceId);
+      try {
+        // Already-corrected workspaces do not consume the work budget.
+        if ((await findStaleAnalyses(workspaceId, since, 1, deps)).length === 0) continue;
+        attempted += 1;
+        const report = await reanalyseWorkspace(workspaceId, since, deps);
+        total.examined += report.examined;
+        total.rewritten += report.rewritten;
+        total.skipped += report.skipped;
+      } catch {
+        total.skipped += 1;
+      }
+      if (attempted >= workspaceLimit) break;
     }
+    if (rows.length < 500) break;
   }
   return total;
 }

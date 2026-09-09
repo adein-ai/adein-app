@@ -1,5 +1,6 @@
 "use client";
 
+import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication";
 import { apiFetch } from "@/lib/auth-client";
 import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
 import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
@@ -16,8 +17,6 @@ import {
   formatScorePercent,
   methodChangeMarkers,
   presenceTierCopy,
-  sampleLineFor,
-  sampleSentence,
 } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useMemo, useState } from "react";
 
@@ -171,7 +170,7 @@ function DeltaChip({
   return (
     <span className={`ov8-chip ${neg ? "ov8-chip-neg" : "ov8-chip-pos"}`}>
       <i className={`ti ${neg ? "ti-caret-down-filled" : "ti-caret-up-filled"}`} aria-hidden="true" />
-      {Math.abs(value)}
+      {suffix === " pts" ? Math.abs(value).toFixed(2) : Math.abs(value)}
       {suffix}
     </span>
   );
@@ -283,7 +282,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   const sparkMarkers = v3
     ? methodChangeMarkers(viewData.trend, v3.methodChanges).map((m) => ({ ...m, px: 6 + m.x * 308 }))
     : [];
-  const v3SampleLine = v3 ? sampleLineFor(v3) : null;
   // v3 with nothing stored yet: every "0" below would be a gap read as a fact (U12).
   const v3Empty = Boolean(v3) && v3!.sampleCount === 0;
   // A null scoreDisplay is "not measured yet" (U3), never 0% / Low presence / steady.
@@ -301,7 +299,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     ? v3
       ? formatScorePercent(null)
       : `${Math.round(viewData.score)}%`
-    : `${viewData.scoreDisplay}%`;
+    : formatScorePercent(viewData.scoreDisplay);
   const statusLine = unmeasured && v3
     ? { text: "Visibility not measured yet", cls: "ov8-status-flat" }
     : viewData.deltaDisplay.value === null
@@ -336,16 +334,16 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       <div className="ov8-kpis">
         {/* Visibility */}
         <div className="ov8-kpi ov8-kpi-vis">
-          <div className="ov8-eyebrow" title="0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility.">
+          <div className="ov8-eyebrow" title={v3 ? "Share of analysed discovery answers that mention your brand: mentioned answers ÷ analysed answers × 100." : "0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility."}>
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
             Visibility score
           </div>
           <div className="ov8-hero-row">
             <span className={`ov8-hero${unmeasured && v3 ? " is-unmeasured" : ""}`}>{scoreText}</span>
-            {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} />}
+            {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} suffix=" pts" />}
           </div>
           <div className="ov8-spark-block">
-            <div className="ov8-spark-caption">vs {dateRangeLabel.toLowerCase()}</div>
+            <div className="ov8-spark-caption">{v3 ? "Live window trend · " : "vs "}{dateRangeLabel.toLowerCase()}</div>
             {hasSpark ? (
               <div className="ov8-spark-grid">
                 <div className="ov8-spark-yaxis">
@@ -425,7 +423,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             {v3 ? (
               <span className="ov8-kpi-footnote">
                 {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
-                {sampleSentence(v3SampleLine?.sampleCount ?? 0, v3SampleLine?.engineCount ?? 0, v3.windowDays)}
+                {headlineSampleCaption(v3)}
               </span>
             ) : topEngines.length > 0 ? (
               <span className="ov8-kpi-footnote">
@@ -658,7 +656,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             change={v3.publishedChange}
             engineFilterLabel={v3.engineFilter?.label ?? null}
           />
-          {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} /> : null}
+          {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} engineFilterLabel={v3.engineFilter?.label} /> : null}
           <EngineRoster
             roster={v3.roster}
             cadenceCopy={v3.cadenceCopy}

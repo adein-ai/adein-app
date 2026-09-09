@@ -213,3 +213,28 @@ describe("runStatusCopy / brandHitCopy / engineLogoId / entitledTiles", () => {
     );
   });
 });
+
+// Publication alignment: new live rows must not drive a frozen headline's claims.
+import { headlineSampleCaption, publishedDeltaDisplay } from "./dashboard-publication";
+import type { V3DashboardExtras } from "@/lib/types";
+
+describe("published dashboard claims", () => {
+  it("hides direction during verification or incomparable periods, retaining small confirmed moves", () => {
+    const report = { deltaPoints: 12, confirmed: false, label: "Update being verified", detail: "" };
+    assert.deepEqual(publishedDeltaDisplay(report), { value: null, label: "flat" });
+    assert.deepEqual(publishedDeltaDisplay(undefined), { value: null, label: "flat" });
+    assert.deepEqual(publishedDeltaDisplay({ ...report, confirmed: true, deltaPoints: 0.25 }), { value: 0.25, label: "up" });
+    assert.deepEqual(publishedDeltaDisplay({ ...report, confirmed: true, deltaPoints: -1 }), { value: -1, label: "down" });
+  });
+  it("keeps publication counts and dates fixed when the live window has more answers", () => {
+    const v3 = {
+      headlineIsPublished: true, sampleCount: 999, windowDays: 28, roster: [],
+      publishedSeries: [{ periodStart: "2026-08-01T00:00:00Z", periodEnd: "2026-08-28T00:00:00Z", analysedAnswers: 3 }],
+    } as unknown as V3DashboardExtras;
+    const caption = headlineSampleCaption(v3);
+    assert.match(caption, /3 answers/);
+    assert.doesNotMatch(caption, /999/);
+    assert.match(caption, /Aug/);
+    assert.match(headlineSampleCaption({ ...v3, engineFilter: { engine: "chatgpt", label: "ChatGPT", sampleCount: 7 } }), /7 answers across 1 engine/);
+  });
+});

@@ -14,6 +14,7 @@ export interface PaidOperation {
   ceilingUsd: number;
 }
 export interface PaidJournal {
+  read(key: string): Promise<{ ready: boolean; result: unknown } | null>;
   reserve(input: PaidOperation): Promise<{ created: boolean; ready: boolean; result: unknown } | null>;
   save(key: string, result: unknown, event: SpendEvent | null): Promise<void>;
   flush(): Promise<void>;
@@ -32,6 +33,13 @@ export function createPaidJournal(getDb: () => PipelineDeps["supabase"]): PaidJo
     return data;
   };
   return {
+    async read(key) {
+      const db = getDb();
+      if (!db) throw new StorageUnavailableError();
+      const { data, error } = await db.from("visibility_paid_operations").select("state, result").eq("operation_key", key).maybeSingle();
+      if (error) throw new StorageUnavailableError("Paid-operation storage unavailable");
+      return data ? { ready: data.state !== "reserved", result: data.result } : null;
+    },
     async reserve(input) {
       const data = await rpc("visibility_v3_reserve_operation", {
         p_key: input.key, p_workspace: input.workspaceId, p_run: input.runId,

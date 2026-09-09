@@ -98,7 +98,7 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
 export function methodFor(
   engine: EngineId,
   kind: RunKind,
-  roster: Pick<WorkspaceRoster, "collectorOptOut">,
+  roster: Pick<WorkspaceRoster, "collectorOptOut"> & Partial<Pick<WorkspaceRoster, "market">>,
   collectorEnabled: boolean = isCollectorEnabled()
 ): CollectionMethod {
   if (COLLECTOR_ONLY_ENGINES.includes(engine)) return "browser_collector";
@@ -107,7 +107,7 @@ export function methodFor(
     // A vendor must actually be able to serve this engine. Routing to the collector when none can
     // sends the run into a submit that throws inside its paid reservation, stranding the budget
     // hold and buying no fallback.
-    if (collectorVendorFor(engine) !== null) return "browser_collector";
+    if (collectorVendorFor(engine, roster.market) !== null) return "browser_collector";
     return "api";
   }
   return "api";

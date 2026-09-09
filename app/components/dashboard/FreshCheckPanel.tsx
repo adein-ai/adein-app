@@ -9,7 +9,7 @@ import type { V3FreshCheck } from "@/lib/types";
 import { formatIndex, formatPercent } from "@/lib/visibility/v3/metrics";
 import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
 
-export function FreshCheckPanel({ check }: { check: V3FreshCheck }) {
+export function FreshCheckPanel({ check, engineFilterLabel }: { check: V3FreshCheck; engineFilterLabel?: string }) {
   const when = new Date(check.observedAt);
   return (
     <section className="fc-panel" aria-label="Latest scan">
@@ -29,6 +29,7 @@ export function FreshCheckPanel({ check }: { check: V3FreshCheck }) {
             : ""}
         </span>
       </div>
+      <p className="fc-note">Across all engines in this check{engineFilterLabel ? `; not filtered to ${engineFilterLabel}` : ""}.</p>
       <p className="fc-note">{FRESH_CHECK_BLURB}</p>
     </section>
   );

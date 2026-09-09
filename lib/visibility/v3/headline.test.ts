@@ -289,3 +289,15 @@ test("the current headline reads back with its counts intact", async () => {
   assert.equal(current?.analysedAnswers, 360);
   assert.equal(current?.positionUnavailable, 3);
 });
+
+test("in-flight answers and completed siblings of an open batch cannot enter the headline", () => {
+  const complete = row({ mentioned: false, batchId: "old" });
+  const running = row({ mentioned: true, batchId: "new" });
+  running.run.status = "running";
+  assert.equal(buildCandidateHeadline(candidateInput([complete, running])).candidate?.visibility, 0);
+  running.run.status = "completed";
+  const runs = [complete.run, running.run, { ...running.run, status: "queued" as const }];
+  const result = buildCandidateHeadline({ ...candidateInput([complete, running]), runs });
+  assert.equal(result.candidate?.visibility, 0);
+  assert.equal(result.candidate?.analysedAnswers, 1);
+});

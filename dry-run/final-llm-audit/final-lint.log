@@ -1,0 +1,670 @@
+
+> theaeo@0.1.0 lint
+> eslint app lib scripts next.config.ts
+
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx
+   169:9   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:169:9
+  167 |     try {
+  168 |       if (window.localStorage.getItem("cleraeo:sidebar") === "collapsed") {
+> 169 |         setSideCollapsed(true);
+      |         ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  170 |       }
+  171 |     } catch {
+  172 |       // storage unavailable                                                                                                                                                                                                                                                                                                                                                    react-hooks/set-state-in-effect
+   202:5   warning  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `setAppScreen`, but the source dependencies were [appScreen, updateNavInUrl]. Inferred different dependency than source.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:202:5
+  200 |
+  201 |   const openHubTab = useCallback(
+> 202 |     (hub: string, tab: string) => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 203 |       setActiveNav(hub);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^
+> 204 |       setActiveTab(tab);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^
+> 205 |       if (appScreen !== "dash") setAppScreen("dash");
+      | ^^^^^^^^^^^^^^^^^^^^^^^^
+> 206 |       updateNavInUrl(hub, tab);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^
+> 207 |     },
+      | ^^^^^^ Could not preserve existing manual memoization
+  208 |     [appScreen, updateNavInUrl]
+  209 |   );
+  210 |                                                                                                                                                                                                                                                                             react-hooks/preserve-manual-memoization
+   212:5   warning  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `setAppScreen`, but the source dependencies were [updateNavInUrl]. Inferred different dependency than source.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:212:5
+  210 |
+  211 |   const openSectionFromLaunch = useCallback(
+> 212 |     (sectionLabel: string) => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 213 |       const navId = launchSectionToNavId(sectionLabel);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 214 |       if (navId === "agent") return; // reserved, not selectable
+      …
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 222 |       }, 480);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 223 |     },
+      | ^^^^^^ Could not preserve existing manual memoization
+  224 |     [updateNavInUrl]
+  225 |   );
+  226 |                                                                                                                                                                                                                                    react-hooks/preserve-manual-memoization
+   227:35  warning  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `setAppScreen`, but the source dependencies were [updateNavInUrl]. Inferred different dependency than source.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:227:35
+  225 |   );
+  226 |
+> 227 |   const backToOrbit = useCallback(() => {
+      |                                   ^^^^^^^
+> 228 |     setAppScreen("launch");
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 229 |     updateNavInUrl(null, null);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 230 |   }, [updateNavInUrl]);
+      | ^^^^ Could not preserve existing manual memoization
+  231 |
+  232 |   const handleNavChange = useCallback(
+  233 |     (navId: string) => {                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/preserve-manual-memoization
+   233:5   warning  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `setAppScreen`, but the source dependencies were [appScreen, updateNavInUrl]. Inferred different dependency than source.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:233:5
+  231 |
+  232 |   const handleNavChange = useCallback(
+> 233 |     (navId: string) => {
+      |     ^^^^^^^^^^^^^^^^^^^^
+> 234 |       const tab = defaultTabFor(navId);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 235 |       setActiveNav(navId);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 236 |       setActiveTab(tab ?? "");
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 237 |       if (appScreen !== "dash") setAppScreen("dash");
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 238 |       updateNavInUrl(navId, tab);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 239 |     },
+      | ^^^^^^ Could not preserve existing manual memoization
+  240 |     [appScreen, updateNavInUrl]
+  241 |   );
+  242 |                                                                                                                        react-hooks/preserve-manual-memoization
+   255:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:255:7
+  253 |     const tab = searchParams.get("tab");
+  254 |     if (isDashboardNavId(section)) {
+> 255 |       setActiveNav(section);
+      |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  256 |       setActiveTab(resolveTab(section, tab));
+  257 |       setAppScreen("dash");
+  258 |       return;                                                                                                                                                                                                                                                                                                                                react-hooks/set-state-in-effect
+   293:9   warning  Error: Cannot access variable before it is declared
+
+`setWorkspaceGoal` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:293:9
+  291 |         }
+  292 |         setWorkspaceSlug(slug);
+> 293 |         setWorkspaceGoal(isOnboardingGoal(me.goal) ? me.goal : null);
+      |         ^^^^^^^^^^^^^^^^ `setWorkspaceGoal` accessed before it is declared
+  294 |         setPlan(typeof me.plan === "string" ? me.plan : "standard");
+  295 |         setPipeline(me.pipeline === "v3" ? "v3" : "legacy");
+  296 |         // The engines the server can actually reach. /api/workspace/me
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:482:25
+  480 |   const [kickoffHint] = useState(() => searchParams.get("kickoff") === "1");
+  481 |   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
+> 482 |   const [workspaceGoal, setWorkspaceGoal] = useState<OnboardingGoal | null>(null);
+      |                         ^^^^^^^^^^^^^^^^ `setWorkspaceGoal` is declared here
+  483 |   const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
+  484 |   const [kickoffStage, setKickoffStage] = useState(0);
+  485 |   // Goal bar: shown until dismissed, the goal chosen at onboarding should                     react-hooks/immutability
+   308:11  warning  Error: Cannot access variable before it is declared
+
+`setWorkspaceAccess` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:308:11
+  306 |         if (typeof me.brandName === "string" && me.brandName) setBrandName(me.brandName);
+  307 |         if (me.access && typeof me.access === "object") {
+> 308 |           setWorkspaceAccess(me.access as WorkspaceAccessSummary);
+      |           ^^^^^^^^^^^^^^^^^^ `setWorkspaceAccess` accessed before it is declared
+  309 |         }
+  310 |         const email = String(me.email ?? "").trim();
+  311 |         if (email) setUserLabel(email.slice(0, 2).toUpperCase());
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:483:27
+  481 |   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
+  482 |   const [workspaceGoal, setWorkspaceGoal] = useState<OnboardingGoal | null>(null);
+> 483 |   const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
+      |                           ^^^^^^^^^^^^^^^^^^ `setWorkspaceAccess` is declared here
+  484 |   const [kickoffStage, setKickoffStage] = useState(0);
+  485 |   // Goal bar: shown until dismissed, the goal chosen at onboarding should
+  486 |   // greet them, not vanish into a database column  react-hooks/immutability
+   358:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:358:10
+  356 |   useEffect(() => {
+  357 |     if (!workspaceSlug) return;
+> 358 |     void loadDashboard(workspaceSlug);
+      |          ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  359 |   }, [workspaceSlug, dateRange, platform, topic]);
+  360 |
+  361 |   // Adopt an open batch the read model reports (the onboarding first scan is                                                                                                                                                                                                                                                                                                  react-hooks/set-state-in-effect
+   359:6   warning  React Hook useEffect has a missing dependency: 'loadDashboard'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             react-hooks/exhaustive-deps
+   473:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:473:7
+  471 |   useEffect(() => {
+  472 |     if (platform !== "all" && !isPlatformConnected(platform, engineRoster)) {
+> 473 |       setPlatform("all");
+      |       ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  474 |     }
+  475 |   }, [platform, engineRoster]);
+  476 |                                                                                                                                                                                                                                                                                                                                                                  react-hooks/set-state-in-effect
+   490:7   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:490:7
+  488 |   useEffect(() => {
+  489 |     try {
+> 490 |       setGoalBarDismissed(
+      |       ^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  491 |         window.localStorage.getItem("cleraeo:goalbar-dismissed") === "1"
+  492 |       );
+  493 |     } catch {                                                                                                                                                                                                                                                                                                                                                                   react-hooks/set-state-in-effect
+   573:5   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:573:5
+  571 |   // the end of a shorter list would highlight nothing.
+  572 |   useEffect(() => {
+> 573 |     setKickoffStage((prev) => Math.min(prev, KICKOFF_STAGES.length - 1));
+      |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  574 |   }, [KICKOFF_STAGES.length]);
+  575 |
+  576 |   useEffect(() => {                                                                                                                                                                                                                                                                                                                         react-hooks/set-state-in-effect
+   609:6   warning  React Hook useEffect has a missing dependency: 'loadDashboard'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             react-hooks/exhaustive-deps
+  1209:17  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:1209:17
+  1207 |                 !data.v3 &&
+  1208 |                 data.lastScanAt &&
+> 1209 |                 Date.now() - new Date(data.lastScanAt).getTime() >
+       |                 ^^^^^^^^^^ Cannot call impure function
+  1210 |                   7 * 86_400_000 ? (
+  1211 |                   <div className="dash-goalbar is-stale">
+  1212 |                     <span className="dash-goalbar-icon" aria-hidden>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       react-hooks/purity
+  1219:28  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:1219:28
+  1217 |                         Your data is{" "}
+  1218 |                         {Math.floor(
+> 1219 |                           (Date.now() - new Date(data.lastScanAt).getTime()) /
+       |                            ^^^^^^^^^^ Cannot call impure function
+  1220 |                             86_400_000
+  1221 |                         )}{" "}
+  1222 |                         days old, scans don&apos;t run automatically                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        react-hooks/purity
+  1245:19  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/DashboardPageInner.tsx:1245:19
+  1243 |                   data &&
+  1244 |                   data.lastScanAt &&
+> 1245 |                   Date.now() - new Date(data.lastScanAt).getTime() >
+       |                   ^^^^^^^^^^ Cannot call impure function
+  1246 |                     7 * 86_400_000
+  1247 |                 ) &&
+  1248 |                 GOAL_KICKOFF_COPY[workspaceGoal] ? (                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          react-hooks/purity
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/app/layout.tsx
+  23:7  warning  Do not include stylesheets manually. See: https://nextjs.org/docs/messages/no-css-tags  @next/next/no-css-tags
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/auth/AuthForm.tsx
+  171:7  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/AlertsPanel.tsx
+  133:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/AlertsPanel.tsx:133:10
+  131 |
+  132 |   useEffect(() => {
+> 133 |     void loadAlerts();
+      |          ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  134 |     void loadEngines();
+  135 |   }, [loadAlerts, loadEngines]);
+  136 |  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/BillingPanel.tsx
+  146:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/BillingPanel.tsx:146:10
+  144 |
+  145 |   useEffect(() => {
+> 146 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  147 |     // Checkout return: poll until the webhook lands.
+  148 |     const params = new URLSearchParams(window.location.search);
+  149 |     if (params.get("checkout") === "success") {                                             react-hooks/set-state-in-effect
+  170:44  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/BillingPanel.tsx:170:44
+  168 |
+  169 |   useEffect(() => {
+> 170 |     if (confirming && data?.access.active) setConfirming(false);
+      |                                            ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  171 |     if (confirmTimedOut && data?.access.active) setConfirmTimedOut(false);
+  172 |   }, [confirming, confirmTimedOut, data]);
+  173 |  react-hooks/set-state-in-effect
+  184:7   warning  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/BillingPanel.tsx:184:7
+  182 |       const json = await res.json();
+  183 |       if (!res.ok) throw new Error(json.error ?? "Checkout could not be created");
+> 184 |       window.location.href = json.url;
+      |       ^^^^^^^^^^^^^^^ value cannot be modified
+  185 |     } catch (err) {
+  186 |       setError(err instanceof Error ? err.message : "Checkout could not be created");
+  187 |       setBusy(null);                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/immutability
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/CompetitorsPanel.tsx
+  68:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/CompetitorsPanel.tsx:68:10
+  66 |
+  67 |   useEffect(() => {
+> 68 |     void load(windowDays);
+     |          ^^^^ Avoid calling setState() directly within an effect
+  69 |   }, [windowDays, load]);
+  70 |
+  71 |   async function addCompetitor(name: string) {  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/InsightsPanel.tsx
+  89:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/InsightsPanel.tsx:89:10
+  87 |
+  88 |   useEffect(() => {
+> 89 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  90 |   }, [load]);
+  91 |
+  92 |   async function connectGa4() {  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/IntegrationsPanel.tsx
+   62:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/IntegrationsPanel.tsx:62:10
+  60 |
+  61 |   useEffect(() => {
+> 62 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  63 |     void (async () => {
+  64 |       try {
+  65 |         const res = await apiFetch("/api/workspace/me");  react-hooks/set-state-in-effect
+  212:16  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+  212:34  warning  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react/no-unescaped-entities
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/IssuesPanel.tsx
+  79:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/IssuesPanel.tsx:79:7
+  77 |     const cached = loadSessionAudit();
+  78 |     if (cached) {
+> 79 |       setAudit(cached);
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |       setLoaded(true);
+  81 |       return;
+  82 |     }  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/MentionsPanel.tsx
+  125:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/MentionsPanel.tsx:125:10
+  123 |     // shows stored verbatim answers instead and never fetches the summaries.
+  124 |     if (isV3) return;
+> 125 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  126 |   }, [load, isV3]);
+  127 |
+  128 |   const stats = useMemo(() => {  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/NarratedLoading.tsx
+  32:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/NarratedLoading.tsx:32:5
+  30 |
+  31 |   useEffect(() => {
+> 32 |     setIndex(0);
+     |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  33 |     const timer = setInterval(
+  34 |       () => setIndex((prev) => Math.min(prev + 1, steps.length - 1)),
+  35 |       intervalMs  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/NotificationBell.tsx
+  41:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/NotificationBell.tsx:41:10
+  39 |
+  40 |   useEffect(() => {
+> 41 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  42 |     const t = window.setInterval(() => void load(), 60_000);
+  43 |     return () => window.clearInterval(t);
+  44 |   }, [load]);  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/OverviewPanel.tsx
+  586:23  warning  Error: Cannot reassign variable after render completes
+
+Reassigning `donutAngle` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead.
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/OverviewPanel.tsx:586:23
+  584 |                     {/* top face */}
+  585 |                     {(() => {
+> 586 |                       donutAngle = -90;
+      |                       ^^^^^^^^^^ Cannot reassign `donutAngle` after render completes
+  587 |                       return donut.map((s, i) => {
+  588 |                         const dash = (s.pct / 100) * CIRC;
+  589 |                         const el = (  react-hooks/immutability
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/PromptResearchPanel.tsx
+  112:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/PromptResearchPanel.tsx:112:10
+  110 |
+  111 |   useEffect(() => {
+> 112 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  113 |   }, [load]);
+  114 |
+  115 |   async function act(action: string, extra: Record<string, unknown> = {}, busyKey = action) {  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/SiteHealthPanel.tsx
+  44:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/SiteHealthPanel.tsx:44:7
+  42 |     const cached = loadSessionAudit();
+  43 |     if (cached) {
+> 44 |       setAudit(cached);
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  45 |       setLoaded(true);
+  46 |       return;
+  47 |     }  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/SourcesPanel.tsx
+  82:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/SourcesPanel.tsx:82:10
+  80 |   useEffect(() => {
+  81 |     const controller = new AbortController();
+> 82 |     void load(windowDays, controller.signal);
+     |          ^^^^ Avoid calling setState() directly within an effect
+  83 |     return () => controller.abort();
+  84 |   }, [windowDays, load]);
+  85 |  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/TasksPanel.tsx
+  275:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/TasksPanel.tsx:275:10
+  273 |
+  274 |   useEffect(() => {
+> 275 |     void load(filter);
+      |          ^^^^ Avoid calling setState() directly within an effect
+  276 |   }, [filter, load]);
+  277 |
+  278 |   async function act(taskId: string, action: string, extra: Record<string, unknown> = {}) {  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/ThemeProvider.tsx
+  41:52  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/ThemeProvider.tsx:41:52
+  39 |     try {
+  40 |       const stored = window.localStorage.getItem(STORAGE_KEY);
+> 41 |       if (stored === "light" || stored === "dark") setTheme(stored);
+     |                                                    ^^^^^^^^ Avoid calling setState() directly within an effect
+  42 |     } catch {
+  43 |       // storage unavailable, stay on default
+  44 |     }  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/VisibilityScoreCard.tsx
+  26:3  warning  'delta' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/YourPromptsPanel.tsx
+  121:10  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/components/dashboard/YourPromptsPanel.tsx:121:10
+  119 |
+  120 |   useEffect(() => {
+> 121 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  122 |     void (async () => {
+  123 |       try {
+  124 |         const res = await apiFetch("/api/workspace/me");  react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/onboarding/page.tsx
+  306:6  warning  React Hook useCallback has a missing dependency: 'state.market'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/onboarding/steps/BrandStep.tsx
+  63:21  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/onboarding/steps/BrandStep.tsx:63:21
+  61 |   const [goalRevealed, setGoalRevealed] = useState(nameFilled && siteFilled);
+  62 |   useEffect(() => {
+> 63 |     if (nameFilled) setSiteRevealed(true);
+     |                     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  64 |   }, [nameFilled]);
+  65 |   useEffect(() => {
+  66 |     if (nameFilled && siteFilled) setGoalRevealed(true);  react-hooks/set-state-in-effect
+  66:35  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/app/onboarding/steps/BrandStep.tsx:66:35
+  64 |   }, [nameFilled]);
+  65 |   useEffect(() => {
+> 66 |     if (nameFilled && siteFilled) setGoalRevealed(true);
+     |                                   ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  67 |   }, [nameFilled, siteFilled]);
+  68 |   const hasName = siteRevealed;
+  69 |   const hasSite = goalRevealed;                                 react-hooks/set-state-in-effect
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/auth-client.ts
+  132:3  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/discovery/scoring.ts
+  307:13  warning  '_rank' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/discovery/volume.ts
+  39:3  warning  '_query' is defined but never used   @typescript-eslint/no-unused-vars
+  40:3  warning  '_locale' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/geo-audit/runner.ts
+  334:9  warning  'scannedPages' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/onboarding.ts
+  244:16  warning  'isWorkspaceMember' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/scan-store.ts
+  112:10  warning  'buildRankingRows' is defined but never used  @typescript-eslint/no-unused-vars
+  174:10  warning  'buildTopicRows' is defined but never used    @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/tasks/attribution.ts
+  584:3  warning  'now' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/aggregator.ts
+  193:3  warning  '_now' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/config.ts
+  3:3  warning  'INDETERMINATE_MIN_LENGTH' is defined but never used  @typescript-eslint/no-unused-vars
+  4:3  warning  'INDETERMINATE_PHRASES' is defined but never used     @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/dashboard-builder.ts
+  19:3  warning  'isCompetitorColdStart' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/lib/visibility/v3/collector/index.ts
+  3:10  warning  'brightDataSerpZone' is defined but never used  @typescript-eslint/no-unused-vars
+  3:30  warning  'collectorDatasetId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/scripts/e2e-user-flow.mjs
+  43:10  warning  'buildAuthCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 59 problems (0 errors, 59 warnings)
+

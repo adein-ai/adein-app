@@ -1,0 +1,85 @@
+
+> theaeo@0.1.0 build
+> next build
+
+▲ Next.js 16.3.3 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 10ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 659ms
+  Running TypeScript ...
+  Finished TypeScript in 869ms ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/58) ...
+  Generating static pages using 9 workers (14/58) 
+  Generating static pages using 9 workers (28/58) 
+  Generating static pages using 9 workers (43/58) 
+✓ Generating static pages using 9 workers (58/58) in 202ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/signup
+├ ƒ /api/billing/checkout
+├ ƒ /api/billing/portal
+├ ƒ /api/billing/webhook
+├ ƒ /api/cron/collect-samples
+├ ƒ /api/cron/visibility-tick
+├ ƒ /api/dashboard
+├ ƒ /api/demo-request
+├ ƒ /api/onboarding/complete
+├ ƒ /api/onboarding/suggest-brand-profile
+├ ƒ /api/onboarding/suggest-competitors
+├ ƒ /api/onboarding/suggest-prompts
+├ ƒ /api/public/ai-readiness
+├ ƒ /api/scans/progress
+├ ƒ /api/scans/run-now
+├ ƒ /api/waitlist
+├ ƒ /api/webhooks/brightdata
+├ ƒ /api/workspace/alerts
+├ ƒ /api/workspace/audit
+├ ƒ /api/workspace/audit/dismiss-pair
+├ ƒ /api/workspace/audit/llms-txt
+├ ƒ /api/workspace/audit/run
+├ ƒ /api/workspace/billing
+├ ƒ /api/workspace/brand-kit
+├ ƒ /api/workspace/brand-profile
+├ ƒ /api/workspace/competitors
+├ ƒ /api/workspace/competitors-analysis
+├ ƒ /api/workspace/discovery
+├ ƒ /api/workspace/domain-verification
+├ ƒ /api/workspace/engine-status
+├ ƒ /api/workspace/ga4
+├ ƒ /api/workspace/insights
+├ ƒ /api/workspace/me
+├ ƒ /api/workspace/mentions
+├ ƒ /api/workspace/notifications
+├ ƒ /api/workspace/opportunities
+├ ƒ /api/workspace/opportunities/brief
+├ ƒ /api/workspace/opportunities/refresh
+├ ƒ /api/workspace/opportunities/status
+├ ƒ /api/workspace/prompts
+├ ƒ /api/workspace/prompts/portfolio
+├ ƒ /api/workspace/scan-live
+├ ƒ /api/workspace/sources
+├ ƒ /api/workspace/tasks
+├ ƒ /api/workspace/team
+├ ○ /app
+├ ○ /app/methodology
+├ ○ /apple-icon
+├ ○ /auth
+├ ƒ /auth/callback
+├ ○ /icon
+├ ○ /onboarding
+└ ○ /robots.txt
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

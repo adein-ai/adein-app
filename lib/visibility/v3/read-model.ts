@@ -874,7 +874,8 @@ async function loadTopics(
 export async function loadV3Samples(
   workspaceId: string,
   windowDays: number,
-  deps: ReadModelDeps = defaultDeps()
+  deps: ReadModelDeps = defaultDeps(),
+  periodStart?: Date
 ): Promise<V3SampleSet> {
   const empty: V3SampleSet = {
     samples: [],
@@ -888,7 +889,7 @@ export async function loadV3Samples(
   const supabase = deps.supabase;
   if (!supabase) return empty;
   const now = deps.now();
-  const start = windowStartFor(now, windowDays);
+  const start = periodStart ?? windowStartFor(now, windowDays);
   const runsSince = new Date(start.getTime() - 2 * 24 * 60 * 60_000).toISOString();
 
   const runs = await fetchAll<V3RunLite>((from, to) =>
