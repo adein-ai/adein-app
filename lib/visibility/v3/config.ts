@@ -238,8 +238,19 @@ export function generationConcurrency(): number {
  * raising the global knob speeds up the engines that can take it without breaking the others.
  */
 const ENGINE_CONCURRENCY_CAP: Partial<Record<string, number>> = {
-  // Measured 2026-09-08: 10 concurrent produced 429s on 21 of 40 requests; 4 was clean.
-  perplexity: 4,
+  // Read from the vendors' own rate-limit headers on 2026-09-08, not inferred from failures.
+  //
+  // Perplexity returns `x-ratelimit-limit: 1`. It permits ONE request at a time: a burst of 8
+  // concurrent returned 7x 429. This is a plan limit, not an exhausted balance (the same probe
+  // billed normally and returned 200). Caps of 10, 4 and 3 all leaked 429s for this reason.
+  perplexity: 1,
+  // OpenAI returns 500 requests/min but only 200,000 TOKENS/min. A 40-prompt run is nowhere near
+  // the request limit, but grounded answers are long, so the token rate is the binding
+  // constraint: 10 concurrent lost 15 of 40 to "Rate limit reached for gpt-5.4-mini".
+  // Only the API path is affected. The Oxylabs collector does not touch this quota at all.
+  chatgpt: 4,
+  // Anthropic reports 10,000 requests and 12M tokens per window, and Gemini delivered 40/40 at
+  // 10 concurrent twice, so neither is capped.
 };
 
 export function engineGenerationConcurrency(engine: string): number {
