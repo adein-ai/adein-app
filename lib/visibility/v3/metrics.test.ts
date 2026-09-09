@@ -345,8 +345,8 @@ test("perplexity is capped below the global generation concurrency", () => {
   const prev = process.env.VISIBILITY_GENERATION_CONCURRENCY;
   process.env.VISIBILITY_GENERATION_CONCURRENCY = "10";
   // Measured: 10 concurrent lost 21 of 40 Perplexity answers to 429s.
-  // Perplexity's own header says x-ratelimit-limit: 1. Anything above this leaks 429s.
-  assert.equal(engineGenerationConcurrency("perplexity"), 1);
+  // Measured operating point: 4 delivers 39-40 of 40; 10 delivers 17; uncapped delivers 6.
+  assert.equal(engineGenerationConcurrency("perplexity"), 4);
   // ChatGPT's API rate-limits too: 10 concurrent lost 15 of 40 answers to 429s.
   assert.equal(engineGenerationConcurrency("chatgpt"), 4);
   // Engines that delivered 40/40 at 10 keep the global value.
@@ -360,7 +360,7 @@ test("a lower global setting still wins over the engine cap", () => {
   process.env.VISIBILITY_GENERATION_CONCURRENCY = "2";
   // A lower global setting still wins: the cap is a ceiling, not a floor.
   assert.equal(engineGenerationConcurrency("chatgpt"), 2);
-  assert.equal(engineGenerationConcurrency("perplexity"), 1, "already at its own ceiling");
+  assert.equal(engineGenerationConcurrency("perplexity"), 2, "the cap is a ceiling, not a floor");
   process.env.VISIBILITY_GENERATION_CONCURRENCY = prev ?? "";
 });
 

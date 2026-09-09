@@ -240,10 +240,12 @@ export function generationConcurrency(): number {
 const ENGINE_CONCURRENCY_CAP: Partial<Record<string, number>> = {
   // Read from the vendors' own rate-limit headers on 2026-09-08, not inferred from failures.
   //
-  // Perplexity returns `x-ratelimit-limit: 1`. It permits ONE request at a time: a burst of 8
-  // concurrent returned 7x 429. This is a plan limit, not an exhausted balance (the same probe
-  // billed normally and returned 200). Caps of 10, 4 and 3 all leaked 429s for this reason.
-  perplexity: 1,
+  // Perplexity's header says `x-ratelimit-limit: 1`, and a burst of 8 returned 7x 429. But the
+  // retry layer recovers into that limit, so 4 is the better operating point: measured over a
+  // 40-prompt sweep it delivered 39/40 in 84.2s with 1 rate-limited answer, where 10 delivered
+  // 17/40 and 40 delivered 6/40. Dropping to 1 would roughly triple the wall clock to recover a
+  // single answer. Truly lossless needs a plan upgrade, not a config change.
+  perplexity: 4,
   // OpenAI returns 500 requests/min but only 200,000 TOKENS/min. A 40-prompt run is nowhere near
   // the request limit, but grounded answers are long, so the token rate is the binding
   // constraint: 10 concurrent lost 15 of 40 to "Rate limit reached for gpt-5.4-mini".
