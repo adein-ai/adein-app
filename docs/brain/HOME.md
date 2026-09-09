@@ -8,6 +8,8 @@ browsable in Obsidian. Every claim here links back to a source — see [[Source 
 **Status at a glance:** pre-launch; dry run 1 done (2026-09-04) and it exposed a scan methodology defect; scan v3 BUILT on `feature/scan-v3` (2026-09-07), review fixes pending, 20-brand run on hold. See [[Visibility v3 Pipeline]] and [[Scan v3 Review Round 1]].
 Full picture in [[Current Status]].
 
+**Pending-work board:** the tickable cross-stream to-do list (website / app / content agent) lives as a Claude artifact — https://claude.ai/code/artifact/d6f18de9-5be2-4696-ad9d-ab226d8d49a6 — with an offline copy at `../../../PENDING-WORK.html` (repo root of the ClerAEO folder). Baseline version saved 2026-09-09. It is a working board, not a vault note: the vault stays the source of truth, the board is what gets ticked.
+
 ---
 
 ## Product

@@ -1,0 +1,1807 @@
+diff --git a/app/components/dashboard/FreshCheckPanel.tsx b/app/components/dashboard/FreshCheckPanel.tsx
+index ec1b2c2..df6c78a 100644
+--- a/app/components/dashboard/FreshCheckPanel.tsx
++++ b/app/components/dashboard/FreshCheckPanel.tsx
+@@ -9,7 +9,7 @@ import type { V3FreshCheck } from "@/lib/types";
+ import { formatIndex, formatPercent } from "@/lib/visibility/v3/metrics";
+ import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
+ 
+-export function FreshCheckPanel({ check }: { check: V3FreshCheck }) {
++export function FreshCheckPanel({ check, engineFilterLabel }: { check: V3FreshCheck; engineFilterLabel?: string }) {
+   const when = new Date(check.observedAt);
+   return (
+     <section className="fc-panel" aria-label="Latest scan">
+@@ -29,6 +29,7 @@ export function FreshCheckPanel({ check }: { check: V3FreshCheck }) {
+             : ""}
+         </span>
+       </div>
++      <p className="fc-note">Across all engines in this check{engineFilterLabel ? `; not filtered to ${engineFilterLabel}` : ""}.</p>
+       <p className="fc-note">{FRESH_CHECK_BLURB}</p>
+     </section>
+   );
+diff --git a/app/components/dashboard/OverviewPanel.tsx b/app/components/dashboard/OverviewPanel.tsx
+index 8e71b18..8b6b809 100644
+--- a/app/components/dashboard/OverviewPanel.tsx
++++ b/app/components/dashboard/OverviewPanel.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication";
+ import { apiFetch } from "@/lib/auth-client";
+ import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
+ import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
+@@ -16,8 +17,6 @@ import {
+   formatScorePercent,
+   methodChangeMarkers,
+   presenceTierCopy,
+-  sampleLineFor,
+-  sampleSentence,
+ } from "@/lib/visibility/v3/ui-labels";
+ import { useEffect, useMemo, useState } from "react";
+ 
+@@ -171,7 +170,7 @@ function DeltaChip({
+   return (
+     <span className={`ov8-chip ${neg ? "ov8-chip-neg" : "ov8-chip-pos"}`}>
+       <i className={`ti ${neg ? "ti-caret-down-filled" : "ti-caret-up-filled"}`} aria-hidden="true" />
+-      {Math.abs(value)}
++      {suffix === " pts" ? Math.abs(value).toFixed(2) : Math.abs(value)}
+       {suffix}
+     </span>
+   );
+@@ -283,7 +282,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen
+   const sparkMarkers = v3
+     ? methodChangeMarkers(viewData.trend, v3.methodChanges).map((m) => ({ ...m, px: 6 + m.x * 308 }))
+     : [];
+-  const v3SampleLine = v3 ? sampleLineFor(v3) : null;
+   // v3 with nothing stored yet: every "0" below would be a gap read as a fact (U12).
+   const v3Empty = Boolean(v3) && v3!.sampleCount === 0;
+   // A null scoreDisplay is "not measured yet" (U3), never 0% / Low presence / steady.
+@@ -301,7 +299,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen
+     ? v3
+       ? formatScorePercent(null)
+       : `${Math.round(viewData.score)}%`
+-    : `${viewData.scoreDisplay}%`;
++    : formatScorePercent(viewData.scoreDisplay);
+   const statusLine = unmeasured && v3
+     ? { text: "Visibility not measured yet", cls: "ov8-status-flat" }
+     : viewData.deltaDisplay.value === null
+@@ -336,16 +334,16 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen
+       <div className="ov8-kpis">
+         {/* Visibility */}
+         <div className="ov8-kpi ov8-kpi-vis">
+-          <div className="ov8-eyebrow" title="0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility.">
++          <div className="ov8-eyebrow" title={v3 ? "Share of analysed discovery answers that mention your brand: mentioned answers ÷ analysed answers × 100." : "0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility."}>
+             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
+             Visibility score
+           </div>
+           <div className="ov8-hero-row">
+             <span className={`ov8-hero${unmeasured && v3 ? " is-unmeasured" : ""}`}>{scoreText}</span>
+-            {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} />}
++            {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} suffix=" pts" />}
+           </div>
+           <div className="ov8-spark-block">
+-            <div className="ov8-spark-caption">vs {dateRangeLabel.toLowerCase()}</div>
++            <div className="ov8-spark-caption">{v3 ? "Live window trend · " : "vs "}{dateRangeLabel.toLowerCase()}</div>
+             {hasSpark ? (
+               <div className="ov8-spark-grid">
+                 <div className="ov8-spark-yaxis">
+@@ -425,7 +423,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen
+             {v3 ? (
+               <span className="ov8-kpi-footnote">
+                 {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
+-                {sampleSentence(v3SampleLine?.sampleCount ?? 0, v3SampleLine?.engineCount ?? 0, v3.windowDays)}
++                {headlineSampleCaption(v3)}
+               </span>
+             ) : topEngines.length > 0 ? (
+               <span className="ov8-kpi-footnote">
+@@ -658,7 +656,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen
+             change={v3.publishedChange}
+             engineFilterLabel={v3.engineFilter?.label ?? null}
+           />
+-          {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} /> : null}
++          {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} engineFilterLabel={v3.engineFilter?.label} /> : null}
+           <EngineRoster
+             roster={v3.roster}
+             cadenceCopy={v3.cadenceCopy}
+diff --git a/app/components/dashboard/VisibilityHero.tsx b/app/components/dashboard/VisibilityHero.tsx
+index a2d7dfb..3087299 100644
+--- a/app/components/dashboard/VisibilityHero.tsx
++++ b/app/components/dashboard/VisibilityHero.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication";
+ import { apiFetch } from "@/lib/auth-client";
+ import type { DashboardPayload } from "@/lib/types";
+ import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
+@@ -12,8 +13,6 @@ import {
+   missingEnginesCopy,
+   presenceTierCopy,
+   periodLine,
+-  sampleLineFor,
+-  sampleSentence,
+ } from "@/lib/visibility/v3/ui-labels";
+ import { useEffect, useState } from "react";
+ 
+@@ -164,7 +163,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
+   // that engine's own figure while the published row is all-engine, so the block stands down.
+   const explainsHeadline = Boolean(published && v3?.headlineIsPublished && !v3?.engineFilter);
+   const missingEngines = v3 ? missingEnginesCopy(v3.roster) : null;
+-  const sampleLine = v3 ? sampleLineFor(v3) : { sampleCount: 0, engineCount: 0 };
+ 
+   // The loop, from real signals only, cards without data are hidden.
+   const loop: LoopCard[] = [];
+@@ -191,7 +189,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
+     loop.push({
+       eyebrow: "Progress",
+       tone: delta > 0 ? "pos" : "neg",
+-      text: `${delta > 0 ? "▲" : "▼"} ${formatPointsDelta(Math.abs(delta))} visibility ${dateRangeLabel.toLowerCase()}`,
++      text: `${delta > 0 ? "▲" : "▼"} ${formatPointsDelta(Math.abs(delta))} visibility ${explainsHeadline ? "since previous publication" : dateRangeLabel.toLowerCase()}`,
+     });
+   }
+ 
+@@ -346,7 +344,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
+         <span className={`vhero-tier ${tier.cls}`}>{tier.label}</span>
+         {typeof delta === "number" && delta !== 0 ? (
+           <span className={`vhero-status-delta ${delta > 0 ? "is-pos" : "is-neg"}`}>
+-            {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))} this week
++            {delta > 0 ? "▲" : "▼"} {formatPointsDelta(Math.abs(delta))} {explainsHeadline ? "since previous publication" : dateRangeLabel.toLowerCase()}
+           </span>
+         ) : null}
+         <span className="vhero-status-meta">
+@@ -360,7 +358,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
+         <div className="vhero-v3" aria-label="Sample and coverage">
+           <span className="vhero-v3-sample">
+             {v3.engineFilter ? `${v3.engineFilter.label}: ` : ""}
+-            {sampleSentence(sampleLine.sampleCount, sampleLine.engineCount, v3.windowDays)}
++            {headlineSampleCaption(v3)}
+           </span>
+           {v3.engineFilter ? (
+             // Coverage is a workspace-wide ratio (every collectable engine); under a single-engine
+@@ -368,7 +366,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
+             <span className="vhero-v3-coverage is-filtered">coverage is shown for all engines</span>
+           ) : (
+             <span className="vhero-v3-coverage" title={COVERAGE_DENOMINATOR_NOTE}>
+-              {formatCoverage(v3.coverage)}
++              Live window: {formatCoverage(v3.coverage)}
+               <i className="ti ti-info-circle" aria-hidden="true" />
+             </span>
+           )}
+diff --git a/lib/scan-store.ts b/lib/scan-store.ts
+index d12727c..5f20694 100644
+--- a/lib/scan-store.ts
++++ b/lib/scan-store.ts
+@@ -1,3 +1,4 @@
++import { publishedDeltaDisplay } from "@/lib/visibility/v3/dashboard-publication";
+ import { normalizeCompetitorName } from "@/lib/brand";
+ import {
+   WEIGHT_LLM_COVERAGE,
+@@ -15,7 +16,6 @@ import { buildAliasList } from "@/lib/visibility/parser";
+ import { buildFreshCheck, headlineEligibleRows, toObservations } from "@/lib/visibility/v3/headline";
+ import { computeVisibility } from "@/lib/visibility/v3/metrics";
+ import {
+-  loadCurrentHeadline,
+   loadHeadlineSeries,
+   loadOpenVerification,
+ } from "@/lib/visibility/v3/headline-store";
+@@ -1277,11 +1277,12 @@ async function loadV3DashboardPayload(
+   // aggregate above: what a customer sees as "their number" is a published fact with an
+   // identity, not something recomputed on every page load.
+   const headlineDeps = { supabase, now: () => now };
+-  const [publishedSeries, openVerification, currentPublished] = await Promise.all([
++  const [publishedSeries, openVerification] = await Promise.all([
+     loadHeadlineSeries(workspaceId, PUBLISHED_SERIES_LIMIT, headlineDeps),
+     loadOpenVerification(workspaceId, headlineDeps),
+-    loadCurrentHeadline(workspaceId, headlineDeps),
+   ]);
++  // Read the headline and its denominator/history from one database snapshot.
++  const currentPublished = publishedSeries.at(-1) ?? null;
+   v3.publishedSeries = publishedSeries.map((point) => ({
+     periodStart: point.periodStart,
+     periodEnd: point.periodEnd,
+@@ -1327,8 +1328,8 @@ async function loadV3DashboardPayload(
+       message: headline.message,
+     },
+     scoreVersion: SCORE_VERSION_V3,
+-    delta: rawDelta,
+-    deltaDisplay: formatScoreDelta(rawDelta),
++    delta: currentPublished ? (v3.publishedChange?.deltaPoints ?? 0) : rawDelta,
++    deltaDisplay: currentPublished ? publishedDeltaDisplay(v3.publishedChange) : formatScoreDelta(rawDelta),
+     trend,
+     matrixReady: isMatrixReady(samples),
+     ranking,
+diff --git a/lib/visibility/v3/canary.ts b/lib/visibility/v3/canary.ts
+index abf4864..a299b0a 100644
+--- a/lib/visibility/v3/canary.ts
++++ b/lib/visibility/v3/canary.ts
+@@ -214,7 +214,7 @@ export async function runDailyCanary(now: Date, deps: PipelineDeps): Promise<Can
+       engines: CANARY_METHODS.map((collectionMethod) => ({
+         engine: CANARY_ENGINE,
+         collectionMethod,
+-        vendor: vendorFor(CANARY_ENGINE, collectionMethod),
++        vendor: vendorFor(CANARY_ENGINE, collectionMethod, canaryMarket()),
+       })),
+       market: canaryMarket(),
+       language: CANARY_LANGUAGE,
+diff --git a/lib/visibility/v3/collector/oxylabs.test.ts b/lib/visibility/v3/collector/oxylabs.test.ts
+index 7fb1cc1..c3e275d 100644
+--- a/lib/visibility/v3/collector/oxylabs.test.ts
++++ b/lib/visibility/v3/collector/oxylabs.test.ts
+@@ -289,13 +289,84 @@ test("at the deadline a partial delivery is taken rather than every paid answer
+   assert.deepEqual(partial.map((r) => r.index), [1]);
+ });
+ 
+-test("one unreadable job does not discard the answers already fetched", async () => {
++test("one unreadable job waits until the deadline and then preserves fetched answers", async () => {
+   const { fetchImpl } = stubFetch((url) => {
+     if (url.includes("2222222")) throw new Error("network");
+     if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
+     return { body: { status: "done" } };
+   });
+   const records = await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep });
+-  assert.ok(records);
+-  assert.deepEqual(records.map((r) => r.index), [1, 3]);
++  assert.equal(records, null);
++  const partial = await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep }, { allowPartial: true });
++  assert.ok(partial);
++  assert.deepEqual(partial.map((r) => r.index), [1, 3]);
++});
++
++// Offline release regressions: run the actual worker and journal with in-memory storage.
++import { makeHarness, seedWorkspace } from "../test-support/pipeline-harness.ts";
++import { createBatch, getRun, markRun, vendorFor } from "../runs-store.ts";
++import { executeRun, completeRun } from "../worker.ts";
++import { promptHash } from "../hash.ts";
++import { methodFor } from "../roster.ts";
++
++async function auditRun(h: ReturnType<typeof makeHarness>, market = "IN") {
++  const ws = seedWorkspace(h.db, { prompts: ["best project tools", "best team software"] });
++  const jobs = h.db.rows("kb_prompts").map(row => ({ promptId: String(row.id), promptText: String(row.prompt_text), promptHash: promptHash(String(row.prompt_text)), isBranded: false }));
++  const batch = await createBatch({ workspaceId: ws, kind: "scheduled", engines: [{ engine: "chatgpt", collectionMethod: "browser_collector", vendor: vendorFor("chatgpt", "browser_collector", market) }], market, language: "en", scheduledFor: "2026-09-09", promptJobs: jobs, runKeyPrefix: "audit-oxy" }, h.deps);
++  return { run: batch.runs[0], jobs };
++}
++
++test("uncertain per-prompt purchases retain their holds and do not buy a fallback", async () => {
++  const h = makeHarness();
++  let calls = 0;
++  h.deps.submitOxylabsJobs = async () => {
++    calls++;
++    if (calls === 2) throw new Error("response lost after acceptance");
++    return { jobIds: ["1111111"], submittedAt: h.clock.now.toISOString() };
++  };
++  h.deps.fetchOxylabsRecords = async () => [{ index: 1, raw: { oxylabs_job_id: "1111111" } }];
++  const { run, jobs } = await auditRun(h);
++  await executeRun(run.id, h.deps);
++  assert.deepEqual((await getRun(run.id, h.deps))?.vendor_job_ids, ["1111111", ""]);
++  await completeRun(run.id, h.deps);
++  assert.equal((await h.deps.paidJournal.read(`${run.id}:submission:${jobs[1].promptHash}`))?.ready, false);
++  assert.equal(h.db.rows("visibility_runs").some(row => row.fallback_of === run.id), false);
++  assert.equal(calls, 2);
++});
++
++test("recovery reuses each durable prompt id without another vendor purchase", async () => {
++  const h = makeHarness();
++  let calls = 0;
++  h.deps.submitOxylabsJobs = async () => ({ jobIds: [`111111${++calls}`], submittedAt: h.clock.now.toISOString() });
++  const { run } = await auditRun(h);
++  await executeRun(run.id, h.deps);
++  const ids = (await getRun(run.id, h.deps))?.vendor_job_ids;
++  // Simulate lost aggregate run-row persistence after individual ids were journalled.
++  await markRun(run.id, { status: "queued", vendor_job_ids: [], locked_at: null }, h.deps);
++  await executeRun(run.id, h.deps);
++  assert.equal(calls, 2);
++  assert.deepEqual((await getRun(run.id, h.deps))?.vendor_job_ids, ids);
++});
++
++test("worker routes an unmapped Oxylabs market to Bright Data before reserving spend", async () => {
++  const h = makeHarness();
++  const { run } = await auditRun(h, "NZ");
++  await executeRun(run.id, h.deps);
++  assert.equal((await getRun(run.id, h.deps))?.vendor, "brightdata");
++  assert.ok(h.calls.includes("trigger:chatgpt"));
++  assert.equal(h.calls.some(call => call.startsWith("oxylabs:submit")), false);
++  assert.equal(methodFor("chatgpt", "scheduled", { collectorOptOut: false, market: "NZ" }, true), "browser_collector");
++});
++
++test("all uncertain submissions remain recoverable without repeating a POST", async () => {
++  const h = makeHarness();
++  let calls = 0;
++  h.deps.submitOxylabsJobs = async () => { calls++; throw new Error("lost response"); };
++  const { run, jobs } = await auditRun(h);
++  await executeRun(run.id, h.deps);
++  await markRun(run.id, { status: "queued", locked_at: null }, h.deps);
++  await executeRun(run.id, h.deps);
++  assert.equal(calls, 2);
++  for (const job of jobs) assert.equal((await h.deps.paidJournal.read(`${run.id}:submission:${job.promptHash}`))?.ready, false);
++  assert.equal(h.db.rows("visibility_runs").some(row => row.fallback_of === run.id), false);
+ });
+diff --git a/lib/visibility/v3/collector/oxylabs.ts b/lib/visibility/v3/collector/oxylabs.ts
+index aa2cdb6..cb2d676 100644
+--- a/lib/visibility/v3/collector/oxylabs.ts
++++ b/lib/visibility/v3/collector/oxylabs.ts
+@@ -205,8 +205,9 @@ export async function fetchOxylabsRecords(
+       records.push({ index: i + 1, raw: toBrightDataShape(content as Record<string, unknown>, market, id) });
+     }
+     } catch {
+-      // One unreadable job must not discard every answer already bought. Treat it as this job
+-      // failing, not the run failing, and let the delivery ratio decide.
++      // A transport/read failure does not establish a vendor failure. Keep polling until the
++      // deadline; otherwise a temporary outage buys a fallback while the paid job still exists.
++      pending = true;
+       continue;
+     }
+   }
+diff --git a/lib/visibility/v3/headline.test.ts b/lib/visibility/v3/headline.test.ts
+index 868d747..3dd1de6 100644
+--- a/lib/visibility/v3/headline.test.ts
++++ b/lib/visibility/v3/headline.test.ts
+@@ -289,3 +289,15 @@ test("the current headline reads back with its counts intact", async () => {
+   assert.equal(current?.analysedAnswers, 360);
+   assert.equal(current?.positionUnavailable, 3);
+ });
++
++test("in-flight answers and completed siblings of an open batch cannot enter the headline", () => {
++  const complete = row({ mentioned: false, batchId: "old" });
++  const running = row({ mentioned: true, batchId: "new" });
++  running.run.status = "running";
++  assert.equal(buildCandidateHeadline(candidateInput([complete, running])).candidate?.visibility, 0);
++  running.run.status = "completed";
++  const runs = [complete.run, running.run, { ...running.run, status: "queued" as const }];
++  const result = buildCandidateHeadline({ ...candidateInput([complete, running]), runs });
++  assert.equal(result.candidate?.visibility, 0);
++  assert.equal(result.candidate?.analysedAnswers, 1);
++});
+diff --git a/lib/visibility/v3/headline.ts b/lib/visibility/v3/headline.ts
+index 394c8c6..76d6e15 100644
+--- a/lib/visibility/v3/headline.ts
++++ b/lib/visibility/v3/headline.ts
+@@ -12,10 +12,23 @@ import type { CandidateHeadline } from "./publication";
+ import { analysisIndeterminate, isObservedRow, splitSeries, type V3ReadRow } from "./read-model";
+ 
+ /** Rows a published headline may be computed from. */
+-export function headlineEligibleRows(rows: V3ReadRow[]): V3ReadRow[] {
++export function settledScheduledRows(
++  rows: V3ReadRow[],
++  runs: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">> = rows.map((row) => row.run)
++): V3ReadRow[] {
+   // Only scheduled runs. A fresh check reports itself and never the rolling figure.
+-  const scheduled = rows.filter((row) => feedsPublishedHeadline(row.run.kind));
+-  const observed = scheduled.filter(isObservedRow);
++  const settled = new Set(["completed", "partial", "failed", "cancelled", "expired"]);
++  const blocked = new Set(runs.filter((run) => feedsPublishedHeadline(run.kind) && !settled.has(run.status)).map((run) => run.batch_id));
++  const scheduled = rows.filter((row) => feedsPublishedHeadline(row.run.kind)
++    && settled.has(row.run.status) && !blocked.has(row.run.batch_id));
++  return scheduled.filter(isObservedRow);
++}
++
++export function headlineEligibleRows(
++  rows: V3ReadRow[],
++  runs?: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">>
++): V3ReadRow[] {
++  const observed = settledScheduledRows(rows, runs);
+   // One collection method per engine, so an API fallback series is never merged into the
+   // collector trend and cannot silently change the headline's instrument mid-window.
+   return splitSeries(observed).primary;
+@@ -47,6 +60,8 @@ export function toObservations(rows: V3ReadRow[]): AnswerObservation[] {
+ export interface CandidateInput {
+   workspaceId: string;
+   rows: V3ReadRow[];
++  /** Full run inventory includes queued siblings with no answer yet. */
++  runs?: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">>;
+   periodStart: Date;
+   periodEnd: Date;
+   /** batch_id of the scheduled batch whose completion triggered this publication. */
+@@ -69,7 +84,7 @@ export interface CandidateBuild {
+  * fill it, and that must read as "not measured", never as 0%.
+  */
+ export function buildCandidateHeadline(input: CandidateInput): CandidateBuild {
+-  const eligible = headlineEligibleRows(input.rows);
++  const eligible = headlineEligibleRows(input.rows, input.runs);
+   const observations = toObservations(eligible);
+   const visibility = computeVisibility(observations);
+   const prominence = computeProminence(observations);
+diff --git a/lib/visibility/v3/metrics.test.ts b/lib/visibility/v3/metrics.test.ts
+index 750fba1..42c5041 100644
+--- a/lib/visibility/v3/metrics.test.ts
++++ b/lib/visibility/v3/metrics.test.ts
+@@ -372,3 +372,39 @@ test("an explicit per-engine override beats both", () => {
+   delete process.env.VISIBILITY_GENERATION_CONCURRENCY_PERPLEXITY;
+   process.env.VISIBILITY_GENERATION_CONCURRENCY = prevGlobal ?? "";
+ });
++
++test("reanalysis pages past corrected history and out-of-window rows", async () => {
++  const { findStaleAnalyses } = await import("./reanalysis.ts");
++  const { FakeDb, fakeSupabase } = await import("./test-support/fake-supabase.ts");
++  const { ANALYSIS_VERSION } = await import("./constants.ts");
++  const now = new Date("2026-09-09T12:00:00Z");
++  const db = new FakeDb(() => now);
++  for (let i = 0; i < 160; i++) {
++    const id = `r${String(i).padStart(4, "0")}`;
++    db.rows("visibility_analyses").push({ id, workspace_id: "ws", raw_answer_id: id, analysis_version: "old", status: "ok", created_at: now.toISOString() });
++    db.rows("visibility_raw_answers").push({ id, workspace_id: "ws", generated_at: i < 10 ? "2025-01-01" : now.toISOString() });
++    if (i >= 60) db.rows("visibility_analyses").push({ id: `current-${id}`, workspace_id: "ws", raw_answer_id: id, analysis_version: ANALYSIS_VERSION, status: "ok" });
++  }
++  const result = await findStaleAnalyses("ws", new Date("2026-08-01"), 50, { supabase: fakeSupabase(db) } as Parameters<typeof findStaleAnalyses>[3]);
++  assert.equal(result.length, 50);
++  assert.ok(result.every((r) => Number(r.raw.id.slice(1)) >= 10 && Number(r.raw.id.slice(1)) < 60));
++});
++
++test("reanalysis reaches workspaces beyond the first three after their corrections finish", async () => {
++  const { runReanalysisPass } = await import("./reanalysis.ts");
++  const { FakeDb, fakeSupabase } = await import("./test-support/fake-supabase.ts");
++  const { ANALYSIS_VERSION } = await import("./constants.ts");
++  const now = new Date("2026-09-09T12:00:00Z");
++  const db = new FakeDb(() => now);
++  for (let i = 0; i < 5; i++) {
++    const workspace_id = `ws${i}`, id = `raw${i}`;
++    db.rows("brand_profiles").push({ workspace_id, brand_name: "Acme", website_url: "https://acme.test" });
++    db.rows("visibility_raw_answers").push({ id, workspace_id, run_id: `run${i}`, status: "ok", engine: "chatgpt", answer_text: "Acme makes tools.", prompt_text: "Which tools?", generated_at: now.toISOString() });
++    db.rows("visibility_analyses").push({ id: `old${i}`, workspace_id, raw_answer_id: id, run_id: `run${i}`, analysis_version: "old", status: "ok", brands: [], created_at: now.toISOString() });
++  }
++  const deps = { supabase: fakeSupabase(db) } as Parameters<typeof runReanalysisPass>[2];
++  assert.equal((await runReanalysisPass(now, 28, deps)).rewritten, 3);
++  assert.equal((await runReanalysisPass(now, 28, deps)).rewritten, 2);
++  assert.equal((await runReanalysisPass(now, 28, deps)).examined, 0);
++  assert.equal(db.rows("visibility_analyses").filter((r) => r.analysis_version === ANALYSIS_VERSION).length, 5);
++});
+diff --git a/lib/visibility/v3/on-demand.ts b/lib/visibility/v3/on-demand.ts
+index 9b8cf09..93c20f1 100644
+--- a/lib/visibility/v3/on-demand.ts
++++ b/lib/visibility/v3/on-demand.ts
+@@ -98,7 +98,7 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
+     // collector-only engines in `entitledEngines` (U2), so nothing is queued for them here.
+     const engines: BatchEngine[] = roster.entitledEngines.map((engine) => {
+       const collectionMethod = COLLECTOR_ONLY_ENGINES.includes(engine) ? "browser_collector" : methodFor(engine, input.kind, roster);
+-      return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod) };
++      return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod, roster.market) };
+     });
+ 
+     const batchId = randomUUID();
+diff --git a/lib/visibility/v3/paid-work.ts b/lib/visibility/v3/paid-work.ts
+index bef5424..5223fe9 100644
+--- a/lib/visibility/v3/paid-work.ts
++++ b/lib/visibility/v3/paid-work.ts
+@@ -14,6 +14,7 @@ export interface PaidOperation {
+   ceilingUsd: number;
+ }
+ export interface PaidJournal {
++  read(key: string): Promise<{ ready: boolean; result: unknown } | null>;
+   reserve(input: PaidOperation): Promise<{ created: boolean; ready: boolean; result: unknown } | null>;
+   save(key: string, result: unknown, event: SpendEvent | null): Promise<void>;
+   flush(): Promise<void>;
+@@ -32,6 +33,13 @@ export function createPaidJournal(getDb: () => PipelineDeps["supabase"]): PaidJo
+     return data;
+   };
+   return {
++    async read(key) {
++      const db = getDb();
++      if (!db) throw new StorageUnavailableError();
++      const { data, error } = await db.from("visibility_paid_operations").select("state, result").eq("operation_key", key).maybeSingle();
++      if (error) throw new StorageUnavailableError("Paid-operation storage unavailable");
++      return data ? { ready: data.state !== "reserved", result: data.result } : null;
++    },
+     async reserve(input) {
+       const data = await rpc("visibility_v3_reserve_operation", {
+         p_key: input.key, p_workspace: input.workspaceId, p_run: input.runId,
+diff --git a/lib/visibility/v3/publish-job.test.ts b/lib/visibility/v3/publish-job.test.ts
+index 529b2ee..086e262 100644
+--- a/lib/visibility/v3/publish-job.test.ts
++++ b/lib/visibility/v3/publish-job.test.ts
+@@ -115,3 +115,52 @@ test("a verification hold is due within one reporting cycle", () => {
+   assert.equal(verificationDueAt(now, 3).toISOString(), "2026-09-11T06:00:00.000Z");
+   assert.equal(verificationDueAt(now, 0).toISOString(), "2026-09-09T06:00:00.000Z");
+ });
++
++test("delayed verification uses candidate dates and rejects mismatched candidate evidence", async () => {
++  const { FakeDb, fakeSupabase } = await import("./test-support/fake-supabase.ts");
++  const { openVerification, loadCurrentHeadline } = await import("./headline-store.ts");
++  const { resolveOpenVerifications } = await import("./publish-job.ts");
++  const { ANALYSIS_VERSION, METHODOLOGY_VERSION, SCORE_VERSION_V3 } = await import("./constants.ts");
++  const end = new Date("2026-09-09T12:00:00Z");
++  const db = new FakeDb(() => end);
++  const deps = { supabase: fakeSupabase(db) } as Parameters<typeof resolveOpenVerifications>[1];
++  for (const workspace_id of ["valid", "invalid", "mixed"]) {
++    db.rows("visibility_runs").push({ id: workspace_id, workspace_id, batch_id: workspace_id, kind: "scheduled", status: "completed", score_version: SCORE_VERSION_V3, created_at: end.toISOString() });
++    for (let i = 0; i < 3; i++) {
++      const id = `${workspace_id}-${i}`;
++      db.rows("visibility_raw_answers").push({ id, workspace_id, run_id: workspace_id, status: "ok", engine: "chatgpt", collection_method: "api", is_branded: false, prompt_text: "Which tools?", generated_at: end.toISOString(), answer_text: i === 0 ? "Acme makes tools." : "Another brand", citations: [] });
++      db.rows("visibility_analyses").push({ id, workspace_id, raw_answer_id: id, analysis_version: ANALYSIS_VERSION, status: "ok", indeterminate: false, brand_mentioned: i === 0, brand_position: i === 0 ? 1 : null, mention_spans: i === 0 ? [{ evidence: "unambiguous" }] : [], competitor_names: [] });
++    }
++    if (workspace_id === "mixed") {
++      const source = db.rows("visibility_raw_answers").find((r) => r.workspace_id === workspace_id)!;
++      db.rows("visibility_raw_answers").push({ ...source, id: "mixed-secondary", collection_method: "api_fallback" });
++      const analysis = db.rows("visibility_analyses").find((r) => r.workspace_id === workspace_id)!;
++      db.rows("visibility_analyses").push({ ...analysis, id: "mixed-secondary", raw_answer_id: "mixed-secondary" });
++    }
++    await openVerification({
++      candidate: { workspaceId: workspace_id, batchKey: workspace_id, periodStart: "2026-08-12T12:00:00Z", periodEnd: end.toISOString(), observedAt: end.toISOString(), visibility: 33.333, mentionedAnswers: workspace_id !== "invalid" ? 1 : 100, analysedAnswers: workspace_id !== "invalid" ? 3 : 300, prominence: 33.333, methodologyVersion: METHODOLOGY_VERSION, batchComplete: true },
++      deltaPoints: 20, positionUnavailable: 0, completeness: { totalRuns: 1, completedRuns: 1 }, retainedHeadlineId: null, dueAt: end,
++    }, deps);
++  }
++  // No brand profile/plan is needed: changed plans cannot replace the frozen interval.
++  const result = await resolveOpenVerifications(new Date("2026-11-01T12:00:00Z"), deps);
++  assert.deepEqual(result, { published: 1, explained: 2 });
++  assert.equal((await loadCurrentHeadline("valid", deps))?.analysedAnswers, 3);
++  assert.equal(await loadCurrentHeadline("invalid", deps), null);
++  assert.equal(await loadCurrentHeadline("mixed", deps), null);
++  const mixedHold = db.rows("visibility_headline_verifications").find((r) => r.workspace_id === "mixed")!;
++  assert.ok((mixedHold.checks as { failed: Array<{ check: string }> }).failed.some((f) => f.check === "collection_method"));
++});
++
++test("publication waits for remaining current-window reanalysis", async () => {
++  const { makeHarness, seedWorkspace } = await import("./test-support/pipeline-harness.ts");
++  const { publishCompletedBatches } = await import("./publish-job.ts");
++  const h = makeHarness();
++  const workspace_id = seedWorkspace(h.db);
++  const at = h.clock.now.toISOString();
++  h.db.rows("visibility_analyses").push({ id: "old", workspace_id, raw_answer_id: "raw", analysis_version: "old", status: "ok", created_at: at });
++  h.db.rows("visibility_raw_answers").push({ id: "raw", workspace_id, generated_at: at });
++  const result = await publishCompletedBatches([run({ workspace_id, created_at: at })], h.clock.now, h.deps);
++  assert.equal(result.held, 1);
++  assert.equal(h.db.rows("visibility_published_headlines").length, 0);
++});
+diff --git a/lib/visibility/v3/publish-job.ts b/lib/visibility/v3/publish-job.ts
+index a7fe3d2..5e67f02 100644
+--- a/lib/visibility/v3/publish-job.ts
++++ b/lib/visibility/v3/publish-job.ts
+@@ -8,7 +8,7 @@
+ // Safe to run repeatedly: the unique index on (workspace_id, batch_key) means a batch that was
+ // already published writes nothing, and an open verification is not reopened.
+ import type { PipelineDeps } from "./deps";
+-import { buildCandidateHeadline } from "./headline";
++import { buildCandidateHeadline, settledScheduledRows } from "./headline";
+ import {
+   closeVerification,
+   loadCurrentHeadline,
+@@ -22,6 +22,7 @@ import { runVerificationChecks } from "./verification-checks";
+ import { v3LimitsForPlan } from "./plans";
+ import { loadV3Samples, windowStartFor } from "./read-model";
+ import { loadWorkspaceRoster } from "./roster";
++import { findStaleAnalyses } from "./reanalysis";
+ import type { RunRow } from "./types";
+ import type { RunStatus } from "./constants";
+ 
+@@ -170,19 +171,36 @@ export async function resolveOpenVerifications(now: Date, deps: PipelineDeps): P
+   const out = { published: 0, explained: 0 };
+   const open = await loadDueVerifications(now, deps);
+   for (const hold of open) {
+-    const roster = await loadWorkspaceRoster(hold.workspaceId, deps);
+-    const limits = v3LimitsForPlan(roster.plan);
+-    const loaded = await loadV3Samples(hold.workspaceId, limits.windowDays, { supabase: deps.supabase, now: () => now });
++    // Verify the frozen candidate interval, regardless of delay or a subsequent plan change.
++    const periodStart = new Date(hold.candidate.periodStart);
++    const periodEnd = new Date(hold.candidate.periodEnd);
++    const windowDays = Math.ceil((periodEnd.getTime() - periodStart.getTime()) / 86_400_000);
++    const loaded = await loadV3Samples(hold.workspaceId, windowDays,
++      { supabase: deps.supabase, now: () => periodEnd }, periodStart);
++    const rebuilt = buildCandidateHeadline({
++      workspaceId: hold.workspaceId, rows: loaded.rows, runs: loaded.runs,
++      periodStart, periodEnd, batchKey: hold.batchKey, batchComplete: true, observedAt: periodEnd,
++    });
+     const previous = await loadCurrentHeadline(hold.workspaceId, deps);
+ 
+     const outcome = runVerificationChecks({
+-      rows: loaded.rows,
++      rows: settledScheduledRows(loaded.rows, loaded.runs),
+       batchRunsTotal: hold.batchRunsTotal,
+       batchRunsCompleted: hold.batchRunsCompleted,
+       previousAnalysedAnswers: previous?.analysedAnswers ?? null,
+       candidateAnalysedAnswers: hold.candidate.analysedAnswers,
+     });
+ 
++    const actual = rebuilt.candidate;
++    if (!actual || actual.methodologyVersion !== hold.candidate.methodologyVersion
++      || actual.analysedAnswers !== hold.candidate.analysedAnswers
++      || actual.mentionedAnswers !== hold.candidate.mentionedAnswers
++      || Math.abs(actual.visibility - hold.candidate.visibility) > 0.000501
++      || (actual.prominence === null) !== (hold.candidate.prominence === null)
++      || (actual.prominence !== null && hold.candidate.prominence !== null
++        && Math.abs(actual.prominence - hold.candidate.prominence) > 0.000501)) {
++      outcome.failed.push({ check: "raw_answers", detail: "The stored candidate no longer matches its reporting-window evidence." });
++    }
+     const resolution = resolveVerification(hold.candidate, outcome, now.toISOString());
+     if (resolution.action === "publish") {
+       await publishHeadline(resolution.headline, hold.positionUnavailable, deps, {
+@@ -230,11 +248,18 @@ export async function publishCompletedBatches(
+       continue;
+     }
+ 
++    // A version backfill is bounded per tick. Wait for the whole window, rather than publish
++    // the first corrected page as though the remaining stored answers did not exist.
++    if ((await findStaleAnalyses(batch.workspaceId, windowStartFor(now, windowDays), 1, deps)).length > 0) {
++      report.held += 1;
++      continue;
++    }
+     const loaded = await loadV3Samples(batch.workspaceId, windowDays, { supabase: deps.supabase, now: () => now });
+ 
+     const build = buildCandidateHeadline({
+       workspaceId: batch.workspaceId,
+       rows: loaded.rows,
++      runs: loaded.runs,
+       periodStart: windowStartFor(now, windowDays),
+       periodEnd: now,
+       batchKey: batch.batchId,
+diff --git a/lib/visibility/v3/read-model.ts b/lib/visibility/v3/read-model.ts
+index 3941bf9..68c7953 100644
+--- a/lib/visibility/v3/read-model.ts
++++ b/lib/visibility/v3/read-model.ts
+@@ -874,7 +874,8 @@ async function loadTopics(
+ export async function loadV3Samples(
+   workspaceId: string,
+   windowDays: number,
+-  deps: ReadModelDeps = defaultDeps()
++  deps: ReadModelDeps = defaultDeps(),
++  periodStart?: Date
+ ): Promise<V3SampleSet> {
+   const empty: V3SampleSet = {
+     samples: [],
+@@ -888,7 +889,7 @@ export async function loadV3Samples(
+   const supabase = deps.supabase;
+   if (!supabase) return empty;
+   const now = deps.now();
+-  const start = windowStartFor(now, windowDays);
++  const start = periodStart ?? windowStartFor(now, windowDays);
+   const runsSince = new Date(start.getTime() - 2 * 24 * 60 * 60_000).toISOString();
+ 
+   const runs = await fetchAll<V3RunLite>((from, to) =>
+diff --git a/lib/visibility/v3/reanalysis.ts b/lib/visibility/v3/reanalysis.ts
+index 0e92f9c..f443437 100644
+--- a/lib/visibility/v3/reanalysis.ts
++++ b/lib/visibility/v3/reanalysis.ts
+@@ -60,42 +60,50 @@ export async function findStaleAnalyses(
+   deps: PipelineDeps
+ ): Promise<StaleAnswer[]> {
+   if (!deps.supabase) throw new StorageUnavailableError();
+-  const { data: stale, error } = await deps.supabase
+-    .from("visibility_analyses")
+-    .select("id, raw_answer_id, run_id, analysis_version, status, brands, answer_type, model")
+-    .eq("workspace_id", workspaceId)
+-    .neq("analysis_version", ANALYSIS_VERSION)
+-    .eq("status", "ok")
+-    .order("created_at", { ascending: false })
+-    .limit(limit * 2);
+-  if (error || !stale || stale.length === 0) return [];
+-
+-  const rows = stale as unknown as AnalysisRow[];
+-  const rawIds = [...new Set(rows.map((r) => r.raw_answer_id))];
+-
+-  // Anything already carrying a current-version row is done; re-running it would be wasted work.
+-  const { data: current } = await deps.supabase
+-    .from("visibility_analyses")
+-    .select("raw_answer_id")
+-    .eq("analysis_version", ANALYSIS_VERSION)
+-    .in("raw_answer_id", rawIds);
+-  const done = new Set(((current ?? []) as Array<{ raw_answer_id: string }>).map((r) => r.raw_answer_id));
+-
+-  const wanted = rawIds.filter((id) => !done.has(id)).slice(0, limit);
+-  if (wanted.length === 0) return [];
+-
+-  const { data: raws } = await deps.supabase
+-    .from("visibility_raw_answers")
+-    .select("id, run_id, workspace_id, engine, status, prompt_text, prompt_id, prompt_hash, answer_text, citations, shopping, ads, collection_method, generated_at, is_branded")
+-    .in("id", wanted)
+-    .gte("generated_at", since.toISOString());
+-  const rawById = new Map(((raws ?? []) as unknown as RawAnswerRow[]).map((r) => [r.id, r]));
+-
+   const out: StaleAnswer[] = [];
+-  for (const id of wanted) {
+-    const raw = rawById.get(id);
+-    const previous = rows.find((r) => r.raw_answer_id === id);
+-    if (raw && previous) out.push({ raw, previous });
++  const seen = new Set<string>();
++  const pageSize = Math.max(100, limit * 2);
++  // Historical rows remain after correction. Page past them instead of repeatedly selecting
++  // the same already-corrected prefix and starving the rest of the reporting window.
++  for (let from = 0; out.length < limit; from += pageSize) {
++    const { data: stale, error } = await deps.supabase
++      .from("visibility_analyses")
++      .select("id, raw_answer_id, run_id, analysis_version, status, brands, answer_type, model")
++      .eq("workspace_id", workspaceId)
++      .neq("analysis_version", ANALYSIS_VERSION)
++      .eq("status", "ok")
++      .order("created_at", { ascending: false })
++      .order("id", { ascending: false })
++      .range(from, from + pageSize - 1);
++    if (error) throw new Error("Unable to read stale visibility analyses");
++    const rows = (stale ?? []) as unknown as AnalysisRow[];
++    const rawIds = [...new Set(rows.map((r) => r.raw_answer_id))].filter((id) => !seen.has(id));
++    for (const id of rawIds) seen.add(id);
++    if (rawIds.length > 0) {
++      const { data: current, error: currentError } = await deps.supabase
++        .from("visibility_analyses").select("raw_answer_id")
++        .eq("workspace_id", workspaceId).eq("analysis_version", ANALYSIS_VERSION)
++        .in("raw_answer_id", rawIds);
++      if (currentError) throw new Error("Unable to read current visibility analyses");
++      const done = new Set(((current ?? []) as Array<{ raw_answer_id: string }>).map((r) => r.raw_answer_id));
++      const wanted = rawIds.filter((id) => !done.has(id));
++      if (wanted.length > 0) {
++        const { data: raws, error: rawError } = await deps.supabase
++          .from("visibility_raw_answers")
++          .select("id, run_id, workspace_id, engine, status, prompt_text, prompt_id, prompt_hash, answer_text, citations, shopping, ads, collection_method, generated_at, is_branded")
++          .eq("workspace_id", workspaceId).in("id", wanted)
++          .gte("generated_at", since.toISOString());
++        if (rawError) throw new Error("Unable to read stored visibility answers");
++        const rawById = new Map(((raws ?? []) as unknown as RawAnswerRow[]).map((r) => [r.id, r]));
++        for (const id of wanted) {
++          const raw = rawById.get(id);
++          const previous = rows.find((r) => r.raw_answer_id === id);
++          if (raw && previous) out.push({ raw, previous });
++          if (out.length === limit) break;
++        }
++      }
++    }
++    if (rows.length < pageSize) break;
+   }
+   return out;
+ }
+@@ -188,31 +196,34 @@ export async function runReanalysisPass(
+   const total: ReanalysisReport = { examined: 0, rewritten: 0, skipped: 0 };
+   if (!deps.supabase) return total;
+ 
+-  const { data, error } = await deps.supabase
+-    .from("visibility_analyses")
+-    .select("workspace_id")
+-    .neq("analysis_version", ANALYSIS_VERSION)
+-    .eq("status", "ok")
+-    .order("created_at", { ascending: false })
+-    .limit(500);
+-  if (error || !data) return total;
+-
+-  const workspaces = [...new Set((data as Array<{ workspace_id: string }>).map((r) => r.workspace_id))].slice(
+-    0,
+-    workspaceLimit
+-  );
+   const since = new Date(now.getTime() - windowDays * 86_400_000);
+-
+-  for (const workspaceId of workspaces) {
+-    try {
+-      const report = await reanalyseWorkspace(workspaceId, since, deps);
+-      total.examined += report.examined;
+-      total.rewritten += report.rewritten;
+-      total.skipped += report.skipped;
+-    } catch {
+-      // A workspace with no brand profile, or an unreadable row, must not stop the others.
+-      total.skipped += 1;
++  const seen = new Set<string>();
++  let attempted = 0;
++  // Discover workspaces from in-window answers, paging beyond completed workspaces.
++  for (let from = 0; attempted < workspaceLimit; from += 500) {
++    const { data, error } = await deps.supabase.from("visibility_raw_answers")
++      .select("id, workspace_id").gte("generated_at", since.toISOString())
++      .order("id", { ascending: true }).range(from, from + 499);
++    if (error) throw new Error("Unable to discover visibility reanalysis workspaces");
++    const rows = (data ?? []) as Array<{ workspace_id: string }>;
++    for (const row of rows) {
++      const workspaceId = row.workspace_id;
++      if (seen.has(workspaceId)) continue;
++      seen.add(workspaceId);
++      try {
++        // Already-corrected workspaces do not consume the work budget.
++        if ((await findStaleAnalyses(workspaceId, since, 1, deps)).length === 0) continue;
++        attempted += 1;
++        const report = await reanalyseWorkspace(workspaceId, since, deps);
++        total.examined += report.examined;
++        total.rewritten += report.rewritten;
++        total.skipped += report.skipped;
++      } catch {
++        total.skipped += 1;
++      }
++      if (attempted >= workspaceLimit) break;
+     }
++    if (rows.length < 500) break;
+   }
+   return total;
+ }
+diff --git a/lib/visibility/v3/roster.ts b/lib/visibility/v3/roster.ts
+index 516b8c2..97707e1 100644
+--- a/lib/visibility/v3/roster.ts
++++ b/lib/visibility/v3/roster.ts
+@@ -98,7 +98,7 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
+ export function methodFor(
+   engine: EngineId,
+   kind: RunKind,
+-  roster: Pick<WorkspaceRoster, "collectorOptOut">,
++  roster: Pick<WorkspaceRoster, "collectorOptOut"> & Partial<Pick<WorkspaceRoster, "market">>,
+   collectorEnabled: boolean = isCollectorEnabled()
+ ): CollectionMethod {
+   if (COLLECTOR_ONLY_ENGINES.includes(engine)) return "browser_collector";
+@@ -107,7 +107,7 @@ export function methodFor(
+     // A vendor must actually be able to serve this engine. Routing to the collector when none can
+     // sends the run into a submit that throws inside its paid reservation, stranding the budget
+     // hold and buying no fallback.
+-    if (collectorVendorFor(engine) !== null) return "browser_collector";
++    if (collectorVendorFor(engine, roster.market) !== null) return "browser_collector";
+     return "api";
+   }
+   return "api";
+diff --git a/lib/visibility/v3/runs-store.ts b/lib/visibility/v3/runs-store.ts
+index 0eb1849..58400b9 100644
+--- a/lib/visibility/v3/runs-store.ts
++++ b/lib/visibility/v3/runs-store.ts
+@@ -99,10 +99,10 @@ export function isUniqueViolation(error: { code?: string; message?: string } | n
+   return error.code === "23505" || (error.message ?? "").toLowerCase().includes("duplicate");
+ }
+ 
+-export function vendorFor(engine: EngineId, method: CollectionMethod): string | null {
++export function vendorFor(engine: EngineId, method: CollectionMethod, market?: string): string | null {
+   // Must agree with what submitCollector stamps at submission time (worker.ts), or a run is
+   // created under one vendor and completed under another.
+-  if (method === "browser_collector") return collectorVendorFor(engine);
++  if (method === "browser_collector") return collectorVendorFor(engine, market);
+   switch (engine) {
+     case "chatgpt":
+       return "openai";
+diff --git a/lib/visibility/v3/scheduler.ts b/lib/visibility/v3/scheduler.ts
+index 11639f7..52330e3 100644
+--- a/lib/visibility/v3/scheduler.ts
++++ b/lib/visibility/v3/scheduler.ts
+@@ -149,7 +149,7 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
+ 
+       const engines: BatchEngine[] = roster.entitledEngines.map((engine: EngineId) => {
+         const collectionMethod = methodFor(engine, "scheduled", roster);
+-        return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod) };
++        return { engine, collectionMethod, vendor: vendorFor(engine, collectionMethod, roster.market) };
+       });
+       const markets = roster.plan === "pro" ? roster.markets.slice(0, limits.markets) : [roster.market];
+       for (const market of markets) {
+diff --git a/lib/visibility/v3/test-support/paid-journal.ts b/lib/visibility/v3/test-support/paid-journal.ts
+index 1bd2475..8cdedfd 100644
+--- a/lib/visibility/v3/test-support/paid-journal.ts
++++ b/lib/visibility/v3/test-support/paid-journal.ts
+@@ -10,6 +10,10 @@ export function fakePaidJournal(getDeps: () => PipelineDeps): PaidJournal {
+   let admission: Promise<unknown> = Promise.resolve();
+   let publication: Promise<void> = Promise.resolve();
+   return {
++    async read(key) {
++      const op = operations.get(key);
++      return op ? { ready: op.ready, result: op.result } : null;
++    },
+     reserve(input) {
+       const next = admission.then(async () => {
+         const existing = operations.get(input.key);
+diff --git a/lib/visibility/v3/ui-labels.test.ts b/lib/visibility/v3/ui-labels.test.ts
+index b35b9f3..b3df199 100644
+--- a/lib/visibility/v3/ui-labels.test.ts
++++ b/lib/visibility/v3/ui-labels.test.ts
+@@ -213,3 +213,28 @@ describe("runStatusCopy / brandHitCopy / engineLogoId / entitledTiles", () => {
+     );
+   });
+ });
++
++// Publication alignment: new live rows must not drive a frozen headline's claims.
++import { headlineSampleCaption, publishedDeltaDisplay } from "./dashboard-publication";
++import type { V3DashboardExtras } from "@/lib/types";
++
++describe("published dashboard claims", () => {
++  it("hides direction during verification or incomparable periods, retaining small confirmed moves", () => {
++    const report = { deltaPoints: 12, confirmed: false, label: "Update being verified", detail: "" };
++    assert.deepEqual(publishedDeltaDisplay(report), { value: null, label: "flat" });
++    assert.deepEqual(publishedDeltaDisplay(undefined), { value: null, label: "flat" });
++    assert.deepEqual(publishedDeltaDisplay({ ...report, confirmed: true, deltaPoints: 0.25 }), { value: 0.25, label: "up" });
++    assert.deepEqual(publishedDeltaDisplay({ ...report, confirmed: true, deltaPoints: -1 }), { value: -1, label: "down" });
++  });
++  it("keeps publication counts and dates fixed when the live window has more answers", () => {
++    const v3 = {
++      headlineIsPublished: true, sampleCount: 999, windowDays: 28, roster: [],
++      publishedSeries: [{ periodStart: "2026-08-01T00:00:00Z", periodEnd: "2026-08-28T00:00:00Z", analysedAnswers: 3 }],
++    } as unknown as V3DashboardExtras;
++    const caption = headlineSampleCaption(v3);
++    assert.match(caption, /3 answers/);
++    assert.doesNotMatch(caption, /999/);
++    assert.match(caption, /Aug/);
++    assert.match(headlineSampleCaption({ ...v3, engineFilter: { engine: "chatgpt", label: "ChatGPT", sampleCount: 7 } }), /7 answers across 1 engine/);
++  });
++});
+diff --git a/lib/visibility/v3/worker.ts b/lib/visibility/v3/worker.ts
+index 9fe2443..9048691 100644
+--- a/lib/visibility/v3/worker.ts
++++ b/lib/visibility/v3/worker.ts
+@@ -41,6 +41,7 @@ import {
+   getRun,
+   insertRun,
+   isStorageError,
++  StorageUnavailableError,
+   listBatchRuns,
+   loadPromptJobs,
+   markRun,
+@@ -163,7 +164,16 @@ async function accountSubmission(run: RunRow, answers: EngineAnswer[], deps: Pip
+   // Rows created before paid journalling (including fixtures) may have no journal. New submissions
+   // always have submitted_jobs and a reservation; their accounting is mandatory.
+   if (!run.submission_uncertain) return;
+-  await deps.paidJournal.save(`${run.id}:submission`, null, generationEvent(run, answers));
++  if (run.vendor === "oxylabs" && !await deps.paidJournal.read(`${run.id}:submission`)) {
++    for (const [index, job] of (run.submitted_jobs ?? []).entries()) {
++      const id = run.vendor_job_ids?.[index];
++      const answer = id ? answers.find((answer) => answer.vendorJobId === id) : undefined;
++      // Missing/unreadable jobs keep their full holds until their vendor charge is reconciled.
++      if (answer) await deps.paidJournal.save(`${run.id}:submission:${job.promptHash}`, null, generationEvent(run, [answer]));
++    }
++  } else {
++    await deps.paidJournal.save(`${run.id}:submission`, null, generationEvent(run, answers));
++  }
+   try { await deps.paidJournal.flush(); }
+   catch { await raiseAlert({ workspaceId: run.workspace_id, kind: "spend_accounting_pending", severity: "critical",
+     message: "Vendor results retained; spend export awaits reconciliation.", context: { runId: run.id },
+@@ -523,7 +533,7 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
+   // that is then discarded (R4-L3). Fail before the spend, as the Claude batch path does.
+   const brand = await brandOrNull(run.workspace_id, deps);
+   if (!brand) return closeMissingBrand(run, deps);
+-  const vendor = collectorVendorFor(run.engine);
++  const vendor = collectorVendorFor(run.engine, run.market);
+   const base = appBaseUrl();
+   // Bright Data's callback URL and secret must never be handed to another vendor. Oxylabs is
+   // polled by the tick instead, which is why it gets no webhook at all.
+@@ -538,17 +548,32 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
+   }
+   try {
+     await markRun(run.id, { status: "running", submission_uncertain: true, submitted_jobs: clean }, deps);
+-    // One reservation for the whole submit, whichever vendor: the ceiling is per record either way.
+-    const submission = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
+-      async () => {
+-        if (vendor === "oxylabs") {
+-          const result = await deps.submitOxylabsJobs(clean, run.market);
+-          return { vendorJobId: null, vendorJobIds: result.jobIds, submittedAt: result.submittedAt };
++    // Old runs may already own a bulk reservation. Never replace an uncertain old purchase.
++    const legacy = vendor === "oxylabs" ? await deps.paidJournal.read(`${run.id}:submission`) : null;
++    let submission: { vendorJobId: string | null; vendorJobIds: string[]; submittedAt: string };
++    if (vendor === "oxylabs" && !legacy) {
++      const ids: string[] = [];
++      for (const job of clean) {
++        try {
++          // Each accepted id is durable before the next POST. Recovery replays this journal,
++          // while a lost response keeps its own reservation and never repeats its purchase.
++          const result = await paidOperation(run, `submission:${job.promptHash}`, collectorRecordCostUsd(),
++            run.collection_method, () => deps.submitOxylabsJobs([job], run.market), () => null, deps);
++          ids.push(result.jobIds[0] ?? "");
++        } catch (error) {
++          if (!isStorageError(error) && !(error instanceof SpendBlockedError)) throw error;
++          ids.push("");
+         }
+-        const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
+-        return { vendorJobId: trigger.vendorJobId, vendorJobIds: [] as string[], submittedAt: trigger.submittedAt };
+-      },
+-      () => null, deps);
++      }
++      if (!ids.some(Boolean)) throw new StorageUnavailableError("Collector submissions require reconciliation");
++      submission = { vendorJobId: null, vendorJobIds: ids, submittedAt: deps.now().toISOString() };
++    } else {
++      submission = await paidOperation(run, "submission", clean.length * collectorRecordCostUsd(), run.collection_method,
++        async () => {
++          const trigger = await deps.triggerCollectorJob({ engine: run.engine, jobs: clean, market: run.market, language: run.language, webhook });
++          return { vendorJobId: trigger.vendorJobId, vendorJobIds: [] as string[], submittedAt: trigger.submittedAt };
++        }, () => null, deps);
++    }
+     const now = deps.now();
+     await persistSubmission(
+       run,
+@@ -617,7 +642,7 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
+     .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
+     .filter(({ job }) => keptKeys.has(job.promptHash))
+     .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
+-  await accountSubmission(run, deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId }).flatMap(r => r.answer ? [r.answer] : []), deps);
++
+   const now = deps.now();
+   // Missing prompts become error rows on THIS run; they are never filled from the API.
+   // Oxylabs buys one job per prompt, so each answer carries its OWN vendor job id. Without this
+@@ -630,6 +655,12 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
+       if (typeof id === "string" && id) jobIdByIndex.set(record.index, id);
+     }
+   }
++  const billed = deps.mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId });
++  await accountSubmission(run, billed.flatMap(({ answer }, index) => {
++    if (!answer) return [];
++    if (oxylabs) answer.vendorJobId = run.vendor_job_ids?.[index] ?? null;
++    return [answer];
++  }), deps);
+   const submittedIndex = new Map(submitted.map((j, i) => [j.promptHash, i + 1]));
+   const inputs: RawAnswerInput[] = mapped.map(({ job, answer }) => {
+     const resolved = answer ?? blankAnswer("error", "collector_missing", now);
+@@ -646,6 +677,13 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
+   const expected = Math.max(1, kept.length);
+   const delivered = inputs.filter((i) => i.answer.status !== "error").length;
+   if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO) {
++    if (oxylabs && jobIds.some((id) => !id)) {
++      // An empty slot may be a paid POST with a lost response. Never buy a replacement for
++      // those unresolved purchases; their individual journal holds remain available to operators.
++      await releaseRun(run.id, { status: "failed", error: "submission_reconciliation_required",
++        completed_at: deps.now().toISOString() }, deps);
++      return current(run, deps);
++    }
+     return (await triggerFallback(run, "low_delivery", deps)).original;
+   }
+   return finishRun(run, brand, deps);
+diff --git a/next-env.d.ts b/next-env.d.ts
+index 9edff1c..ce4e94a 100644
+--- a/next-env.d.ts
++++ b/next-env.d.ts
+@@ -1,6 +1,7 @@
+ /// <reference types="next" />
+ /// <reference types="next/image-types/global" />
+ import "./.next/types/routes.d.ts";
++import "./.next/types/root-params.d.ts";
+ 
+ // NOTE: This file should not be edited
+ // see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+diff --git a/package-lock.json b/package-lock.json
+index 280816d..5f72d0c 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10,7 +10,7 @@
+       "dependencies": {
+         "@supabase/ssr": "^0.6.1",
+         "@supabase/supabase-js": "^2.105.4",
+-        "next": "^16.2.11",
++        "next": "16.3.3",
+         "react": "^19.1.0",
+         "react-dom": "^19.1.0",
+         "three": "^0.160.0"
+@@ -21,7 +21,7 @@
+         "@types/react-dom": "^19.1.5",
+         "@types/three": "^0.160.0",
+         "eslint": "^9.39.5",
+-        "eslint-config-next": "^16.2.11",
++        "eslint-config-next": "16.3.3",
+         "tsx": "^4.23.13",
+         "typescript": "^5.8.3"
+       }
+@@ -299,9 +299,9 @@
+       }
+     },
+     "node_modules/@emnapi/runtime": {
+-      "version": "1.11.2",
+-      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.2.tgz",
+-      "integrity": "sha512-kyOl3X0DuTiT1h2ft8r2fYO8JYtU9a9Xis/zBSiGArNaagCOWx90N1k2wxp18czFDH+OgcWGb5ZP/XMt3dcyPA==",
++      "version": "1.11.3",
++      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz",
++      "integrity": "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==",
+       "license": "MIT",
+       "optional": true,
+       "dependencies": {
+@@ -995,9 +995,9 @@
+       }
+     },
+     "node_modules/@img/sharp-darwin-arm64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.3.tgz",
+-      "integrity": "sha512-RMnFX7YQsMoh7lWfcM4NEHHymBX/rLuKNPVM84XE9ONPcaSCDgE7CHIHpSgPcO2xcRthgBy1HfNO319mwhIAkg==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.4.tgz",
++      "integrity": "sha512-Uhfl4V4lhP2nbUVF9+hyH1+luj86f1gUFeo8ALYxFoULoU+G87D43BfeMP8XHsk9boxAnCY/bf2EHwhA7MuGsA==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1013,13 +1013,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-darwin-arm64": "1.3.2"
++        "@img/sharp-libvips-darwin-arm64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-darwin-x64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.3.tgz",
+-      "integrity": "sha512-Xo+5uFBtLN0BKqieTxiFzFPQAUlBbbH5iBKyRX/z1JrbnYsHTfKJnUfL8+p2TPXr1pXqao4eeL4Rl144uDpK9w==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.4.tgz",
++      "integrity": "sha512-hWniXY3bG5qKpkKrAwPe4y+VTPmf086YQAnkxWh7uA1YrlRouWGa0M0Mxj3ZjnXFkv7/TD1bTy9lGUK26vRvWw==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1035,20 +1035,20 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-darwin-x64": "1.3.2"
++        "@img/sharp-libvips-darwin-x64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-freebsd-wasm32": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.3.tgz",
+-      "integrity": "sha512-lUxcqWIj2wMQ9BrwNjngcr1gWUr5xgaGThBRqPPalIC2n67Cqj1uPh8NnA/ZhAg8hUbKl+kVHKwgUIwe6ZYPrg==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.4.tgz",
++      "integrity": "sha512-lIsKw/BU+kjB4eZjxrYrZmwOJYi3Ajrv66iAlBmUPyKc3HpnloevB1g3wxGD9P/5BbQ1brBGl65VRRrCvQDEqA==",
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+         "freebsd"
+       ],
+       "dependencies": {
+-        "@img/sharp-wasm32": "0.35.3"
++        "@img/sharp-wasm32": "0.35.4"
+       },
+       "engines": {
+         "node": ">=20.9.0"
+@@ -1058,9 +1058,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-darwin-arm64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.2.tgz",
+-      "integrity": "sha512-9J6ypZFpQBj4YnePGoq/S38w6nz+vqg5WZLrLGY4YuSemdMq47GMLBPO42MzwdGwpg/agZ7xzZcFHa48xlywfg==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.3.tgz",
++      "integrity": "sha512-suTBPTDGrI9WodccaDdwZItTSaBYASlBk1NSfElSHrUfzu3szG6lvIF58+WiFvnfzuK8ZBFS5zE00PxqxnRiPg==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1074,9 +1074,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-darwin-x64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.2.tgz",
+-      "integrity": "sha512-m2pW1n6cns9VaubNwsZ+c3CRYjxNQWgJ5gPlnL1nbBcpkBvFm6SCFN5o0psFHI8w9n11NKhFkeEDns98tiqbEw==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.3.tgz",
++      "integrity": "sha512-FVJZ5mITMobmXIz/hPDTw0EintTW5H3WfrxwLqEqjiIihlu+hVRyGrFQ60xl0Lxn7Bt3zdpevPaQi0HEzqz9fw==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1090,9 +1090,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-arm": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.2.tgz",
+-      "integrity": "sha512-1eMLzy92I4J6rmi4mAT8yC3HxOtniyGELlzGbNMLLeqe052ahFQ0h6LFq+lh5DsDIdYViIDst08abvSbcEdLXQ==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.3.tgz",
++      "integrity": "sha512-3rbU4vqXXc3hY/OiXdl52xZvT0F1yEngWfvqudtPJg/KkyiaQw2DRsFrNzpmLvfavbwOq3qXn36GP8obHRULQA==",
+       "cpu": [
+         "arm"
+       ],
+@@ -1109,9 +1109,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-arm64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.2.tgz",
+-      "integrity": "sha512-dqVSFynCox4C/J8kT16V7SIFAns0IjgLwkvYT7p8LQVmJ5OS5b6tI9IGflxTeuBS//zXeFIUbwt5dwxyZ17cnA==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.3.tgz",
++      "integrity": "sha512-0DaL0A6Xu6sQSQFwe4iVCrKWU2cCTItnRsYsCdxAMm9NF6twAA9BKnoqy4hqz4+azQ0JHuA26qiUKsf1XJ/v5A==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1128,9 +1128,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-ppc64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.2.tgz",
+-      "integrity": "sha512-3z0NHDxD6n5I9gc05U1eW1AyRm+Gznzq3naMrthPNqE6oYykcogW0l/jfpJdjYnuNl8R7yI9pNbE1XiUeyq0Aw==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.3.tgz",
++      "integrity": "sha512-cdn1OvUBwsXhbC0zSzJnNzf5MZ/mTrobawDvNXBTxe8VtqKAm0sRuEY2Evzovb/w9JMk4TvRxqt1mekSuJz64w==",
+       "cpu": [
+         "ppc64"
+       ],
+@@ -1147,9 +1147,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-riscv64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.2.tgz",
+-      "integrity": "sha512-bsb4rI+NldGOsXuej2r8OdSS8+zXDVaCWxyWrcv6kneTOlgAHtZABRzBBCwdsPiD90J4myNJuHpg6kA20ImW/w==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.3.tgz",
++      "integrity": "sha512-HjPVx7yKz+0lqdhDlTw1tt90wamBoxhiXpvl1XZpJLiHH4RCJ5yDTqH+VlYPv2fwFs89JFw4c1IexYOcQUi4IQ==",
+       "cpu": [
+         "riscv64"
+       ],
+@@ -1166,9 +1166,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-s390x": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.2.tgz",
+-      "integrity": "sha512-/ABshyj8gCpyIrNXnHn4LorDJ0HHm1VhXPBlxZ8zAtfVPAaSafXPGn+sUSIRiwaSBy0mmFjSjiXI5mkcwdChKQ==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.3.tgz",
++      "integrity": "sha512-neWLh+3yCNThxnfy3c4BbVBeGgt9aftno+XbT56iK28RgeDs3UOFWviLWlUu0bArYVYJaFDK+RRohbicUNCm8Q==",
+       "cpu": [
+         "s390x"
+       ],
+@@ -1185,9 +1185,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linux-x64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.2.tgz",
+-      "integrity": "sha512-ITPEtgffGJ0S6G9dRyw/366tJQqFRcHWPHhC+Stpg3Z8AEMrDrTr2lhdz4f/Y/HMbRh//7Z5mBzEpVdi62Oc3w==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.3.tgz",
++      "integrity": "sha512-4vKmvAst9nrowcqquKFAyZJUDolUaIp8uRiN0mWFguJ1IplC9/pitXtlnnlU4aa/eJw3J7i67V+pwUL+wZGdsA==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1204,9 +1204,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linuxmusl-arm64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.2.tgz",
+-      "integrity": "sha512-zE9EdiUzUmg5mDT5a1rk5fYJ6GWPloTwWBYDS14naqHsL+EaMpDj1AWnpLgh3u0YCORv2Tt50wrcrpYqkP97Kw==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.3.tgz",
++      "integrity": "sha512-Y9kQaLMuNoB0bPYOOdcZMaseNrFpPodIWWMrx+CZyydf2xn68j9WYc6sWWRrDwNkzCQjKYfc68L7jKjGlHMibw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1223,9 +1223,9 @@
+       }
+     },
+     "node_modules/@img/sharp-libvips-linuxmusl-x64": {
+-      "version": "1.3.2",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.2.tgz",
+-      "integrity": "sha512-m0lrLiUt+lBYnCFr8qV/65yMR4E/c7/wf78I5eKTdkEakFAlZ9QlzEM3QIhhAwVeUhLAHLcCq7a7Vszq/oFNZQ==",
++      "version": "1.3.3",
++      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.3.tgz",
++      "integrity": "sha512-fj8Mv0HHfD1Rr+4I68+3agJynxDWtBFgicTbSOb9Bke6pIwzGcJ+RX/yHjmiEGFMCavY/dxvem7MyNaJF+wDiw==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1242,9 +1242,9 @@
+       }
+     },
+     "node_modules/@img/sharp-linux-arm": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.3.tgz",
+-      "integrity": "sha512-affVWCTLooy8TSxbDx2qkzuDeaWLNVBA+P//FNBirHsXpP2fuBhk5AuboYUnrDnzoXes8GFjpTx0SBFOCRg+FA==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.4.tgz",
++      "integrity": "sha512-7OAS8gI0EReKGVN2HssHlM6umJgxF5VI3xN0p9FA91p/YO+ou5hiNghLdZ5BEHztwaaK5+bLKRf8x/o2L2nk9A==",
+       "cpu": [
+         "arm"
+       ],
+@@ -1263,13 +1263,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-arm": "1.3.2"
++        "@img/sharp-libvips-linux-arm": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linux-arm64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.3.tgz",
+-      "integrity": "sha512-QgKDspHPnrU+GQ55XPhGwyhC8acLVOOSyAvo1oVfFmrIXLkDNmGWzAfDZ4xK8oSA1qBQrALcHX0G5UZni/SuFQ==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.4.tgz",
++      "integrity": "sha512-De4jpEnAU8Hd5oT0j1G3uL4ZvTuipVMn7YC6vPaJhy6/7EwEae0SVAoBrUMYQbkLGDm85taVWwuPc1a44LTzCQ==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1288,13 +1288,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-arm64": "1.3.2"
++        "@img/sharp-libvips-linux-arm64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linux-ppc64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.3.tgz",
+-      "integrity": "sha512-sMd8rDxmpLOwv/7N44klFjOD5DUO7FLdjiXDI0hoxYaf7Ar262dQIEkosE98bps+5HPLtp/EvNqeqQtOycP/IA==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.4.tgz",
++      "integrity": "sha512-2oYZJeIl4kCcMGk4ouZVjnkCtFrpQFlNEtJ6GbxzhHQchwH0NH/qEb9ykmOl29dqwMq+JhFdZn+1ak2FKhI9fQ==",
+       "cpu": [
+         "ppc64"
+       ],
+@@ -1313,13 +1313,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-ppc64": "1.3.2"
++        "@img/sharp-libvips-linux-ppc64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linux-riscv64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.3.tgz",
+-      "integrity": "sha512-0Eob78yjlYPfL5vMNWAW55l3R9Y6BQS/gOfe0ZcP9mEz9ohhKSt4im1hayiknXgf8AWrFqMvJcKIdmLmEe7yeQ==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.4.tgz",
++      "integrity": "sha512-cPbNChoRURAWdebDIHSenxRpgEdy7JkPydSnUxRm9VvKD7m0/xVaR/8Fzlu81pk5nHEvHH87UZUA7cTtwnbJSA==",
+       "cpu": [
+         "riscv64"
+       ],
+@@ -1338,13 +1338,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-riscv64": "1.3.2"
++        "@img/sharp-libvips-linux-riscv64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linux-s390x": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.3.tgz",
+-      "integrity": "sha512-KgAxQ0DxpNOq1rG2t5cgTgShJFGSuU7XO45cqC+1NVOuZnP6tlgZRuSYOfNupGkHID0o3cJOsw4DVeJpMovcGw==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.4.tgz",
++      "integrity": "sha512-RY0JFY8Fd6RonCBtHz+DvadaPkXDSI1AUn6yWL9TipqkZ1vY8w8evqdgyDFnkm4/K1ve1TvZiaePP5oSd4+WVQ==",
+       "cpu": [
+         "s390x"
+       ],
+@@ -1363,13 +1363,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-s390x": "1.3.2"
++        "@img/sharp-libvips-linux-s390x": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linux-x64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.3.tgz",
+-      "integrity": "sha512-8pqvxubL2PGdhlPy6GLqzDYMUjyRmKAwKHYKixpdJYBUK7PJ0C029XdsnpFIdgRZG68fZiGdHVWcKPvtiPB4cA==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.4.tgz",
++      "integrity": "sha512-9qvvEAuk8k89TfWUoX2htWjbAMX8p+NxCppjpcg5k6xMsjhBQPTsoIh36h9Qde4WRuGpJeYnOjdosDn/cnv+OA==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1388,13 +1388,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linux-x64": "1.3.2"
++        "@img/sharp-libvips-linux-x64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linuxmusl-arm64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.3.tgz",
+-      "integrity": "sha512-Vz0iQjzzcSX3HCbfwFfCSG/9SCIqyO0mH2sXyiHaAYfBk0cRsCWXRyQYX0ovCK/PAQBbTzQ0dsPQHh5MAFL59w==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.4.tgz",
++      "integrity": "sha512-KB5jxpfWQTr0nc3xdHtWChdbifHrBGsd2SM62Eyxrl8afikm+f5qGBU75SJIZBT/S1MC8XyacdlXBMSWq6OURA==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1413,13 +1413,13 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linuxmusl-arm64": "1.3.2"
++        "@img/sharp-libvips-linuxmusl-arm64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-linuxmusl-x64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.3.tgz",
+-      "integrity": "sha512-6O1NPKcDVj9QEdg7Hx549EX8U0rp6yXQERqru6yRN7fGBn32UvIRJUlWnk+8xDCiG76hXVBbX82NZ/ZKr0euIg==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.4.tgz",
++      "integrity": "sha512-f+eZJZIQNEEd26RPSW+76chwOf1XtA2Y/O+5ocVyLliHkeih3e+jhLVBdNTd2rS3IbNXK8+ug93Vf5ZXtF5Lxg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1438,17 +1438,17 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-libvips-linuxmusl-x64": "1.3.2"
++        "@img/sharp-libvips-linuxmusl-x64": "1.3.3"
+       }
+     },
+     "node_modules/@img/sharp-wasm32": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.3.tgz",
+-      "integrity": "sha512-cZ0XkcYGpHZkqW6iCkqTcmUC0CD9DhD5d/qeZlZkfRBn6GnHniZXLUo5+9xw8Iv76YE6LQFN9YNBlKREcCG76w==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.4.tgz",
++      "integrity": "sha512-zQnl4Kwp7Q6NHsENtU2T/00Zi+w3AQNwz3+UaTyVBy2FpXrzXzGjndpK61onhZjRtRpQXxCTeqw19bVyXOh7jA==",
+       "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+       "optional": true,
+       "dependencies": {
+-        "@emnapi/runtime": "^1.11.1"
++        "@emnapi/runtime": "^1.11.3"
+       },
+       "engines": {
+         "node": ">=20.9.0"
+@@ -1458,16 +1458,16 @@
+       }
+     },
+     "node_modules/@img/sharp-webcontainers-wasm32": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.3.tgz",
+-      "integrity": "sha512-2rnq7bX3NzeR2T4YWgz8qiG4h3TSdMe+vN1iQXpJleSJ3SM5zQ8Fy2SyyXAWlbxpEZ2Y+Z4u1BePgJEYbSy80Q==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.4.tgz",
++      "integrity": "sha512-ESfNkywmCfPNyaZjxooddJQiQ+l/nTpGEOGthxiLnIHXC/CmcBixnfwUleX9mCz9ovrUUvKMap/pm8RYbzfwaA==",
+       "cpu": [
+         "wasm32"
+       ],
+       "license": "Apache-2.0",
+       "optional": true,
+       "dependencies": {
+-        "@img/sharp-wasm32": "0.35.3"
++        "@img/sharp-wasm32": "0.35.4"
+       },
+       "engines": {
+         "node": ">=20.9.0"
+@@ -1477,9 +1477,9 @@
+       }
+     },
+     "node_modules/@img/sharp-win32-arm64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.3.tgz",
+-      "integrity": "sha512-4bPwFdMbeC4JQ8L8LOyWp6nsHcboP5fxkp6iPOXz2Vg49R42TuMs2whkJ5OAP4/Ul035qOzy0AecOF9VOscn4w==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.4.tgz",
++      "integrity": "sha512-iNdlBX9gLVvqe2I3uIJSIKTq6wckP/DYxZtcqxm09x5Gi24DnFBmPAWZmr60ZyYMG0xlzo6goG3670ar+RXvRw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1496,9 +1496,9 @@
+       }
+     },
+     "node_modules/@img/sharp-win32-ia32": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.3.tgz",
+-      "integrity": "sha512-r53mXsBN6lFUDiST764SvgwUdHAqM4rPAiDzAmf4fLoB6X/rkfyTrLCg6+g17wJJiCmB3JYgHuUldCWUIRFSXw==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.4.tgz",
++      "integrity": "sha512-kqRsbaa5CS6KHlpxnN7WhE6vAAugXyZButpRdvDWetlv6Qv4N9WTcrWzF7tXfB9T7MsoadqdI8hmwLq6UlLvtw==",
+       "cpu": [
+         "ia32"
+       ],
+@@ -1515,9 +1515,9 @@
+       }
+     },
+     "node_modules/@img/sharp-win32-x64": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.3.tgz",
+-      "integrity": "sha512-D4y1vNeZrIIJCN+uHaWVtH86B+aCrdMYYjicy9pXHvbGZeGYLLSd3wdVuC37FxVXlU1ARsk84eKWfWMXGYEqvA==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.4.tgz",
++      "integrity": "sha512-XtmnYhBcrORsJ4XJngyzr/EWP0hRZLAZRFaApdKuviyqF78+ylxh2y06ZmtULAMOnObJ3ucpN0AcwSWnMowTRg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1606,25 +1606,58 @@
+       }
+     },
+     "node_modules/@next/env": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.2.11.tgz",
+-      "integrity": "sha512-0do5A3BJ2gxWr0ZCMcD6BhW+e595jyxdTl3rXTS6lOtD8ektMiW6CO+EPwt1Eca1DBnm90r/7GdiKWBKxH++DA==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.3.3.tgz",
++      "integrity": "sha512-U2eYQRwXj+dsqxV79zFqExDdatnNY/ZWc2nsJU1p/OgT7fd3dXwlF6OjYaFQCfMoeTA19PWq+wVmYgimVA+V+g==",
+       "license": "MIT"
+     },
+     "node_modules/@next/eslint-plugin-next": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.2.11.tgz",
+-      "integrity": "sha512-vMEf/aXOpzFFdtIvFYOnIDPKb0xBbrXONsz83CcKdRrekfxNdL8PNkq5qHqAHSXVlIifnX68LOMaxr3z5PkeLQ==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.3.3.tgz",
++      "integrity": "sha512-pbEh30vvjKpDoTAmo1v3q2uM4JUi8QaEBpbmjWvGfoec2jLghy/WNtvzAT0bk+Ik9oz6etjt4YjXEk4BQnicCw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
++        "@eslint-community/eslint-utils": "4.9.1",
+         "fast-glob": "3.3.1"
+       }
+     },
++    "node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils": {
++      "version": "4.9.1",
++      "resolved": "https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.9.1.tgz",
++      "integrity": "sha512-phrYmNiYppR7znFEdqgfWHXR6NCkZEK7hwWDHZUjit/2/U0r6XvkDl0SYnoM51Hq7FhCGdLDT6zxCCOY1hexsQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "eslint-visitor-keys": "^3.4.3"
++      },
++      "engines": {
++        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/eslint"
++      },
++      "peerDependencies": {
++        "eslint": "^6.0.0 || ^7.0.0 || >=8.0.0"
++      }
++    },
++    "node_modules/@next/eslint-plugin-next/node_modules/eslint-visitor-keys": {
++      "version": "3.4.3",
++      "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz",
++      "integrity": "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/eslint"
++      }
++    },
+     "node_modules/@next/swc-darwin-arm64": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.2.11.tgz",
+-      "integrity": "sha512-wryL4pjKmDwGv2ox6+GZDFxvmtSRLqApBR8kL1j4+vhB7Z5vJC/zAnXpiR9Xkfzl0AS8WLMnsuGV/UKI67/rrw==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.3.3.tgz",
++      "integrity": "sha512-8Hiv32QJPwdV6KYJ8meR9SBA061tQqnIKTJDocvOXlEQqib0xMFpzArosuffFUUc0sslbh7QQ8a3Yey1QV8EIw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1638,9 +1671,9 @@
+       }
+     },
+     "node_modules/@next/swc-darwin-x64": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.2.11.tgz",
+-      "integrity": "sha512-aZl2j4f/fLyjQvOhv0Oe9UaMAQHolYpKhctsoYzplSumKJKPUmgjcf6545aBtysLTcu994TREd0+pSgNE4ohmg==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.3.3.tgz",
++      "integrity": "sha512-A1lgKgwVchRYmSe467zdwhxT9040dd8lH+o65sL5Jet8fjB4kegw/rDyPIpYVRb6jAqwXFOJpjIXJLxQKLiE3A==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1654,9 +1687,9 @@
+       }
+     },
+     "node_modules/@next/swc-linux-arm64-gnu": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.2.11.tgz",
+-      "integrity": "sha512-5jEriyEnH/LWFy27L2ZG0XaLlyEJIjhsImEsiS9P563PKEVp2BVups/xfOucIrsvVntp11oNcZwjHvaDPYVB5g==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.3.3.tgz",
++      "integrity": "sha512-bf0FIssMFueU2dm7vQEWWxk0c8UjKTdW0yzuh0sQsD8pf1+KCLDdaqhYZNMYGmXwEOiHAUzgBKudovIlcvvBjg==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1673,9 +1706,9 @@
+       }
+     },
+     "node_modules/@next/swc-linux-arm64-musl": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.2.11.tgz",
+-      "integrity": "sha512-eIjcpx2fnnFSSkZDbTxy74KnokUXDjfoLClpWelfgHLf621aTqswhwXQ7GkD5K5rplrS6LZ/Bj+mVuvzluBOEg==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.3.3.tgz",
++      "integrity": "sha512-W7viwCk9JY/cAkdz/A273rd5bb3RgT/IHwR7Upv90tunjBWNtAAhGhoecHh+teRNRSinuAFmE+l7fwZ4YKkrXg==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1692,9 +1725,9 @@
+       }
+     },
+     "node_modules/@next/swc-linux-x64-gnu": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.2.11.tgz",
+-      "integrity": "sha512-8WgzpaWMs46qJT9kiV47cje86L0x/Mu9t8/Gwj+pnbgW3rETVfCnaScPjlYUwNScpOozdcIMHWmAvuZJUonR2w==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.3.3.tgz",
++      "integrity": "sha512-0W46zw1N3ODpI6n0GeivHvvob1pooozgZVqy65k0mh4/7vr+FbY9+WpHzNVXjHipJf/A3FDheBG19H1s5A25rA==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1711,9 +1744,9 @@
+       }
+     },
+     "node_modules/@next/swc-linux-x64-musl": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.2.11.tgz",
+-      "integrity": "sha512-I3UgPds7G4ZYnTb/H+5GBGuUT2DhAk6j0mL6A4s63RjFs74wB2hOWP0vaxsK+3NJraExt3eYEPQ/UtT0x/64Nw==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.3.3.tgz",
++      "integrity": "sha512-H4mBso8ZTMBPtdT0PN0pBx2ayTvQuTuvS6qT13d77yVFJXAPCxkyIhLTmdMaGTJs0krQYI/qpzdHijCeihXhbg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1730,9 +1763,9 @@
+       }
+     },
+     "node_modules/@next/swc-win32-arm64-msvc": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.2.11.tgz",
+-      "integrity": "sha512-n89CjtcThnjrwgJMAiI5xbqwLY51zvwC9tSlArmVndAJLYVl9T9UAdlkXTmZvE++idoXe8KdglQlhNRdUp1c6g==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.3.3.tgz",
++      "integrity": "sha512-cTMUJpcEGmeywofCUfhR+rSsoE33+rVPnPEYNTNdLNlsOeEg/vktOsKUSTb28vUGqD2jkm4Zaskcwn7OCI6FQg==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -1746,9 +1779,9 @@
+       }
+     },
+     "node_modules/@next/swc-win32-x64-msvc": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.2.11.tgz",
+-      "integrity": "sha512-md8CLNggS1Dx9pUgApzps5uAf+N8GN9xywzmNx9vHAWo94HtBwCCqkSnhIrdfQe83Dhz8Lfo/20Nb1Zxal092w==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.3.3.tgz",
++      "integrity": "sha512-2VR4cTBzHXaBjnGsuH6GyJjENzQOmHeAh11uY1iUhjm3j5dEUrVJuUj+VL78jaGi/Dik8xS76zEj18BsFhlVZQ==",
+       "cpu": [
+         "x64"
+       ],
+@@ -1913,9 +1946,9 @@
+       }
+     },
+     "node_modules/@swc/helpers": {
+-      "version": "0.5.15",
+-      "resolved": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.15.tgz",
+-      "integrity": "sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==",
++      "version": "0.5.23",
++      "resolved": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.23.tgz",
++      "integrity": "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==",
+       "license": "Apache-2.0",
+       "dependencies": {
+         "tslib": "^2.8.0"
+@@ -3681,13 +3714,13 @@
+       }
+     },
+     "node_modules/eslint-config-next": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.2.11.tgz",
+-      "integrity": "sha512-FIpbK/dUyxUExchDB7eBg3k+VU8R2iR/Cx9/kqTBUTFv2bOIR9aRrpno4rvAQ9VhiPQAyFKNA2NlZwouGWtclA==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.3.3.tgz",
++      "integrity": "sha512-teqtsR26tnlfXFHfVLTM/4tzEzU8DMu6GS1sddZzhfGzgd2f2ofbgDUcsk6cssSCzX6Tk6fmWifJcdANSdPJrw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@next/eslint-plugin-next": "16.2.11",
++        "@next/eslint-plugin-next": "16.3.3",
+         "eslint-import-resolver-node": "^0.3.6",
+         "eslint-import-resolver-typescript": "^3.5.2",
+         "eslint-plugin-import": "^2.32.0",
+@@ -5304,16 +5337,16 @@
+       "license": "MIT"
+     },
+     "node_modules/next": {
+-      "version": "16.2.11",
+-      "resolved": "https://registry.npmjs.org/next/-/next-16.2.11.tgz",
+-      "integrity": "sha512-B339zaqbyK8cmxhoAvLrcwoabwCP1wz21zSzfqxqXAemTu2BXnH7tQnfcglKv1vnMUIDBc+Hth7XODQriTZiRQ==",
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/next/-/next-16.3.3.tgz",
++      "integrity": "sha512-tuRTx1nQ/yVw83cwJBo9F+njGUgMn3UHQycreWHB8XsStvvAh1AthbI8/4IpKnFaF58F+iSiHejYOlMQ/eq83g==",
+       "license": "MIT",
+       "dependencies": {
+-        "@next/env": "16.2.11",
+-        "@swc/helpers": "0.5.15",
++        "@next/env": "16.3.3",
++        "@swc/helpers": "0.5.23",
+         "baseline-browser-mapping": "^2.9.19",
+         "caniuse-lite": "^1.0.30001579",
+-        "postcss": "8.4.31",
++        "postcss": "8.5.23",
+         "styled-jsx": "5.1.6"
+       },
+       "bin": {
+@@ -5323,15 +5356,15 @@
+         "node": ">=20.9.0"
+       },
+       "optionalDependencies": {
+-        "@next/swc-darwin-arm64": "16.2.11",
+-        "@next/swc-darwin-x64": "16.2.11",
+-        "@next/swc-linux-arm64-gnu": "16.2.11",
+-        "@next/swc-linux-arm64-musl": "16.2.11",
+-        "@next/swc-linux-x64-gnu": "16.2.11",
+-        "@next/swc-linux-x64-musl": "16.2.11",
+-        "@next/swc-win32-arm64-msvc": "16.2.11",
+-        "@next/swc-win32-x64-msvc": "16.2.11",
+-        "sharp": "^0.34.5"
++        "@next/swc-darwin-arm64": "16.3.3",
++        "@next/swc-darwin-x64": "16.3.3",
++        "@next/swc-linux-arm64-gnu": "16.3.3",
++        "@next/swc-linux-arm64-musl": "16.3.3",
++        "@next/swc-linux-x64-gnu": "16.3.3",
++        "@next/swc-linux-x64-musl": "16.3.3",
++        "@next/swc-win32-arm64-msvc": "16.3.3",
++        "@next/swc-win32-x64-msvc": "16.3.3",
++        "sharp": "^0.35.3"
+       },
+       "peerDependencies": {
+         "@opentelemetry/api": "^1.1.0",
+@@ -6012,9 +6045,9 @@
+       }
+     },
+     "node_modules/sharp": {
+-      "version": "0.35.3",
+-      "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.3.tgz",
+-      "integrity": "sha512-ej0zVHuZGHCiABXcNxeYhpRnPNPAcvbG8RMdBAhDAxLKkCRVSpK3Iyu7qbqw3JMzoj0REeM6f3tJLtVwl0023Q==",
++      "version": "0.35.4",
++      "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.4.tgz",
++      "integrity": "sha512-n++8XWcj+jCOr2IOl7h8LbKnGBDY4aPbmprMONBNFdn0ImXqpGVv5zliDs0V9HbmbCQLpbuo2ej9rAoOQTvMDA==",
+       "license": "Apache-2.0",
+       "optional": true,
+       "dependencies": {
+@@ -6029,31 +6062,31 @@
+         "url": "https://opencollective.com/libvips"
+       },
+       "optionalDependencies": {
+-        "@img/sharp-darwin-arm64": "0.35.3",
+-        "@img/sharp-darwin-x64": "0.35.3",
+-        "@img/sharp-freebsd-wasm32": "0.35.3",
+-        "@img/sharp-libvips-darwin-arm64": "1.3.2",
+-        "@img/sharp-libvips-darwin-x64": "1.3.2",
+-        "@img/sharp-libvips-linux-arm": "1.3.2",
+-        "@img/sharp-libvips-linux-arm64": "1.3.2",
+-        "@img/sharp-libvips-linux-ppc64": "1.3.2",
+-        "@img/sharp-libvips-linux-riscv64": "1.3.2",
+-        "@img/sharp-libvips-linux-s390x": "1.3.2",
+-        "@img/sharp-libvips-linux-x64": "1.3.2",
+-        "@img/sharp-libvips-linuxmusl-arm64": "1.3.2",
+-        "@img/sharp-libvips-linuxmusl-x64": "1.3.2",
+-        "@img/sharp-linux-arm": "0.35.3",
+-        "@img/sharp-linux-arm64": "0.35.3",
+-        "@img/sharp-linux-ppc64": "0.35.3",
+-        "@img/sharp-linux-riscv64": "0.35.3",
+-        "@img/sharp-linux-s390x": "0.35.3",
+-        "@img/sharp-linux-x64": "0.35.3",
+-        "@img/sharp-linuxmusl-arm64": "0.35.3",
+-        "@img/sharp-linuxmusl-x64": "0.35.3",
+-        "@img/sharp-webcontainers-wasm32": "0.35.3",
+-        "@img/sharp-win32-arm64": "0.35.3",
+-        "@img/sharp-win32-ia32": "0.35.3",
+-        "@img/sharp-win32-x64": "0.35.3"
++        "@img/sharp-darwin-arm64": "0.35.4",
++        "@img/sharp-darwin-x64": "0.35.4",
++        "@img/sharp-freebsd-wasm32": "0.35.4",
++        "@img/sharp-libvips-darwin-arm64": "1.3.3",
++        "@img/sharp-libvips-darwin-x64": "1.3.3",
++        "@img/sharp-libvips-linux-arm": "1.3.3",
++        "@img/sharp-libvips-linux-arm64": "1.3.3",
++        "@img/sharp-libvips-linux-ppc64": "1.3.3",
++        "@img/sharp-libvips-linux-riscv64": "1.3.3",
++        "@img/sharp-libvips-linux-s390x": "1.3.3",
++        "@img/sharp-libvips-linux-x64": "1.3.3",
++        "@img/sharp-libvips-linuxmusl-arm64": "1.3.3",
++        "@img/sharp-libvips-linuxmusl-x64": "1.3.3",
++        "@img/sharp-linux-arm": "0.35.4",
++        "@img/sharp-linux-arm64": "0.35.4",
++        "@img/sharp-linux-ppc64": "0.35.4",
++        "@img/sharp-linux-riscv64": "0.35.4",
++        "@img/sharp-linux-s390x": "0.35.4",
++        "@img/sharp-linux-x64": "0.35.4",
++        "@img/sharp-linuxmusl-arm64": "0.35.4",
++        "@img/sharp-linuxmusl-x64": "0.35.4",
++        "@img/sharp-webcontainers-wasm32": "0.35.4",
++        "@img/sharp-win32-arm64": "0.35.4",
++        "@img/sharp-win32-ia32": "0.35.4",
++        "@img/sharp-win32-x64": "0.35.4"
+       },
+       "peerDependenciesMeta": {
+         "@types/node": {
+diff --git a/package.json b/package.json
+index d8f0c3c..338a15d 100644
+--- a/package.json
++++ b/package.json
+@@ -16,7 +16,7 @@
+   "dependencies": {
+     "@supabase/ssr": "^0.6.1",
+     "@supabase/supabase-js": "^2.105.4",
+-    "next": "^16.2.11",
++    "next": "16.3.3",
+     "react": "^19.1.0",
+     "react-dom": "^19.1.0",
+     "three": "^0.160.0"
+@@ -24,7 +24,7 @@
+   "overrides": {
+     "postcss": ">=8.5.23",
+     "nanoid": ">=3.3.18",
+-    "sharp": ">=0.35.0"
++    "sharp": ">=0.35.4"
+   },
+   "devDependencies": {
+     "@types/node": "^22.15.21",
+@@ -32,7 +32,7 @@
+     "@types/react-dom": "^19.1.5",
+     "@types/three": "^0.160.0",
+     "eslint": "^9.39.5",
+-    "eslint-config-next": "^16.2.11",
++    "eslint-config-next": "16.3.3",
+     "tsx": "^4.23.13",
+     "typescript": "^5.8.3"
+   },

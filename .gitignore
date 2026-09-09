@@ -12,3 +12,6 @@ postman/*.generated.postman_environment.json
 
 # dry-run local secrets (never commit)
 dry-run/*.local.*
+
+# throwaway local seeders (dummy accounts, never commit)
+scripts/.tmp-*
