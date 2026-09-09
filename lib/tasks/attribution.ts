@@ -4,6 +4,9 @@ import { aggregateVisibility } from "@/lib/visibility/aggregator";
 import { SCORE_VERSION_V2 } from "@/lib/visibility/constants";
 import { loadVisibilitySamples } from "@/lib/visibility/sample-store";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { SCORE_VERSION_V3 } from "@/lib/visibility/v3/constants";
+import { loadV3Samples } from "@/lib/visibility/v3/read-model";
 
 // "Visibility Trend Since You Shipped", leading-indicator measurement, never
 // causal attribution. Baseline is captured at ship time (7-day window ending
@@ -33,6 +36,8 @@ export interface PromptSnapshot {
   sampleCount: number;
   expectedSampleCount: number;
   completeness: number;
+  /** Pipeline the figure was computed on. Only set on snapshots read back from storage. */
+  aggregatorVersion?: string | null;
 }
 
 export interface PromptDelta {
@@ -150,6 +155,17 @@ function expectedCountFor(task: TaskLike): number {
   return cadence * platforms * 7;
 }
 
+/**
+ * Which pipeline this workspace is measured on. v3 writes visibility_raw_answers /
+ * visibility_analyses; visibility_samples has had no writer since the v3 swap, so a v3 workspace
+ * read through the legacy loader always saw zero samples and every shipped task was filed
+ * "unmeasurable". The value is also stamped on each snapshot so a baseline can never be silently
+ * compared against a different measurement basis.
+ */
+export function aggregatorVersionFor(workspaceId: string): string {
+  return isV3EnabledForWorkspace(workspaceId) ? SCORE_VERSION_V3 : SCORE_VERSION_V2;
+}
+
 async function loadWindowSamples(
   workspaceId: string,
   windowEnd: Date,
@@ -158,9 +174,21 @@ async function loadWindowSamples(
   // Load enough history to cover a 7-day window ending at windowEnd even when
   // the cron runs late; loader always measures back from "now".
   const daysBack = Math.ceil((now.getTime() - windowEnd.getTime()) / 86_400_000) + 8;
+  const windowDays = Math.min(Math.max(daysBack, 8), 45);
+  if (isV3EnabledForWorkspace(workspaceId)) {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return [];
+    // Same read model the dashboard uses, so a task's "before/after" is computed from exactly the
+    // rows the customer sees on the Visibility page.
+    const loaded = await loadV3Samples(workspaceId, windowDays, {
+      supabase,
+      now: () => now,
+    });
+    return loaded.samples;
+  }
   return loadVisibilitySamples({
     workspaceId,
-    windowDays: Math.min(Math.max(daysBack, 8), 45),
+    windowDays,
     scoreVersion: SCORE_VERSION_V2,
   });
 }
@@ -170,7 +198,8 @@ async function persistSnapshots(
   snapshotType: "pre_ship" | "day_28" | "day_60" | "recheck",
   snapshots: PromptSnapshot[],
   windowEnd: Date,
-  planAtSnapshot: string | null
+  planAtSnapshot: string | null,
+  aggregatorVersion: string
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
   if (!supabase || snapshots.length === 0) return;
@@ -186,7 +215,7 @@ async function persistSnapshots(
       completeness: s.completeness,
       window_start: windowStart.toISOString(),
       window_end: windowEnd.toISOString(),
-      aggregator_version: SCORE_VERSION_V2,
+      aggregator_version: aggregatorVersion,
       measurement_version: MEASUREMENT_VERSION,
       plan_at_snapshot: planAtSnapshot,
     })),
@@ -202,7 +231,7 @@ async function loadActiveSnapshots(
   if (!supabase) return [];
   const { data } = await supabase
     .from("attribution_snapshots")
-    .select("prompt_text, visibility_score, sample_count, expected_sample_count, completeness")
+    .select("prompt_text, visibility_score, sample_count, expected_sample_count, completeness, aggregator_version")
     .eq("task_id", taskId)
     .eq("snapshot_type", snapshotType)
     .is("invalidated_at", null);
@@ -213,7 +242,26 @@ async function loadActiveSnapshots(
     sampleCount: Number(row.sample_count ?? 0),
     expectedSampleCount: Number(row.expected_sample_count ?? 0),
     completeness: Number(row.completeness ?? 0),
+    aggregatorVersion:
+      row.aggregator_version === null || row.aggregator_version === undefined
+        ? null
+        : String(row.aggregator_version),
   }));
+}
+
+/**
+ * True when the baseline was computed on a different pipeline than the one measuring now. Two
+ * pipelines do not produce the same number for the same week, so differencing across the swap
+ * would invent movement that never happened. Snapshots written before this field existed carry
+ * null and are treated as "same pipeline" rather than voided.
+ */
+function baselinePipelineMismatch(
+  snapshots: PromptSnapshot[],
+  currentVersion: string
+): boolean {
+  return snapshots.some(
+    (s) => typeof s.aggregatorVersion === "string" && s.aggregatorVersion !== currentVersion
+  );
 }
 
 /**
@@ -282,7 +330,8 @@ export async function captureBaseline(task: TaskLike, now: Date): Promise<void> 
       "pre_ship",
       [...usable, contextSnapshot],
       now,
-      task.planAtShip
+      task.planAtShip,
+      aggregatorVersionFor(task.workspaceId)
     );
 
     const notes: string[] = [];
@@ -433,9 +482,24 @@ async function measureTask(
   const dueAt = phase === "day_28" ? task.day28DueAt : task.day60DueAt;
   const windowEnd = dueAt ? new Date(dueAt) : now;
 
+  const aggregatorVersion = aggregatorVersionFor(task.workspaceId);
   const pre = await loadActiveSnapshots(task.id, "pre_ship");
   const prePrompts = pre.filter((s) => s.promptText !== CONTEXT_PROMPT_KEY);
   const preContext = pre.find((s) => s.promptText === CONTEXT_PROMPT_KEY) ?? null;
+  if (baselinePipelineMismatch(prePrompts, aggregatorVersion)) {
+    // The baseline was measured on the other pipeline. Showing a delta across that boundary would
+    // report a measurement change as a visibility change, so we report nothing instead.
+    await supabase
+      .from("tasks")
+      .update({
+        measurement_status: "unmeasurable",
+        measurement_reason: "baseline_missing",
+        attribution_note:
+          "The measurement pipeline changed after this task shipped, so the pre-ship baseline is not comparable to today's numbers.",
+      })
+      .eq("id", row.id);
+    return;
+  }
   if (prePrompts.length === 0) {
     await supabase
       .from("tasks")
@@ -495,7 +559,8 @@ async function measureTask(
     phase,
     post.filter((s) => s.visibilityScore !== null),
     windowEnd,
-    task.planAtShip
+    task.planAtShip,
+    aggregatorVersion
   );
 
   // Overlap detection vs other shipped tasks touching the same prompts.
@@ -643,6 +708,13 @@ export async function recheckTrend(
     (s) => s.promptText !== CONTEXT_PROMPT_KEY
   );
   if (pre.length === 0) return { ok: false, error: "Baseline missing" };
+  if (baselinePipelineMismatch(pre, aggregatorVersionFor(workspaceId))) {
+    return {
+      ok: false,
+      error:
+        "The measurement pipeline changed after this task shipped, so the baseline is not comparable",
+    };
+  }
 
   const samples = await loadWindowSamples(workspaceId, now, now);
   if (samples.length === 0) return { ok: false, error: "No new samples yet" };

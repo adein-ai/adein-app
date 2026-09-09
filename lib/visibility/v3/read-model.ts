@@ -449,6 +449,17 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
     const mentionRate =
       eligible.length > 0 ? eligible.filter((s) => s.brandMentioned).length / eligible.length : null;
 
+    // Founder ruling: the customer-visible visibility number IS the mention rate. The tile used to
+    // print the retired composite (0.5*mentionRate + 0.3*positionQuality + 0.2*llmCoverage) as its
+    // headline while the same tile's footer printed this engine's mention rate, so one engine
+    // showed two different unlabelled numbers in one view. The headline is now the same quantity
+    // as the footer, expressed 0..100, computed from the same `eligible` set so the two can never
+    // drift apart. The aggregate is still consulted for its null gate only: when it declines to
+    // score (too little data to stand behind), the headline stays "not measured yet" rather than
+    // printing a rate we would not publish. Prominence stays out of this number entirely.
+    const headlineRate =
+      aggregate !== null && aggregate.score !== null && mentionRate !== null ? mentionRate * 100 : null;
+
     const fallbackCount = series?.byMethod.api_fallback.length ?? 0;
     const note =
       method === "browser_collector" && fallbackCount > 0
@@ -465,7 +476,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
       methodLabel,
       locationLabel,
       previewLabel,
-      score: aggregate?.score ?? null,
+      score: headlineRate,
       mentionRate,
       sampleCount: primaryRows.filter((row) => !row.raw.is_branded).length,
       expectedCount: collectable.has(engine) ? expectedPerEngine : 0,

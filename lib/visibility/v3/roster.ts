@@ -1,6 +1,6 @@
 // Which engines a workspace runs, and through which method. Entitlement minus kill switch
 // minus "not configured" (no key / no dataset); the method is decided per run kind.
-import { collectorVendorFor, disabledEngines, isCollectorEnabled } from "./config";
+import { collectorVendorFor, disabledEngines, isCollectorEnabled, isV3EnabledForWorkspace } from "./config";
 import {
   API_ENGINES,
   COLLECTOR_ONLY_ENGINES,
@@ -39,15 +39,25 @@ export async function loadWorkspaceRoster(workspaceId: string, deps: PipelineDep
     // entitlements table or column missing pre-migration: no add-ons
   }
 
-  // A read fault must never be read as "no profile": that would stamp the default market and
-  // language onto every row collected today and ignore the collector opt-out, and a later retry
+  // brand_profiles.market / markets / language / collector_opt_out arrive with the v3 migration,
+  // so the select below only exists for a workspace that is on v3. Same gate as the other v3 call
+  // sites (lib/scan-store.ts loadDashboardPayload, lib/workspace-data.ts). Reading those columns on
+  // a workspace that is not on v3 errors pre-migration, and the fail-closed throw underneath turns
+  // that into a permanent 503 on every read-only surface that asks for a roster.
+  //
+  // Within v3 a read fault must never be read as "no profile": that would stamp the default market
+  // and language onto every row collected today and ignore the collector opt-out, and a later retry
   // cannot correct rows that are already stored. Fail closed instead; both callers handle a throw.
-  const { data: brand, error: brandError } = await supabase
-    .from("brand_profiles")
-    .select("market, markets, language, collector_opt_out")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-  if (brandError) throw new StorageWriteError("brand_profiles", brandError.code);
+  let brand: Record<string, unknown> | null = null;
+  if (isV3EnabledForWorkspace(workspaceId)) {
+    const { data, error: brandError } = await supabase
+      .from("brand_profiles")
+      .select("market, markets, language, collector_opt_out")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (brandError) throw new StorageWriteError("brand_profiles", brandError.code);
+    brand = (data as Record<string, unknown> | null) ?? null;
+  }
   const marketRaw = String(brand?.market ?? "US").toUpperCase();
   const market = MARKET_RE.test(marketRaw) ? marketRaw : "US";
   const languageRaw = String(brand?.language ?? "en").toLowerCase();

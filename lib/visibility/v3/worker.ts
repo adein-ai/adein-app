@@ -257,6 +257,24 @@ async function releaseAfterStorageFault(run: RunRow, deps: PipelineDeps): Promis
 }
 
 /**
+ * A spend block is transient, not a verdict on the run: the guard failed closed and bought nothing,
+ * but whatever was already paid for is stored and must still be finishable. The run is closed with
+ * its real counts and, when the block landed in stage 2 (status `analysing`), a `recovery_after` so
+ * recoverClosedRuns re-runs the analysis once the reservation window reopens. Without it, answers
+ * that are already paid for, collected and stored would never be analysed by anything.
+ * Every path that can surface a SpendBlockedError closes through here, so the convention is one.
+ */
+async function closeAfterSpendBlock(run: RunRow, deps: PipelineDeps): Promise<RunRow> {
+  const latest = await current(run, deps);
+  const c = countRows(await loadRawAnswersForRun(run.id, deps));
+  await releaseRun(run.id, { status: c.delivered ? "partial" : "failed", error: "spend_guard",
+    delivered_count: c.delivered, ok_count: c.ok, no_surface_count: c.noSurface,
+    recovery_after: latest.status === "analysing" ? new Date(deps.now().getTime() + 3_600_000).toISOString() : null,
+    completed_at: deps.now().toISOString() }, deps);
+  return current(run, deps);
+}
+
+/**
  * Close a run whose vendor answers are stored but cannot be analysed: the workspace has no brand
  * profile (deleted between submit and completion, R4-L3). Stage 2 is brand-aware, so the run ends here
  * rather than being analysed against nothing, and no fallback is bought: a missing profile is ours, not
@@ -882,15 +900,7 @@ export async function executeRun(runId: string, deps: PipelineDeps): Promise<Run
     }
     return await runInline(run, jobs, deps, (request) => deps.generateAnswer(request));
   } catch (err) {
-    if (err instanceof SpendBlockedError) {
-      const latest = await current(run, deps);
-      const c = countRows(await loadRawAnswersForRun(run.id, deps));
-      await releaseRun(run.id, { status: c.delivered ? "partial" : "failed", error: "spend_guard",
-        delivered_count: c.delivered, ok_count: c.ok, no_surface_count: c.noSurface,
-        recovery_after: latest.status === "analysing" ? new Date(deps.now().getTime() + 3_600_000).toISOString() : null,
-        completed_at: deps.now().toISOString() }, deps);
-      return current(run, deps);
-    }
+    if (err instanceof SpendBlockedError) return closeAfterSpendBlock(run, deps);
     if (isRetryableError(err)) {
       // A transient storage fault (R2-L5) leaves the run where it is (queued or running) with the lock
       // dropped; the tick resumes it from its stored rows. Nothing paid for is discarded.
@@ -927,6 +937,12 @@ export async function completeRun(runId: string, deps?: PipelineDeps): Promise<R
     await releaseRun(run.id, { status: "failed", error: "unknown_vendor", completed_at: deps.now().toISOString() }, deps);
     return current(run, deps);
   } catch (err) {
+    // The vendor job is delivered and stored by the time stage 2 runs, so a spend block here is a
+    // transient budget state, never a failed delivery: it closes with counts and a recovery window
+    // (never a fallback purchase, which would rebuy answers we already hold). Without this branch the
+    // run fell through to the permanent-failure close below with no recovery_after, orphaning paid
+    // answers that were collected but never analysed.
+    if (err instanceof SpendBlockedError) return await closeAfterSpendBlock(run, deps);
     // A storage fault (R3-L1) is ours, not the vendor's: the job is paid for and its rows are stored, so
     // the run is left where it is with the lock dropped, deadline or not. Buying a fallback for a failed
     // insert would discard delivered answers and spend the fallback budget on nothing. The retry is
@@ -978,6 +994,11 @@ export async function expireRun(runId: string, deps: PipelineDeps): Promise<RunR
   try {
     return await resumeRun(run, deps);
   } catch (err) {
+    // Resuming re-enters stage 2, so it can be spend-blocked exactly like completeRun. Rethrowing
+    // left the run in `analysing` with its lock still held: the tick only counted an error, and the
+    // stored answers waited on a stale-lock resume that would block again. Close it the same way,
+    // so recoverClosedRuns owns the retry and the lock is not held across ticks.
+    if (err instanceof SpendBlockedError) return await closeAfterSpendBlock(run, deps);
     // A storage fault while resuming (R3-L4) drops the lock and leaves the run for the next tick, with
     // the same bounded retry as completeRun (R4-L1).
     if (isStorageError(err)) return await releaseAfterStorageFault(run, deps);

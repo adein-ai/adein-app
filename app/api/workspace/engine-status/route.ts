@@ -1,5 +1,6 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
 import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { defaultDeps } from "@/lib/visibility/v3/deps";
 import { engineAvailability } from "@/lib/visibility/v3/kill-switch";
@@ -16,6 +17,15 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const workspace = await getUserPrimaryWorkspace(user.id);
     if (!workspace) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+
+    // The roster is a v3 read model: it depends on brand_profiles columns that ship with the v3
+    // migration, so asking for it on a workspace that is not on v3 fails closed and pins this route
+    // at 503. Gate it the way the other v3 consumers do (lib/scan-store.ts loadDashboardPayload,
+    // lib/workspace-data.ts). Without v3 this workspace has no engine roster at all, so the honest
+    // answer is an empty list, not a set of tiles claiming engines are entitled or available.
+    if (!isV3EnabledForWorkspace(workspace.workspaceId)) {
+      return NextResponse.json({ engines: [], roster: null });
+    }
 
     const availability = engineAvailability();
     const deps = defaultDeps();

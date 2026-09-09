@@ -262,7 +262,17 @@ export async function analyseAnswer(
   if (!llmOk) deterministicHits.llm_failed = 1;
 
   return {
-    status: "ok",
+    // "ok" is a completeness claim: it says a model read this answer and this is what it found.
+    // When the extractor could not run (no key, transport failure) or its reply was unusable, we
+    // have no such verdict, only the deterministic half. Reporting "ok" with zero extracted brands
+    // made "could not analyse" indistinguishable from "analysed and found nothing", and every
+    // consumer counted the answer as an observed non-mention, silently depressing the customer's
+    // mention rate with a number no model produced. Carrying the extractor's own failure status
+    // through (parse_error / error, both already in the AnalysisResult status enum) makes the
+    // answer read as indeterminate downstream, which drops it from the denominator instead of
+    // scoring it as an absence. The deterministic evidence below is still stored, so a later
+    // re-analysis can settle the answer without re-collecting it.
+    status: llmOk ? "ok" : llm.status,
     brandMentioned: proseMention,
     brandPosition: proseMention ? (positions.get(target) ?? null) : null,
     brandSentiment: targetDetected ? (target.llm?.sentiment ?? null) : null,
@@ -280,7 +290,9 @@ export async function analyseAnswer(
     inputTokens: llm.inputTokens,
     outputTokens: llm.outputTokens,
     costUsd: llm.costUsd,
-    // LLM failure is recorded, not fatal: the deterministic result still stands.
+    // LLM failure is recorded with its short code. The deterministic findings are kept as
+    // evidence, but the row's status above marks the analysis incomplete, so they are never
+    // published as if they were a full verdict.
     error: llmOk ? null : llm.error,
   };
 }

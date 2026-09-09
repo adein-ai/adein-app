@@ -475,13 +475,20 @@ function buildCompetitorRadar(params: {
  *  axes stay null when unknown so a point is dropped rather than parked at the
  *  origin. Sentiment is deliberately not an axis.
  *
- *  Competitor visibility is recomputed from the sample window with the same
- *  composite formula the brand's headline uses — never from the scan's
- *  truncated top_competitors counts, which mixed units on one axis and parked
- *  tracked-but-untruncated competitors at a fabricated 0%. */
+ *  X-AXIS INVARIANT: every point on this axis — brand and competitor alike — is
+ *  the MENTION RATE (mentioned answers / analysed answers x 100) over the same
+ *  sample window, per the founder ruling that customer-visible "visibility" IS
+ *  the mention rate. The retired 0.5/0.3/0.2 composite must never appear here:
+ *  it adds position-quality and llm-coverage points a 0%-mention competitor
+ *  still earns, which silently inflated competitors against a brand plotted on
+ *  a pure rate. Callers must therefore pass `mentionRate`, not a composite.
+ *  Competitor rates are recomputed from the sample window — never from the
+ *  scan's truncated top_competitors counts, which parked tracked-but-untruncated
+ *  competitors at a fabricated 0%. */
 function buildQuadrantRows(params: {
   brandName: string;
-  score: number | null;
+  /** Brand mention rate 0-100, or null when the window has no scoreable sample. */
+  mentionRate: number | null;
   brandPositionStrength: number | null;
   /** Distinct prompts in the scan — caption copy, not a denominator. */
   promptCount: number;
@@ -492,7 +499,8 @@ function buildQuadrantRows(params: {
 }): DashboardQuadrantRow[] {
   const brandRow: DashboardQuadrantRow = {
     name: params.brandName,
-    visibility: params.score === null ? null : Math.round(params.score),
+    visibility:
+      params.mentionRate === null ? null : Math.round(params.mentionRate),
     positionStrength: params.brandPositionStrength,
     promptCount: params.promptCount,
     isBrand: true,
@@ -510,9 +518,20 @@ function buildQuadrantRows(params: {
       );
       return {
         name,
-        // Same composite scale as the brand's x value; null (dropped) when
-        // the window holds no scoreable sample for this competitor.
-        visibility: aggregate.score === null ? null : Math.round(aggregate.score),
+        // Mention rate — the same metric and the same units as the brand's x
+        // value, over the same window. `aggregate.score` is the RETIRED
+        // composite and must not be read here; `components.mentionRate` is the
+        // pure mentioned/analysed rate that composite is built from, so this
+        // needs no extra query. The `score === null` guard stays: it is the one
+        // signal that the window held no scoreable sample for this competitor,
+        // and in that branch the aggregator zero-fills `components`, so reading
+        // mentionRate unguarded would fabricate a 0% for a competitor we simply
+        // could not measure. null here means the point is dropped, not plotted
+        // at the origin.
+        visibility:
+          aggregate.score === null
+            ? null
+            : Math.round(aggregate.components.mentionRate),
         positionStrength: positionStrengthFromDetails(
           competitorDetailsFor(params.promptRows, name)
         ),
@@ -962,7 +981,16 @@ export async function loadDashboardPayload(
 
   const quadrant = buildQuadrantRows({
     brandName,
-    score: scoreDisplay,
+    // NOT `scoreDisplay`: on this legacy path the headline is still the retired
+    // composite, and the quadrant's x axis is mention rate for every point. Read
+    // the mention-rate component out of the very same aggregate the headline was
+    // built from — same window, same eligible set as the competitors below — so
+    // brand and competitors share one unit. `headline.score === null` is the
+    // aggregator's "no scoreable sample" signal and it zero-fills `components`
+    // in that branch, so it has to gate the read or an unmeasured brand would
+    // plot at a fabricated 0%.
+    mentionRate:
+      headline.score === null ? null : headline.components.mentionRate,
     brandPositionStrength,
     // Distinct prompts for the caption — scan_prompt_results is one row per
     // engine × prompt, and the raw length doubled the number on screen.
@@ -1217,7 +1245,10 @@ async function loadV3DashboardPayload(
   });
   const quadrant = buildQuadrantRows({
     brandName,
-    score: scoreDisplay,
+    // v3: `scoreDisplay` already IS the mention rate — computeVisibility's
+    // mentionedAnswers/analysedAnswers, or the published headline, which carries
+    // the same definition — so it feeds the mention-rate x axis unchanged.
+    mentionRate: scoreDisplay,
     brandPositionStrength: avgPosition === null ? null : positionStrengthFromAvg(avgPosition),
     promptCount: new Set(discoveryRows.map((row) => row.raw.prompt_hash)).size,
     competitors,

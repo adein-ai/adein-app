@@ -166,7 +166,9 @@ test("analyse: LLM prompt body contains neither brand name nor competitor names"
 test("analyse: LLM parse error falls back to the deterministic result", async () => {
   const stub = stubFetch({ text: "Sure! Here are the brands I found: none, really." });
   const result = await analyseAnswer(raw(), brand, { fetchImpl: stub.fetchImpl, sleepImpl: noSleep, apiKey: TEST_KEY });
-  assert.equal(result.status, "ok");
+  // The deterministic half still stands, but the row must not claim to be a complete analysis:
+  // "ok" would let the read model count an un-analysable answer as an observed non-mention.
+  assert.equal(result.status, "parse_error");
   assert.equal(result.brandMentioned, true);
   assert.equal(result.brandSentiment, null);
   assert.equal(result.answerType, null);
@@ -181,7 +183,9 @@ test("analyse: LLM parse error falls back to the deterministic result", async ()
 test("analyse: LLM HTTP error after retries keeps deterministic result and never throws", async () => {
   const stub = stubFetch({ status: 529 });
   const result = await analyseAnswer(raw(), brand, { fetchImpl: stub.fetchImpl, sleepImpl: noSleep, apiKey: TEST_KEY });
-  assert.equal(result.status, "ok");
+  // Transport failure is not a verdict: the answer is marked un-analysable so downstream drops it
+  // from the denominator instead of scoring it as an absence.
+  assert.equal(result.status, "error");
   assert.equal(result.brandMentioned, true);
   assert.equal(result.deterministicHits.llm_failed, 1);
   assert.equal(result.error, "anthropic_http_529");

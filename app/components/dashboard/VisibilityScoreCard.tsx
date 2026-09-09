@@ -54,7 +54,9 @@ export function VisibilityScoreCard({
           </div>
         )}
         <div className="dash-score-meta">
-          {deltaDisplay.label === "flat" ? (
+          {/* value can be null while a change is still being verified; never print
+              a signed delta with no number behind it (same rule as DeltaChip). */}
+          {deltaDisplay.value === null || deltaDisplay.label === "flat" ? (
             <span className="dash-delta flat">—</span>
           ) : (
             <span
@@ -110,6 +112,20 @@ function ScoreChart({
   const chartW = width - padX * 2;
   const chartH = height - padY * 2;
 
+  // A sparkline requires a real time series. A workspace can have a published
+  // headline and still have no analysed answers in this window, which yields an
+  // empty trend. Draw nothing rather than a zero point or a flat line at zero.
+  if (trend.length === 0) {
+    return (
+      <div className="dash-empty-state">
+        <p className="dash-empty-copy">
+          No trend to plot for this period. No answers were analysed in the window, so there is no
+          time series behind the score yet. The chart appears once at least one day of results lands.
+        </p>
+      </div>
+    );
+  }
+
   const scores = trend.map((p) => p.score);
   const min = Math.max(0, Math.min(...scores) - 8);
   const max = Math.min(100, Math.max(...scores) + 8);
@@ -121,8 +137,19 @@ function ScoreChart({
     return { x, y, ...p, index: i };
   });
 
-  const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
-  const areaPath = `${linePath} L${points[points.length - 1].x},${height - padY} L${points[0].x},${height - padY} Z`;
+  // Non-empty by the guard above, so first/last are always defined here.
+  const firstPoint = points[0];
+  const lastPoint = points[points.length - 1];
+
+  // One day is a single observation, not a trend: a one-point line/area path is
+  // degenerate, so plot the point on its own instead of implying a movement.
+  const hasSeries = points.length > 1;
+  const linePath = hasSeries
+    ? points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ")
+    : "";
+  const areaPath = hasSeries
+    ? `${linePath} L${lastPoint.x},${height - padY} L${firstPoint.x},${height - padY} Z`
+    : "";
 
   const yTicks = [100, 75, 50, 25].filter((t) => t >= min && t <= max);
   const markers = methodChangeMarkers(trend, methodChanges).map((m) => ({ ...m, px: padX + m.x * chartW }));
@@ -159,8 +186,12 @@ function ScoreChart({
         </linearGradient>
       </defs>
 
-      <path d={areaPath} className="dash-chart-area" fill="url(#visTrendFill)" />
-      <path d={linePath} className="dash-chart-line" />
+      {hasSeries ? (
+        <>
+          <path d={areaPath} className="dash-chart-area" fill="url(#visTrendFill)" />
+          <path d={linePath} className="dash-chart-line" />
+        </>
+      ) : null}
       {markers.map((m) => (
         <g key={`${m.date}-${m.title}`} className="v3-method-marker">
           <title>{m.title}</title>
@@ -168,22 +199,10 @@ function ScoreChart({
           <path d={`M${m.px},${padY - 10} l5,5 l-5,5 l-5,-5 z`} />
         </g>
       ))}
-      {points.length > 0 ? (
-        <g className="dash-chart-endpoint" aria-hidden>
-          <circle
-            cx={points[points.length - 1].x}
-            cy={points[points.length - 1].y}
-            r={7}
-            className="dash-chart-endpoint-halo"
-          />
-          <circle
-            cx={points[points.length - 1].x}
-            cy={points[points.length - 1].y}
-            r={3.6}
-            className="dash-chart-endpoint-core"
-          />
-        </g>
-      ) : null}
+      <g className="dash-chart-endpoint" aria-hidden>
+        <circle cx={lastPoint.x} cy={lastPoint.y} r={7} className="dash-chart-endpoint-halo" />
+        <circle cx={lastPoint.x} cy={lastPoint.y} r={3.6} className="dash-chart-endpoint-core" />
+      </g>
 
       {points.map((p) => (
         <g key={p.date}>
