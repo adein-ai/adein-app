@@ -1,5 +1,35 @@
 # Change History
 
+## 2026-09-09 — Final dry run, vendor decision, and the cost picture
+
+**Final dry run.** Minimalist (IN), 30 prompts, all engines in parallel, per-engine concurrency caps in place. ChatGPT via Oxylabs; the rest on their APIs.
+
+| Round | Engines | Time | Visibility | Prominence | Cost |
+|---|---|---|---|---|---|
+| R1 | 3 (ChatGPT, Gemini, Perplexity) | **2.46 min** | 80.68% | 47.54 | $1.06 |
+| R2 | 4 (+ grounded Claude) | **2.42 min** | 71.43% | 60.67 | $2.21 |
+
+Per engine, R2: ChatGPT/Oxylabs 145.3s 30/30 at 60.00%, 364 citations, 136 shopping; Claude 63.8s 23/30 at 73.91%; Perplexity 55.8s 29/30 at 72.41%; Gemini 47.3s 30/30 at 80.00%. Zero positions unavailable in either round.
+
+**Adding Claude costs money, not time.** Both rounds land at ~2.4 min because ChatGPT's collector (~146s) is the critical path and every API engine finishes inside 64s. But grounded Claude is **$1.20 of a $2.21 round** — 54% of cost for 25% of the engines.
+
+**Grounded Claude economics, measured:** $0.052 per answer. Normalised to full delivery a 30-prompt 4-engine round is ~$2.45 against ~$1.06 without Claude, a **2.3x multiplier**. At Pro scale (80 prompts, ~10 refreshes/month) grounded Claude alone is roughly **$126/brand/month** against **$28** for the other three combined — 82% of per-brand LLM cost. This supports the existing decision to sell Claude as an add-on rather than bundle it.
+
+**ChatGPT via Oxylabs is 2% of round cost** ($0.045 of $2.21) while being the slowest engine and the only source of shopping data (266 products across the two rounds; the API path yields none).
+
+**Do not read the round-to-round visibility difference as a signal.** 80.68% vs 71.43% is a denominator effect plus genuine LLM variance: ChatGPT's own mention rate moved 76.67% -> 60.00% on identical prompts between two runs minutes apart, while prominence moved the other way (47.54 -> 60.67). Two single rounds are exactly what the published headline must never be, which is why it reads a 28-day (Standard) or 14-day (Pro) window.
+
+**Earlier the same day — the A/B that settled the vendor question.** 40 prompts, 4 engines: Round A (ChatGPT via Oxylabs) 3.24 min, 76.10% visibility, $6.64. Round B (all API) 3.35 min, 62.82% visibility, $9.81. Same speed, 32% cheaper, and **ChatGPT's mention rate was 75.0% via the collector against 32.5% via the API** on identical prompts. Every other engine agreed within 5-7 points across the two rounds. The collector reads the web interface a buyer actually sees; the API returns a thinner answer that mentions the brand less than half as often. Shipping on the API path would have under-reported ChatGPT presence by half.
+
+**Concurrency sweep (40 prompts, ChatGPT API and Perplexity, at 4 / 10 / uncapped).** Higher concurrency is not faster, it just fails louder: ChatGPT delivered 40/40 in 175.2s at cap 4, 23/40 at 10, and 4/40 uncapped; Perplexity delivered 39/40 in 84.2s at cap 4, 17/40 at 10, and 6/40 uncapped. Throughput per delivered answer is flat (~2.2s for Perplexity) at every setting. **Caps are now 4 for ChatGPT and Perplexity**, uncapped for Gemini and Claude. Perplexity's header says `x-ratelimit-limit: 1`, but the retry layer recovers into it and dropping to 1 would triple wall clock to save one answer.
+
+**Vendor account state (checked 2026-09-09):** OpenAI and Anthropic both ran out of credit mid-session and were topped up. Perplexity, Gemini, Oxylabs and Bright Data were fine. Perplexity's 429s were always a plan concurrency limit, never an exhausted balance.
+
+**Operational hazard, seen three times today:** killing a run mid-flight strands its budget reservations. One occurrence leaked $47.56 across 29 operations, which then counted against the monthly spend guard and blocked further work until cleared by hand. There is no sweeper. This is on the known-issues list and it is real, not theoretical.
+
+**Branch state:** everything is on `feature/scoring-v3`, 21 commits off `scan-rebuilt` at `2413f05`, **not pushed**. `scan-rebuilt` is unchanged and in sync with origin, so it remains a clean rollback point.
+
+
 ## 2026-09-08 (evening) — Oxylabs added as the ChatGPT collector; Perplexity rate-limit fixed
 
 **Measured, then built.** A four-way vendor benchmark on 40-60 real prompts: Bright Data 344s at 30 prompts and 313s at 60 (flat in prompt count, a fixed ~5 min queue); Cloro 13.5 min at 30 on its free tier (concurrency 1, and its async batch queue executes serially too, so the batch endpoint helps submission only); **Oxylabs 55s at 30 and 135s at 60**. Oxylabs also returns more: 495 citations and 195 shopping products across 40 answers, the model id (`gpt-5-6`), and `geo_location: "India"` demonstrably applied (rupee pricing, Indian brands) — which closes the vault's open question about whether a country parameter actually reaches the engine. Sharding Bright Data into 4 concurrent jobs made it *worse* (254s vs 189s): the floor is its queue, not our submission shape.

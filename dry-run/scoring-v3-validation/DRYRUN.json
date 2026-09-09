@@ -1,0 +1,180 @@
+{
+  "tag": "9927e443",
+  "rounds": [
+    {
+      "label": "R1-3engines",
+      "engines": 3,
+      "prompts": 30,
+      "totalSeconds": 147.6,
+      "totalMinutes": 2.46,
+      "perEngineSeconds": {
+        "gemini": {
+          "seconds": 49.8,
+          "status": "completed",
+          "delivered": 30,
+          "method": "api",
+          "vendor": "api"
+        },
+        "perplexity": {
+          "seconds": 63.7,
+          "status": "partial",
+          "delivered": 28,
+          "method": "api",
+          "vendor": "api"
+        },
+        "chatgpt": {
+          "seconds": 147.6,
+          "status": "completed",
+          "delivered": 30,
+          "method": "browser_collector",
+          "vendor": "oxylabs"
+        }
+      },
+      "visibilityPct": 80.68,
+      "mentionedAnswers": 71,
+      "analysedAnswers": 88,
+      "prominence": 47.54,
+      "positionUnavailable": 0,
+      "byEngine": {
+        "chatgpt": {
+          "answers": 30,
+          "ok": 30,
+          "citations": 352,
+          "shopping": 130,
+          "mentioned": 23,
+          "model": "gpt-5-6",
+          "method": "browser_collector",
+          "vendor": "oxylabs",
+          "mentionRatePct": 76.67
+        },
+        "perplexity": {
+          "answers": 30,
+          "ok": 28,
+          "citations": 541,
+          "shopping": 0,
+          "mentioned": 20,
+          "model": "sonar",
+          "method": "api",
+          "vendor": "api",
+          "mentionRatePct": 71.43
+        },
+        "gemini": {
+          "answers": 30,
+          "ok": 30,
+          "citations": 170,
+          "shopping": 0,
+          "mentioned": 28,
+          "model": "gemini-3.8-flash",
+          "method": "api",
+          "vendor": "api",
+          "mentionRatePct": 93.33
+        }
+      },
+      "spendByEngine": {
+        "perplexity": 0.1514,
+        "gemini": 0.6336,
+        "analysis": 0.2334,
+        "chatgpt": 0.045
+      },
+      "spendUsd": 1.0639,
+      "perAnswerUsd": 0.0121
+    },
+    {
+      "label": "R2-4engines",
+      "engines": 4,
+      "prompts": 30,
+      "totalSeconds": 145.3,
+      "totalMinutes": 2.42,
+      "perEngineSeconds": {
+        "gemini": {
+          "seconds": 47.3,
+          "status": "completed",
+          "delivered": 30,
+          "method": "api",
+          "vendor": "api"
+        },
+        "perplexity": {
+          "seconds": 55.8,
+          "status": "partial",
+          "delivered": 29,
+          "method": "api",
+          "vendor": "api"
+        },
+        "claude": {
+          "seconds": 63.8,
+          "status": "partial",
+          "delivered": 23,
+          "method": "api",
+          "vendor": "api"
+        },
+        "chatgpt": {
+          "seconds": 145.3,
+          "status": "completed",
+          "delivered": 30,
+          "method": "browser_collector",
+          "vendor": "oxylabs"
+        }
+      },
+      "visibilityPct": 71.43,
+      "mentionedAnswers": 80,
+      "analysedAnswers": 112,
+      "prominence": 60.67,
+      "positionUnavailable": 0,
+      "byEngine": {
+        "gemini": {
+          "answers": 30,
+          "ok": 30,
+          "citations": 170,
+          "shopping": 0,
+          "mentioned": 24,
+          "model": "gemini-3.8-flash",
+          "method": "api",
+          "vendor": "api",
+          "mentionRatePct": 80
+        },
+        "chatgpt": {
+          "answers": 30,
+          "ok": 30,
+          "citations": 364,
+          "shopping": 136,
+          "mentioned": 18,
+          "model": "gpt-5-6",
+          "method": "browser_collector",
+          "vendor": "oxylabs",
+          "mentionRatePct": 60
+        },
+        "perplexity": {
+          "answers": 30,
+          "ok": 29,
+          "citations": 562,
+          "shopping": 0,
+          "mentioned": 21,
+          "model": "sonar",
+          "method": "api",
+          "vendor": "api",
+          "mentionRatePct": 72.41
+        },
+        "claude": {
+          "answers": 30,
+          "ok": 23,
+          "citations": 133,
+          "shopping": 0,
+          "mentioned": 17,
+          "model": "claude-sonnet-5",
+          "method": "api",
+          "vendor": "api",
+          "mentionRatePct": 73.91
+        }
+      },
+      "spendByEngine": {
+        "chatgpt": 0.045,
+        "claude": 1.2035,
+        "gemini": 0.6741,
+        "perplexity": 0.1576,
+        "analysis": 0.1299
+      },
+      "spendUsd": 2.2101,
+      "perAnswerUsd": 0.0197
+    }
+  ]
+}

@@ -1,5 +1,64 @@
 # Current Status
 
+## 2026-09-09 — scoring rebuild + Oxylabs collector complete on `feature/scoring-v3`, nothing pushed
+
+**Where the code sits — three layers, none of them deployed:**
+
+```
+origin/main            ced03c5   production. 27 migrations applied.
+  |
+  +- origin/scan-rebuilt  2413f05   PUSHED, +6 commits over main, NOT merged, NOT deployed
+       |
+       +- feature/scoring-v3        LOCAL ONLY, +21 commits, NOT pushed
+```
+
+The v3 neutral two-stage pipeline has **never reached production**: `visibility_v3_pipeline` is not
+among the 27 applied migrations. `scan-rebuilt` is pushed but unmerged, so it is a clean rollback
+point and remains untouched by this work.
+
+**What is on `feature/scoring-v3`** (working copy
+`/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO`):
+1. The ten scan-rebuild rules: brand-evidence detection, mention-rate visibility, prominence index,
+   prominence-only smoothing, scheduled publication, verification holds, cautious change reporting,
+   two-decimal display, fresh-check isolation, traceable dashboard.
+2. Oxylabs as the ChatGPT collector, Bright Data retained for ai_overview / ai_mode / copilot.
+3. Per-engine generation concurrency caps (ChatGPT 4, Perplexity 4).
+4. Fixes for 19 adversarially-confirmed defects plus the Perplexity and ChatGPT rate-limit bugs.
+
+**Gates at last commit:** 370 tests, tsc clean, lint 0 errors, production build green, all 31
+migrations replay clean plus the upgrade path on an already-migrated database.
+
+**Four migrations are unapplied in production, and order matters:**
+`shared_rate_limits` -> `visibility_v3_pipeline` -> `visibility_published_headlines` ->
+`visibility_oxylabs_vendor`. Production stamps migrations by NAME, not filename timestamp; check
+that at apply time. Migrations must land before the code that reads those tables.
+
+**Release sequence, three separate approvals:** push `feature/scoring-v3` -> merge to
+`scan-rebuilt` -> merge to `main` -> apply migrations -> deploy. The migration step is the
+irreversible one and must not ride along with a branch push.
+
+**Founder setup still required before production:** `OXYLABS_USERNAME` / `OXYLABS_PASSWORD` (a Web
+Scraper API user, not an API key), plus the pre-existing `BRIGHT_DATA_SERP_ZONE`,
+`BRIGHT_DATA_WEBHOOK_SECRET`, `VISIBILITY_V3_ENABLED`, `VISIBILITY_V3_WORKSPACES`,
+`VISIBILITY_CANARY_WORKSPACE_ID` and an https `NEXT_PUBLIC_APP_URL`. Without Oxylabs credentials
+ChatGPT falls back to Bright Data rather than failing, by design.
+
+**Not done:** both-theme UI screenshots. The dev server reads production Supabase, which has none
+of the new tables, so the new dashboard has no data to render. Decide whether to point a dev
+environment at the local database or seed a staging workspace.
+
+**Known and unfixed, deliberately:** competitor aliases have no schema column so competitors match
+on name alone; `splitSeries` drops a losing collection method's rows from a window without
+surfacing it; `ProminenceResult.analysedAnswers` and `VisibilityResult.analysedAnswers` count
+different things; collector pricing uses one rate for both vendors; the `collector_build_changed`
+canary is permanently dead for ChatGPT because Oxylabs records carry no page build id. Full list in
+[[Open Questions]] and the 2026-09-08 entries in [[Change History]].
+
+**Operational hazard:** killing a run mid-flight strands its budget reservations, which then count
+against the monthly spend guard until cleared by hand. Seen three times on 2026-09-08/09, once
+leaking $47.56 across 29 operations and blocking further runs. There is no sweeper.
+
+
 ## 2026-09-08 (later) — Scoring and publication rebuild built on `feature/scoring-v3`
 
 All ten founder-ruled changes are **implemented**, superseding the "nothing implemented yet" line

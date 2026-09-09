@@ -14,7 +14,7 @@ const env = parseEnv(readFileSync(".env.local", "utf8"));
 process.env.OXYLABS_USERNAME = env.OXYLABS_USERNAME;
 process.env.OXYLABS_PASSWORD = env.OXYLABS_PASSWORD;
 process.env.VISIBILITY_MONTHLY_SPEND_GUARD_USD = "200";
-process.env.VISIBILITY_GENERATION_CONCURRENCY = "10";   // Perplexity is capped to 4 internally
+process.env.VISIBILITY_GENERATION_CONCURRENCY = "10"; // chatgpt and perplexity are capped to 4 in config
 process.env.VISIBILITY_ANALYSIS_CONCURRENCY = "10";
 
 const { createClient } = await import("@supabase/supabase-js");
@@ -62,7 +62,7 @@ async function round(label, spec) {
     const { run } = await insertRun(buildRunRow({
       workspaceId: WS, batchId, kind: "on_demand", engine: s.engine,
       collectionMethod: s.method, vendor: null, market: "IN", language: "en", scheduledFor: day,
-      runKey: `ab2:${label}:${randomUUID().slice(0, 8)}:${s.engine}`,
+      runKey: `final:${label}:${randomUUID().slice(0, 8)}:${s.engine}`,
       promptIds: PROMPT_IDS, expectedCount: PROMPT_IDS.length,
     }), deps);
     if (run) runs.push(run);
@@ -116,6 +116,6 @@ const B = await round("B-all-api", [
   { engine: "perplexity", method: "api" },
   { engine: "claude", method: "api" },
 ]);
-writeFileSync("dry-run/scoring-v3-validation/AB-ROUND-2.json", JSON.stringify({ rounds: [A, B] }, null, 2));
+writeFileSync("dry-run/scoring-v3-validation/FINAL-AB.json", JSON.stringify({ rounds: [A, B] }, null, 2));
 console.log("\n=== COMPARISON ===");
 console.log(JSON.stringify({ rounds: [A, B] }, null, 2));

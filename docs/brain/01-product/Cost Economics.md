@@ -1,5 +1,39 @@
 # Cost Economics
 
+## 2026-09-09 — measured per-engine costs on the production path (supersedes the API-only model below)
+
+The 2026-09-06 benchmark measured all four engines on their APIs. ChatGPT now collects through
+Oxylabs, which changes the picture substantially. All figures below are measured, not modelled.
+
+| Engine | Path | Cost per answer | Notes |
+|---|---|---|---|
+| ChatGPT | **Oxylabs collector** | **~$0.0015** | $0.045 per 30-prompt round. Was $0.0364 on the API |
+| Perplexity | API | ~$0.0053 | |
+| Gemini | API | ~$0.0225 | |
+| Claude (grounded) | API direct | **~$0.052** | The dominant line item |
+
+**Per 30-prompt round:** 3 engines ~$1.06; 4 engines with grounded Claude ~$2.45. Claude is a
+**2.3x multiplier** on round cost and adds no wall-clock time, because it finishes in ~64s while
+ChatGPT's collector is still running at ~146s.
+
+**Per brand per month at Pro scale** (80 prompts, ~10 refreshes):
+
+| | Cost |
+|---|---|
+| ChatGPT + Gemini + Perplexity | ~$28 |
+| **Grounded Claude alone** | **~$126** |
+
+Grounded Claude is **82% of per-brand LLM cost**. This is the economic case behind selling it as an
+add-on rather than bundling it — see [[Pricing and Plans]].
+
+**Moving ChatGPT to Oxylabs cut its cost ~24x** ($0.0364 -> ~$0.0015 per answer) while being
+marginally faster and returning more data: roughly twice the citations, plus shopping products the
+API does not return at all.
+
+**Analysis (Haiku)** remains a meaningful line at roughly 20-25% of round cost; it was 47% before
+ChatGPT's generation cost fell.
+
+
 ## The correction that matters
 
 The original margin table (Standard $5.50 cost / 81% margin) was **wrong** — an adversarial

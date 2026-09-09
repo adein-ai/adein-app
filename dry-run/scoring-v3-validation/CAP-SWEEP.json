@@ -1,0 +1,64 @@
+{
+  "results": [
+    {
+      "engine": "chatgpt",
+      "concurrency": 4,
+      "seconds": 175.2,
+      "delivered": 40,
+      "rateLimited": 0,
+      "status": "completed",
+      "secPerAnswer": 4.38,
+      "costUsd": 1.8944
+    },
+    {
+      "engine": "perplexity",
+      "concurrency": 4,
+      "seconds": 84.2,
+      "delivered": 39,
+      "rateLimited": 1,
+      "status": "partial",
+      "secPerAnswer": 2.16,
+      "costUsd": 0.3061
+    },
+    {
+      "engine": "chatgpt",
+      "concurrency": 10,
+      "seconds": 150.6,
+      "delivered": 23,
+      "rateLimited": 17,
+      "status": "partial",
+      "secPerAnswer": 6.55,
+      "costUsd": 0.961
+    },
+    {
+      "engine": "perplexity",
+      "concurrency": 10,
+      "seconds": 36,
+      "delivered": 17,
+      "rateLimited": 23,
+      "status": "partial",
+      "secPerAnswer": 2.12,
+      "costUsd": 0.1358
+    },
+    {
+      "engine": "chatgpt",
+      "concurrency": 40,
+      "seconds": 99.9,
+      "delivered": 4,
+      "rateLimited": 36,
+      "status": "partial",
+      "secPerAnswer": 24.98,
+      "costUsd": 0.1598
+    },
+    {
+      "engine": "perplexity",
+      "concurrency": 40,
+      "seconds": 17.9,
+      "delivered": 6,
+      "rateLimited": 34,
+      "status": "partial",
+      "secPerAnswer": 2.98,
+      "costUsd": 0.0466
+    }
+  ]
+}
