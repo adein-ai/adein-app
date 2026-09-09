@@ -4,6 +4,58 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-09-09) — a dedicated Product Mentions tab
+
+**Founder decision 2026-09-09: build this as its own tab, not as a field inside Mentions.** A
+surface dedicated to which PRODUCTS appear in AI answers, separate from brand visibility. Parked
+for V1.5/V2; nothing to build now.
+
+**The data already exists and is already paid for.** Measured on the 2026-09-09 A/B run
+(Minimalist, IN, 40 prompts): ChatGPT via Oxylabs returned **180 shopping products across 33 of 40
+answers (82% coverage)**. Claude, Gemini and Perplexity returned zero — they genuinely carry no
+shopping cards on the API path.
+
+**Collector-only, and that is the load-bearing constraint.** The same 40 prompts through the
+ChatGPT *API* returned **0** shopping products. This feature exists only while ChatGPT is collected
+through Oxylabs. If ChatGPT ever moves to the API, the tab has no data.
+
+**Fields actually populated** (verified against stored rows, not documentation):
+- `title` — the SKU, e.g. "Minimalist Oily Skincare Kit"
+- `price` + `currency` — e.g. 767.6 INR
+- `rating` — present sometimes, often null
+- `seller` and `link` — **ALWAYS null**. Oxylabs' parse returns neither.
+
+That last line is the boundary of the feature. **No merchant attribution and no click-path is
+possible**: we cannot say which retailer AI sends buyers to. Do not promise it.
+
+**What the tab can honestly show:**
+- **SKU-level visibility.** Brand mention rate says "Minimalist appeared"; this says WHICH product.
+  A brand pushing its 10% niacinamide serum while AI keeps surfacing its starter kit has a real
+  merchandising gap, and nothing else in the product reveals it.
+- **Price framing against rivals in the same answer**, e.g. Plum ₹672 · Minimalist ₹767.6 ·
+  Foxtale ₹560. How AI positions the brand's price at the point of consideration.
+- **Share of shelf** — appearance in the carousel versus competitors. A distinct metric from
+  mention rate, on a distinct surface.
+
+**Already doing quiet work today:** `shoppingMatchesAny` feeds `cardPresence`, which corroborates
+an ambiguous brand mention in the evidence gate. For a brand named with an ordinary word, a
+shopping card is strong proof the word is a brand and not an adjective. That stays regardless of
+whether the tab is built.
+
+**The immediate gap:** `V3RawRow` explicitly Omits `shopping` from the read model's projection, so
+the data is collected, stored and never reaches a screen. Surfacing it is a read-model change with
+no new collection cost.
+
+**Extending beyond ChatGPT — collector paths only, never APIs:**
+- Perplexity has shopping in its UI and Oxylabs accepts `perplexity` as a source (verified). We are
+  on their API today, which returns none. Most likely next win, and one prompt tests it.
+- AI Overviews and AI Mode ride on Google Shopping and may carry product data through the Bright
+  Data collectors already wired.
+- Copilot likewise, collector-only.
+
+**Do not** treat this as a visibility metric. One engine, 82% coverage and no merchant make it a
+secondary surface, not a headline number.
+
 ## Deferred (added 2026-09-08) — a small model for brand-span disambiguation
 
 **Not now. Pre-launch, and the regex gate handles the brands we actually have.**
