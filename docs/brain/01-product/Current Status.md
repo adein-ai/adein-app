@@ -1,5 +1,42 @@
 # Current Status
 
+## 2026-09-09 (later): branch pushed to origin as `final-llm-setup`
+
+The work formerly described below as "local only" is now on the remote. Nothing else changed:
+no merge, no migrations, no deploy.
+
+```
+origin/main              ced03c5   production. 27 migrations applied. UNCHANGED.
+  |
+  +- origin/scan-rebuilt    2413f05   pushed, NOT merged, NOT deployed. UNCHANGED.
+       |
+       +- origin/final-llm-setup  34526db   PUSHED 2026-09-09, +23 over scan-rebuilt
+            (same commit as the local `feature/scoring-v3`, which is retained as a local alias)
+```
+
+Pushed to `origin` (Rusty29-Pipelined/cleraeo-final) only. The `shubham` remote was deliberately
+not written to.
+
+**Gates re-run immediately before the push, at `34526db`:** `tsc --noEmit` exit 0; `npm test`
+370 passed / 0 failed; `npm run lint` 0 errors (57 pre-existing unused-var warnings). The
+production build was not re-run: HEAD is byte-identical to the commit already gated green on
+2026-09-09, and the working tree carried no tracked changes.
+
+**Commit count, corrected:** 23 commits over `scan-rebuilt`, not the 21 recorded in the entry
+below nor the 24 quoted in the session handoff. `git rev-list --count scan-rebuilt..HEAD` is the
+authority.
+
+**Still outstanding, unchanged by this push:** merge to `scan-rebuilt`, merge to `main`, apply the
+four migrations in order, deploy. Production is confirmed still at 27 migrations, last stamp
+`scan_live_events`, verified against the live project on 2026-09-09. Every item in the founder
+setup list below still applies.
+
+**Local env note:** `.env.local` now carries `OXYLABS_USERNAME` and `OXYLABS_PASSWORD`, so that
+line in the setup list below is satisfied locally but not in production. `.env.local` still has
+no `VISIBILITY_V3_ENABLED` and no `VISIBILITY_V3_WORKSPACES`, and still carries the legacy
+`VISIBILITY_V2_ENABLED=true`, so a local dev server runs the legacy read path, not v3.
+
+
 ## 2026-09-09 — scoring rebuild + Oxylabs collector complete on `feature/scoring-v3`, nothing pushed
 
 **Where the code sits — three layers, none of them deployed:**
