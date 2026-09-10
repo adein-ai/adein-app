@@ -64,7 +64,10 @@ const VALUE_POINTS = [
   },
 ];
 
-export default function AuthForm() {
+/* Supplied by the server component in page.tsx from the live engine-availability map, never
+   hardcoded here: this panel is read by people who have not signed up yet, so a stale claim is a
+   promise we are not keeping. An empty list renders nothing rather than an empty sentence. */
+export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<Mode>(() =>
@@ -224,9 +227,18 @@ export default function AuthForm() {
             ))}
           </ul>
 
-          <p className={styles.engineNote}>
-            Engines wired today: <b>ChatGPT</b> and <b>Claude</b>.
-          </p>
+          {engines.length > 0 && (
+            <p className={styles.engineNote}>
+              Engines wired today:{" "}
+              {engines.map((name, index) => (
+                <span key={name}>
+                  {index > 0 && (index === engines.length - 1 ? " and " : ", ")}
+                  <b>{name}</b>
+                </span>
+              ))}
+              .
+            </p>
+          )}
         </aside>
 
         <section className={styles.formPanel}>
