@@ -797,3 +797,38 @@ Audited final-llm-setup at 87999c0, corrected confirmed security/collector/scori
 ## 2026-09-10 — via Codex: focused hosted launch check
 
 Verified unchanged audited source and read-only Vercel/Supabase state. Identified production branch/settings/schema setup blockers; no deployment or paid checks. See [[Final LLM Audit 2026-09-09]].
+
+
+## 2026-09-10 — Production release: merge, fixes, migrations, Bright Data dropped
+
+Merged 33 commits to `main` (scan v3 rebuild, scoring/publication rebuild, Oxylabs collector,
+final LLM audit fixes). Fast-forward, no conflicts. Then an adversarial audit of the merged tree
+found 14 issues; 3 were false positives from a stale vault claim that `shared_rate_limits` was
+unapplied (it was applied by hand on 2026-08-09 and never stamped). The other **9 were fixed**:
+the Visibility Quadrant plotted the brand on the v3 mention rate and competitors on the retired
+composite, the v3 engine tile showed two different unlabelled numbers, `analyseAnswer` returned
+"ok" when the analysis LLM had failed, ScoreChart crashed on an empty trend, `completeRun`
+orphaned paid answers on a spend block, two v3 routes queried absent tables ungated, and three
+panels read tables with no writer left. Gates: tsc clean, 381/381, build green.
+
+**All four pending migrations applied.** Ledger now 31, matching the 31 files. While applying,
+a trimmed copy of the v3 pipeline file created `visibility_v3_monthly_spend` without its
+revoke/grant, leaving it callable by `anon` — with a null workspace argument it aggregated spend
+across every workspace. Caught by the Supabase security advisor, fixed, verified service_role
+only, and the migration file now re-asserts the ACL after its final definition so a replay cannot
+repeat it.
+
+**Vercel production branch switched** from `feature/design-8b` to `main`. Production had been
+serving `ced03c5` from 4 September; pushes to `main` had been deploying nothing.
+
+**Bright Data dropped** (founder decision). ChatGPT via Oxylabs, falling back to the OpenAI API;
+Gemini, Claude and Perplexity via their own APIs. This costs `ai_overview`, `ai_mode` and
+`copilot`, which are collector-only and 400 on Oxylabs — parked, not cancelled. Requires no code
+change: `methodFor` already routes to `"api"` when no collector vendor can serve, and unconfigured
+engines are filtered out of the roster.
+
+**The 5-minute tick moved out of `vercel.json`** to pg_cron + pg_net inside Supabase. Hobby caps
+cron at once per day and *fails the build* on anything faster; a daily tick would expire every
+scheduled collector run at its 30-minute deadline and discard paid work. GitHub Actions rejected:
+private repo, 2000 free minutes/month. Full reasoning in [[Visibility Tick Scheduling]]. Revert to
+Vercel cron after upgrading to Pro — steps are in that note.
