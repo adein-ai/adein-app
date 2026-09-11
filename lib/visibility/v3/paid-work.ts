@@ -1,5 +1,6 @@
 // Durable paid-operation journal. An unknown outcome keeps its reservation; it is never
 // silently retried as a new purchase. Known results survive raw/run-row write failures.
+import { loadWorkspaceControls } from "./admin-controls";
 import { raiseAlert } from "./alerts";
 import { fallbackBudgetGlobalUsd, fallbackBudgetPerWorkspaceUsd, globalMonthlySpendGuardUsd } from "./config";
 import type { PipelineDeps } from "./deps";
@@ -41,11 +42,14 @@ export function createPaidJournal(getDb: () => PipelineDeps["supabase"]): PaidJo
       return data ? { ready: data.state !== "reserved", result: data.result } : null;
     },
     async reserve(input) {
+      // Operator-set per-brand cap (admin panel). Unreadable controls fail closed inside the helper.
+      const controls = await loadWorkspaceControls(input.workspaceId, getDb());
       const data = await rpc("visibility_v3_reserve_operation", {
         p_key: input.key, p_workspace: input.workspaceId, p_run: input.runId,
         p_method: input.method, p_ceiling: input.ceilingUsd,
         p_global_limit: globalMonthlySpendGuardUsd(), p_fallback_limit: fallbackBudgetGlobalUsd(),
         p_workspace_limit: fallbackBudgetPerWorkspaceUsd(),
+        p_workspace_cap: controls.capUsd, p_workspace_cap_since: controls.capSince,
       });
       return data as { created: boolean; ready: boolean; result: unknown } | null;
     },

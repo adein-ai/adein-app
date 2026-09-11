@@ -1,5 +1,16 @@
 # Open Questions
 
+## 2026-09-11: before the dry run
+
+1. **Oxylabs callback vs polling.** Can ChatGPT results arrive through an Oxylabs callback URL
+   instead of the tick polling every 5 minutes? The founder is confirming with their team. This
+   decides the tick cadence.
+2. **Spend cap reset.** Does the $10 per-brand cap reset only when the founder presses Reset, or
+   also on the 1st of each month?
+3. **Did a paid tick run on 2026-09-11?** Unverified. The read-only check is in the handoff.
+4. **Dot & Key's market** is `US` from the migration default, but it is an India brand. Which
+   market should it scan?
+
 ## 2026-09-08 — raised by the scoring rebuild
 
 - **Competitor aliases have no home in the schema.** The analysis stage accepts competitor

@@ -1,5 +1,10 @@
 # Visibility tick scheduling
 
+> **Status 2026-09-11: not scheduled.** pg_cron, pg_net and the Vault secret
+> `visibility_tick_secret` are in place, but no job exists. The founder is checking with their
+> team whether Oxylabs callbacks could replace polling, and a per-brand spend cap comes first.
+> See `HANDOFF-2026-09-11.md` at the repo root.
+
 **The tick is not in `vercel.json`.** If you are looking for it there, this note is why.
 
 ## What the tick is

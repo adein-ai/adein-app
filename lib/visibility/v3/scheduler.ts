@@ -1,5 +1,6 @@
 // Daily scheduling: every prompt is refreshed once per cadence via stable rolling slices,
 // and workspaces are staggered by a deterministic day offset so brands do not all hit day 0.
+import { isCampaignPaused, loadWorkspaceControls } from "./admin-controls";
 import { loadBrandContext } from "./brand-context";
 import { globalSpendGuard } from "./budgets";
 import { isV3EnabledForWorkspace } from "./config";
@@ -128,12 +129,15 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
   const workspaces = await fetchAllByIdKeyset<{ id: string }>(() => supabase.from("workspaces").select("id").eq("status", "active"));
   const alreadyScheduled = await workspacesScheduledForDay(day, deps);
   const plans: ScheduledBatchPlan[] = [];
+  // Operator pause (admin panel): nothing new is planned while the campaign is paused.
+  if (await isCampaignPaused(supabase)) return plans;
 
   for (const row of workspaces) {
     const workspaceId = String(row.id);
     if (!isV3EnabledForWorkspace(workspaceId)) continue;
     if (alreadyScheduled.has(workspaceId)) continue;
     try {
+      if ((await loadWorkspaceControls(workspaceId, supabase)).paused) continue;
       const access = await deps.getWorkspaceAccess(workspaceId);
       if (!access.active) continue;
       const roster = await loadWorkspaceRoster(workspaceId, deps);

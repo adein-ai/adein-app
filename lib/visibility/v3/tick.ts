@@ -1,6 +1,7 @@
 // The five-minute tick: schedule the day at 06:00 UTC, drive open runs, expire the late ones,
 // raise operational alerts. Idempotent: every step is keyed or conditional, so overlapping ticks
 // only waste a claim attempt.
+import { isPurchasingPaused } from "./admin-controls";
 import { raiseAlert } from "./alerts";
 import { fallbackBudgetState } from "./budgets";
 import { COLLECTOR_FAILURE_ALERT_RATIO, STALE_LOCK_MINUTES, STUCK_RUN_ALERT_HOURS } from "./constants";
@@ -203,6 +204,12 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
         after = await completeRun(run.id, deps);
         report.polled += 1;
       } else if (run.status === "queued") {
+        // A queued run has bought nothing yet. While the operator has the campaign or this brand
+        // paused it stays queued; already-submitted runs above still collect what was paid for.
+        if (await isPurchasingPaused(run.workspace_id, deps.supabase)) {
+          report.skipped += 1;
+          continue;
+        }
         after = await executeRun(run.id, deps);
         report.executed += 1;
       } else {

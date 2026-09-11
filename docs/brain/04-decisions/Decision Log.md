@@ -1,5 +1,16 @@
 # Decision Log
 
+## 2026-09-11: per-brand spend cap, admin panel, tick cadence under review
+
+- **Per-brand cap: $10**, holding until the founder resets it from an admin panel. Replaces
+  relying on the global `VISIBILITY_MONTHLY_SPEND_GUARD_USD` (default $1500, all brands combined).
+  Whether it also resets monthly is open.
+- **An operator-only admin panel will be built** to show per-brand spend and reset the cap.
+- **The 5-minute tick cadence is under review.** If Oxylabs can call back when a job finishes,
+  polling every 5 minutes is unnecessary. Until that is answered the tick stays unscheduled.
+- **Approval rule:** nothing is fired (production requests, SQL writes, schedules, deploys, spend)
+  without the founder's explicit yes for that specific action.
+
 ## 2026-09-08 — Visibility metric and SoV denominator (founder rulings)
 
 **Visibility headline formula is locked:** `Visibility = mentioned answers / analysed answers × 100`.

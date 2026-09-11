@@ -1,5 +1,37 @@
 # Change History
 
+## 2026-09-12: dry-run command center built on `feature/dry-run-command-center` (not pushed, not deployed)
+
+Operator-only panel at `/admin` for the 10-brand dry run. Temporary tooling; light verification by
+founder instruction (tsc, 381 tests, lint 0 errors, production build, migration replayed fresh and
+upgrade on local Supabase with the cap exercised in SQL). No adversarial rounds, no both-theme
+screenshots yet (the page needs the founder's own session; the local dev server reads production).
+
+- **Controls:** start/pause campaign; pause/resume a brand; per-brand spend cap with the counter
+  start kept separate from the cap (a cap change never rewrites spend; "Restart counter" is its own
+  logged action); market edit; collect a submitted run now; reprocess stored answers (no spend);
+  request replacement answers for prompts missing an ok answer in the latest scheduled batch, with
+  the estimate shown before confirm; sweep reservations whose runs are already closed.
+- **Report:** `/admin/brands/<id>/report`, print-styled, two pages, browser Save as PDF. Mention
+  rate overall and per engine, average position, published trend, co-recommended brands, cited
+  domains, best and worst prompts. Every figure from stored rows over a 28-day window.
+- **Pipeline hooks:** `lib/visibility/v3/admin-controls.ts` read by the scheduler (skips paused
+  brands, plans nothing while the campaign is paused), the tick (queued runs stay queued while
+  paused; submitted runs still collect) and on-demand enqueue. `paid-work.ts` passes the brand cap
+  into the reserve RPC.
+- **Migration `20260912120000_visibility_admin_controls.sql`:** `visibility_admin_settings`,
+  `visibility_admin_actions` (audit log), `brand_profiles.visibility_paused / spend_cap_usd /
+  spend_cap_since`, `visibility_admin_spend(since)` aggregate, and the reserve function redefined
+  with two optional cap arguments (old 8-argument overload dropped). All service-role only.
+- **Gate:** page and API both resolve the operator from the session against
+  `VISIBILITY_OPERATOR_USER_IDS`; anyone else gets a bare 404 (verified on the local server).
+- **Isolation review** (read-only agent pass over routes, read model, RLS, worker, reserve RPC):
+  no cross-workspace path found; 10 brands in 10 accounts is safe. Two low-severity
+  defence-in-depth notes: `progress-preview.ts` and `raw-store.ts` filter by run id only, both
+  reachable solely after a workspace-scoped lookup.
+- **Not done, deliberately:** feature plan PDF, adversarial rounds, unit tests for the new
+  modules. Add them if the panel outlives the dry run.
+
 ## 2026-09-09 — Final dry run, vendor decision, and the cost picture
 
 **Final dry run.** Minimalist (IN), 30 prompts, all engines in parallel, per-engine concurrency caps in place. ChatGPT via Oxylabs; the rest on their APIs.
@@ -832,3 +864,22 @@ cron at once per day and *fails the build* on anything faster; a daily tick woul
 scheduled collector run at its 30-minute deadline and discard paid work. GitHub Actions rejected:
 private repo, 2000 free minutes/month. Full reasoning in [[Visibility Tick Scheduling]]. Revert to
 Vercel cron after upgrading to Pro — steps are in that note.
+
+
+## 2026-09-11: tick infrastructure, sign-in copy, and the three remaining jobs
+
+- `f1fc4c9`: the sign-in panel said "Engines wired today: ChatGPT and Claude", hardcoded. It now
+  reads the live engine-availability map server-side. Gates green (tsc, 381/381, build).
+- pg_cron 1.6.4 and pg_net 0.20.4 enabled (migration `enable_pg_cron_pg_net_for_visibility_tick`,
+  no repo file). The founder added the Vault secret `visibility_tick_secret` through the dashboard.
+  The cron job is **not** scheduled.
+- **Correction to the 2026-09-10 entry:** the ledger is 33, not 31. The ACL fix and the pg_cron
+  migration were applied after that count, and neither has its own file in the repo.
+- Tick requests reported as sent from Postgres on 2026-09-11 (a wrong-secret probe, then a real
+  tick the founder had not approved) are **unverified**. The read-only check is in the handoff.
+- Founder requirements: a $10 per-brand spend cap that holds until the founder resets it, and an
+  admin panel to reset it. Neither exists. The 5-minute cadence is on hold while the founder's
+  team checks whether Oxylabs can call back instead of being polled.
+- Standing rule recorded: nothing is fired without the founder's explicit yes for that action.
+
+Handoff: `HANDOFF-2026-09-11.md` at the repo root.

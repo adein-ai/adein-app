@@ -1,5 +1,14 @@
 # Contradictions
 
+## 2026-09-11
+
+- [[Change History]] 2026-09-10 says "Ledger now 31, matching the 31 files". Production now has
+  33; the repo still has 31 files. The later count wins.
+- [[Visibility Tick Scheduling]] says the 5-minute cadence "is not negotiable". It is under review
+  pending the Oxylabs callback question, and holds only while Oxylabs is polled.
+- Code comments (`lib/visibility/v3/kill-switch.ts:1`, `app/auth/page.tsx`) refer to "the admin
+  panel". There is none yet.
+
 ## 2026-09-08 — Decimal places: the founder's ruling supersedes the analysis note
 
 [[Scan v3 Scoring and Noise]] section 9 argues for **one** decimal place, on the grounds that at

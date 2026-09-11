@@ -1,5 +1,38 @@
 # Current Status
 
+## 2026-09-12: command center built, waiting on the founder for migration + deploy
+
+Branch `feature/dry-run-command-center` (local, not pushed) carries the operator panel at `/admin`
+and migration 32 (`visibility_admin_controls`). Gates green: tsc, 381 tests, lint 0 errors,
+build, local migration replay fresh + upgrade. Isolation review: safe for 10 separate accounts.
+
+**Founder decisions taken in this session:** 10 brands (5 IN, 5 US), 7 alternate-day scans, all
+4 engines, ~$180 at the measured $2.60 per full scan; 2-brand pilot first. Per-brand cap is set
+from the panel, not hardcoded. Vercel Pro trial starts after the panel is live.
+
+**To go live, three founder yeses in order:** (1) apply migration 32 to production; (2) add the
+founder's auth user id to `VISIBILITY_OPERATOR_USER_IDS` in Vercel; (3) push the branch to
+`origin` and merge to `main`. Then the founder signs in on the local server so both-theme
+screenshots can be taken before the deploy go. The panel is read-only-safe before the migration
+(shows a notice, controls disabled).
+
+## 2026-09-11: production runs `main`; three jobs before the dry run
+
+Supersedes everything below. **Start with `HANDOFF-2026-09-11.md` at the repo root.**
+
+- Vercel's production branch is `main`, not `feature/design-8b`. `2b595c1` confirmed live;
+  `f1fc4c9` pushed, its deploy not confirmed.
+- Supabase ledger: 33 migrations. All four v3 migrations were applied on 2026-09-10, plus an ACL
+  fix and pg_cron/pg_net. The repo has 31 migration files.
+- 11 env vars added to Vercel Production. The v3 pipeline is on for Minimalist only.
+- Engines: ChatGPT via Oxylabs with OpenAI API fallback; Gemini, Claude and Perplexity via API.
+  Bright Data dropped, so AI Overviews, AI Mode and Copilot are off.
+- The 5-minute tick is **not scheduled**. pg_cron, pg_net and the Vault secret are ready.
+
+**Before the dry run:** (1) a per-brand $10 spend cap the founder can reset; (2) an operator admin
+panel to reset it, which does not exist yet; (3) schedule the tick, pending the founder's team on
+Oxylabs callbacks. Details and open questions are in the handoff.
+
 ## 2026-09-09 (later): branch pushed to origin as `final-llm-setup`
 
 The work formerly described below as "local only" is now on the remote. Nothing else changed:

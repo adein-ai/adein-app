@@ -1,6 +1,7 @@
 // Run Now + onboarding first scan: insert the batch rows and return at once. The caller kicks
 // execution (after() in the route, or the tick picks the queued rows up within five minutes).
 import { randomUUID } from "node:crypto";
+import { isPurchasingPaused } from "./admin-controls";
 import { canRunOnDemand, globalSpendGuard } from "./budgets";
 import { COLLECTOR_ONLY_ENGINES, MAX_RUN_ATTEMPTS } from "./constants";
 import type { PipelineDeps } from "./deps";
@@ -85,6 +86,10 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
     // Fleet-wide monthly spend guard (L4 / S6): fails closed when the ledger is unreadable.
     const guard = await globalSpendGuard(deps);
     if (!guard.allowed) {
+      return { ok: false, reason: "spend_guard", message: "Scanning is paused for now. Please try again later." };
+    }
+    // Operator pause (admin panel), same customer-facing wording.
+    if (await isPurchasingPaused(input.workspaceId, deps.supabase)) {
       return { ok: false, reason: "spend_guard", message: "Scanning is paused for now. Please try again later." };
     }
 

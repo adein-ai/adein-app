@@ -171,7 +171,8 @@ feature's subtotal AND the grand total at the bottom.
 | Tasks + Visibility Trend ⭐ | ~17 h | $0 | $0 |
 | Prompt Intelligence (Discovery) | ~20.5 h | ~$0.02 | ≈$0.05–0.08 / brand / month |
 | Scan v3 reliability fixes | Not measured | $0 real scans; Codex usage unmeasured | Incremental storage/recovery cost pending measurement |
-| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **155–165 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Dry-run command center | ~3.5 h | $0 | $0 (replacements are paid at on-demand rates, shown before confirm) |
+| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **158–168 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
@@ -327,3 +328,23 @@ prompts, 4 engines, 3 rounds, 480 answers, 500 generation-attempt ceiling). At t
 four-engine rate of $0.073 per answer including analysis, that is **~$35.04 for 480 answers and
 ~$36.50 at the 500-attempt ceiling**. This needs founder budget approval before it is run, and it
 is a separate line from the full Pro-scale dry run that follows it.
+
+
+## Feature 20: Dry-run command center (2026-09-12)
+
+Operator-only `/admin` panel and two-page brand report for the 10-brand dry run. Temporary tooling,
+light verification by founder instruction. Branch `feature/dry-run-command-center`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-12 | Migration 32 (`visibility_admin_controls`): settings, action log, per-brand pause/cap columns, spend aggregate, reserve RPC with cap | ~0.5 h | $0 | negligible: two tiny tables, one row per operator action |
+| 2026-09-12 | Pipeline hooks (`admin-controls.ts`; scheduler, tick, on-demand, paid-work) | ~0.5 h | $0 | one extra `brand_profiles` read per reservation and per queued run per tick; no vendor cost |
+| 2026-09-12 | Panel pages, action API, brand detail, replacement estimate, sweep | ~1.5 h | $0 | $0 (server-rendered on demand, operator traffic only) |
+| 2026-09-12 | Two-page brand report (print to PDF, no library) | ~0.5 h | $0 | $0 |
+| 2026-09-12 | Gates: tsc, tests, lint, build, local migration replay; isolation review agent | ~0.5 h | $0 | $0 |
+
+**Feature 20 subtotal: ~3.5 h · $0 one-time · no change to per-answer vendor cost.**
+
+Replacement answers requested from the panel are paid work at the measured on-demand rates
+(ChatGPT $0.0364 via the OpenAI API, Gemini $0.0225, Perplexity $0.0053, Claude $0.052, plus
+~$0.002 analysis per answer); the panel shows the estimate before each request.

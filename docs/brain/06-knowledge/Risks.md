@@ -1,5 +1,19 @@
 # Risks
 
+## 2026-09-11: spend and schedule
+
+- 🔴 **No per-brand spend cap.** Only the global monthly guard applies, at its $1500 default,
+  because `VISIBILITY_MONTHLY_SPEND_GUARD_USD` is not set. Do not schedule the tick before the cap.
+- 🟠 **Stranded reservations vs a small cap.** Killed runs leave reservations that count against
+  the guards, and nothing sweeps them. Under a $10 cap a few can block a brand by themselves.
+- 🟠 **A real tick may have run without approval** on 2026-09-11. If it submitted ChatGPT to
+  Oxylabs, those runs expired unpolled. Unverified.
+- 🟡 **Ledger and repo disagree:** 33 migrations in production, 31 files. A fresh replay would
+  lack pg_cron and pg_net.
+- 🟡 **Three config env vars are sealed as Secret** in Vercel, so `VISIBILITY_V3_WORKSPACES` can
+  only be verified by behaviour.
+- 🟡 **`.probe/*.mts` committed** in `2b595c1`. Env-only, no hardcoded credentials.
+
 ## 2026-09-07 — Scan v3 live verification limits
 
 The real collector test exposed valid answers rejected because unused full-page HTML/transport fields exceeded the per-record ceiling. The fix projects required answer fields before enforcing the retained-record ceiling; all four existing snapshots replay successfully. The whole-snapshot 32 MB streaming cap remains, so large real collector jobs still require verification before rollout. A source-side output-field optimization was removed after uncertain submissions; their reservations are retained pending reconciliation, rather than silently repurchased.
