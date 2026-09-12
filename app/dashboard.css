@@ -2635,7 +2635,7 @@
   background: var(--white); border: 1px solid var(--ink-200); border-radius: 12px;
   font-size: 15px; text-align: left;
 }
-.dash-side-switch .dash-brandswitch-avatar { width: 36px; height: 36px; border-radius: 9px; font-size: 15px; flex: none; }
+.dash-side-switch .dash-brandswitch > .dash-brandswitch-avatar { width: 36px; height: 36px; border-radius: 9px; font-size: 15px; flex: none; }
 .dash-side-switch .dash-brandswitch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-side-switch .dash-brandswitch .ti { flex: none; }
 .dash-side-switch .dash-brandswitch-panel { left: 0; right: 0; min-width: 0; white-space: normal; }
