@@ -13,7 +13,7 @@
   --accent-soft-2: #c4e0db;
   --ink-900: #17150f; /* ink — headlines, primary text */
   --ink-700: #4a4741; /* body copy */
-  --ink-500: #77716a; /* muted — subtitles, metadata */
+  --ink-500: #67625b; /* muted: subtitles, metadata (darkened 2026-09-12 for legibility) */
   --ink-400: #a8a29b; /* muted-soft — disabled, whisper */
   --ink-300: #c9c4bc; /* hairline-strong — input borders */
   --ink-200: #e5e1db; /* hairline — dividers, card outlines */
@@ -82,7 +82,7 @@
   --accent-soft-2: #1e4a44;
   --ink-900: #f2f0ed;
   --ink-700: #c9c5bf;
-  --ink-500: #8f8b85;
+  --ink-500: #aca8a2; /* brightened 2026-09-12 so subtitles read clearly */
   --ink-400: #5e5a55;
   --ink-300: #3a3733;
   --ink-200: #2a2825;
@@ -419,7 +419,7 @@
 
 .dash-page-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--ink-900);
   letter-spacing: -0.4px;
@@ -458,7 +458,7 @@
 }
 
 .dash-card-title {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-900);
   letter-spacing: -0.2px;
@@ -477,7 +477,7 @@
 }
 
 .dash-score-value {
-  font-size: 42px;
+  font-size: 38px;
   font-weight: 600;
   color: var(--ink-900);
   letter-spacing: -1px;
@@ -1320,7 +1320,7 @@
 .dash-prompt-score {
   grid-row: span 2;
   align-self: center;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1611,7 +1611,7 @@
 }
 
 .dash-summary-stats strong {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   color: var(--ink-900);
 }
 
@@ -1762,7 +1762,7 @@
 }
 
 .dash-health-ring strong {
-  font-size: 1.7rem;
+  font-size: 1.53rem;
   color: var(--ink-900);
 }
 
@@ -2216,7 +2216,7 @@
 
 .dash-plan-card h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 0.945rem;
   color: var(--ink-900);
 }
 
@@ -2272,7 +2272,7 @@
 
 .dash-paywall-card h2 {
   margin: 0 0 10px;
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   color: var(--ink-900);
 }
 
@@ -2376,7 +2376,7 @@
 .dash-task-status.archived { background: var(--ink-100); color: var(--ink-500); }
 .dash-task-rec { color: var(--ink-500); text-transform: capitalize; }
 .dash-task-owner, .dash-task-deadline { color: var(--ink-500); }
-.dash-task-title { font-size: 15px; font-weight: 600; color: var(--ink-900); }
+.dash-task-title { font-size: 13.5px; font-weight: 600; color: var(--ink-900); }
 .dash-task-meta { font-size: 12.5px; color: var(--ink-500); margin-top: 3px; }
 
 .dash-task-actions {
@@ -2697,7 +2697,7 @@
 }
 
 .ov8-greeting {
-  font-size: 33px;
+  font-size: 29.5px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.8px;
@@ -2781,7 +2781,7 @@
 }
 
 .ov8-hero {
-  font-size: 52px;
+  font-size: 47px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -2.4px;
@@ -2973,7 +2973,7 @@
 }
 
 .ov8-donut-value {
-  font-size: 26px;
+  font-size: 23.5px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -1px;
@@ -3095,7 +3095,7 @@
 .ov8-engine-score {
   width: 30px;
   text-align: right;
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-900);
   font-variant-numeric: tabular-nums;
@@ -3143,7 +3143,7 @@
 }
 
 .ov8-stand-rank {
-  font-size: 24px;
+  font-size: 21.5px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.8px;
@@ -3611,7 +3611,7 @@
 }
 
 .dash-trend-stat-num {
-  font-size: 26px;
+  font-size: 23.5px;
   font-weight: 600;
   letter-spacing: -0.6px;
   color: var(--ink-900);
@@ -3687,7 +3687,7 @@
 }
 
 .vhero-pct {
-  font-size: 36px;
+  font-size: 32.5px;
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.6px;
@@ -3760,7 +3760,7 @@
 }
 
 .vhero-ring-num {
-  font-size: 26px;
+  font-size: 23.5px;
   font-weight: 500;
   letter-spacing: -0.8px;
   fill: var(--ink-900);
@@ -3841,7 +3841,7 @@
 }
 
 .vhero-bar-num {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-900);
   font-variant-numeric: tabular-nums;
@@ -3971,7 +3971,7 @@
 
 .vhero-loop-arrow {
   color: var(--ink-300);
-  font-size: 17px;
+  font-size: 15.5px;
   flex: none;
 }
 
@@ -4577,7 +4577,7 @@
 
 .pp-drawer-head h3 {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink-900);
   line-height: 1.35;
@@ -4892,7 +4892,7 @@
 }
 
 .cb-h2h-big {
-  font-size: 46px;
+  font-size: 41.5px;
   font-weight: 600;
   letter-spacing: -1.5px;
   font-variant-numeric: tabular-nums;
@@ -5103,7 +5103,7 @@
     text-align: right;
   }
 
-  .cb-h2h-big { font-size: 34px; }
+  .cb-h2h-big { font-size: 30.5px; }
 
   .cb-verdict-rank { font-size: 26px; }
 }
@@ -5128,7 +5128,7 @@
 }
 
 .mn-verdict-num {
-  font-size: 32px;
+  font-size: 29px;
   font-weight: 600;
   letter-spacing: -0.8px;
   color: var(--accent);
@@ -5220,7 +5220,7 @@
 }
 
 .tf-verdict-num {
-  font-size: 32px;
+  font-size: 29px;
   font-weight: 600;
   letter-spacing: -0.8px;
   color: var(--accent);
@@ -5725,7 +5725,7 @@
 .kse-hero.tint-purple .kse-hero-tile { background: linear-gradient(160deg, color-mix(in srgb, #a855f7 14%, transparent), transparent); }
 .kse-hero.tint-blue .kse-hero-tile { background: linear-gradient(160deg, color-mix(in srgb, #3b82f6 14%, transparent), transparent); }
 
-.kse-hero-tile i { font-size: 24px; font-style: normal; }
+.kse-hero-tile i { font-size: 21.5px; font-style: normal; }
 
 .kse-hero-tile span {
   font-size: 7.5px;
@@ -5780,7 +5780,7 @@
 }
 
 .kse-hero-gain {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -6072,14 +6072,14 @@
   margin-bottom: 18px;
 }
 .pf-verdict-num {
-  font-size: 44px;
+  font-size: 39.5px;
   font-weight: 800;
   letter-spacing: -1px;
   color: var(--ink-900);
 }
-.pf-verdict-num small { font-size: 20px; font-weight: 600; color: var(--ink-500); }
+.pf-verdict-num small { font-size: 18px; font-weight: 600; color: var(--ink-500); }
 .pf-verdict-copy { flex: 1; min-width: 0; }
-.pf-verdict-copy h2 { font-size: 16.5px; font-weight: 700; margin: 0 0 4px; }
+.pf-verdict-copy h2 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
 .pf-verdict-copy p { font-size: 13px; color: var(--ink-500); margin: 0; }
 .pf-segbar {
   display: flex;
@@ -6261,7 +6261,7 @@
 }
 .sh-page-score {
   min-width: 40px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   text-align: center;
   cursor: help;
@@ -6507,7 +6507,7 @@
 }
 .bl-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .bl-meter-label { font-size: 12.5px; color: var(--ink-500); }
-.bl-meter-num { font-size: 17px; font-weight: 800; color: var(--ink-900); }
+.bl-meter-num { font-size: 15.5px; font-weight: 800; color: var(--ink-900); }
 .bl-meter-num span { font-size: 12.5px; font-weight: 600; color: var(--ink-500); }
 .bl-meter-num.is-full { color: var(--neg); }
 .bl-meter-track {
@@ -6872,7 +6872,7 @@
   margin-top: 4px;
 }
 .er-score {
-  font-size: 26px;
+  font-size: 23.5px;
   font-weight: 700;
   color: var(--ink-900);
   font-variant-numeric: tabular-nums;
@@ -6942,7 +6942,7 @@
   color: var(--ink-500);
 }
 .bb-stat-value {
-  font-size: 24px;
+  font-size: 21.5px;
   font-weight: 700;
   color: var(--ink-900);
   font-variant-numeric: tabular-nums;
@@ -7048,7 +7048,7 @@
 /* "Not measured yet" headline states: words, never a zero (U3) */
 .vhero-pct.is-unmeasured,
 .ov8-hero.is-unmeasured {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ink-500);
@@ -7184,8 +7184,8 @@
 .mtc-toggle-btn:focus-visible { outline: 2px solid var(--dv-rank); outline-offset: 1px; }
 
 .mtc-value-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.mtc-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-900); font-variant-numeric: tabular-nums; }
-.mtc-value.is-empty { font-size: 15px; font-weight: 500; color: var(--ink-500); }
+.mtc-value { font-size: 29px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+.mtc-value.is-empty { font-size: 13.5px; font-weight: 500; color: var(--ink-500); }
 .mtc-delta { font-size: 13px; font-weight: 600; color: var(--ink-700); font-variant-numeric: tabular-nums; }
 .mtc-delta.is-unconfirmed { font-weight: 500; color: var(--ink-500); }
 
@@ -7249,7 +7249,7 @@
 .fc-panel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--ink-200); border-radius: 10px; background: var(--ink-50); }
 .fc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .fc-title { font-size: 12px; font-weight: 700; color: var(--ink-900); }
-.fc-value { font-size: 20px; font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+.fc-value { font-size: 18px; font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; }
 .fc-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-500); }
 
 /* Metric trend card, second pass: shared scale, visible break, readable copy. */
