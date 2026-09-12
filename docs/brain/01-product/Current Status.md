@@ -1,5 +1,14 @@
 # Current Status
 
+## 2026-09-12 (later): command center migrated and pushed to `main`
+
+Migration `visibility_admin_controls` applied to production with founder approval (ledger now
+34); verified: both new tables RLS on and closed to `authenticated`, three `brand_profiles`
+columns present, exactly one 10-argument reserve function. `main` fast-forwarded to `900c412`
+and pushed; Vercel deploys from it. **Remaining:** `VISIBILITY_OPERATOR_USER_IDS` in Vercel
+Production (no Vercel CLI on this machine, founder sets it in the dashboard), then a redeploy so
+the variable is read. Until then `/admin` returns 404 for everyone, by design.
+
 ## 2026-09-12: command center built, waiting on the founder for migration + deploy
 
 Branch `feature/dry-run-command-center` (local, not pushed) carries the operator panel at `/admin`
