@@ -1,5 +1,34 @@
 # Change History
 
+## 2026-09-12 (evening): dashboard cleanup live; production prep for the dry run
+
+- **Dashboard, live on `main` at `aa3fe9f`** after the founder reviewed it on localhost:
+  - Flat ClayHog-style sidebar: Overview, then Monitoring and Actions groups; Settings, Upgrade
+    and the user row sit at the foot. The brand switcher moved from the topbar into the sidebar
+    card, and the sidebar logo turns at the site's 9s pace.
+  - Removed: the Insights and Actions tab strips, the fresh-check helper text, the greeting
+    emoji, and the "baseline scan N of 3" and "N days old" banners. The scan error is one line.
+  - Type: headings 10% smaller, then the large ones another 10%. Subtitles use `--ink-500` at
+    13px, and the faint grey is lifted.
+  - Depth: the content area is a floating rounded panel with a shadow; cards lift off it.
+  - Light theme matched to the website: `#EEF1F1` page, `#F4F6F6` panel, `#FAFAFB` cards, cool
+    greys.
+  - Launch orbit: 3 rings carrying all 5 nodes at their original angles. The sweep and pulse are
+    sized to the outer ring (the first attempt left them off-centre, caught by the founder).
+  - Gates: tsc, 381 tests, lint 0 errors. No adversarial rounds, by founder call for speed.
+    Mockups are in `docs/mockups/`.
+- **Production data, founder-approved:**
+  - Market set to IN for Minimalist and Dot & Key.
+  - Manual trial access for both extended to 2026-10-15. Minimalist's had expired on 2026-08-02,
+    which is why the tick scheduled nothing.
+  - pg_cron job `visibility-tick` scheduled every 5 minutes (job 1). First response 200 at
+    12:20 UTC.
+  - The 2026-09-11 tick did run: it scheduled nothing and spent $0.
+- **Account cleanup prepared, not run:** an offline JSON export of 5 users and 3 workspaces is in
+  `ClerAEO/archive/accounts-removed-2026-09-12/` (outside the repo), together with
+  `delete-old-accounts.sql` for the founder to run. Run it only after a new founder account is
+  the operator, because the current operator id (dummy03) is one of the accounts it removes.
+
 ## 2026-09-12: dry-run command center built on `feature/dry-run-command-center` (not pushed, not deployed)
 
 Operator-only panel at `/admin` for the 10-brand dry run. Temporary tooling; light verification by

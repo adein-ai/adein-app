@@ -1,5 +1,22 @@
 # Current Status
 
+## 2026-09-12 (evening): dashboard cleanup live; founder account and the 10 brands next
+
+- Production `main` = `aa3fe9f`: the command center plus the dashboard cleanup. Supabase has 34
+  migrations. The 5-minute tick is scheduled.
+- v3 is on for Minimalist, and for Dot & Key if the founder updated `VISIBILITY_V3_WORKSPACES`
+  (not confirmed).
+- **Gap:** the Standard plan refreshes each prompt once every 7 days, so the dry run's "full
+  scan every other day" needs a cadence change. Not done yet.
+- **Founder queue, in order:**
+  1. Create the new founder account.
+  2. Set its id in `VISIBILITY_OPERATOR_USER_IDS`, plus `VISIBILITY_V3_ENABLED=true`.
+  3. Run `delete-old-accounts.sql`.
+  4. Start the Vercel Pro trial.
+  5. Sign up the 10 brands (5 IN, 5 US).
+- **Then Claude:** dry-run entitlements and markets for the 10 brands, and the cadence change.
+  Details in [[Change History]].
+
 ## 2026-09-12 (later): command center migrated and pushed to `main`
 
 Migration `visibility_admin_controls` applied to production with founder approval (ledger now

@@ -172,7 +172,8 @@ feature's subtotal AND the grand total at the bottom.
 | Prompt Intelligence (Discovery) | ~20.5 h | ~$0.02 | ≈$0.05–0.08 / brand / month |
 | Scan v3 reliability fixes | Not measured | $0 real scans; Codex usage unmeasured | Incremental storage/recovery cost pending measurement |
 | Dry-run command center | ~3.5 h | $0 | $0 (replacements are paid at on-demand rates, shown before confirm) |
-| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **158–168 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Dashboard cleanup | ~3 h | $0 | $0 |
+| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **161–171 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
@@ -348,3 +349,17 @@ light verification by founder instruction. Branch `feature/dry-run-command-cente
 Replacement answers requested from the panel are paid work at the measured on-demand rates
 (ChatGPT $0.0364 via the OpenAI API, Gemini $0.0225, Perplexity $0.0053, Claude $0.052, plus
 ~$0.002 analysis per answer); the panel shows the estimate before each request.
+
+
+## Feature 21: Dashboard cleanup (2026-09-12)
+
+Founder-directed visual pass on the customer dashboard, reviewed on localhost, live on `main` at
+`aa3fe9f`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-12 | Flat sidebar with the brand switcher and a spinning mark; tab strips, helper text, emoji and banners removed | ~1.5 h | $0 | $0 |
+| 2026-09-12 | Type scale (headings -10%, large -10% again), readable subtitles, floating panel depth, website-matched light palette | ~1 h | $0 | $0 |
+| 2026-09-12 | Launch orbit on 3 rings with all 5 nodes; sweep and pulse re-centred | ~0.5 h | $0 | $0 |
+
+**Feature 21 subtotal: ~3 h · $0 one-time · no running cost.**
