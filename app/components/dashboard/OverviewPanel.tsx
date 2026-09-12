@@ -121,11 +121,11 @@ function timeAgo(iso: string): string {
   return days === 1 ? "Yesterday" : `${days}d`;
 }
 
-function greetingForNow(): { text: string; emoji: string } {
+function greetingForNow(): string {
   const h = new Date().getHours();
-  if (h < 12) return { text: "Good morning", emoji: "☀️" };
-  if (h < 17) return { text: "Good afternoon", emoji: "🌤️" };
-  return { text: "Good evening", emoji: "🌙" };
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 /* Smooth bezier path through trend points inside a 320x98 viewBox. */
@@ -320,8 +320,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       {/* Greeting */}
       <div>
         <div className="ov8-greeting">
-          {greeting.text}, {greetingBrand || viewData.brandName}{" "}
-          <span className="ov8-greeting-emoji">{greeting.emoji}</span>
+          {greeting}, {greetingBrand || viewData.brandName}
         </div>
         <div className="ov8-subline">
           <span className="ov8-subline-brand">{viewData.brandName}</span>

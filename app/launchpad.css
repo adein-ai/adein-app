@@ -34,7 +34,10 @@
   position: relative;
   z-index: 10;
   min-height: 100vh;
-  overflow-y: auto;
+  /* The page (body) scrolls, not this element; clip keeps sideways overflow
+     contained without making a scroll container that would stop the
+     dashboard sidebar from sticking. */
+  overflow-x: clip;
   background: var(--bg);
   opacity: 0;
   pointer-events: none;

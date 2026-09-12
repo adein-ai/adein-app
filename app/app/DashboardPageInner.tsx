@@ -64,7 +64,6 @@ import { signOutClient } from "@/lib/supabase/browser";
 import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
 import { engineFilterNoScoreMessage, onDemandCopy, tileReasonCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
-import { promptQuotaForPlan } from "@/lib/plan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type AppScreen = "launch" | "leaving" | "dash";
@@ -139,6 +138,7 @@ export default function DashboardPageInner() {
   const [workspaceSlug, setWorkspaceSlug] = useState<string>("");
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [userLabel, setUserLabel] = useState("ME");
+  const [userEmail, setUserEmail] = useState("");
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
   const [brandName, setBrandName] = useState("");
   const [plan, setPlan] = useState("standard");
@@ -308,7 +308,10 @@ export default function DashboardPageInner() {
           setWorkspaceAccess(me.access as WorkspaceAccessSummary);
         }
         const email = String(me.email ?? "").trim();
-        if (email) setUserLabel(email.slice(0, 2).toUpperCase());
+        if (email) {
+          setUserLabel(email.slice(0, 2).toUpperCase());
+          setUserEmail(email);
+        }
       } catch {
         if (mounted) {
           setError("Failed to resolve workspace");
@@ -1003,7 +1006,6 @@ export default function DashboardPageInner() {
     if (activeNav === "insights") {
       return (
         <>
-          <TabStrip tabs={HUB_TABS.insights} active={activeTab} onChange={handleTabChange} />
           {activeTab === "visibility" ? visibilityBlock
             : activeTab === "competitors" ? <CompetitorsPanel />
             : activeTab === "mentions" ? <MentionsPanel v3={data?.v3 ?? null} brandName={data?.brandName ?? brandName} />
@@ -1017,7 +1019,6 @@ export default function DashboardPageInner() {
     if (activeNav === "actions") {
       return (
         <>
-          <TabStrip tabs={HUB_TABS.actions} active={activeTab} onChange={handleTabChange} />
           {activeTab === "recommendations" ? <OpportunitiesPanel onOpenTasks={() => handleTabChange("tasks")} />
             : activeTab === "tasks" ? <TasksPanel />
             : activeTab === "prompts" ? (
@@ -1108,13 +1109,9 @@ export default function DashboardPageInner() {
               collapsed={sideCollapsed}
               onToggleCollapse={toggleSidebar}
               onBackToOrbit={backToOrbit}
+              brandName={brandName || viewData?.brandName || ""}
+              userEmail={userEmail}
               plan={plan}
-              promptsUsed={
-                viewData?.v3?.configuredPromptCount ?? (viewData
-                  ? new Set(viewData.promptAnalysis.map((p) => p.prompt)).size
-                  : null)
-              }
-              promptsQuota={promptQuotaForPlan(plan)}
               onUpgrade={() => openHubTab("workspace", "billing")}
             />
             <div className="dash-content">
@@ -1162,19 +1159,13 @@ export default function DashboardPageInner() {
                   ) : null
                 ) : null}
                 {scanError && !visibilityBlockOnScreen ? (
-                  <div className="dash-goalbar" role="alert">
-                    <span className="dash-goalbar-icon" aria-hidden>
-                      ⚠
+                  <div className="dash-inline-alert" role="alert">
+                    <span className="dash-inline-alert-text">
+                      That scan didn&apos;t run: {scanError}
                     </span>
-                    <div className="dash-goalbar-main">
-                      <b style={{ color: "var(--neg)" }}>
-                        That scan didn&apos;t run
-                      </b>
-                      <span>{scanError}</span>
-                    </div>
                     <button
                       type="button"
-                      className="dash-goalbar-dismiss"
+                      className="dash-inline-alert-dismiss"
                       aria-label="Dismiss scan error"
                       onClick={() => setScanError(null)}
                     >
@@ -1182,69 +1173,8 @@ export default function DashboardPageInner() {
                     </button>
                   </div>
                 ) : null}
-                {data && !data.v3 && data.scanCount > 0 && data.scanCount < 3 ? (
-                  <div className="dash-goalbar">
-                    <span className="dash-goalbar-icon" aria-hidden>
-                      📍
-                    </span>
-                    <div className="dash-goalbar-main">
-                      <b>
-                        This is your baseline, scan {data.scanCount} of 3
-                      </b>
-                      <span>
-                        One scan is a snapshot. Trends, week-over-week arrows
-                        and prompt grades unlock at scan 3, we don&apos;t draw
-                        conclusions from evidence we don&apos;t have.
-                      </span>
-                    </div>
-                    <span className="dash-goalbar-chip">
-                      {3 - data.scanCount} more scan
-                      {3 - data.scanCount === 1 ? "" : "s"} to unlock trends
-                    </span>
-                  </div>
-                ) : null}
-                {data &&
-                !data.v3 &&
-                data.lastScanAt &&
-                Date.now() - new Date(data.lastScanAt).getTime() >
-                  7 * 86_400_000 ? (
-                  <div className="dash-goalbar is-stale">
-                    <span className="dash-goalbar-icon" aria-hidden>
-                      ↻
-                    </span>
-                    <div className="dash-goalbar-main">
-                      <b>
-                        Your data is{" "}
-                        {Math.floor(
-                          (Date.now() - new Date(data.lastScanAt).getTime()) /
-                            86_400_000
-                        )}{" "}
-                        days old, scans don&apos;t run automatically
-                      </b>
-                      <span>
-                        Run a fresh check to refresh. We recommend one scan a week
-                        so your trend line stays honest.
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="dash-btn dash-btn-primary"
-                      onClick={handleRunNow}
-                      disabled={scanning}
-                    >
-                      {scanning ? "Scanning…" : FRESH_CHECK_LABEL}
-                    </button>
-                  </div>
-                ) : null}
                 {workspaceGoal &&
                 !goalBarDismissed &&
-                !(data && !data.v3 && data.scanCount > 0 && data.scanCount < 3) &&
-                !(
-                  data &&
-                  data.lastScanAt &&
-                  Date.now() - new Date(data.lastScanAt).getTime() >
-                    7 * 86_400_000
-                ) &&
                 GOAL_KICKOFF_COPY[workspaceGoal] ? (
                   <div className="dash-goalbar">
                     <span className="dash-goalbar-icon" aria-hidden>

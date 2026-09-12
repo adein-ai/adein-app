@@ -1,7 +1,11 @@
 "use client";
 
 import { OrbitMark } from "@/app/components/OrbitMark";
-import { HUB_TABS, NAV_ITEMS } from "@/lib/dashboard-ui";
+import {
+  SIDEBAR_SECTIONS,
+  SIDEBAR_SETTINGS_ITEM,
+  type SidebarItem,
+} from "@/lib/dashboard-ui";
 import Link from "next/link";
 
 interface SidebarProps {
@@ -11,12 +15,20 @@ interface SidebarProps {
   onOpenTab?: (hubId: string, tabId: string) => void;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  /** When set, the logo returns to the orbit launch screen. */
   onBackToOrbit?: () => void;
-  /** Plan block (Turn 8b), omitted values hide the block/meter. */
+  /** Brand shown in the card under the logo; empty hides the card. */
+  brandName?: string;
+  /** Signed-in user's email; empty hides the user row (no invented names). */
+  userEmail?: string;
   plan?: string;
-  promptsUsed?: number | null;
-  promptsQuota?: number | null;
   onUpgrade?: () => void;
+}
+
+/** A tab row is active on its exact hub + tab; a hub row on any tab of its hub. */
+function isItemActive(item: SidebarItem, activeNav: string, activeTab?: string): boolean {
+  if (activeNav !== item.hub) return false;
+  return item.tab ? activeTab === item.tab : true;
 }
 
 export function Sidebar({
@@ -27,18 +39,31 @@ export function Sidebar({
   collapsed,
   onToggleCollapse,
   onBackToOrbit,
+  brandName,
+  userEmail,
   plan,
-  promptsUsed,
-  promptsQuota,
   onUpgrade,
 }: SidebarProps) {
-  const planLabel = plan
-    ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} Plan`
-    : null;
-  const showQuota =
-    typeof promptsUsed === "number" &&
-    typeof promptsQuota === "number" &&
-    promptsQuota > 0;
+  const brand = brandName?.trim() ?? "";
+  const userName = userEmail?.split("@")[0]?.trim() ?? "";
+  const planLabel = plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : null;
+
+  const renderItem = (item: SidebarItem) => {
+    const active = isItemActive(item, activeNav, activeTab);
+    const tab = item.tab;
+    return (
+      <button
+        key={`${item.hub}:${tab ?? ""}`}
+        type="button"
+        className={`dash-nav-item${active ? " active" : ""}`}
+        onClick={() => (tab && onOpenTab ? onOpenTab(item.hub, tab) : onNavChange(item.hub))}
+        aria-current={active ? "page" : undefined}
+      >
+        <i className={`ti ${item.icon}`} aria-hidden="true" />
+        <span className="dash-nav-text">{item.label}</span>
+      </button>
+    );
+  };
 
   return (
     <aside className="dash-side" aria-hidden={collapsed || undefined}>
@@ -69,96 +94,53 @@ export function Sidebar({
         ) : null}
       </div>
 
-      <nav className="dash-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
-          const subs = HUB_TABS[item.id];
-          const isActive = activeNav === item.id;
-          if (item.soon) {
-            return (
-              <div key={item.id} className="dash-nav-item soon" aria-disabled="true">
-                <i className={`ti ${item.icon}`} aria-hidden="true" />
-                {item.label}
-                <span className="dash-nav-soon">Soon</span>
-              </div>
-            );
-          }
-          return (
-            <div key={item.id} className="dash-nav-group">
-              <button
-                type="button"
-                className={`dash-nav-item${isActive ? " active" : ""}`}
-                onClick={() => onNavChange(item.id)}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <i className={`ti ${item.icon}`} aria-hidden="true" />
-                {item.label}
-              </button>
-              {subs ? (
-                <div className="dash-nav-subs">
-                  {subs.map((sub) => {
-                    const subActive = isActive && activeTab === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        className={`dash-nav-sub${subActive ? " active" : ""}`}
-                        onClick={() =>
-                          onOpenTab ? onOpenTab(item.id, sub.id) : onNavChange(item.id)
-                        }
-                        aria-current={subActive ? "page" : undefined}
-                      >
-                        <span className="dash-nav-sub-plus" aria-hidden>
-                          +
-                        </span>
-                        {sub.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </nav>
-
-      {onBackToOrbit ? (
-        <button type="button" className="dash-back-orbit" onClick={onBackToOrbit}>
-          <i className="ti ti-atom-2" aria-hidden="true" />
-          Back to orbit
-        </button>
-      ) : null}
-
-      {planLabel ? (
-        <div className="ov8-plan">
-          <div>
-            <div className="ov8-plan-label">Your plan</div>
-            <div className="ov8-plan-name">{planLabel}</div>
-          </div>
-          {onUpgrade && plan !== "pro" ? (
-            <button type="button" className="ov8-plan-upgrade" onClick={onUpgrade}>
-              Upgrade plan
-            </button>
-          ) : null}
-          {showQuota ? (
-            <div>
-              <div className="ov8-plan-quota-row">
-                <span>Prompts</span>
-                <span className="ov8-plan-quota-num">
-                  {promptsUsed}/{promptsQuota}
-                </span>
-              </div>
-              <div className="ov8-plan-track">
-                <div
-                  className="ov8-plan-fill"
-                  style={{
-                    width: `${Math.min(100, Math.round((promptsUsed! / promptsQuota!) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-          ) : null}
+      {brand ? (
+        <div className="dash-side-brand" title={brand}>
+          <span className="dash-side-brand-avatar" aria-hidden="true">
+            {brand.charAt(0).toUpperCase()}
+          </span>
+          <span className="dash-side-brand-name">{brand}</span>
         </div>
       ) : null}
+
+      <nav className="dash-nav" aria-label="Main navigation">
+        {SIDEBAR_SECTIONS.map((section) => (
+          <div
+            key={section.id}
+            className="dash-nav-section"
+            role={section.label ? "group" : undefined}
+            aria-labelledby={section.label ? `dash-nav-label-${section.id}` : undefined}
+          >
+            {section.label ? (
+              <div id={`dash-nav-label-${section.id}`} className="dash-nav-label">
+                {section.label}
+              </div>
+            ) : null}
+            {section.items.map(renderItem)}
+          </div>
+        ))}
+      </nav>
+
+      <div className="dash-side-foot">
+        {renderItem(SIDEBAR_SETTINGS_ITEM)}
+        {onUpgrade && plan !== "pro" ? (
+          <button type="button" className="dash-side-upgrade" onClick={onUpgrade}>
+            <i className="ti ti-sparkles" aria-hidden="true" />
+            Upgrade
+          </button>
+        ) : null}
+        {userName ? (
+          <div className="dash-side-user" title={userEmail}>
+            <span className="dash-side-user-avatar" aria-hidden="true">
+              {userName.slice(0, 2).toUpperCase()}
+            </span>
+            <span className="dash-side-user-meta">
+              <span className="dash-side-user-name">{userName}</span>
+              {planLabel ? <span className="dash-side-user-plan">{planLabel}</span> : null}
+            </span>
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 }

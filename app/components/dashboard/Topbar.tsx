@@ -99,7 +99,6 @@ export function Topbar({
           onClick={onRunNow}
           disabled={scanning || Boolean(runNowDisabledReason)}
           title={runNowDisabledReason ?? runNowHint ?? undefined}
-          aria-describedby={runNowHint || runNowDisabledReason ? "dash-runnow-hint" : undefined}
         >
           {scanning ? (
             queuedLabel ? (
@@ -118,15 +117,10 @@ export function Topbar({
             )
           ) : (
             /* Named a fresh check, not a scan: it reports its own result and does not move the
-               published visibility figure. The hint under the button says the same thing. */
+               published visibility figure. The button's tooltip says the same thing. */
             FRESH_CHECK_LABEL
           )}
         </button>
-        {runNowDisabledReason || runNowHint ? (
-          <span id="dash-runnow-hint" className={`dash-runnow-hint${runNowDisabledReason ? " is-off" : ""}`}>
-            {runNowDisabledReason ?? runNowHint}
-          </span>
-        ) : null}
       </span>
 
       <ThemeToggle />

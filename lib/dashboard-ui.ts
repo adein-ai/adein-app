@@ -43,8 +43,9 @@ export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
 
 // ── Navigation (V1, 5 top-level items, see PRD §0.8) ─────────────
 // Overview · Insights · Actions · Workspace are real hubs; Cler Agent is a
-// reserved "coming soon" slot. Insights/Actions/Workspace each open a page
-// with an in-page tab strip defined in HUB_TABS below.
+// reserved "coming soon" slot. HUB_TABS below defines each hub's tabs; the
+// sidebar lists them via SIDEBAR_SECTIONS, and only Workspace still renders
+// an in-page tab strip.
 
 export interface NavItem {
   id: string;
@@ -97,6 +98,62 @@ export function isValidTab(hubId: string, tabId: string | null | undefined): boo
   if (!tabId) return false;
   return (HUB_TABS[hubId] ?? []).some((t) => t.id === tabId);
 }
+
+// ── Sidebar (one flat row per page) ──────────────────────────────
+// Every Insights and Actions tab is its own sidebar row, so those hubs no
+// longer render an in-page tab strip. Routing is unchanged: a row with a tab
+// opens hub + tab, a row without one opens the hub on its default tab.
+
+export interface SidebarItem {
+  label: string;
+  icon: string;
+  hub: string;
+  /** Omitted for rows that open a hub itself (Overview, Settings). */
+  tab?: string;
+}
+
+export interface SidebarSection {
+  id: string;
+  /** Sentence-case group label; null for the unlabeled top group. */
+  label: string | null;
+  items: readonly SidebarItem[];
+}
+
+export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
+  {
+    id: "main",
+    label: null,
+    items: [{ label: "Overview", icon: "ti-layout-dashboard", hub: "overview" }],
+  },
+  {
+    id: "monitoring",
+    label: "Monitoring",
+    items: [
+      { label: "Visibility", icon: "ti-eye", hub: "insights", tab: "visibility" },
+      { label: "Prompts", icon: "ti-message-2", hub: "actions", tab: "prompts" },
+      { label: "Competitors", icon: "ti-users", hub: "insights", tab: "competitors" },
+      { label: "Mentions", icon: "ti-at", hub: "insights", tab: "mentions" },
+      { label: "Sources", icon: "ti-link", hub: "insights", tab: "sources" },
+      { label: "Traffic", icon: "ti-route", hub: "insights", tab: "traffic" },
+    ],
+  },
+  {
+    id: "actions",
+    label: "Actions",
+    items: [
+      { label: "Recommendations", icon: "ti-bulb", hub: "actions", tab: "recommendations" },
+      { label: "Tasks", icon: "ti-checkbox", hub: "actions", tab: "tasks" },
+      { label: "Site Health", icon: "ti-stethoscope", hub: "actions", tab: "site-health" },
+    ],
+  },
+];
+
+/** Pinned to the sidebar foot; the workspace hub keeps its own in-page tabs. */
+export const SIDEBAR_SETTINGS_ITEM: SidebarItem = {
+  label: "Settings",
+  icon: "ti-settings",
+  hub: "workspace",
+};
 
 export function buildTopicFilterOptions(
   topics: { id: string; name: string; score?: number | null; prompts?: number }[]
