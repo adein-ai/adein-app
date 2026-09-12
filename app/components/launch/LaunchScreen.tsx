@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { OrbitMark } from "@/app/components/OrbitMark";
 
-// V1 orbit: 5 concentric rings, one category node per ring.
+// Orbit: 3 concentric rings, one category node per ring, matching the sidebar's groups.
+// Settings lives in the sidebar only; it is not a destination worth a ring.
 const ORBIT_NODES: LaunchNode[] = [
   { section: "Overview", icon: "ti-layout-dashboard", a: "-90deg", r: "90px" },
-  { section: "Insights", icon: "ti-chart-histogram", a: "-18deg", r: "165px" },
-  { section: "Actions", icon: "ti-checkbox", a: "54deg", r: "240px" },
-  { section: "Workspace", icon: "ti-building", a: "134deg", r: "315px" },
-  { section: "Cler Agent", icon: "ti-sparkles", a: "206deg", r: "390px", soon: true },
+  { section: "Monitoring", icon: "ti-chart-histogram", a: "30deg", r: "165px" },
+  { section: "Actions", icon: "ti-checkbox", a: "150deg", r: "240px" },
 ];
 
 type LaunchNode = {
@@ -84,8 +83,8 @@ export function LaunchScreen({
       const pad = 120;
       const scale = Math.min(
         1,
-        (window.innerWidth - 40) / 880,
-        (window.innerHeight - pad) / 880
+        (window.innerWidth - 40) / 640,
+        (window.innerHeight - pad) / 640
       );
       stageRef.current.style.transform = `scale(${scale})`;
     }
@@ -125,8 +124,6 @@ export function LaunchScreen({
           <div className="guide" style={{ width: 180, height: 180 }} />
           <div className="guide" style={{ width: 330, height: 330 }} />
           <div className="guide" style={{ width: 480, height: 480 }} />
-          <div className="guide" style={{ width: 630, height: 630 }} />
-          <div className="guide" style={{ width: 780, height: 780 }} />
 
           <div className="radar-sweep" />
           <div className="radar-ping r0" />

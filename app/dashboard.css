@@ -11,26 +11,28 @@
   --accent-hover: #107a70;
   --accent-soft: #e9f3f1;
   --accent-soft-2: #c4e0db;
-  --ink-900: #17150f; /* ink — headlines, primary text */
-  --ink-700: #4a4741; /* body copy */
-  --ink-500: #67625b; /* muted: subtitles, metadata (darkened 2026-09-12 for legibility) */
-  --ink-400: #948e87; /* muted-soft: disabled, whisper (darkened 2026-09-12 for legibility) */
-  --ink-300: #c9c4bc; /* hairline-strong — input borders */
-  --ink-200: #e5e1db; /* hairline — dividers, card outlines */
-  --ink-100: #efede9; /* canvas-soft — recessed wells, tracks */
-  --ink-50: #fbfaf8; /* card surface */
-  --white: #fbfaf8; /* legacy alias → card surface */
-  --bg: #f5f3f0; /* canvas — never pure white */
+  /* Light palette matched to the website's light mode (cleraeoai.com, 2026-09-12):
+     cool mint-grey page, raised panel, near-white cards, cool greys for text. */
+  --ink-900: #0f1115; /* ink: headlines, primary text */
+  --ink-700: #4a5056; /* body copy */
+  --ink-500: #5b6167; /* muted: subtitles, metadata */
+  --ink-400: #8a9096; /* muted-soft: disabled, whisper */
+  --ink-300: #c5cbcb; /* hairline-strong: input borders */
+  --ink-200: #dde2e2; /* hairline: dividers, card outlines */
+  --ink-100: #e9ecec; /* canvas-soft: recessed wells, tracks */
+  --ink-50: #f4f6f6; /* content panel (site "raised") */
+  --white: #fafafb; /* card surface (site "inner") */
+  --bg: #eef1f1; /* page canvas (site "ground") */
   --pos: #137a3b;
   --pos-bg: #e7f2ea;
   --neg: #b0341d;
   --neg-bg: #f8ece8;
   --warn: #b27a18;
   --warn-bg: #f7efdd;
-  --track: #efede9; /* progress/chart track */
+  --track: #e9ecec; /* progress/chart track */
   /* Depth (2026-09-12): cards lift slightly off the panel; the panel lifts off the canvas. */
-  --card-shadow: 0 1px 2px rgba(23, 21, 15, 0.04), 0 2px 8px rgba(23, 21, 15, 0.04);
-  --panel-shadow: 0 1px 2px rgba(23, 21, 15, 0.05), 0 12px 32px rgba(23, 21, 15, 0.07);
+  --card-shadow: 0 1px 2px rgba(15, 17, 21, 0.04), 0 2px 8px rgba(15, 17, 21, 0.04);
+  --panel-shadow: 0 1px 2px rgba(15, 17, 21, 0.05), 0 12px 32px rgba(15, 17, 21, 0.07);
   --scrim: rgba(0, 0, 0, 0.34);
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
   --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */

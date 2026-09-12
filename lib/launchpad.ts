@@ -1,13 +1,11 @@
 import { HUB_TABS, TOP_NAV_IDS } from "@/lib/dashboard-ui";
 
-// Orbit launch-screen node label → top-level nav id. V1 shows the 5
-// categories only (one per concentric ring).
+// Orbit launch-screen node label → top-level nav id. The orbit shows 3 categories, one per
+// concentric ring, named like the sidebar groups ("Monitoring" opens the insights hub).
 export const LAUNCH_SECTION_TO_NAV: Record<string, string> = {
   Overview: "overview",
-  Insights: "insights",
+  Monitoring: "insights",
   Actions: "actions",
-  Workspace: "workspace",
-  "Cler Agent": "agent",
 };
 
 const TOP_IDS = new Set<string>(TOP_NAV_IDS);
