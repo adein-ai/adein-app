@@ -28,7 +28,9 @@
   --warn: #b27a18;
   --warn-bg: #f7efdd;
   --track: #efede9; /* progress/chart track */
-  --card-shadow: none;
+  /* Depth (2026-09-12): cards lift slightly off the panel; the panel lifts off the canvas. */
+  --card-shadow: 0 1px 2px rgba(23, 21, 15, 0.04), 0 2px 8px rgba(23, 21, 15, 0.04);
+  --panel-shadow: 0 1px 2px rgba(23, 21, 15, 0.05), 0 12px 32px rgba(23, 21, 15, 0.07);
   --scrim: rgba(0, 0, 0, 0.34);
   /* Per-metric data-viz accents (constant across themes — Turn 8b) */
   --accent-on-soft: #0b5a50; /* accent text ON --accent-soft (AA-safe) */
@@ -90,6 +92,9 @@
   --ink-50: #1b1a18;
   --white: #1b1a18;
   --bg: #121110;
+  /* Dark depth: a faint top highlight gives the edge, the drop shadow gives the lift. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.22);
+  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
   --pos: #4caf6e;
   --pos-bg: #15291c;
   --neg: #e0654a;
@@ -97,7 +102,6 @@
   --warn: #d9a441;
   --warn-bg: #2e2716;
   --track: #242220;
-  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   --scrim: rgba(0, 0, 0, 0.34);
 }
 
@@ -119,33 +123,33 @@
   padding: 16px;
 }
 
+/* Layout (2026-09-12): the sidebar sits directly on the canvas and the content is its own
+   raised, rounded panel. Separation comes from the gap and the panel's edge and shadow, not
+   from a divider line. */
 .dash-shell {
   display: grid;
   grid-template-columns: 240px 1fr;
+  column-gap: 12px;
   min-height: calc(100vh - 32px);
-  background: var(--ink-50);
-  border: 0.5px solid var(--ink-200);
-  border-radius: 14px;
-  /* clip, not hidden: rounds the corners without becoming a scroll container,
-     so the sticky sidebar below pins to the viewport. */
-  overflow: clip;
-  box-shadow:
-    0 18px 50px rgba(15, 17, 21, 0.12),
-    0 4px 12px rgba(15, 17, 21, 0.06);
 }
 
 .dash-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: calc(100vh - 32px);
   background: var(--ink-50);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
+  box-shadow: var(--panel-shadow);
+  /* clip, not hidden: rounds the corners without becoming a scroll container. */
+  overflow: clip;
 }
 
 /* Full-height, sticky: the nav scrolls inside it and the Settings / plan /
    user foot stays pinned to the bottom of the viewport. */
 .dash-side {
-  background: var(--white);
-  border-right: 0.5px solid var(--ink-200);
+  background: transparent;
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -445,9 +449,10 @@
 
 .dash-card {
   background: var(--white);
-  border: 0.5px solid var(--ink-200);
+  border: 1px solid var(--ink-200);
   border-radius: 12px;
   padding: var(--card-pad);
+  box-shadow: var(--card-shadow);
 }
 
 .dash-card-header {
@@ -1484,9 +1489,16 @@
 
   .dash-shell {
     grid-template-columns: 1fr;
+    column-gap: 0;
     min-height: 100vh;
-    border-radius: 0;
+  }
+
+  /* Small screens: no floating panel, the content fills the width. */
+  .dash-content {
+    min-height: 0;
     border: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .dash-side {
@@ -3531,6 +3543,7 @@
 
 .dash-shell.side-collapsed {
   grid-template-columns: 0 1fr;
+  column-gap: 0;
 }
 
 .dash-shell.side-collapsed .dash-side {
