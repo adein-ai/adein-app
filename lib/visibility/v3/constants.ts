@@ -139,8 +139,8 @@ export const FALLBACK_BUDGET_ALERT_RATIO = 0.8;
 export const COLLECTOR_FAILURE_ALERT_RATIO = 0.1;
 /**
  * A lock older than this belongs to a worker that is gone. Locks are never refreshed, so this only
- * has to outlive the longest function that can hold one: the tick route's 300s maxDuration (run-now
- * is capped at 60s). Was 15; at 15 a fresh check cut off by the 60s run-now limit sat idle for a
+ * has to outlive the longest function that can hold one: 300s (the tick route and run-now both set
+ * maxDuration 300). Was 15; at 15 a fresh check cut off by the old 60s run-now limit sat idle for a
  * quarter of an hour before the tick resumed it (2026-09-12).
  */
 export const STALE_LOCK_MINUTES = 6;

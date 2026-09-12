@@ -13,9 +13,11 @@ interface RunNowBody {
   workspaceSlug?: unknown;
 }
 
-// Vercel Hobby caps serverless functions at 60s and fails the build above it.
-// Raise this back to 300 (run-now) / 120 (refresh) on Pro.
-export const maxDuration = 60;
+// 300s so a fresh check finishes in the request that started it. At 60s, runs were cut off
+// mid-analysis and their paid operations stranded (2026-09-12). The tick route has deployed at
+// 300s on this Hobby project since 2026-09-10, so the plan accepts it; if a build ever rejects
+// it, the deploy fails and production stays on the previous build.
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
