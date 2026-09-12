@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { ThemeProvider } from "@/app/components/dashboard/ThemeProvider";
-import "../dashboard.css";
-import "./admin.css";
 
-// No title here: the 404 a non-operator sees renders inside this layout, and a tab title would
-// confirm the route exists.
+// Deliberately bare: no title, no CSS, no providers. A non-operator's 404 renders inside this
+// layout and must not differ from any other 404. Pages wrap themselves in AdminShell after the
+// operator check passes.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <ThemeProvider>{children}</ThemeProvider>;
+  return <>{children}</>;
 }

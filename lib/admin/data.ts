@@ -29,6 +29,19 @@ export interface BrandOverview {
   runsOpen: number;
   lastRunAt: string | null;
   lastScanCostUsd: number | null;
+  /** Latest scheduled_for day among this brand's scheduled runs. */
+  lastScheduledDay: string | null;
+  /** Human text for when the scheduler will next plan this brand. */
+  nextScan: string;
+}
+
+export interface AlertLite {
+  id: string;
+  workspace_id: string | null;
+  kind: string;
+  severity: string;
+  message: string;
+  created_at: string;
 }
 
 export interface RunLite {
@@ -60,7 +73,21 @@ export interface AdminOverview {
   totalHeldUsd: number;
   spendByEngine: Record<string, number>;
   recentRuns: RunLite[];
+  fallbacks: { runs: number; costUsd: number };
+  alerts: AlertLite[];
   notices: string[];
+}
+
+/** The scheduler plans at SCHEDULE_HOUR_UTC daily and skips a brand that already has today's batch. */
+export function nextScanText(input: { paused: boolean; campaignPaused: boolean; v3Enabled: boolean; lastScheduledDay: string | null }, now = new Date()): string {
+  if (!input.v3Enabled) return "not on v3";
+  if (input.campaignPaused) return "campaign paused";
+  if (input.paused) return "paused";
+  const today = now.toISOString().slice(0, 10);
+  const nextDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  if (input.lastScheduledDay === today) return `${nextDay.toISOString().slice(0, 10)} 06:00 UTC`;
+  if (now.getUTCHours() < 6) return `${today} 06:00 UTC`;
+  return "next tick (due today)";
 }
 
 const RUN_COLUMNS =
@@ -134,20 +161,23 @@ export async function loadOverview(supabase: SupabaseClient, now = new Date()): 
     }
   }
 
-  const runStats = new Map<string, { total: number; open: number; lastAt: string | null; lastBatch: string | null }>();
+  const runStats = new Map<string, { total: number; open: number; lastAt: string | null; lastBatch: string | null; lastScheduledDay: string | null }>();
   const lastBatchCost = new Map<string, number>();
   let recentRuns: RunLite[] = [];
+  const fallbacks = { runs: 0, costUsd: 0 };
   {
     const { data, error } = await supabase.from("visibility_runs").select(RUN_COLUMNS).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
     if (error && !missingRelation(error)) notices.push(`Runs read failed (${error.code ?? "unknown"}).`);
     const runs = (data ?? []) as RunLite[];
     recentRuns = runs.slice(0, 60);
     for (const run of runs) {
-      const cur = runStats.get(run.workspace_id) ?? { total: 0, open: 0, lastAt: null, lastBatch: null };
+      const cur = runStats.get(run.workspace_id) ?? { total: 0, open: 0, lastAt: null, lastBatch: null, lastScheduledDay: null };
       cur.total += 1;
       if (OPEN_STATUSES.includes(run.status)) cur.open += 1;
       if (!cur.lastAt) { cur.lastAt = run.created_at; cur.lastBatch = run.batch_id; }
+      if (run.kind === "scheduled" && (!cur.lastScheduledDay || run.scheduled_for > cur.lastScheduledDay)) cur.lastScheduledDay = run.scheduled_for;
       runStats.set(run.workspace_id, cur);
+      if (run.collection_method === "api_fallback") { fallbacks.runs += 1; fallbacks.costUsd += Number(run.cost_usd ?? 0); }
     }
     for (const run of runs) {
       const stat = runStats.get(run.workspace_id);
@@ -163,15 +193,17 @@ export async function loadOverview(supabase: SupabaseClient, now = new Date()): 
     const profile = (Array.isArray(profileRaw) ? profileRaw[0] : profileRaw) as Record<string, unknown> | null | undefined;
     const per = spendByWorkspace.get(id) ?? {};
     const h = held.get(id) ?? { usd: 0, count: 0 };
-    const stat = runStats.get(id) ?? { total: 0, open: 0, lastAt: null, lastBatch: null };
+    const stat = runStats.get(id) ?? { total: 0, open: 0, lastAt: null, lastBatch: null, lastScheduledDay: null };
     const cap = profile?.spend_cap_usd == null ? null : Number(profile.spend_cap_usd);
+    const paused = profile?.visibility_paused === true;
+    const v3Enabled = isV3EnabledForWorkspace(id);
     return {
       workspaceId: id,
       slug: String(row.slug ?? ""),
       brandName: String(profile?.brand_name ?? row.name ?? "(no brand)"),
       market: String(profile?.market ?? "US"),
-      v3Enabled: isV3EnabledForWorkspace(id),
-      paused: profile?.visibility_paused === true,
+      v3Enabled,
+      paused,
       capUsd: cap !== null && Number.isFinite(cap) && cap > 0 ? cap : null,
       capSince: profile?.spend_cap_since ? String(profile.spend_cap_since) : null,
       spendUsd: Object.values(per).reduce((a, b) => a + b, 0),
@@ -182,8 +214,17 @@ export async function loadOverview(supabase: SupabaseClient, now = new Date()): 
       runsOpen: stat.open,
       lastRunAt: stat.lastAt,
       lastScanCostUsd: lastBatchCost.has(id) ? lastBatchCost.get(id)! : null,
+      lastScheduledDay: stat.lastScheduledDay,
+      nextScan: nextScanText({ paused, campaignPaused: campaign.paused, v3Enabled, lastScheduledDay: stat.lastScheduledDay }, now),
     };
   });
+
+  let alerts: AlertLite[] = [];
+  {
+    const { data, error } = await supabase.from("visibility_alerts").select("id, workspace_id, kind, severity, message, created_at").is("acknowledged_at", null).order("created_at", { ascending: false }).limit(50);
+    if (error && !missingRelation(error)) notices.push(`Alerts read failed (${error.code ?? "unknown"}).`);
+    alerts = (data ?? []) as AlertLite[];
+  }
   // Brands with activity first, then the rest alphabetically.
   brands.sort((a, b) => Number(b.v3Enabled) - Number(a.v3Enabled) || b.spendUsd - a.spendUsd || a.brandName.localeCompare(b.brandName));
 
@@ -195,6 +236,8 @@ export async function loadOverview(supabase: SupabaseClient, now = new Date()): 
     totalHeldUsd: brands.reduce((a, b) => a + b.heldUsd, 0),
     spendByEngine,
     recentRuns,
+    fallbacks,
+    alerts,
     notices,
   };
 }
@@ -220,14 +263,18 @@ export interface ReplacementEstimate {
   perEngine: Array<{ engine: EngineId; label: string; missing: number; estimateUsd: number }>;
   totalMissing: number;
   totalUsd: number;
+  /** Runs in that batch still open; their prompts are never counted as missing. */
+  inFlight: number;
 }
 
-/** Missing answers in the brand's latest scheduled batch: expected minus ok, per engine. */
+/** Missing answers in the brand's latest scheduled batch: expected minus ok, per CLOSED engine run. */
 export async function estimateReplacements(supabase: SupabaseClient, workspaceId: string): Promise<ReplacementEstimate> {
   const runs = await loadBrandRuns(supabase, workspaceId, 200);
   const latest = runs.find((r) => r.kind === "scheduled" && !OPEN_STATUSES.includes(r.status));
-  if (!latest) return { batchId: null, scheduledFor: null, perEngine: [], totalMissing: 0, totalUsd: 0 };
-  const batch = runs.filter((r) => r.batch_id === latest.batch_id);
+  if (!latest) return { batchId: null, scheduledFor: null, perEngine: [], totalMissing: 0, totalUsd: 0, inFlight: 0 };
+  const inFlight = runs.filter((r) => r.batch_id === latest.batch_id && OPEN_STATUSES.includes(r.status)).length;
+  // A sibling run still collecting has no ok rows yet; counting it would buy its prompts twice.
+  const batch = runs.filter((r) => r.batch_id === latest.batch_id && !OPEN_STATUSES.includes(r.status));
   const perEngine = batch
     .map((r) => {
       const missing = Math.max(0, (r.expected_count ?? 0) - (r.ok_count ?? 0));
@@ -241,8 +288,11 @@ export async function estimateReplacements(supabase: SupabaseClient, workspaceId
     perEngine,
     totalMissing: perEngine.reduce((a, b) => a + b.missing, 0),
     totalUsd: perEngine.reduce((a, b) => a + b.estimateUsd, 0),
+    inFlight,
   };
 }
+
+export const OPEN_RUN_STATUSES_ADMIN = OPEN_STATUSES;
 
 export async function loadRecentActions(supabase: SupabaseClient, limit = 30): Promise<Array<{ id: string; action: string; workspace_id: string | null; payload: Record<string, unknown>; created_at: string }>> {
   const { data, error } = await supabase.from("visibility_admin_actions").select("id, action, workspace_id, payload, created_at").order("created_at", { ascending: false }).limit(limit);

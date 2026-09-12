@@ -4,6 +4,7 @@ import { currentOperator } from "@/lib/admin/auth";
 import { buildBrandReport } from "@/lib/admin/report";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { PrintButton } from "../../../AdminAction";
+import { AdminShell } from "../../../AdminShell";
 
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f-]{36}$/i;
@@ -24,7 +25,7 @@ export default async function BrandReportPage({ params }: { params: Promise<{ id
   const maxRate = Math.max(1, ...r.byEngine.map((e) => e.rate ?? 0));
 
   return (
-    <>
+    <AdminShell>
       <div className="rpt-toolbar"><Link className="adm-btn" href={`/admin/brands/${id}`}>← Back</Link><PrintButton /></div>
       <article className="rpt">
         <h1>{r.brandName}</h1>
@@ -111,6 +112,6 @@ export default async function BrandReportPage({ params }: { params: Promise<{ id
         <p>Visibility is the share of unbranded discovery answers, across the engines listed, in which the brand is named. Each prompt is asked the same way to every engine with no brand named in the question. Position is where the brand appears in the answer&apos;s list when it appears at all. Numbers are observations from stored answers over the period shown; they are not projections.</p>
         <div className="foot">Generated {r.generatedAt.slice(0, 16).replace("T", " ")} UTC by ClerAEO · window {r.windowDays} days{r.websiteUrl ? ` · ${r.websiteUrl}` : ""}</div>
       </article>
-    </>
+    </AdminShell>
   );
 }

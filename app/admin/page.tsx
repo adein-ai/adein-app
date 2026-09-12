@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { ENGINE_LABELS, type EngineId } from "@/lib/visibility/v3/constants";
 import { engineAvailability } from "@/lib/visibility/v3/kill-switch";
 import { AdminAction } from "./AdminAction";
+import { AdminShell } from "./AdminShell";
 import { RunsTable } from "./RunsTable";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function AdminPage() {
   const controlsReady = !overview.campaign.tableMissing;
 
   return (
+    <AdminShell>
     <main className="adm">
       <div className="adm-top">
         <div>
@@ -49,6 +51,8 @@ export default async function AdminPage() {
         <div className="adm-kpi"><div className="l">Spent</div><div className="v">{usd(overview.totalSpendUsd)}</div><div className="s">ledger, all brands</div></div>
         <div className="adm-kpi"><div className="l">Held</div><div className="v">{usd(overview.totalHeldUsd)}</div><div className="s">open reservations, counts against guards</div></div>
         <div className="adm-kpi"><div className="l">Brands on v3</div><div className="v">{overview.brands.filter((b) => b.v3Enabled).length}</div><div className="s">of {overview.brands.length} workspaces</div></div>
+        <div className="adm-kpi"><div className="l">Fallbacks</div><div className="v" style={overview.fallbacks.runs ? { color: "var(--warn)" } : undefined}>{overview.fallbacks.runs}</div><div className="s">ChatGPT via OpenAI API, {usd(overview.fallbacks.costUsd)}</div></div>
+        <div className="adm-kpi"><div className="l">Open alerts</div><div className="v" style={overview.alerts.some((a) => a.severity === "critical") ? { color: "var(--neg)" } : undefined}>{overview.alerts.length}</div><div className="s">{overview.alerts.filter((a) => a.severity === "critical").length} critical</div></div>
         {(Object.keys(ENGINE_LABELS) as EngineId[]).filter((e) => availability[e] !== "disabled").map((e) => (
           <div className="adm-kpi" key={e}><div className="l">{ENGINE_LABELS[e]}</div><div className="v">{usd(overview.spendByEngine[e] ?? 0)}</div><div className="s">{availability[e] === "available" ? "available" : "not configured"}</div></div>
         ))}
@@ -59,7 +63,7 @@ export default async function AdminPage() {
         <div className="hd"><h2>Brands</h2><span className="adm-muted">Spend is the ledger since accounting start. Cap counts from each brand&apos;s counter start.</span></div>
         <div className="adm-wrap">
           <table className="adm-table">
-            <thead><tr><th>Brand</th><th>Market</th><th>v3</th><th>State</th><th className="num">Spent</th><th className="num">Held</th><th className="num">Cap</th><th className="num">Last scan</th><th className="num">Runs</th><th>Last run</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Brand</th><th>Market</th><th>v3</th><th>State</th><th className="num">Spent</th><th className="num">Held</th><th className="num">Cap</th><th className="num">Last scan</th><th className="num">Runs</th><th>Last run</th><th>Next scan</th><th>Actions</th></tr></thead>
             <tbody>
               {overview.brands.map((b) => (
                 <tr key={b.workspaceId}>
@@ -73,6 +77,7 @@ export default async function AdminPage() {
                   <td className="num">{usd(b.lastScanCostUsd)}</td>
                   <td className="num">{b.runsTotal}{b.runsOpen ? <span className="adm-muted"> ({b.runsOpen} open)</span> : null}</td>
                   <td className="adm-muted">{fmtTime(b.lastRunAt)}</td>
+                  <td className="adm-muted">{b.nextScan}</td>
                   <td>
                     <span className="adm-actions">
                       {b.paused
@@ -83,10 +88,36 @@ export default async function AdminPage() {
                   </td>
                 </tr>
               ))}
-              {overview.brands.length === 0 && <tr><td colSpan={11} className="adm-muted">No workspaces.</td></tr>}
+              {overview.brands.length === 0 && <tr><td colSpan={12} className="adm-muted">No workspaces.</td></tr>}
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="adm-section">
+        <div className="hd"><h2>Open alerts</h2><span className="adm-muted">Raised by the pipeline; acknowledge once handled</span></div>
+        {overview.alerts.length === 0 ? <div className="adm-muted">None open.</div> : (
+          <div className="adm-wrap">
+            <table className="adm-table">
+              <thead><tr><th>When</th><th>Severity</th><th>Kind</th><th>Brand</th><th>Message</th><th></th></tr></thead>
+              <tbody>
+                {overview.alerts.map((a) => {
+                  const brand = overview.brands.find((b) => b.workspaceId === a.workspace_id);
+                  return (
+                    <tr key={a.id}>
+                      <td className="adm-muted">{fmtTime(a.created_at)}</td>
+                      <td><span className={`adm-pill ${a.severity === "critical" ? "bad" : a.severity === "warning" ? "warn" : ""}`}>{a.severity}</span></td>
+                      <td className="adm-mono">{a.kind}</td>
+                      <td>{a.workspace_id ? (brand?.brandName ?? a.workspace_id.slice(0, 8)) : <span className="adm-muted">fleet</span>}</td>
+                      <td style={{ maxWidth: 520 }}>{a.message}</td>
+                      <td><AdminAction action="alert.ack" payload={{ alertId: a.id }} label="Acknowledge" /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="adm-section">
@@ -108,5 +139,6 @@ export default async function AdminPage() {
         )}
       </section>
     </main>
+    </AdminShell>
   );
 }

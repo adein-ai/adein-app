@@ -1,7 +1,7 @@
 // The five-minute tick: schedule the day at 06:00 UTC, drive open runs, expire the late ones,
 // raise operational alerts. Idempotent: every step is keyed or conditional, so overlapping ticks
 // only waste a claim attempt.
-import { isPurchasingPaused } from "./admin-controls";
+import { isCampaignPaused, loadWorkspaceControls } from "./admin-controls";
 import { raiseAlert } from "./alerts";
 import { fallbackBudgetState } from "./budgets";
 import { COLLECTOR_FAILURE_ALERT_RATIO, STALE_LOCK_MINUTES, STUCK_RUN_ALERT_HOURS } from "./constants";
@@ -172,6 +172,14 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
   // no deadline and is executed whenever it is reached. Fresh locks belong to a live worker: skip.
   const inFlight = await listInFlightRuns(deps, TICK_OPEN_RUN_LIMIT);
   const queued = await listQueuedRuns(deps, TICK_QUEUED_RUN_LIMIT);
+  // Operator pause flags (admin panel), read once per tick and once per brand, not per run.
+  const campaignPaused = queued.length > 0 ? await isCampaignPaused(deps.supabase) : false;
+  const brandPaused = new Map<string, boolean>();
+  const purchasingPaused = async (workspaceId: string) => {
+    if (campaignPaused) return true;
+    if (!brandPaused.has(workspaceId)) brandPaused.set(workspaceId, (await loadWorkspaceControls(workspaceId, deps.supabase)).paused);
+    return brandPaused.get(workspaceId) === true;
+  };
   for (const run of [...inFlight, ...queued]) {
     if (outOfTime()) {
       report.skipped += 1;
@@ -206,7 +214,7 @@ export async function runTick(now: Date, deps: PipelineDeps): Promise<TickReport
       } else if (run.status === "queued") {
         // A queued run has bought nothing yet. While the operator has the campaign or this brand
         // paused it stays queued; already-submitted runs above still collect what was paid for.
-        if (await isPurchasingPaused(run.workspace_id, deps.supabase)) {
+        if (await purchasingPaused(run.workspace_id)) {
           report.skipped += 1;
           continue;
         }

@@ -64,15 +64,16 @@ async function onDemandBatchesSince(workspaceId: string, since: string, deps: On
   for (;;) {
     let query = deps.supabase
       .from("visibility_runs")
-      .select("id, batch_id")
+      .select("id, batch_id, run_key")
       .eq("workspace_id", workspaceId)
       .eq("kind", "on_demand")
       .gte("created_at", since);
     if (lastId) query = query.gt("id", lastId);
     const { data, error } = await query.order("id", { ascending: true }).limit(1000);
     if (error) return Number.MAX_SAFE_INTEGER; // unreadable counter: fail closed
-    const rows = (data ?? []) as Array<{ id: string; batch_id: string }>;
-    for (const row of rows) batches.add(String(row.batch_id));
+    const rows = (data ?? []) as Array<{ id: string; batch_id: string; run_key?: string | null }>;
+    // Operator-requested replacement answers (admin panel) are not the customer's Run Now clicks.
+    for (const row of rows) if (!String(row.run_key ?? "").startsWith("admin-replace:")) batches.add(String(row.batch_id));
     if (rows.length < 1000) break;
     lastId = String(rows[rows.length - 1].id);
   }

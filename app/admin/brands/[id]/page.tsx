@@ -4,6 +4,7 @@ import { currentOperator } from "@/lib/admin/auth";
 import { estimateReplacements, loadBrandRuns, loadOverview, usd } from "@/lib/admin/data";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { AdminAction, CapEditor, MarketEditor } from "../../AdminAction";
+import { AdminShell } from "../../AdminShell";
 import { RunsTable } from "../../RunsTable";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
   const controlsReady = !overview.campaign.tableMissing;
 
   return (
+    <AdminShell>
     <main className="adm">
       <div className="adm-top">
         <div>
@@ -77,6 +79,7 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
                   {estimate.perEngine.length === 0 && <tr><td colSpan={3} className="adm-muted">Latest batch ({estimate.scheduledFor}) is complete.</td></tr>}
                 </tbody>
               </table>
+              {estimate.inFlight > 0 && <div className="adm-muted" style={{ marginTop: 6 }}>{estimate.inFlight} run(s) in that batch are still collecting and are not counted; check back when they close.</div>}
               {estimate.totalMissing > 0 && (
                 <div className="adm-actions" style={{ marginTop: 10 }}>
                   <AdminAction action="brand.replace" payload={{ workspaceId: id }} label={`Request ${estimate.totalMissing} replacement(s) · est. ${usd(estimate.totalUsd)}`} variant="primary" confirm={`Buy ${estimate.totalMissing} replacement answer(s) for about ${usd(estimate.totalUsd)}? They queue now and the tick runs them unless paused.`} />
@@ -93,5 +96,6 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
         <RunsTable runs={runs} />
       </section>
     </main>
+    </AdminShell>
   );
 }

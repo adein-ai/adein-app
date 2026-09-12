@@ -11,7 +11,7 @@ import { reanalyseWorkspace } from "@/lib/visibility/v3/reanalysis";
 import { loadWorkspaceRoster, methodFor } from "@/lib/visibility/v3/roster";
 import { createBatch, loadPromptJobs, vendorFor, type BatchEngine } from "@/lib/visibility/v3/runs-store";
 import { completeRun } from "@/lib/visibility/v3/worker";
-import { estimateReplacements, loadBrandRuns, loadCampaign } from "./data";
+import { estimateReplacements, loadBrandRuns, loadCampaign, OPEN_RUN_STATUSES_ADMIN } from "./data";
 
 export type AdminAction =
   | { action: "campaign.start" }
@@ -24,7 +24,8 @@ export type AdminAction =
   | { action: "run.collect"; runId: string }
   | { action: "brand.reprocess"; workspaceId: string }
   | { action: "brand.replace"; workspaceId: string; engines?: string[] }
-  | { action: "reservations.sweep"; workspaceId?: string };
+  | { action: "reservations.sweep"; workspaceId?: string }
+  | { action: "alert.ack"; alertId: string };
 
 export interface ActionResult {
   ok: boolean;
@@ -68,6 +69,8 @@ export function parseAction(body: unknown): AdminAction | null {
       return typeof b.runId === "string" && UUID_RE.test(b.runId) ? { action, runId: b.runId } : null;
     case "reservations.sweep":
       return { action, workspaceId: ws ?? undefined };
+    case "alert.ack":
+      return typeof b.alertId === "string" && UUID_RE.test(b.alertId) ? { action, alertId: b.alertId } : null;
     default:
       return null;
   }
@@ -141,7 +144,7 @@ export async function performAdminAction(supabase: SupabaseClient, actorUserId: 
       const targets = estimate.perEngine.filter((e) => wanted.has(e.engine));
       if (!estimate.batchId || targets.length === 0) return { ok: false, message: "Nothing to replace in the latest scheduled batch." };
       const runs = await loadBrandRuns(supabase, input.workspaceId, 200);
-      const batchRuns = runs.filter((r) => r.batch_id === estimate.batchId && wanted.has(r.engine));
+      const batchRuns = runs.filter((r) => r.batch_id === estimate.batchId && wanted.has(r.engine) && !OPEN_RUN_STATUSES_ADMIN.includes(r.status));
       // Prompts still missing an ok answer in those runs: the run's prompt ids minus ok raw rows.
       const promptIds = new Set<string>();
       for (const run of batchRuns) {
@@ -162,6 +165,9 @@ export async function performAdminAction(supabase: SupabaseClient, actorUserId: 
         });
       if (engines.length === 0) return { ok: false, message: "None of those engines are entitled for this brand right now." };
       const promptJobs = await loadPromptJobs(input.workspaceId, [...promptIds], deps);
+      // run_key prefix `admin-replace:` marks these so budgets.onDemandBatchesSince leaves the
+      // customer's Run Now quota alone. Like every non-scheduled kind they never move the published
+      // headline; they do show in the brand report and the dashboard's fresh check.
       const batchId = randomUUID();
       const created = await createBatch(
         { workspaceId: input.workspaceId, kind: "on_demand", engines, market: roster.market, language: roster.language, scheduledFor: utcDay(now), promptJobs, runKeyPrefix: `admin-replace:${batchId}`, batchId },
@@ -175,6 +181,14 @@ export async function performAdminAction(supabase: SupabaseClient, actorUserId: 
           : "No runs were created.",
         detail: { batchId: created.batchId },
       };
+    }
+    case "alert.ack": {
+      const { data, error } = await supabase.from("visibility_alerts").update({ acknowledged_at: now.toISOString() }).eq("id", input.alertId).is("acknowledged_at", null).select("id, workspace_id, kind");
+      if (error) return { ok: false, message: `Could not acknowledge (${error.code ?? "unknown"}).` };
+      const row = (data ?? [])[0] as { id: string; workspace_id: string | null; kind: string } | undefined;
+      if (!row) return { ok: false, message: "Alert not found or already acknowledged." };
+      await log(supabase, actorUserId, input, { alertId: row.id, workspaceId: row.workspace_id, kind: row.kind });
+      return { ok: true, message: "Alert acknowledged." };
     }
     case "reservations.sweep": {
       // Only reservations whose run is already closed: the vendor call can no longer resolve, so

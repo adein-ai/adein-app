@@ -43,13 +43,16 @@ export function createPaidJournal(getDb: () => PipelineDeps["supabase"]): PaidJo
     },
     async reserve(input) {
       // Operator-set per-brand cap (admin panel). Unreadable controls fail closed inside the helper.
+      // The cap arguments are only sent when a cap exists, so code deployed ahead of the
+      // admin-controls migration still matches the older 8-argument function.
       const controls = await loadWorkspaceControls(input.workspaceId, getDb());
+      const capArgs = controls.capUsd !== null ? { p_workspace_cap: controls.capUsd, p_workspace_cap_since: controls.capSince } : {};
       const data = await rpc("visibility_v3_reserve_operation", {
         p_key: input.key, p_workspace: input.workspaceId, p_run: input.runId,
         p_method: input.method, p_ceiling: input.ceilingUsd,
         p_global_limit: globalMonthlySpendGuardUsd(), p_fallback_limit: fallbackBudgetGlobalUsd(),
         p_workspace_limit: fallbackBudgetPerWorkspaceUsd(),
-        p_workspace_cap: controls.capUsd, p_workspace_cap_since: controls.capSince,
+        ...capArgs,
       });
       return data as { created: boolean; ready: boolean; result: unknown } | null;
     },

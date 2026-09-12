@@ -29,7 +29,16 @@ screenshots yet (the page needs the founder's own session; the local dev server 
   no cross-workspace path found; 10 brands in 10 accounts is safe. Two low-severity
   defence-in-depth notes: `progress-preview.ts` and `raw-store.ts` filter by run id only, both
   reachable solely after a workspace-scoped lookup.
-- **Not done, deliberately:** feature plan PDF, adversarial rounds, unit tests for the new
+- **Founder review on the local server, then three additions:** next-scan column per brand,
+  fallback counter tile (runs + extra cost), open-alerts section with Acknowledge.
+- **Security/error review (one agent, both lenses), four confirmed and fixed:** replacement
+  estimate and request now ignore runs still in flight (would have bought prompts twice);
+  `admin-replace:` batches no longer consume the customer's Run Now quota
+  (`budgets.onDemandBatchesSince`); admin CSS and theme moved out of the layout into
+  `AdminShell` so a non-operator's 404 is indistinguishable from any other; tick reads the pause
+  flags once per tick and once per brand instead of per run. Cap arguments are only sent to the
+  reserve RPC when a cap exists, so this code is safe to deploy before migration 32 is applied.
+- **Not done, deliberately:** feature plan PDF, adversarial UI round, unit tests for the new
   modules. Add them if the panel outlives the dry run.
 
 ## 2026-09-09 — Final dry run, vendor decision, and the cost picture
