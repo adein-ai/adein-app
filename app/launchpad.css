@@ -103,20 +103,22 @@
 
 .radar-sweep {
   position: absolute; left: 50%; top: 50%;
-  width: 430px; height: 430px; /* 0.9 of the outer (480px) ring, same ratio as the 5-ring stage */
-  margin-left: -215px; margin-top: -215px;
+  /* Exactly the outer (480px) ring. closest-side makes the fade finish ON the ring, so the
+     sweep never hard-clips against its own square box. */
+  width: 480px; height: 480px;
+  margin-left: -240px; margin-top: -240px;
   border-radius: 50%; pointer-events: none;
   background: conic-gradient(from 0deg at 50% 50%, rgba(33,188,169,.18), rgba(33,188,169,0) 28%);
-  -webkit-mask: radial-gradient(circle, #000 58%, transparent 74%);
-  mask: radial-gradient(circle, #000 58%, transparent 74%);
+  -webkit-mask: radial-gradient(circle closest-side, #000 72%, transparent 100%);
+  mask: radial-gradient(circle closest-side, #000 72%, transparent 100%);
   transform-origin: center;
   animation: lpSpin 14s linear infinite;
 }
 
 .radar-ping {
   position: absolute; left: 50%; top: 50%;
-  width: 410px; height: 410px;
-  margin-left: -205px; margin-top: -205px;
+  width: 480px; height: 480px; /* pulses out to the outer ring and fades there */
+  margin-left: -240px; margin-top: -240px;
   border-radius: 50%; border: 1px solid rgba(33,188,169,.32);
   pointer-events: none;
 }
