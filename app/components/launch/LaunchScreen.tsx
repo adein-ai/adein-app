@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { OrbitMark } from "@/app/components/OrbitMark";
 
-// Orbit: 3 concentric rings, one category node per ring, matching the sidebar's groups.
-// Settings lives in the sidebar only; it is not a destination worth a ring.
+// Orbit: 3 concentric rings carrying all 5 category nodes. Each node keeps its original angle
+// (the 72-degree spiral); only the radius folds onto the three rings.
 const ORBIT_NODES: LaunchNode[] = [
   { section: "Overview", icon: "ti-layout-dashboard", a: "-90deg", r: "90px" },
-  { section: "Monitoring", icon: "ti-chart-histogram", a: "30deg", r: "165px" },
-  { section: "Actions", icon: "ti-checkbox", a: "150deg", r: "240px" },
+  { section: "Insights", icon: "ti-chart-histogram", a: "-18deg", r: "165px" },
+  { section: "Actions", icon: "ti-checkbox", a: "54deg", r: "240px" },
+  { section: "Workspace", icon: "ti-building", a: "134deg", r: "165px" },
+  { section: "Cler Agent", icon: "ti-sparkles", a: "206deg", r: "240px", soon: true },
 ];
 
 type LaunchNode = {
@@ -83,8 +85,8 @@ export function LaunchScreen({
       const pad = 120;
       const scale = Math.min(
         1,
-        (window.innerWidth - 40) / 640,
-        (window.innerHeight - pad) / 640
+        (window.innerWidth - 40) / 880,
+        (window.innerHeight - pad) / 880
       );
       stageRef.current.style.transform = `scale(${scale})`;
     }
