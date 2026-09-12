@@ -199,7 +199,8 @@ test("L9 / S17: hasCompletedV3Batch is false until a batch delivers, so the firs
   assert.equal(retry.ok, true);
   if (!retry.ok) return;
   assert.notEqual(retry.batchId, first.batchId);
-  const retryRun = h.db.rows("visibility_runs").find((r) => r.batch_id === retry.batchId);
+  // An API-engine run delivers inline; ChatGPT's collector run would only submit here.
+  const retryRun = h.db.rows("visibility_runs").find((r) => r.batch_id === retry.batchId && r.collection_method === "api");
   assert.ok(String(retryRun?.run_key).startsWith("onboarding:v3:a2:"));
 
   // Once it delivers, the workspace is past onboarding: Run Now is on-demand and counted.

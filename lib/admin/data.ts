@@ -248,9 +248,9 @@ export async function loadBrandRuns(supabase: SupabaseClient, workspaceId: strin
   return (data ?? []) as RunLite[];
 }
 
-/** Measured per-answer rates from the 2026-09-09 dry run (docs/brain/01-product/Cost Economics.md). On-demand runs use the APIs, so ChatGPT is priced at its API rate here. */
+/** Measured per-answer rates from the 2026-09-09 dry run (docs/brain/01-product/Cost Economics.md). ChatGPT goes through the Oxylabs collector for every kind of run (founder call 2026-09-12). */
 export const REPLACEMENT_RATE_USD: Record<string, number> = {
-  chatgpt: 0.0364,
+  chatgpt: 0.0015,
   gemini: 0.0225,
   perplexity: 0.0053,
   claude: 0.052,

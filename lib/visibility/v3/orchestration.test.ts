@@ -247,7 +247,9 @@ test("dayIndexFor is stable per workspace and staggers workspaces", () => {
 test("methodFor keeps collector-only engines on the collector and API engines on the API off-schedule", () => {
   const roster = { collectorOptOut: false };
   assert.equal(methodFor("ai_mode", "on_demand", roster, false), "browser_collector");
-  assert.equal(methodFor("chatgpt", "on_demand", roster, true), "api");
+  assert.equal(methodFor("chatgpt", "on_demand", roster, true), "browser_collector");
+  assert.equal(methodFor("chatgpt", "onboarding", roster, true), "browser_collector");
+  assert.equal(methodFor("chatgpt", "shadow", roster, true), "api");
   assert.equal(methodFor("chatgpt", "scheduled", roster, true), "browser_collector");
   assert.equal(methodFor("chatgpt", "scheduled", { collectorOptOut: true }, true), "api");
   assert.equal(methodFor("chatgpt", "scheduled", roster, false), "api");
@@ -595,7 +597,7 @@ test("on-demand quota counts every batch created this month, in-flight and faile
   assert.equal(await onDemandRunsUsed(ws, h.clock.now, h.deps), 4);
 });
 
-test("on-demand queues collector-only entitled engines to the collector and API engines to the API", async () => {
+test("on-demand queues ChatGPT and collector-only engines to the collector, every other engine to its API", async () => {
   const h = harness();
   const ws = seedWorkspace(h.db, { addons: ["ai_mode"] });
   const result = await enqueueOnDemandBatch({ workspaceId: ws, kind: "on_demand", requestedBy: "u1" }, h.deps);
@@ -603,7 +605,8 @@ test("on-demand queues collector-only entitled engines to the collector and API 
   if (!result.ok) return;
   const runs = await listBatchRuns(result.batchId, h.deps);
   const methods = Object.fromEntries(runs.map((r) => [r.engine, r.collection_method]));
-  assert.deepEqual(methods, { chatgpt: "api", gemini: "api", perplexity: "api", claude: "api", ai_mode: "browser_collector" });
+  // Gemini is collector-capable on scheduled runs but must stay on its API for a fresh check.
+  assert.deepEqual(methods, { chatgpt: "browser_collector", gemini: "api", perplexity: "api", claude: "api", ai_mode: "browser_collector" });
   assert.ok(runs.every((r) => r.status === "queued"));
 });
 
