@@ -137,7 +137,13 @@ export const CLAUDE_BATCH_DEADLINE_HOURS = 24;
 export const STUCK_RUN_ALERT_HOURS = 2;
 export const FALLBACK_BUDGET_ALERT_RATIO = 0.8;
 export const COLLECTOR_FAILURE_ALERT_RATIO = 0.1;
-export const STALE_LOCK_MINUTES = 15;
+/**
+ * A lock older than this belongs to a worker that is gone. Locks are never refreshed, so this only
+ * has to outlive the longest function that can hold one: the tick route's 300s maxDuration (run-now
+ * is capped at 60s). Was 15; at 15 a fresh check cut off by the 60s run-now limit sat idle for a
+ * quarter of an hour before the tick resumed it (2026-09-12).
+ */
+export const STALE_LOCK_MINUTES = 6;
 /** An inline run whose worker died is requeued this many times before it is closed as expired. */
 export const MAX_RUN_ATTEMPTS = 3;
 /** Run Now batches per workspace per UTC day, on top of the monthly plan quota (L13 / S5). */
