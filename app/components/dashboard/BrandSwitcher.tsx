@@ -44,7 +44,7 @@ export function BrandSwitcher({ brandName, plan }: BrandSwitcherProps) {
           <div className="dash-brandswitch-current">
             <span className="dash-brandswitch-avatar">{initials(label)}</span>
             <span className="dash-brandswitch-name">{label}</span>
-            <i className="ti ti-check" aria-hidden="true" style={{ marginLeft: "auto", color: "#138A7E" }} />
+            <i className="ti ti-check" aria-hidden="true" style={{ marginLeft: "auto", color: "var(--accent)" }} />
           </div>
           <button
             type="button"

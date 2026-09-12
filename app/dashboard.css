@@ -2605,7 +2605,7 @@
 }
 .dash-brandswitch:hover { border-color: var(--ink-300); }
 .dash-brandswitch-avatar {
-  width: 24px; height: 24px; border-radius: 6px; background: #138a7e; color: #fff;
+  width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-on-soft);
   display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600;
 }
 .dash-brandswitch .ti { font-size: 15px; color: var(--ink-500); }
@@ -2621,10 +2621,24 @@
 .dash-brandswitch-add {
   display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 4px;
   background: none; border: none; padding: 9px 10px; border-radius: 8px;
-  color: #138a7e; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
+  color: var(--accent); font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
 }
 .dash-brandswitch-add:hover:not(:disabled) { background: var(--accent-soft); }
 .dash-brandswitch-add:disabled { color: var(--ink-500); cursor: default; }
+
+/* Brand switcher at the top of the sidebar, ClayHog-style: full-width card, name, chevron at the
+   right; the dropdown opens under it at the same width. */
+.dash-side-switch { margin: 6px 0 12px; }
+.dash-side-switch .dash-brandswitch-wrap { width: 100%; }
+.dash-side-switch .dash-brandswitch {
+  display: flex; width: 100%; gap: 12px; padding: 9px 12px 9px 9px;
+  background: var(--white); border: 1px solid var(--ink-200); border-radius: 12px;
+  font-size: 15px; text-align: left;
+}
+.dash-side-switch .dash-brandswitch-avatar { width: 36px; height: 36px; border-radius: 9px; font-size: 15px; flex: none; }
+.dash-side-switch .dash-brandswitch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-side-switch .dash-brandswitch .ti { flex: none; }
+.dash-side-switch .dash-brandswitch-panel { left: 0; right: 0; min-width: 0; white-space: normal; }
 
 /* Notification bell */
 .dash-bell-wrap { position: relative; }

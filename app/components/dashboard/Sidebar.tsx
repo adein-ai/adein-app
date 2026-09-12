@@ -1,6 +1,7 @@
 "use client";
 
 import { OrbitMark } from "@/app/components/OrbitMark";
+import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
 import {
   SIDEBAR_SECTIONS,
   SIDEBAR_SETTINGS_ITEM,
@@ -68,16 +69,16 @@ export function Sidebar({
   return (
     <aside className="dash-side" aria-hidden={collapsed || undefined}>
       <div className="dash-side-head">
-        {/* The orbital mark, same logo as the site nav and the launch stage.
-            Static here: the spin is what tells the user we're working. */}
+        {/* The orbital mark, same logo as the site nav and the launch stage, turning at the
+            site's calm 9s nav pace (founder call 2026-09-12). */}
         {onBackToOrbit ? (
           <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
-            <OrbitMark size={24} spin={false} />
+            <OrbitMark size={24} />
             <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
           </button>
         ) : (
           <Link href="/" className="dash-brand">
-            <OrbitMark size={24} spin={false} />
+            <OrbitMark size={24} />
             <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
           </Link>
         )}
@@ -95,11 +96,8 @@ export function Sidebar({
       </div>
 
       {brand ? (
-        <div className="dash-side-brand" title={brand}>
-          <span className="dash-side-brand-avatar" aria-hidden="true">
-            {brand.charAt(0).toUpperCase()}
-          </span>
-          <span className="dash-side-brand-name">{brand}</span>
+        <div className="dash-side-switch">
+          <BrandSwitcher brandName={brand} plan={plan ?? "standard"} />
         </div>
       ) : null}
 

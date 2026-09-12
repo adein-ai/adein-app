@@ -1,7 +1,6 @@
 "use client";
 
 import { FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
-import { BrandSwitcher } from "@/app/components/dashboard/BrandSwitcher";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { NotificationBell } from "@/app/components/dashboard/NotificationBell";
 import { useDashTheme } from "@/app/components/dashboard/ThemeProvider";
@@ -58,8 +57,6 @@ export function Topbar({
   runNowHint = null,
   runNowDisabledReason = null,
   userLabel,
-  brandName,
-  plan,
   workspaceKey,
   onDateRangeChange,
   onPlatformChange,
@@ -69,8 +66,7 @@ export function Topbar({
 }: TopbarProps) {
   return (
     <header className="dash-topbar">
-      <BrandSwitcher brandName={brandName} plan={plan} />
-
+      {/* The brand switcher lives at the top of the sidebar (2026-09-12). */}
       <div className="dash-topbar-spacer" />
 
       <FilterSelect
