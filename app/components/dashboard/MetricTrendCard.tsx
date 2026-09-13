@@ -85,6 +85,15 @@ function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
+/** The date under a point, with its UTC time when another point falls on the same day. */
+function pointLabel(points: V3PublishedPoint[], index: number): string {
+  const date = shortDate(points[index].periodEnd);
+  const sameDay = points.some((p, i) => i !== index && shortDate(p.periodEnd) === date);
+  if (!sameDay) return date;
+  const time = new Date(points[index].periodEnd).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return `${date} ${time}`;
+}
+
 /** Which periods get a date under them: all of them up to MAX_DATE_LABELS, then evenly thinned, always the latest. */
 function dateLabelIndexes(count: number): number[] {
   const every = Math.max(1, Math.ceil(count / MAX_DATE_LABELS));
@@ -260,7 +269,7 @@ export function MetricTrendCard({ points, verifying = false, change, engineFilte
                 textAnchor="middle"
                 className="mtc-tick"
               >
-                {shortDate(points[index].periodEnd)}
+                {pointLabel(points, index)}
               </text>
             ))}
             {/* A methodology break is drawn, not only described: the periods either side are not

@@ -4,6 +4,7 @@ import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import type { V3BrandBattle } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { engineLogoId, formatMentionRate, formatSampleCount, formatScore } from "@/lib/visibility/v3/ui-labels";
+import { useState } from "react";
 
 /* Brand Battle: branded and comparison prompts ("is X better than Y"). These
    prompts name the brand, so a mention is expected and would inflate the
@@ -75,8 +76,11 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
 }
 
 function BattleRows({ rows, initialRows }: { rows: V3BrandBattle["rows"]; initialRows: number }) {
-  const visible = rows.slice(0, initialRows);
-  const hidden = rows.length - visible.length;
+  // Every counted answer can be opened here (founder call 2026-09-14): the sample count in the
+  // header must never point at answers the page cannot show.
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? rows : rows.slice(0, initialRows);
+  const hidden = rows.length - Math.min(rows.length, initialRows);
   return (
     <div className="bb-rows">
       {visible.map((row, i) => (
@@ -89,14 +93,13 @@ function BattleRows({ rows, initialRows }: { rows: V3BrandBattle["rows"]; initia
           <span className="bb-row-verdict">
             {row.mentioned ? (row.position ? `mentioned, position ${row.position}` : "mentioned") : "not mentioned"}
           </span>
-          <span className="bb-row-date">{new Date(row.sampledAt).toLocaleDateString()}</span>
+          <span className="bb-row-date">{new Date(row.sampledAt).toLocaleDateString("en-GB", { timeZone: "UTC" })}</span>
         </div>
       ))}
       {hidden > 0 ? (
-        <p className="bb-more">
-          {hidden} more analysed answer{hidden === 1 ? "" : "s"} in this window; the newest branded answers also appear on the
-          Mentions page, marked as branded.
-        </p>
+        <button type="button" className="mtc-detail-toggle bb-more" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Show fewer" : `Show all ${rows.length} answers`}
+        </button>
       ) : null}
     </div>
   );

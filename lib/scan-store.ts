@@ -13,7 +13,7 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
-import { buildFreshCheck, headlineEligibleRows, toObservations } from "@/lib/visibility/v3/headline";
+import { buildFreshCheck, headlineEligibleRows, toObservations, buildRunSeries, scanEngineVisibility} from "@/lib/visibility/v3/headline";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
   loadHeadlineSeries,
@@ -1349,6 +1349,33 @@ async function loadV3DashboardPayload(
   const freshCheck = buildFreshCheck(rows);
   v3.latestFreshCheck = freshCheck && freshCheck.analysedAnswers > 0 ? freshCheck : null;
 
+  // Test and dry-run accounts (founder call 2026-09-14): the visibility number, its trend and the
+  // engine tiles follow the newest scan, whatever started it, one trend point per scan. Real
+  // customers keep the published rolling headline above.
+  let headlineFromScans = false;
+  if (await isDryRunWorkspace(supabase, workspaceId)) {
+    const scanSeries = buildRunSeries(rows);
+    const latestScan = scanSeries.at(-1);
+    if (latestScan) {
+      const previousScan = scanSeries.length > 1 ? scanSeries[scanSeries.length - 2] : null;
+      headlineFromScans = true;
+      v3.publishedSeries = scanSeries.slice(-PUBLISHED_SERIES_LIMIT);
+      v3.headlineIsPublished = true;
+      v3.headlineVerifying = false;
+      v3.publishedChange = describeChange({
+        current: { ...latestScan, workspaceId, state: "published" },
+        previous: previousScan ? { ...previousScan, workspaceId, state: "published" } : null,
+      });
+      scoreDisplay = latestScan.visibility;
+      score = latestScan.visibility;
+      v3.roster = v3.roster.map((tile) =>
+        tile.score === null && tile.mentionRate === null
+          ? tile
+          : { ...tile, score: scanEngineVisibility(rows, latestScan.batchKey, tile.engine) }
+      );
+    }
+  }
+
   return {
     workspaceSlug,
     brandName,
@@ -1359,8 +1386,8 @@ async function loadV3DashboardPayload(
       message: headline.message,
     },
     scoreVersion: SCORE_VERSION_V3,
-    delta: currentPublished ? (v3.publishedChange?.deltaPoints ?? 0) : rawDelta,
-    deltaDisplay: currentPublished ? publishedDeltaDisplay(v3.publishedChange) : formatScoreDelta(rawDelta),
+    delta: currentPublished || headlineFromScans ? (v3.publishedChange?.deltaPoints ?? 0) : rawDelta,
+    deltaDisplay: currentPublished || headlineFromScans ? publishedDeltaDisplay(v3.publishedChange) : formatScoreDelta(rawDelta),
     trend,
     matrixReady: isMatrixReady(samples),
     ranking,
@@ -1383,4 +1410,13 @@ async function loadV3DashboardPayload(
     scoreBreakdown: null,
     v3,
   };
+}
+
+/** Dry-run brands are the operator's manual grants whose reason starts with "dry-run". */
+async function isDryRunWorkspace(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  workspaceId: string
+): Promise<boolean> {
+  const { data } = await supabase.from("entitlements").select("grant_reason").eq("workspace_id", workspaceId).maybeSingle();
+  return /^dry-run\b/i.test(String((data as { grant_reason?: unknown } | null)?.grant_reason ?? ""));
 }

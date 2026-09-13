@@ -7,7 +7,8 @@
 // What never enters it: fresh checks, onboarding runs, canary and shadow rows, branded
 // prompts, indeterminate answers, and secondary collection-method series.
 import { METHODOLOGY_VERSION, feedsPublishedHeadline } from "./constants";
-import { computeProminence, computeVisibility, type AnswerObservation } from "./metrics";
+import { computeProminence, computeVisibility, smoothProminence, type AnswerObservation } from "./metrics";
+import type { V3PublishedPoint } from "@/lib/types";
 import type { CandidateHeadline } from "./publication";
 import { analysisIndeterminate, isObservedRow, splitSeries, type V3ReadRow } from "./read-model";
 
@@ -158,4 +159,61 @@ export function buildFreshCheck(rows: V3ReadRow[]): FreshCheckResult | null {
     prominence: prominence.prominence,
     positionUnavailable: prominence.positionUnavailable,
   };
+}
+
+// ---- dry run: every scan is its own point -----------------------------------------------------
+// Founder call 2026-09-14, dry-run workspaces only: the visibility number follows the newest scan
+// (fresh check, onboarding or scheduled) and the trend shows one point per scan. Real customers keep
+// the published rolling headline above; nothing here is written or published.
+const RUN_SERIES_KINDS = new Set<string>(["scheduled", "on_demand", "onboarding"]);
+
+function scanBatches(rows: V3ReadRow[]): Map<string, V3ReadRow[]> {
+  const out = new Map<string, V3ReadRow[]>();
+  for (const row of rows) {
+    if (!RUN_SERIES_KINDS.has(row.run.kind) || !isObservedRow(row)) continue;
+    const list = out.get(row.run.batch_id) ?? [];
+    list.push(row);
+    out.set(row.run.batch_id, list);
+  }
+  return out;
+}
+
+/** One point per scan, oldest first. A scan with no analysed unbranded answer has no point. */
+export function buildRunSeries(rows: V3ReadRow[]): V3PublishedPoint[] {
+  const points: V3PublishedPoint[] = [];
+  for (const [batchId, batchRows] of scanBatches(rows)) {
+    const observations = toObservations(splitSeries(batchRows).primary);
+    const visibility = computeVisibility(observations);
+    if (visibility.visibility === null) continue;
+    const prominence = computeProminence(observations);
+    const times = batchRows.map((row) => row.raw.generated_at).sort();
+    const end = times[times.length - 1];
+    points.push({
+      periodStart: times[0],
+      periodEnd: end,
+      visibility: visibility.visibility,
+      mentionedAnswers: visibility.mentionedAnswers,
+      analysedAnswers: visibility.analysedAnswers,
+      prominence: prominence.prominence,
+      smoothedProminence: null,
+      positionUnavailable: prominence.positionUnavailable,
+      methodologyVersion: METHODOLOGY_VERSION,
+      batchKey: batchId,
+      verifiedAt: end,
+    });
+  }
+  points.sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+  let smoothed: number | null = null;
+  for (const point of points) {
+    if (point.prominence === null) continue;
+    smoothed = smoothProminence(point.prominence, smoothed);
+    point.smoothedProminence = smoothed;
+  }
+  return points;
+}
+
+/** One engine's visibility within one scan; null when that engine produced nothing usable in it. */
+export function scanEngineVisibility(rows: V3ReadRow[], batchId: string, engine: string): number | null {
+  const batchRows = rows.filter((row) => row.run.batch_id === batchId && row.raw.engine === engine && isObservedRow(row));
+  return computeVisibility(toObservations(splitSeries(batchRows).primary)).visibility;
 }
