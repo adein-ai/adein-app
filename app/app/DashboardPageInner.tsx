@@ -15,7 +15,6 @@ import { PromptResearchPanel } from "@/app/components/dashboard/PromptResearchPa
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import {
-  BatchProgressStrip,
   type BatchProgressPayload,
 } from "@/app/components/dashboard/BatchProgressStrip";
 import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
@@ -149,13 +148,9 @@ export default function DashboardPageInner() {
   const [activePlatforms, setActivePlatforms] = useState<string[]>([]);
   const [sideCollapsed, setSideCollapsed] = useState(false);
   // v3 queued batch (Run Now answered 202, or the payload carries an open
-  // onboarding batch): polled until it settles, shown as a progress strip.
+  // onboarding batch): polled until it settles, then the dashboard refetches.
+  // No progress box on screen; the top bar shows the scanning state.
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
-  const [batchProgress, setBatchProgress] = useState<BatchProgressPayload | null>(null);
-  const [batchError, setBatchError] = useState<string | null>(null);
-  const [batchStripHidden, setBatchStripHidden] = useState(false);
-  // True once the dashboard was refetched after the batch settled (U13).
-  const [batchRefreshed, setBatchRefreshed] = useState(false);
   // The workspace a batch belongs to; a workspace switch must not keep polling
   // the previous workspace's batch (U15).
   const batchWorkspace = useRef<string | null>(null);
@@ -369,8 +364,6 @@ export default function DashboardPageInner() {
     // A payload still belonging to the previous workspace must not seed a batch for this one.
     if (data?.workspaceSlug && data.workspaceSlug !== workspaceSlug) return;
     if (settledBatchIds.current.has(open.batchId)) return;
-    setBatchStripHidden(false);
-    setBatchRefreshed(false);
     batchWorkspace.current = data?.workspaceSlug ?? workspaceSlug;
     setActiveBatchId(open.batchId);
   }, [data, activeBatchId, workspaceSlug]);
@@ -380,9 +373,6 @@ export default function DashboardPageInner() {
   useEffect(() => {
     if (previousSlug.current && previousSlug.current !== workspaceSlug) {
       setActiveBatchId(null);
-      setBatchProgress(null);
-      setBatchError(null);
-      setBatchRefreshed(false);
       setScanning(false);
       batchWorkspace.current = null;
     }
@@ -409,13 +399,12 @@ export default function DashboardPageInner() {
       setActiveBatchId(null);
       setScanning(false);
       if (refetch) {
-        void loadDashboard(workspaceSlug, { quiet: true }).then(() => setBatchRefreshed(true));
+        void loadDashboard(workspaceSlug, { quiet: true });
       }
     };
     const poll = async () => {
       if (stopped) return;
       if (Date.now() - startedAt > BATCH_POLL_MAX_MS) {
-        setBatchError("Still collecting after 20 minutes. The run keeps going on the server; refresh later to see the answers.");
         finish(true);
         return;
       }
@@ -427,14 +416,11 @@ export default function DashboardPageInner() {
           return;
         }
         if (res.status >= 400 && res.status < 500) {
-          const json = (await res.json().catch(() => null)) as { error?: string } | null;
-          setBatchError(json?.error ?? "Progress for this run is no longer available.");
           finish(false);
           return;
         }
         if (!res.ok) return; // 5xx: transient, try again next tick
         const json = (await res.json()) as BatchProgressPayload & { settled?: boolean };
-        setBatchProgress(json);
         if (json.done || json.settled) finish(true);
       } catch {
         // network blip: keep polling
@@ -776,10 +762,6 @@ export default function DashboardPageInner() {
       // v3: 202 + batchId means the run is queued; the polling effect takes
       // over and clears `scanning` when the batch settles.
       if (res.status === 202 && typeof json?.batchId === "string" && json.batchId) {
-        setBatchProgress(null);
-        setBatchError(null);
-        setBatchStripHidden(false);
-        setBatchRefreshed(false);
         batchWorkspace.current = workspaceSlug;
         setActiveBatchId(json.batchId);
         // The quota line refreshes with the next dashboard load, which can be
@@ -1140,24 +1122,6 @@ export default function DashboardPageInner() {
                 workspaceKey={workspaceSlug}
               />
               <main className="dash-main">
-                {activeBatchId || (batchProgress && !batchStripHidden) || batchError ? (
-                  !batchStripHidden ? (
-                    <BatchProgressStrip
-                      batchId={activeBatchId ?? batchProgress?.batchId ?? ""}
-                      progress={batchProgress}
-                      error={batchError}
-                      refreshed={batchRefreshed}
-                      onDismiss={
-                        activeBatchId
-                          ? undefined
-                          : () => {
-                              setBatchStripHidden(true);
-                              setBatchError(null);
-                            }
-                      }
-                    />
-                  ) : null
-                ) : null}
                 {scanError && !visibilityBlockOnScreen ? (
                   <div className="dash-inline-alert" role="alert">
                     <span className="dash-inline-alert-text">
