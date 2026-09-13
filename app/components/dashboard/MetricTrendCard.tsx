@@ -34,11 +34,18 @@ interface MetricTrendCardProps {
   engineFilterLabel?: string | null;
 }
 
-const VIEW_W = 640;
-const VIEW_H = 180;
-const PAD_X = 12;
-const PAD_Y = 16;
-const DOT_R = 3;
+// Founder call 2026-09-14: the chart always carries its axes (values up the side, scan dates along
+// the bottom) and labels the latest point, so even a single published period reads as data rather
+// than a lone dot.
+const VIEW_W = 1000;
+const VIEW_H = 210;
+const PAD_LEFT = 52;
+const PAD_RIGHT = 24;
+const PAD_TOP = 22;
+const PAD_BOTTOM = 32;
+const DOT_R = 3.5;
+const LATEST_DOT_R = 5;
+const MAX_DATE_LABELS = 7;
 
 function valueOf(point: V3PublishedPoint, metric: MetricKey, smoothed = false): number | null {
   if (metric === "visibility") return point.visibility;
@@ -60,12 +67,33 @@ function scaleFor(points: V3PublishedPoint[], metric: MetricKey): number {
 }
 
 function xFor(index: number, count: number): number {
-  const stepX = count <= 1 ? 0 : (VIEW_W - PAD_X * 2) / (count - 1);
-  return count <= 1 ? VIEW_W / 2 : PAD_X + stepX * index;
+  if (count <= 1) return (PAD_LEFT + VIEW_W - PAD_RIGHT) / 2;
+  return PAD_LEFT + ((VIEW_W - PAD_LEFT - PAD_RIGHT) / (count - 1)) * index;
 }
 
 function yFor(value: number, max: number): number {
-  return VIEW_H - PAD_Y - (value / max) * (VIEW_H - PAD_Y * 2);
+  return VIEW_H - PAD_BOTTOM - (value / max) * (VIEW_H - PAD_TOP - PAD_BOTTOM);
+}
+
+/** Gridline values: fixed quarters for a share, zero / half / top of scale for the index. */
+function ticksFor(metric: MetricKey, max: number): Array<{ value: number; label: string }> {
+  if (metric === "visibility") return [0, 25, 50, 75, 100].map((v) => ({ value: v, label: `${v}%` }));
+  return [0, max / 2, max].map((v) => ({ value: v, label: v.toFixed(1) }));
+}
+
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** Which periods get a date under them: all of them up to MAX_DATE_LABELS, then evenly thinned, always the latest. */
+function dateLabelIndexes(count: number): number[] {
+  const every = Math.max(1, Math.ceil(count / MAX_DATE_LABELS));
+  const last = count - 1;
+  const out: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    if (i === last || (i % every === 0 && last - i >= every)) out.push(i);
+  }
+  return out;
 }
 
 interface Plot {
@@ -210,25 +238,66 @@ export function MetricTrendCard({ points, verifying = false, change, engineFilte
           ) : null}
 
           <svg className="mtc-chart" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`${copy.label} by published period`}>
-            <line x1={PAD_X} y1={VIEW_H - PAD_Y} x2={VIEW_W - PAD_X} y2={VIEW_H - PAD_Y} className="mtc-axis" />
+            {ticksFor(metric, max).map((tick) => (
+              <g key={`tick-${tick.value}`}>
+                <line
+                  x1={PAD_LEFT}
+                  y1={yFor(tick.value, max)}
+                  x2={VIEW_W - PAD_RIGHT}
+                  y2={yFor(tick.value, max)}
+                  className={tick.value === 0 ? "mtc-axis" : "mtc-grid"}
+                />
+                <text x={PAD_LEFT - 10} y={yFor(tick.value, max) + 4} textAnchor="end" className="mtc-tick">
+                  {tick.label}
+                </text>
+              </g>
+            ))}
+            {dateLabelIndexes(points.length).map((index) => (
+              <text
+                key={`date-${points[index].batchKey}`}
+                x={xFor(index, points.length)}
+                y={VIEW_H - 8}
+                textAnchor="middle"
+                className="mtc-tick"
+              >
+                {shortDate(points[index].periodEnd)}
+              </text>
+            ))}
             {/* A methodology break is drawn, not only described: the periods either side are not
                 one comparable trend and the chart must not read as though they are. */}
             {breaks.map((index) => (
               <line
                 key={`break-${points[index].batchKey}`}
                 x1={(xFor(index, points.length) + xFor(index - 1, points.length)) / 2}
-                y1={PAD_Y / 2}
+                y1={PAD_TOP}
                 x2={(xFor(index, points.length) + xFor(index - 1, points.length)) / 2}
-                y2={VIEW_H - PAD_Y}
+                y2={VIEW_H - PAD_BOTTOM}
                 className="mtc-break"
               />
             ))}
             {smoothingAvailable && showSmoothed ? <path d={smoothed.path} className="mtc-line is-smoothed" /> : null}
             <path d={raw.path} className="mtc-line" />
-            {raw.dots.map((dot) => (
-              <circle key={`${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={DOT_R} className="mtc-dot" />
-            ))}
+            {points.map((point, index) => {
+              const value = valueOf(point, metric);
+              if (value === null) return null;
+              const latestPoint = index === points.length - 1;
+              const x = xFor(index, points.length);
+              const y = yFor(value, max);
+              return (
+                <g key={`pt-${point.batchKey}`}>
+                  <circle cx={x} cy={y} r={latestPoint ? LATEST_DOT_R : DOT_R} className={`mtc-dot${latestPoint ? " is-latest" : ""}`} />
+                  {latestPoint ? (
+                    <text x={x} y={y - 12} textAnchor={points.length > 1 ? "end" : "middle"} className="mtc-point-label">
+                      {formatValue(value)}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
           </svg>
+          {points.length === 1 ? (
+            <p className="mtc-note">The trend line starts once a second scan is published.</p>
+          ) : null}
 
           {smoothingAvailable ? (
             <label className="mtc-check">
