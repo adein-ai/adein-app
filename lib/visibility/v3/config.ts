@@ -266,6 +266,21 @@ export function analysisConcurrency(): number {
   return Math.max(1, Math.floor(parseNumber("VISIBILITY_ANALYSIS_CONCURRENCY", 6, 1)));
 }
 
+// Oxylabs (ChatGPT) status/result reads, measured live on 2026-09-13 with 16 Dot & Key prompts:
+// never rate limited at 8 concurrent, and a 16-job sweep drops from about 2.9s to about 0.7s.
+// Submissions have no such knob on purpose: at 2+ concurrent the account's submit rate limit
+// (about 10/s) answered 429 to 3-6 of 16 prompts, so the worker always submits one at a time.
+export function oxylabsPollConcurrency(): number {
+  return Math.max(1, Math.floor(parseNumber("VISIBILITY_OXYLABS_POLL_CONCURRENCY", 8, 1)));
+}
+
+/** Secret for Oxylabs job callbacks. Never sent to Oxylabs: each callback URL carries only an
+    HMAC of its run id. Unset (or under 16 chars) = no callback_url is sent; polling alone. */
+export function getOxylabsCallbackSecret(): string | null {
+  const value = trimmed("OXYLABS_CALLBACK_SECRET");
+  return value.length >= 16 ? value : null;
+}
+
 /** Fallback spend guards (USD, UTC month). */
 export function fallbackBudgetPerWorkspaceUsd(): number {
   return parseNumber("VISIBILITY_FALLBACK_BUDGET_WORKSPACE_USD", 20);

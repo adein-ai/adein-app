@@ -12,7 +12,9 @@ import {
   collectorVendorFor,
   getBrightDataWebhookSecret,
   hasBrightDataWebhookSecret,
+  getOxylabsCallbackSecret,
 } from "./config";
+import { buildOxylabsCallbackUrl } from "./collector/oxylabs-callback-url";
 import {
   ANALYSIS_VERSION,
   API_ENGINES,
@@ -570,13 +572,17 @@ async function submitCollector(run: RunRow, jobs: PromptJob[], deps: PipelineDep
     const legacy = vendor === "oxylabs" ? await deps.paidJournal.read(`${run.id}:submission`) : null;
     let submission: { vendorJobId: string | null; vendorJobIds: string[]; submittedAt: string };
     if (vendor === "oxylabs" && !legacy) {
+      // Oxylabs calls this URL as each job finishes, so the run completes seconds after its last answer
+      // instead of on the next tick. Submissions stay one at a time: at 2+ concurrent the account's
+      // rate limit answered 429 to 3-6 of 16 prompts (measured 2026-09-13).
+      const callbackUrl = buildOxylabsCallbackUrl(base, run.id, getOxylabsCallbackSecret()) ?? undefined;
       const ids: string[] = [];
       for (const job of clean) {
         try {
           // Each accepted id is durable before the next POST. Recovery replays this journal,
           // while a lost response keeps its own reservation and never repeats its purchase.
           const result = await paidOperation(run, `submission:${job.promptHash}`, collectorRecordCostUsd(),
-            run.collection_method, () => deps.submitOxylabsJobs([job], run.market), () => null, deps);
+            run.collection_method, () => deps.submitOxylabsJobs([job], run.market, callbackUrl), () => null, deps);
           ids.push(result.jobIds[0] ?? "");
         } catch (error) {
           if (!isStorageError(error) && !(error instanceof SpendBlockedError)) throw error;

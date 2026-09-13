@@ -19,7 +19,7 @@
 //
 // Verified against the live API on 2026-09-08; a captured response is in
 // __fixtures__/collector/oxylabs-chatgpt.json.
-import { getOxylabsPassword, getOxylabsUsername } from "../config";
+import { getOxylabsPassword, getOxylabsUsername, oxylabsPollConcurrency } from "../config";
 import type { EngineDeps } from "../engines/base";
 import { EngineHttpError, fetchWithRetry, readJson } from "../engines/base";
 import { OXYLABS_COUNTRY_NAMES, oxylabsSupportsMarket, type EngineId } from "../constants";
@@ -85,7 +85,8 @@ export async function submitOxylabsJobs(
   jobs: PromptJob[],
   market: string,
   deps: EngineDeps = {},
-  engine: EngineId = "chatgpt"
+  engine: EngineId = "chatgpt",
+  options: { callbackUrl?: string } = {}
 ): Promise<OxylabsSubmission> {
   if (jobs.length === 0) throw new CollectorInputError("no jobs to submit");
   // The request body hardcodes source:"chatgpt". Routing an engine here that Oxylabs cannot serve
@@ -105,7 +106,16 @@ export async function submitOxylabsJobs(
         {
           method: "POST",
           headers,
-          body: JSON.stringify({ source: "chatgpt", prompt: job.promptText, geo_location: geo, search: true, parse: true }),
+          // callback_url is a wake-up only (see oxylabs-callback.ts): the answer is still fetched
+          // with our own credentials, never read from what Oxylabs posts to us.
+          body: JSON.stringify({
+            source: "chatgpt",
+            prompt: job.promptText,
+            geo_location: geo,
+            search: true,
+            parse: true,
+            ...(options.callbackUrl ? { callback_url: options.callbackUrl } : {}),
+          }),
         },
         { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl, maxRetries: 0 }
       );
@@ -127,23 +137,43 @@ export async function submitOxylabsJobs(
   return { jobIds, submittedAt: submittedAt ?? new Date().toISOString() };
 }
 
+/** Bounded-concurrency map that preserves input order, same semantics as worker.ts's pool().
+    Duplicated rather than imported: this file is deliberately vendor-adapter-only and
+    framework-free so it unit-tests directly, and worker.ts pulls in the whole run lifecycle. */
+async function pool<T, R>(items: T[], concurrency: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const width = Math.max(1, Math.min(concurrency, items.length));
+  let failure: unknown;
+  let failed = false;
+  const workers = Array.from({ length: width }, async () => {
+    for (;;) {
+      if (failed) return;
+      const i = next++;
+      if (i >= items.length) return;
+      try { results[i] = await fn(items[i], i); }
+      catch (err) { if (!failed) failure = err; failed = true; return; }
+    }
+  });
+  await Promise.all(workers);
+  if (failed) throw failure;
+  return results;
+}
+
 export interface OxylabsProgress {
   done: number;
   pending: number;
   faulted: number;
 }
 
-/** Status for every submitted job. An empty id counts as faulted: it was never accepted. */
+type JobState = "done" | "faulted" | "pending";
+
+/** Status for every submitted job. An empty id counts as faulted: it was never accepted.
+    Reads run concurrently (2026-09-13): one job's status no longer waits behind another's. */
 export async function fetchOxylabsProgress(jobIds: string[], deps: EngineDeps = {}): Promise<OxylabsProgress> {
   const headers = authHeaders();
-  let done = 0;
-  let pending = 0;
-  let faulted = 0;
-  for (const id of jobIds) {
-    if (!id) {
-      faulted += 1;
-      continue;
-    }
+  const states = await pool<string, JobState>(jobIds, oxylabsPollConcurrency(), async (id) => {
+    if (!id) return "faulted";
     const response = await fetchWithRetry(
       `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}`,
       { method: "GET", headers },
@@ -151,8 +181,14 @@ export async function fetchOxylabsProgress(jobIds: string[], deps: EngineDeps = 
     );
     const body = await readJson(response);
     const status = typeof body?.status === "string" ? body.status : "";
-    if (status === "done") done += 1;
-    else if (status === "faulted") faulted += 1;
+    return status === "done" ? "done" : status === "faulted" ? "faulted" : "pending";
+  });
+  let done = 0;
+  let pending = 0;
+  let faulted = 0;
+  for (const state of states) {
+    if (state === "done") done += 1;
+    else if (state === "faulted") faulted += 1;
     else pending += 1;
   }
   return { done, pending, faulted };
@@ -173,43 +209,49 @@ export async function fetchOxylabsRecords(
   options: { allowPartial?: boolean } = {}
 ): Promise<CollectorJobRecord[] | null> {
   const headers = authHeaders();
-  const records: CollectorJobRecord[] = [];
-  let pending = false;
 
-  for (const [i, id] of jobIds.entries()) {
-    if (!id) continue;
+  // Reads run concurrently (2026-09-13): job 14's status/result no longer waits behind job 2's.
+  // Each worker returns its own outcome rather than mutating shared state, so completion order
+  // never matters; `index` (the submission position, not the loop position) is what
+  // mapSnapshotToJobs pairs an answer back to its prompt on.
+  type JobOutcome = { kind: "record"; record: CollectorJobRecord } | { kind: "pending" } | { kind: "skip" };
+  const outcomes = await pool<string, JobOutcome>(jobIds, oxylabsPollConcurrency(), async (id, i) => {
+    if (!id) return { kind: "skip" };
     try {
-    const status = await fetchWithRetry(
-      `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}`,
-      { method: "GET", headers },
-      { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
-    );
-    const statusBody = await readJson(status);
-    const state = typeof statusBody?.status === "string" ? statusBody.status : "";
-    if (state !== "done" && state !== "faulted") {
-      pending = true;
-      continue;
-    }
-    if (state === "faulted") continue;
+      const status = await fetchWithRetry(
+        `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}`,
+        { method: "GET", headers },
+        { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
+      );
+      const statusBody = await readJson(status);
+      const state = typeof statusBody?.status === "string" ? statusBody.status : "";
+      if (state !== "done" && state !== "faulted") return { kind: "pending" };
+      if (state === "faulted") return { kind: "skip" };
 
-    const result = await fetchWithRetry(
-      `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}/results`,
-      { method: "GET", headers },
-      { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
-    );
-    const body = await readJson(result);
-    const results = Array.isArray((body as { results?: unknown[] })?.results) ? (body as { results: unknown[] }).results : [];
-    const content = (results[0] as { content?: unknown } | undefined)?.content;
-    if (content && typeof content === "object") {
-      // The submission index, not the loop index of finished jobs: mapSnapshotToJobs pairs on it.
-      records.push({ index: i + 1, raw: toBrightDataShape(content as Record<string, unknown>, market, id) });
-    }
+      const result = await fetchWithRetry(
+        `${OXYLABS_QUERIES_URL}/${assertOxylabsJobId(id)}/results`,
+        { method: "GET", headers },
+        { fetchImpl: deps.fetchImpl, sleepImpl: deps.sleepImpl }
+      );
+      const body = await readJson(result);
+      const results = Array.isArray((body as { results?: unknown[] })?.results) ? (body as { results: unknown[] }).results : [];
+      const content = (results[0] as { content?: unknown } | undefined)?.content;
+      if (content && typeof content === "object") {
+        return { kind: "record", record: { index: i + 1, raw: toBrightDataShape(content as Record<string, unknown>, market, id) } };
+      }
+      return { kind: "skip" };
     } catch {
       // A transport/read failure does not establish a vendor failure. Keep polling until the
       // deadline; otherwise a temporary outage buys a fallback while the paid job still exists.
-      pending = true;
-      continue;
+      return { kind: "pending" };
     }
+  });
+
+  const records: CollectorJobRecord[] = [];
+  let pending = false;
+  for (const outcome of outcomes) {
+    if (outcome.kind === "record") records.push(outcome.record);
+    else if (outcome.kind === "pending") pending = true;
   }
 
   // allowPartial is passed once the run is past its deadline: taking the answers we have beats

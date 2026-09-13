@@ -32,12 +32,15 @@ function job(text: string, i: number): PromptJob {
 }
 const noSleep = async () => {};
 
-/** Minimal fetch stub: routes by URL shape, records every call. */
-function stubFetch(handler: (url: string, init?: RequestInit) => { status?: number; body: unknown }) {
+/** Minimal fetch stub: routes by URL shape, records every call. The handler may be async
+    (awaited either way), so a concurrency test can make one call outlast another. */
+function stubFetch(
+  handler: (url: string, init?: RequestInit) => { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }>
+) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     calls.push({ url: String(url), init });
-    const { status = 200, body } = handler(String(url), init);
+    const { status = 200, body } = await handler(String(url), init);
     return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   }) as unknown as typeof fetch;
   return { fetchImpl, calls };
@@ -186,6 +189,62 @@ test("a faulted job is dropped without blocking the rest of the run", async () =
   const records = await fetchOxylabsRecords(["1111111", "2222222"], "IN", { fetchImpl, sleepImpl: noSleep });
   assert.ok(records);
   assert.deepEqual(records.map((r) => r.index), [2]);
+});
+
+// --- concurrency (2026-09-13 dry-run speed fix) ---------------------------------------------
+
+test("polling reads jobs concurrently and still maps each record to its own submission index, whichever finishes first", async () => {
+  let inFlight = 0;
+  let maxInFlight = 0;
+  // Job 4 resolves fastest, job 1 slowest: a sequential loop would still return them in submission
+  // order by luck, so this specifically proves indexing survives out-of-order completion.
+  const yields: Record<string, number> = { "1111111": 12, "2222222": 8, "3333333": 4, "4444444": 1 };
+  const { fetchImpl } = stubFetch(async (url) => {
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    const id = Object.keys(yields).find((candidate) => url.includes(candidate));
+    for (let i = 0; i < (id ? yields[id] : 1); i += 1) await Promise.resolve();
+    inFlight -= 1;
+    if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
+    return { body: { status: "done" } };
+  });
+  const records = await fetchOxylabsRecords(["1111111", "2222222", "3333333", "4444444"], "IN", { fetchImpl, sleepImpl: noSleep });
+  assert.ok(records);
+  assert.deepEqual(records.map((r) => r.index).sort((a, b) => a - b), [1, 2, 3, 4], "every submission index still present");
+  assert.ok(maxInFlight > 1, `expected overlapping reads, saw at most ${maxInFlight} in flight at once`);
+});
+
+test("VISIBILITY_OXYLABS_POLL_CONCURRENCY narrows the pool without a deploy", async () => {
+  process.env.VISIBILITY_OXYLABS_POLL_CONCURRENCY = "1";
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const { fetchImpl } = stubFetch(async (url) => {
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    await Promise.resolve();
+    inFlight -= 1;
+    if (url.endsWith("/results")) return { body: FIXTURE.resultsResponse };
+    return { body: { status: "done" } };
+  });
+  await fetchOxylabsRecords(["1111111", "2222222", "3333333"], "IN", { fetchImpl, sleepImpl: noSleep });
+  assert.equal(maxInFlight, 1, "concurrency 1 must behave exactly like the old sequential loop");
+  delete process.env.VISIBILITY_OXYLABS_POLL_CONCURRENCY;
+});
+
+test("submission is always one at a time: Oxylabs answers 429 to bursts, which drops prompts", async () => {
+  const h = makeHarness();
+  let inFlight = 0;
+  let maxInFlight = 0;
+  h.deps.submitOxylabsJobs = async () => {
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    inFlight -= 1;
+    return { jobIds: [`2222${maxInFlight}${Math.random().toString().slice(2, 8)}`], submittedAt: h.clock.now.toISOString() };
+  };
+  const { run } = await auditRun(h);
+  await executeRun(run.id, h.deps);
+  assert.equal(maxInFlight, 1, "measured 2026-09-13: 2+ concurrent submits lost 3-6 of 16 prompts to 429");
 });
 
 // --- routing ------------------------------------------------------------------------------
