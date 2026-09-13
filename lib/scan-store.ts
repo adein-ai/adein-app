@@ -13,7 +13,7 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
-import { buildFreshCheck, headlineEligibleRows, toObservations, buildRunSeries, scanEngineVisibility} from "@/lib/visibility/v3/headline";
+import { buildFreshCheck, headlineEligibleRows, toObservations, buildRunSeries } from "@/lib/visibility/v3/headline";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
   loadHeadlineSeries,
@@ -1137,10 +1137,22 @@ async function loadV3DashboardPayload(
   // Twice the window so the previous period's headline gives an honest delta.
   const loaded = await loadV3Samples(workspaceId, windowDays * 2, { supabase, now: () => now });
   const inWindow = (sampledAt: string) => new Date(sampledAt).getTime() >= windowStart.getTime();
-  const samples = loaded.samples.filter((s) => inWindow(s.sampledAt));
+  // Test and dry-run accounts (founder call 2026-09-14): every number on the page comes from the
+  // newest scan, so visibility, the competitors table, share of voice, citations, the engine tiles
+  // and Brand Battle all describe the same answers. The trend keeps one point per scan. Real
+  // customers keep the rolling window.
+  const inWindowRows = loaded.rows.filter((row) => inWindow(row.raw.generated_at));
+  const scanSeries = (await isDryRunWorkspace(supabase, workspaceId)) ? buildRunSeries(inWindowRows) : [];
+  const latestScanKey = scanSeries.at(-1)?.batchKey ?? null;
+  const latestScanIds = latestScanKey
+    ? new Set(loaded.rows.filter((row) => row.run.batch_id === latestScanKey).map((row) => String(row.raw.id)))
+    : null;
+  const inScope = (s: VisibilitySampleInput) =>
+    inWindow(s.sampledAt) && (latestScanIds === null || (s.sourceId !== undefined && latestScanIds.has(s.sourceId)));
+  const samples = loaded.samples.filter(inScope);
   const previousSamples = loaded.samples.filter((s) => !inWindow(s.sampledAt));
-  const brandBattle = loaded.brandBattle.filter((s) => inWindow(s.sampledAt));
-  const rows = loaded.rows.filter((row) => inWindow(row.raw.generated_at));
+  const brandBattle = loaded.brandBattle.filter(inScope);
+  const rows = latestScanKey ? inWindowRows.filter((row) => row.run.batch_id === latestScanKey) : inWindowRows;
   // The window immediately before this one, for the change indicator on an unpublished figure.
   const priorWindowRows = loaded.rows.filter((row) => !inWindow(row.raw.generated_at));
   const series = {
@@ -1349,31 +1361,22 @@ async function loadV3DashboardPayload(
   const freshCheck = buildFreshCheck(rows);
   v3.latestFreshCheck = freshCheck && freshCheck.analysedAnswers > 0 ? freshCheck : null;
 
-  // Test and dry-run accounts (founder call 2026-09-14): the visibility number, its trend and the
-  // engine tiles follow the newest scan, whatever started it, one trend point per scan. Real
-  // customers keep the published rolling headline above.
+  // Test and dry-run accounts: the headline is the newest scan (the page's samples were narrowed to
+  // it above), the trend is one point per scan.
   let headlineFromScans = false;
-  if (await isDryRunWorkspace(supabase, workspaceId)) {
-    const scanSeries = buildRunSeries(rows);
-    const latestScan = scanSeries.at(-1);
-    if (latestScan) {
-      const previousScan = scanSeries.length > 1 ? scanSeries[scanSeries.length - 2] : null;
-      headlineFromScans = true;
-      v3.publishedSeries = scanSeries.slice(-PUBLISHED_SERIES_LIMIT);
-      v3.headlineIsPublished = true;
-      v3.headlineVerifying = false;
-      v3.publishedChange = describeChange({
-        current: { ...latestScan, workspaceId, state: "published" },
-        previous: previousScan ? { ...previousScan, workspaceId, state: "published" } : null,
-      });
-      scoreDisplay = latestScan.visibility;
-      score = latestScan.visibility;
-      v3.roster = v3.roster.map((tile) =>
-        tile.score === null && tile.mentionRate === null
-          ? tile
-          : { ...tile, score: scanEngineVisibility(rows, latestScan.batchKey, tile.engine) }
-      );
-    }
+  const latestScan = scanSeries.at(-1);
+  if (latestScan) {
+    const previousScan = scanSeries.length > 1 ? scanSeries[scanSeries.length - 2] : null;
+    headlineFromScans = true;
+    v3.publishedSeries = scanSeries.slice(-PUBLISHED_SERIES_LIMIT);
+    v3.headlineIsPublished = true;
+    v3.headlineVerifying = false;
+    v3.publishedChange = describeChange({
+      current: { ...latestScan, workspaceId, state: "published" },
+      previous: previousScan ? { ...previousScan, workspaceId, state: "published" } : null,
+    });
+    scoreDisplay = latestScan.visibility;
+    score = latestScan.visibility;
   }
 
   return {

@@ -107,13 +107,12 @@ export function buildRankingFromSamples(input: {
   trackedPlatforms?: PlatformList;
   now?: Date;
 }): BuiltRankingRow[] {
-  const windowDays = input.windowDays ?? 7;
-  const tracked = input.trackedPlatforms ?? getTrackedPlatforms();
-  const brandAggregate = aggregateVisibility(input.samples, {
-    windowDays,
-    trackedPlatforms: tracked,
-    now: input.now,
-  });
+  // Visibility here is the share of analysed answers that name the entity: the same quantity as the
+  // headline. The retired 0.5/0.3/0.2 composite made this table read 45.8 beside a 40% headline
+  // (founder call 2026-09-14).
+  const eligibleCount = input.samples.filter((s) => !s.indeterminate).length;
+  const rateOf = (mentions: number): number | null =>
+    eligibleCount > 0 ? Math.round((mentions / eligibleCount) * 10000) / 100 : null;
 
   const brandMentions = input.samples.filter(
     (s) => s.brandMentioned && !s.indeterminate
@@ -157,18 +156,12 @@ export function buildRankingFromSamples(input: {
     mentions: brandMentions,
     position: meanOf(brandPositions),
     change: 0,
-    visibility: brandAggregate.score,
+    visibility: rateOf(brandMentions),
     sov: sovOf(brandMentions),
     isYou: true,
   };
 
   const competitorRows: BuiltRankingRow[] = input.competitors.map((item, index) => {
-    const entityAggregate = aggregateVisibilityForEntity(
-      input.samples,
-      item.name,
-      false,
-      { windowDays, trackedPlatforms: tracked, now: input.now }
-    );
     // Show the figure with a "day N of M" marker instead of blanking the row —
     // see the same reasoning in lib/competitor-analysis.ts.
     const dataDays = competitorDaysOfData(input.samples, item.name);
@@ -197,7 +190,7 @@ export function buildRankingFromSamples(input: {
       change: 0,
       // A competitor we could not score is unknown, not a zero — a fabricated
       // 0.0% drags it into the quadrant's Laggers corner it never earned.
-      visibility: entityAggregate.score,
+      visibility: rateOf(competitorMentionCounts[index]),
       sov: sovOf(competitorMentionCounts[index]),
       insufficientData: insufficient,
       dataDays,

@@ -3,7 +3,7 @@
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import type { V3BrandBattle } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
-import { engineLogoId, formatMentionRate, formatSampleCount, formatScore } from "@/lib/visibility/v3/ui-labels";
+import { engineLogoId, formatMentionRate, formatSampleCount } from "@/lib/visibility/v3/ui-labels";
 import { useState } from "react";
 
 /* Brand Battle: branded and comparison prompts ("is X better than Y"). These
@@ -19,6 +19,13 @@ interface BrandBattleCardProps {
 }
 
 const MAX_ROWS_DEFAULT = 8;
+
+/** Mean position among the answers that named the brand, one decimal; null when none did. */
+function averagePosition(rows: V3BrandBattle["rows"]): number | null {
+  const positions = rows.filter((r) => r.mentioned && r.position !== null && r.position > 0).map((r) => r.position as number);
+  if (positions.length === 0) return null;
+  return Math.round((positions.reduce((a, b) => a + b, 0) / positions.length) * 10) / 10;
+}
 
 function engineLabel(engine: string): string {
   return (ENGINE_LABELS as Record<string, string>)[engine] ?? engine;
@@ -51,10 +58,14 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
       ) : (
         <>
           <div className="bb-stats">
+            {/* Founder call 2026-09-14: no blended score here. A second kind of number beside the
+                visibility percentage confused the page; the position a buyer sees is plainer. */}
             <div className="bb-stat">
-              <span className="bb-stat-label">Branded score</span>
-              <span className={`bb-stat-value${battle.score === null ? " is-empty" : ""}`}>{formatScore(battle.score)}</span>
-              <span className="bb-stat-sub">{formatSampleCount(battle.sampleCount, 0)}</span>
+              <span className="bb-stat-label">Named at</span>
+              <span className={`bb-stat-value${averagePosition(rows) === null ? " is-empty" : ""}`}>
+                {averagePosition(rows) === null ? "–" : `#${averagePosition(rows)}`}
+              </span>
+              <span className="bb-stat-sub">average position when named · {formatSampleCount(battle.sampleCount, 0)}</span>
             </div>
             <div className="bb-stat">
               <span className="bb-stat-label">Mentioned</span>
