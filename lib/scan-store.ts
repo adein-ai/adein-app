@@ -1154,7 +1154,13 @@ async function loadV3DashboardPayload(
       ? Number((windowVisibility.visibility - previousWindowVisibility.visibility).toFixed(2))
       : 0;
 
-  const trend = buildTrendPoints(scope.mode === "latest_scan" ? samples : inWindowSamples, windowDays, tracked, now);
+  // Trends are intentionally live history rather than the fixed headline cohort. The headline on
+  // dry-run accounts is the newest completed scan, but a trend needs prior observations to become
+  // useful after scan two. It remains clearly presented as a Visibility-page analysis.
+  const trend = buildTrendPoints(inWindowSamples, windowDays, tracked, now);
+  const engineTrends = Object.fromEntries(
+    tracked.map((engine) => [engine, buildTrendPoints(inWindowSamples, windowDays, [engine], now)])
+  );
   const ranking = buildRankingFromSamples({ brandName, samples, competitors, windowDays: cohortWindowDays, trackedPlatforms: tracked, now });
   const topics = buildTopicsFromSamples(samples, cohortWindowDays, tracked, now);
   const previousPlatformScores = buildPlatformScoresFromSamples(previousSamples, {}, previousWindowDays, tracked, now);
@@ -1380,6 +1386,7 @@ async function loadV3DashboardPayload(
     delta: currentPublished || headlineFromScans ? (v3.publishedChange?.deltaPoints ?? 0) : rawDelta,
     deltaDisplay: currentPublished || headlineFromScans ? publishedDeltaDisplay(v3.publishedChange) : formatScoreDelta(rawDelta),
     trend,
+    engineTrends,
     matrixReady: isMatrixReady(samples),
     ranking,
     matrix: {

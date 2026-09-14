@@ -12,7 +12,6 @@ import {
   formatScorePercent,
   missingEnginesCopy,
   presenceTierCopy,
-  periodLine,
 } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useState } from "react";
 
@@ -332,14 +331,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         </div>
       )}
 
-      {platforms.length === 0 ? (
-        <p className="vhero-empty-note">
-          {viewData.v3
-            ? "No engine has a per-engine visibility number yet; one appears once an engine has analysed answers in this window."
-            : "No engine has reported per-engine visibility for this scan yet."}
-        </p>
-      ) : null}
-
       <div className="vhero-status">
         <span className={`vhero-tier ${tier.cls}`}>{tier.label}</span>
         {typeof delta === "number" && delta !== 0 ? (
@@ -374,32 +365,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             <span className="vhero-v3-missing">{missingEngines}</span>
           ) : null}
           <span className="vhero-v3-cadence">{v3.cadenceCopy}</span>
-        </div>
-      ) : null}
-
-      {/* v3 states the arithmetic plainly instead of publishing composite weights: the number
-          is a share of answers, and the counts behind it are on screen next to it. */}
-      {v3 && !v3.headlineIsPublished && !v3.engineFilter ? (
-        <div className="vhero-breakdown" aria-label="How this figure is calculated">
-          <span className="vhero-breakdown-label">Not published yet</span>
-          <span className="vhero-breakdown-part">
-            This is the period so far. Your first published figure appears once a scheduled batch
-            completes.
-          </span>
-        </div>
-      ) : null}
-      {v3 && published && explainsHeadline ? (
-        <div className="vhero-breakdown" aria-label="How this figure is calculated">
-          <span className="vhero-breakdown-label">Why this figure</span>
-          <span className="vhero-breakdown-part">
-            {published.mentionedAnswers} of {published.analysedAnswers} analysed answers mentioned {viewData.brandName}
-          </span>
-          <span className="vhero-breakdown-part">
-            {periodLine(published.periodStart, published.periodEnd, published.analysedAnswers)}
-          </span>
-          {v3.publishedChange ? (
-            <span className="vhero-breakdown-part">{v3.publishedChange.label}</span>
-          ) : null}
         </div>
       ) : null}
 

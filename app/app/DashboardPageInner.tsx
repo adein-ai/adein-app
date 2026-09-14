@@ -17,7 +17,6 @@ import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import {
   type BatchProgressPayload,
 } from "@/app/components/dashboard/BatchProgressStrip";
-import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
 import { MethodologyPanel } from "@/app/components/dashboard/MethodologyPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
 import { VisibilityQuadrant } from "@/app/components/dashboard/VisibilityQuadrant";
@@ -25,6 +24,7 @@ import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingC
 import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
 import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
 import { OverviewPanel } from "@/app/components/dashboard/OverviewPanel";
+import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
 import { BrandPanel } from "@/app/components/dashboard/BrandPanel";
 import { TeamPanel } from "@/app/components/dashboard/TeamPanel";
 import { IntegrationsPanel } from "@/app/components/dashboard/IntegrationsPanel";
@@ -38,6 +38,7 @@ import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreC
 import {
   buildTopicFilterOptions,
   buildTopicsFromPromptRows,
+  buildPlatformFilterOptions,
   DATE_RANGE_OPTIONS,
   dateRangeToWindowDays,
   defaultTabFor,
@@ -60,7 +61,7 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
-import { engineFilterNoScoreMessage, onDemandCopy, tileReasonCopy } from "@/lib/visibility/v3/ui-labels";
+import { engineFilterNoScoreMessage, onDemandCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -117,6 +118,7 @@ export default function DashboardPageInner() {
   const searchParams = useSearchParams();
   const initialSection = searchParams.get("section");
   const initialTab = searchParams.get("tab");
+  const topicDetail = searchParams.get("topicDetail");
   const [appScreen, setAppScreen] = useState<AppScreen>(
     isDashboardNavId(initialSection) ? "dash" : "launch"
   );
@@ -186,6 +188,7 @@ export default function DashboardPageInner() {
       else params.delete("section");
       if (tab) params.set("tab", tab);
       else params.delete("tab");
+      params.delete("topicDetail");
       const query = params.toString();
       router.replace(query ? `/app?${query}` : "/app", { scroll: false });
     },
@@ -201,6 +204,23 @@ export default function DashboardPageInner() {
     },
     [appScreen, updateNavInUrl]
   );
+
+  const openTopicDetails = useCallback(
+    (topicName: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("section", "insights");
+      params.set("tab", "visibility");
+      params.set("topicDetail", topicName);
+      router.replace(`/app?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  const closeTopicDetails = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("topicDetail");
+    router.replace(`/app?${params.toString()}`, { scroll: false });
+  }, [router, searchParams]);
 
   const openSectionFromLaunch = useCallback(
     (sectionLabel: string) => {
@@ -660,6 +680,9 @@ export default function DashboardPageInner() {
                 : "flat",
           };
         }
+        // The headline remains a scoped current figure; this is a real historical series for the
+        // selected engine. One scan renders one observation, and later scans append naturally.
+        trend = data.engineTrends?.[platformKey] ?? [];
         promptAnalysis = promptAnalysis.filter((row) => row.platform === platformKey);
         if (data.v3 && tile) {
           v3 = { ...data.v3, engineFilter: { engine: tile.engine, label: tile.label, sampleCount: tile.sampleCount } };
@@ -703,19 +726,6 @@ export default function DashboardPageInner() {
       ...(v3 ? { v3 } : {}),
     };
   }, [data, platform, topic]);
-
-  const filteredTileReason =
-    platform !== "all" && data?.v3
-      ? tileReasonCopy(data.v3.roster.find((t) => t.engine === platform)?.reason)
-      : null;
-  const platformNote =
-    filteredTileReason
-      ? `${platformLabel(platform)}: ${filteredTileReason} Nothing here is a zero, it is an absence.`
-      : platform !== "all" && data && !isPlatformConnected(platform, data.activePlatforms)
-      ? `${platformLabel(platform)} is not wired up yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
-      : platform !== "all" && data?.v3 && !(v3FilterRoster?.observedEngines ?? []).includes(platform)
-        ? `${platformLabel(platform)} has no stored answer in this window yet, so these cards have nothing to show for it. Nothing here is a zero, it is an absence.`
-        : null;
 
   const visibilitySubtitle = data
     ? data.activePlatforms.length > 0
@@ -822,11 +832,24 @@ export default function DashboardPageInner() {
 
   const visibilityBlock =
     viewData ? (
+      topicDetail ? (
+        <>
+          <header className="dash-page-header">
+            <h1 className="dash-page-title">Topic details</h1>
+          </header>
+          <PromptPerformanceCard
+            rows={viewData.promptAnalysis}
+            brandName={viewData.brandName}
+            detailTopic={topicDetail}
+            onOpenTopic={openTopicDetails}
+            onBackFromTopic={closeTopicDetails}
+          />
+        </>
+      ) : (
       <>
         <header className="dash-page-header">
           <h1 className="dash-page-title">Visibility</h1>
           <p className="dash-page-sub">{visibilitySubtitle}</p>
-          {platformNote ? <p className="dash-scan-note">{platformNote}</p> : null}
           {scanError ? (
             <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p>
           ) : null}
@@ -842,6 +865,24 @@ export default function DashboardPageInner() {
             </p>
           ) : null}
         </header>
+        <div className="visibility-engine-filter">
+          <span className="visibility-engine-filter-label">AI engine</span>
+          <label className="dash-filter-pill">
+            <span className="dash-filter-icon dash-filter-icon-stack" aria-hidden />
+            <select
+              className="dash-filter-select"
+              value={platform}
+              onChange={(event) => setPlatform(event.target.value as PlatformFilter)}
+              aria-label="Filter visibility by AI engine"
+            >
+              {buildPlatformFilterOptions(engineRoster, v3FilterRoster ?? undefined).map((option) => (
+                <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
+              ))}
+            </select>
+            <span className="dash-filter-label">{platformLabel(platform)}</span>
+            <span className="dash-chev" aria-hidden>▾</span>
+          </label>
+        </div>
         <VisibilityHero
           viewData={viewData}
           dateRangeLabel={dateRangeLabel}
@@ -864,6 +905,9 @@ export default function DashboardPageInner() {
         <PromptPerformanceCard
           rows={viewData.promptAnalysis}
           brandName={viewData.brandName}
+          detailTopic={topicDetail}
+          onOpenTopic={openTopicDetails}
+          onBackFromTopic={closeTopicDetails}
         />
         <LLMMatrixCard
           activePlatforms={viewData.matrix.platforms}
@@ -884,6 +928,7 @@ export default function DashboardPageInner() {
           />
         </div>
       </>
+      )
     ) : kickoffWaiting ? (
       <div className="dash-stub">
         <h1 className="dash-page-title">Your first AI visibility scan is running</h1>
@@ -974,7 +1019,7 @@ export default function DashboardPageInner() {
     if (activeNav === "overview") {
       return (
         <OverviewPanel
-          viewData={viewData}
+          viewData={data}
           dateRangeLabel={dateRangeLabel}
           greetingBrand={greetingBrand}
           onOpen={openHubTab}
@@ -1097,6 +1142,7 @@ export default function DashboardPageInner() {
               <Topbar
                 dateRange={dateRange}
                 fixedPeriodLabel={data?.v3 ? dateRangeLabel : null}
+                showPlatformFilter={false}
                 platform={platform}
                 activePlatforms={engineRoster}
                 topic={topic}

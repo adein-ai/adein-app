@@ -372,7 +372,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
             <div className="dash-card-header">
               <div>
                 <div className="dash-card-title">LLM ranking</div>
-                <div className="dash-card-sub" title="Per-platform visibility computed from your sample data via the standard visibility formula.">
+                <div className="dash-card-sub" title="Per-platform visibility from your tracked answers.">
                   {data.llmRanking.unlocked
                     ? `Best: ${data.llmRanking.best} · Weakest: ${data.llmRanking.weakest} · Largest gap: ${data.llmRanking.largestGap} · Confidence: High (${data.llmRanking.confidence})`
                     : "How is this calculated? Per-platform visibility from your samples."}
@@ -463,7 +463,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
             <div className="dash-card-header">
               <div>
                 <div className="dash-card-title">Prompt performance ranking</div>
-                <div className="dash-card-sub" title="Per-prompt visibility over the last 7 days, computed via the standard visibility formula. Prompts under 14 days old are excluded.">
+                <div className="dash-card-sub" title="Per-prompt visibility from your tracked answers.">
                   {data.promptRanking.unlocked
                     ? `Confidence: High (${data.promptRanking.confidence})`
                     : "Which prompts you win, and where to focus."}

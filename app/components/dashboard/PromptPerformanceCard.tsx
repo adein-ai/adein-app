@@ -11,6 +11,10 @@ import { useMemo, useState } from "react";
 interface PromptPerformanceCardProps {
   rows: DashboardPromptAnalysisRow[];
   brandName: string;
+  /** Null is the topic index. A concrete topic is a URL-addressable detail view. */
+  detailTopic?: string | null;
+  onOpenTopic?: (topic: string) => void;
+  onBackFromTopic?: () => void;
 }
 
 /* Every engine the pipeline can return, in one canonical order. A row whose
@@ -100,8 +104,13 @@ function scoreClass(score: number): string {
   return "is-weak";
 }
 
-export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCardProps) {
-  const [groupByTopic, setGroupByTopic] = useState(false);
+export function PromptPerformanceCard({
+  rows,
+  brandName,
+  detailTopic = null,
+  onOpenTopic,
+  onBackFromTopic,
+}: PromptPerformanceCardProps) {
   const [openPrompt, setOpenPrompt] = useState<MergedPrompt | null>(null);
 
   const merged = useMemo(() => {
@@ -119,7 +128,6 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
   }, [rows]);
 
   const topicGroups = useMemo(() => {
-    if (!groupByTopic) return null;
     const groups = new Map<string, MergedPrompt[]>();
     for (const m of merged) {
       const key = m.topic || "General";
@@ -128,16 +136,28 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
       groups.set(key, list);
     }
     return [...groups.entries()]
-      .map(([topic, prompts]) => ({
+      .map(([topic, prompts]) => {
+        const engineScores = new Map<string, number[]>();
+        for (const prompt of prompts) {
+          for (const [engine, row] of prompt.perEngine) {
+            const scores = engineScores.get(engine) ?? [];
+            scores.push(row.score);
+            engineScores.set(engine, scores);
+          }
+        }
+        const strongest = [...engineScores.entries()]
+          .map(([engine, scores]) => ({ engine, average: scores.reduce((sum, score) => sum + score, 0) / scores.length }))
+          .sort((a, b) => b.average - a.average)[0] ?? null;
+        return {
         topic,
         prompts,
         avg: Math.round(prompts.reduce((s, p) => s + p.avgScore, 0) / prompts.length),
         weak: prompts.filter((p) => p.avgScore < 70).length,
-      }))
+        strongest,
+      };
+      })
       .sort((a, b) => a.avg - b.avg);
-  }, [merged, groupByTopic]);
-
-  const weakCount = merged.filter((m) => m.avgScore < 70).length;
+  }, [merged]);
 
   const renderRow = (m: MergedPrompt) => (
     <button
@@ -147,7 +167,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
       onClick={() => setOpenPrompt(m)}
     >
       <span className="pp-prompt">{m.prompt}</span>
-      {!groupByTopic ? <span className="pp-topic">{m.topic || "General"}</span> : null}
+      {!detailTopic ? <span className="pp-topic">{m.topic || "General"}</span> : null}
       <span className="pp-engines">
         {engines.map((e) => {
           const r = m.perEngine.get(e);
@@ -196,68 +216,77 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
     </button>
   );
 
+  if (!detailTopic) {
+    return (
+      <div className="dash-card pp-topic-index">
+        <div className="dash-card-header pp-header">
+          <div>
+            <div className="dash-card-title">Prompt performance</div>
+            <div className="dash-card-sub">Choose a topic to see its prompts, engines and answer evidence.</div>
+          </div>
+          <span className="pp-topic-count">{merged.length} tracked prompts</span>
+        </div>
+        <div className="pp-topic-grid">
+          {topicGroups.map((group) => (
+            <button
+              key={group.topic}
+              type="button"
+              className="pp-topic-card"
+              onClick={() => onOpenTopic?.(group.topic)}
+            >
+              <span className="pp-topic-card-top">
+                <b>{group.topic}</b>
+                <i className="ti ti-arrow-up-right" aria-hidden="true" />
+              </span>
+              <span className="pp-topic-card-value">{group.avg}%</span>
+              <span className="pp-topic-card-label">AI Visibility</span>
+              <span className="pp-topic-card-meta">
+                {group.prompts.length} prompt{group.prompts.length === 1 ? "" : "s"}
+                {group.strongest ? ` · strongest: ${labelFor(group.strongest.engine)}` : ""}
+              </span>
+              <span className="pp-topic-card-foot">
+                {group.weak > 0 ? `${group.weak} prompt${group.weak === 1 ? "" : "s"} need attention` : "All prompts performing well"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const detailRows = merged.filter((prompt) => prompt.topic === detailTopic);
+  const detailWeakCount = detailRows.filter((prompt) => prompt.avgScore < 70).length;
+
   return (
     <div className="dash-card">
       <div className="dash-card-header pp-header">
         <div>
-          <div className="dash-card-title">Prompt performance</div>
+          <button type="button" className="pp-back" onClick={onBackFromTopic}>
+            <i className="ti ti-arrow-left" aria-hidden="true" /> All topics
+          </button>
+          <div className="dash-card-title">{detailTopic}</div>
           <div className="dash-card-sub">
-            How {brandName} shows up per prompt · weakest first
-            {weakCount > 0 ? ` · ${weakCount} below 70` : " · all strong"}
+            How {brandName} shows up across this topic · weakest first
+            {detailWeakCount > 0 ? ` · ${detailWeakCount} below 70` : " · all strong"}
           </div>
         </div>
-        <div className="pp-toggle" role="tablist" aria-label="Group prompts">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!groupByTopic}
-            className={!groupByTopic ? "active" : ""}
-            onClick={() => setGroupByTopic(false)}
-          >
-            All prompts
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={groupByTopic}
-            className={groupByTopic ? "active" : ""}
-            onClick={() => setGroupByTopic(true)}
-          >
-            By topic
-          </button>
-        </div>
+        <span className="pp-topic-count">{detailRows.length} prompt{detailRows.length === 1 ? "" : "s"}</span>
       </div>
 
-      <div className={`pp-table${groupByTopic ? " grouped" : ""}`} role="table" aria-label="Prompt performance">
+      <div className="pp-table grouped" role="table" aria-label={`${detailTopic} prompt performance`}>
         <div className="pp-head" role="row">
           <span>Prompt</span>
-          {!groupByTopic ? <span>Topic</span> : null}
           <span>Engines</span>
           <span>Best pos</span>
           <span>Sentiment</span>
           <span>Competitors in answer</span>
         </div>
 
-        {topicGroups
-          ? topicGroups.map((g) => (
-              <div key={g.topic}>
-                <div className="pp-group">
-                  <b>{g.topic}</b>
-                  <span className="pp-group-meta">
-                    {g.prompts.length} prompt{g.prompts.length === 1 ? "" : "s"}
-                  </span>
-                  <span className="pp-group-track">
-                    <i style={{ width: `${g.avg}%` }} />
-                  </span>
-                  <span className="pp-group-meta">
-                    avg visibility {g.avg}%
-                    {g.weak > 0 ? ` · ${g.weak} needs work` : " · all strong"}
-                  </span>
-                </div>
-                {g.prompts.map(renderRow)}
-              </div>
-            ))
-          : merged.map(renderRow)}
+        {detailRows.length > 0 ? detailRows.map(renderRow) : (
+          <div className="dash-empty-state">
+            <p className="dash-empty-copy">No analysed prompts are available for this topic in the current view.</p>
+          </div>
+        )}
       </div>
 
       {openPrompt ? (

@@ -214,6 +214,9 @@ export interface DashboardPayload {
   delta: number;
   deltaDisplay: VisibilityDelta;
   trend: DashboardTrendPoint[];
+  /** Historical mention-rate series per engine. The published headline remains
+   * all-engine; these support the Visibility page's explicitly scoped analysis. */
+  engineTrends?: Record<string, DashboardTrendPoint[]>;
   matrixReady: boolean;
   ranking: DashboardRankingRow[];
   matrix: {

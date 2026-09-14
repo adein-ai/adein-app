@@ -125,7 +125,7 @@ export function CompetitorsPanel() {
                   : undefined
               }
             >
-              Share of Voice = your mentions ÷ all tracked brands&apos; mentions
+              Share of Voice · tracked brand comparison
               {data?.scope ? ` · ${data.scope.label}` : ""}
               {data?.mentionTotals && data.mentionTotals.totalMentions > 0
                 ? ` · from ${data.mentionTotals.totalMentions} mentions across ${data.mentionTotals.eligibleResponses} AI responses`
@@ -189,14 +189,6 @@ export function CompetitorsPanel() {
                         <span className="dash-brand-name">{row.name}</span>
                         {row.isYou ? (
                           <span className="dash-you-tag">YOU</span>
-                        ) : null}
-                        {row.coldStart ? (
-                          <span
-                            className="dash-early-tag"
-                            title={`Based on ${row.dataDays} day${row.dataDays === 1 ? "" : "s"} of data, figures settle after ${row.requiredDays} days.`}
-                          >
-                            Day {row.dataDays}/{row.requiredDays}
-                          </span>
                         ) : null}
                       </div>
                     </td>

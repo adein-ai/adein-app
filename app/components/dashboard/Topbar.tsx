@@ -19,6 +19,8 @@ interface TopbarProps {
   /** v3: the reporting scope is fixed (latest completed scan or published period), so the period
    *  control shows it instead of offering ranges that no other surface would follow. */
   fixedPeriodLabel?: string | null;
+  /** Engine selection belongs to the Visibility analysis, not global chrome. */
+  showPlatformFilter?: boolean;
   platform: PlatformFilter;
   /** Engine labels the server will actually contact, from /api/workspace/me.
    *  The filter greys out everything else instead of offering a scan that
@@ -51,6 +53,7 @@ export function Topbar({
   dateRange,
   minimumWindowDays,
   fixedPeriodLabel,
+  showPlatformFilter = true,
   platform,
   activePlatforms,
   topic,
@@ -79,12 +82,14 @@ export function Topbar({
         options={fixedPeriodLabel ? [{ value: dateRange, label: fixedPeriodLabel }] : minimumWindowDays ? DATE_RANGE_OPTIONS.map(option => ({ ...option, label: `Last ${Math.max(minimumWindowDays, dateRangeToWindowDays(option.value))} days` })) : DATE_RANGE_OPTIONS}
         onChange={(v) => onDateRangeChange(v as DateRange)}
       />
-      <FilterSelect
-        icon="stack"
-        value={platform}
-        options={buildPlatformFilterOptions(activePlatforms, roster ?? undefined)}
-        onChange={(v) => onPlatformChange(v as PlatformFilter)}
-      />
+      {showPlatformFilter ? (
+        <FilterSelect
+          icon="stack"
+          value={platform}
+          options={buildPlatformFilterOptions(activePlatforms, roster ?? undefined)}
+          onChange={(v) => onPlatformChange(v as PlatformFilter)}
+        />
+      ) : null}
       <FilterSelect
         icon="folder"
         value={topic}

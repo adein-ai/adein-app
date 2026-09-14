@@ -20,11 +20,16 @@ interface BrandBattleCardProps {
 
 const MAX_ROWS_DEFAULT = 8;
 
-/** Mean position among the answers that named the brand, one decimal; null when none did. */
-function averagePosition(rows: V3BrandBattle["rows"]): number | null {
-  const positions = rows.filter((r) => r.mentioned && r.position !== null && r.position > 0).map((r) => r.position as number);
-  if (positions.length === 0) return null;
-  return Math.round((positions.reduce((a, b) => a + b, 0) / positions.length) * 10) / 10;
+function placement(rows: V3BrandBattle["rows"]): Array<{ label: string; count: number }> {
+  const bins = [
+    { label: "#1", count: 0 }, { label: "#2", count: 0 },
+    { label: "#3", count: 0 }, { label: "#4+", count: 0 },
+  ];
+  for (const row of rows) {
+    if (!row.mentioned || !row.position || row.position < 1) continue;
+    bins[Math.min(row.position, 4) - 1].count++;
+  }
+  return bins;
 }
 
 function engineLabel(engine: string): string {
@@ -35,15 +40,15 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
   const rows = battle?.rows ?? [];
   const misses = rows.filter((row) => !row.mentioned).length;
   const recognised = rows.length - misses;
-  const positionedMentions = rows.filter((row) => row.mentioned && row.position !== null && row.position > 0).length;
-  const avgPosition = averagePosition(rows);
+  const placements = placement(rows);
+  const positionedMentions = placements.reduce((sum, bin) => sum + bin.count, 0);
   return (
     <div className="ov8-card bb-card">
       <div className="ov8-card-head">
         <div>
           <div className="ov8-eyebrow">
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-rank)" }} />
-            Branded query checks
+            Branded comparisons
           </div>
           <div className="ov8-card-hint bb-hint">
             Branded and comparison prompts, where the question already names {brandName}. Measured separately and never
@@ -72,16 +77,18 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
               <span className="bb-stat-value">{recognised}</span>
               <span className="bb-stat-sub">of {rows.length} analysed branded answers named you</span>
             </div>
-            <div className="bb-stat">
-              <span className="bb-stat-label">Average position</span>
-              <span className={`bb-stat-value${avgPosition === null ? " is-empty" : ""}`}>
-                {avgPosition === null ? "not measured" : `#${avgPosition}`}
-              </span>
-              <span className="bb-stat-sub">
-                {positionedMentions > 0
-                  ? `among ${positionedMentions} recognised answer${positionedMentions === 1 ? "" : "s"} with a position`
-                  : "no recognised answer had a measurable position"}
-              </span>
+            <div className="bb-stat bb-placement">
+              <span className="bb-stat-label">Answer placement</span>
+              {positionedMentions > 0 ? (
+                <div className="bb-placement-bars" role="img" aria-label={`Mention placement: ${placements.map((bin) => `${bin.label} ${bin.count}`).join(", ")}`}>
+                  {placements.map((bin) => (
+                    <span key={bin.label} className="bb-placement-bin" style={{ flexGrow: bin.count || 0.12 }} title={`${bin.label}: ${bin.count} mentions`}>
+                      <b>{bin.count}</b><small>{bin.label}</small>
+                    </span>
+                  ))}
+                </div>
+              ) : <span className="bb-stat-value is-empty">not measured</span>}
+              <span className="bb-stat-sub">Where you appear when an answer names you</span>
             </div>
           </div>
           {rows.length === 0 ? (

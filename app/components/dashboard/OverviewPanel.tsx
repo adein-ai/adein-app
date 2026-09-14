@@ -2,19 +2,16 @@
 
 import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication";
 import { apiFetch } from "@/lib/auth-client";
-import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
 import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
 import { EngineRoster } from "@/app/components/dashboard/EngineRoster";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type {
   DashboardPayload,
   DashboardRankingRow,
-  DashboardTrendPoint,
 } from "@/lib/types";
 import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import {
   formatScorePercent,
-  methodChangeMarkers,
   presenceTierCopy,
 } from "@/lib/visibility/v3/ui-labels";
 import { useEffect, useMemo, useState } from "react";
@@ -97,32 +94,6 @@ function greetingForNow(): string {
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
-}
-
-/* Smooth bezier path through trend points inside a 320x98 viewBox. */
-function sparklinePaths(trend: DashboardTrendPoint[]): {
-  line: string;
-  area: string;
-  points: Array<{ x: number; y: number }>;
-} {
-  const xs = { min: 6, max: 314 };
-  const yFor = (score: number) => 6 + (1 - Math.min(100, Math.max(0, score)) / 100) * 86;
-  const n = trend.length;
-  const points = trend.map((p, i) => ({
-    x: n === 1 ? xs.max : xs.min + (i / (n - 1)) * (xs.max - xs.min),
-    y: yFor(p.score),
-  }));
-  if (points.length === 0) return { line: "", area: "", points: [] };
-  let line = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const cur = points[i];
-    const cx = (prev.x + cur.x) / 2;
-    line += ` C${cx.toFixed(1)},${prev.y.toFixed(1)} ${cx.toFixed(1)},${cur.y.toFixed(1)} ${cur.x.toFixed(1)},${cur.y.toFixed(1)}`;
-  }
-  const last = points[points.length - 1];
-  const area = `${line} L${last.x.toFixed(1)},98 L${points[0].x.toFixed(1)},98 Z`;
-  return { line, area, points };
 }
 
 function DeltaChip({
@@ -226,26 +197,11 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   }
 
   const greeting = greetingForNow();
-  const spark = sparklinePaths(viewData.trend);
-  const hasSpark = viewData.trend.length >= 2;
   const v3 = viewData.v3 ?? null;
-  // Method-change markers sit on the sparkline's own x range (6..314).
-  const sparkMarkers = v3
-    ? methodChangeMarkers(viewData.trend, v3.methodChanges).map((m) => ({ ...m, px: 6 + m.x * 308 }))
-    : [];
   // v3 with nothing stored yet: every "0" below would be a gap read as a fact (U12).
   const v3Empty = Boolean(v3) && v3!.sampleCount === 0;
   // A null scoreDisplay is "not measured yet" (U3), never 0% / Low presence / steady.
   const unmeasured = viewData.scoreDisplay === null;
-  const trendLabels =
-    viewData.trend.length >= 2
-      ? [
-          viewData.trend[0],
-          viewData.trend[Math.floor((viewData.trend.length - 1) / 3)],
-          viewData.trend[Math.floor(((viewData.trend.length - 1) * 2) / 3)],
-          viewData.trend[viewData.trend.length - 1],
-        ].filter((p, i, arr) => arr.findIndex((q) => q.label === p.label) === i)
-      : [];
   const scoreText = unmeasured
     ? v3
       ? formatScorePercent(null)
@@ -281,7 +237,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       <div className="ov8-kpis">
         {/* Visibility */}
         <div className="ov8-kpi ov8-kpi-vis">
-          <div className="ov8-eyebrow" title="Share of analysed answers that mention your brand: mentioned answers ÷ analysed answers × 100.">
+          <div className="ov8-eyebrow" title="Your AI visibility for the reporting period.">
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
             Visibility
           </div>
@@ -289,88 +245,9 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             <span className={`ov8-hero${unmeasured && v3 ? " is-unmeasured" : ""}`}>{scoreText}</span>
             {unmeasured && v3 ? null : <DeltaChip value={viewData.deltaDisplay.value} label={viewData.deltaDisplay.label} suffix=" pts" />}
           </div>
-          <div className="ov8-spark-block">
-            <div className="ov8-spark-caption">{v3 ? "Live window trend · " : "vs "}{dateRangeLabel.toLowerCase()}</div>
-            {hasSpark ? (
-              <div className="ov8-spark-grid">
-                <div className="ov8-spark-yaxis">
-                  <span>100%</span>
-                  <span>75%</span>
-                  <span>50%</span>
-                  <span>25%</span>
-                  <span>0%</span>
-                </div>
-                <div className="ov8-spark-body">
-                  <div className="ov8-spark-canvas">
-                    <div className="ov8-spark-gridlines">
-                      <div /><div /><div /><div /><div />
-                    </div>
-                    <svg
-                      viewBox="0 0 320 98"
-                      preserveAspectRatio="none"
-                      className="ov8-spark-svg"
-                      role="img"
-                      aria-label={`Visibility trend with ${viewData.trend.length} points; latest ${viewData.trend.at(-1)?.score ?? "not measured"}%`}
-                    >
-                      <defs>
-                        <linearGradient id="ov8SparkVis" x1="0" x2="0" y1="0" y2="1">
-                          <stop offset="0%" stopColor="var(--dv-vis)" stopOpacity=".32" />
-                          <stop offset="100%" stopColor="var(--dv-vis)" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path d={spark.area} fill="url(#ov8SparkVis)" />
-                      <path
-                        d={spark.line}
-                        fill="none"
-                        stroke="var(--dv-vis)"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      {spark.points.slice(0, -1).map((p, i) => (
-                        <circle key={i} cx={p.x} cy={p.y} r="2.6" fill="var(--dv-vis)" />
-                      ))}
-                      {spark.points.length > 0 ? (
-                        <>
-                          <circle
-                            cx={spark.points[spark.points.length - 1].x}
-                            cy={spark.points[spark.points.length - 1].y}
-                            r="7"
-                            fill="var(--dv-vis)"
-                            opacity=".25"
-                          />
-                          <circle
-                            cx={spark.points[spark.points.length - 1].x}
-                            cy={spark.points[spark.points.length - 1].y}
-                            r="3.6"
-                            fill="var(--dv-vis)"
-                          />
-                        </>
-                      ) : null}
-                      {sparkMarkers.map((m) => (
-                        <g key={`${m.date}-${m.title}`} className="v3-method-marker">
-                          <title>{m.title}</title>
-                          <line x1={m.px} y1="4" x2={m.px} y2="98" strokeDasharray="2 3" />
-                          <path d={`M${m.px},2 l4,4 l-4,4 l-4,-4 z`} />
-                        </g>
-                      ))}
-                    </svg>
-                  </div>
-                  <div className="ov8-spark-xaxis">
-                    {trendLabels.map((p) => (
-                      <span key={p.date}>{p.label}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="ov8-collecting">
-                {v3
-                  ? "The trend appears once two or more days in the window hold stored answers."
-                  : "Collecting daily data, the trend appears after a few scans."}
-              </div>
-            )}
-          </div>
+          <button type="button" className="ov8-link ov8-kpi-trend-link" onClick={() => onOpen("insights", "visibility")}>
+            View visibility trend <i className="ti ti-arrow-right" aria-hidden="true" />
+          </button>
           <div className="ov8-kpi-footer">
             <span className="ov8-tier-chip">{presenceTier}</span>
             {v3 ? (
@@ -477,7 +354,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             previewNotice={v3.previewNotice}
             onOpenBilling={() => onOpen("workspace", "billing")}
           />
-          <BrandBattleCard battle={v3.brandBattle} brandName={viewData.brandName} />
         </>
       ) : null}
 

@@ -230,9 +230,9 @@
   gap: 12px;
   width: 100%;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 8px;
-  border: none;
+  border: 2px solid transparent;
   background: none;
   font-family: inherit;
   font-size: 15px;
@@ -279,6 +279,20 @@
 }
 
 .dash-nav-item.active .ti {
+  color: var(--accent-on-soft);
+}
+
+/* Calm Paper selected state: match the outlined Sources treatment. The outline
+   carries selection without washing the whole row in pale mint. The transparent
+   base border keeps inactive rows from shifting when selection changes. */
+.dashboard-page:not([data-theme="dark"]) .dash-nav-item.active,
+.dashboard-page:not([data-theme="dark"]) .dash-nav-item.active:hover {
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent-on-soft);
+}
+
+.dashboard-page:not([data-theme="dark"]) .dash-nav-item.active .ti {
   color: var(--accent-on-soft);
 }
 
@@ -421,6 +435,13 @@
 
 .dash-page-header {
   margin-bottom: 2px;
+}
+
+/* Section headings stay clean and product-focused. Explanatory implementation
+   copy belongs in internal docs, not under every client-facing page title. */
+.dash-page-header > .dash-page-sub,
+.dash-page-header > .dash-scan-note {
+  display: none;
 }
 
 .dash-page-title {
@@ -4373,32 +4394,40 @@
   gap: 12px;
 }
 
-.pp-toggle {
-  display: flex;
-  background: var(--ink-100);
-  border-radius: 999px;
-  padding: 3px;
-  gap: 2px;
-  flex: none;
+/* Topic index keeps the first view compact even when a workspace has dozens
+   of prompts. Full per-engine evidence lives on the URL-addressable topic page. */
+.pp-topic-index { min-height: 230px; }
+.pp-topic-count { font-size: 12px; font-weight: 650; color: var(--ink-500); white-space: nowrap; }
+.pp-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
 }
-
-.pp-toggle button {
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-500);
-  padding: 5px 13px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.pp-toggle button.active {
+.pp-topic-card {
+  appearance: none;
+  min-height: 154px;
+  border: 1px solid var(--ink-200);
+  border-radius: 12px;
+  padding: 14px;
   background: var(--white);
   color: var(--ink-900);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
 }
+.pp-topic-card:hover { border-color: var(--accent); box-shadow: 0 7px 18px color-mix(in srgb, var(--accent) 13%, transparent); transform: translateY(-1px); }
+.pp-topic-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pp-topic-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pp-topic-card-top b { font-size: 13px; line-height: 1.3; }
+.pp-topic-card-top i { color: var(--accent); font-size: 17px; }
+.pp-topic-card-value { display: block; margin-top: 15px; font-size: 27px; line-height: 1; font-weight: 750; letter-spacing: -.04em; color: var(--accent-on-soft); font-variant-numeric: tabular-nums; }
+.pp-topic-card-label { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-500); }
+.pp-topic-card-meta { display: block; margin-top: 11px; font-size: 11.5px; color: var(--ink-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-topic-card-foot { display: block; margin-top: 7px; font-size: 11px; color: var(--ink-500); }
+.pp-back { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 7px; padding: 0; background: none; border: 0; color: var(--accent-on-soft); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pp-back:hover { text-decoration: underline; }
 
 .pp-table {
   margin-top: 12px;
@@ -4764,6 +4793,11 @@
   .pp-drawer {
     animation: none;
   }
+}
+
+@media (max-width: 620px) {
+  .pp-topic-grid { grid-template-columns: 1fr; }
+  .pp-topic-count { display: none; }
 }
 
 /* ── Competitors battleground ── */
@@ -7010,6 +7044,18 @@
 }
 .bb-stat-value.is-empty { font-size: 13px; font-weight: 500; color: var(--ink-500); }
 .bb-stat-sub { font-size: 11.5px; color: var(--ink-500); }
+.bb-placement-bars { display: flex; gap: 4px; min-height: 34px; align-items: stretch; }
+.bb-placement-bin { min-width: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-on-soft); font-variant-numeric: tabular-nums; }
+.bb-placement-bin:nth-child(2) { background: color-mix(in srgb, var(--accent-soft) 76%, var(--ink-100)); }
+.bb-placement-bin:nth-child(3) { background: color-mix(in srgb, var(--accent-soft) 52%, var(--ink-100)); }
+.bb-placement-bin:nth-child(4) { background: var(--ink-100); color: var(--ink-700); }
+.bb-placement-bin b { font-size: 12px; line-height: 1; }
+.bb-placement-bin small { font-size: 10px; line-height: 1; }
+
+/* The engine filter scopes only the Visibility analysis. It intentionally
+   does not alter Overview or Competitors, which would otherwise mix cohorts. */
+.visibility-engine-filter { display: flex; align-items: center; gap: 8px; margin: -4px 0 16px; }
+.visibility-engine-filter-label { font-size: 12px; font-weight: 600; color: var(--ink-700); }
 .bb-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
 .bb-row {
   display: grid;
@@ -7192,6 +7238,7 @@
 
 /* Methodology */
 .mt-card { display: flex; flex-direction: column; gap: 8px; }
+.mt-diagnostic-internal { display: none; }
 .mt-p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--ink-700); max-width: 860px; }
 .mt-p b { color: var(--ink-900); font-weight: 600; }
 .mt-p code { font-size: 12px; background: var(--ink-100); border-radius: 4px; padding: 1px 5px; color: var(--ink-900); }

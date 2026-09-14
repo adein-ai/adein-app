@@ -90,7 +90,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
         </p>
       </div>
 
-      <div className="dash-card mt-card">
+      <div className="dash-card mt-card mt-diagnostic-internal">
         <div className="dash-card-title">Visibility and position diagnostics</div>
         <p className="mt-p">
           <b>Visibility</b> is the share of analysed answers that mention you:{" "}

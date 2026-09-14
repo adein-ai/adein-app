@@ -127,14 +127,6 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                         {row.visibility.toFixed(2)}%
                       </span>
                     )}
-                    {"insufficientData" in row && row.insufficientData ? (
-                      <span
-                        className="dash-early-tag"
-                        title={`Based on ${row.dataDays ?? 1} day${(row.dataDays ?? 1) === 1 ? "" : "s"} of data, figures settle after ${row.requiredDays ?? 3} days.`}
-                      >
-                        Day {row.dataDays ?? 1}/{row.requiredDays ?? 3}
-                      </span>
-                    ) : null}
                   </td>
                 </tr>
               );
