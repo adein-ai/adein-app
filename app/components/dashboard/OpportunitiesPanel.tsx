@@ -9,6 +9,7 @@ import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface OpportunitiesPayload {
   storageAvailable: boolean;
@@ -277,6 +278,16 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       return b.rankScore - a.rankScore;
     });
   }, [data, memoryCandidates, filter, sort, search]);
+
+  const expandedRow = useMemo(() => {
+    if (!expanded) return null;
+    return (
+      data?.active.find((r) => r.id === expanded) ??
+      data?.resolved.find((r) => r.id === expanded) ??
+      memoryCandidates?.find((r) => r.id === expanded) ??
+      null
+    );
+  }, [expanded, data, memoryCandidates]);
 
   const summary = useMemo(() => {
     const active = data?.storageAvailable ? data.active : (memoryCandidates ?? []);
@@ -794,234 +805,6 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
                   </div>
                 ) : null}
               </button>
-
-              {expanded === row.id && !row.locked ? (
-                <div className="dash-scorecard-detail">
-                  <p className="dash-issue-why">{row.whyThisExists}</p>
-                  <p className="dash-issue-rec">→ {row.recommendation}</p>
-                  {row.expectedOutcome ? (
-                    <p className="dash-page-sub">Expected outcome: {row.expectedOutcome}</p>
-                  ) : null}
-                  <p className="dash-page-sub">
-                    Impact {row.impact} = {row.impactBreakdown.affectedQueries ?? "—"}{" "}
-                    queries × {Math.round((row.impactBreakdown.competitorDominance ?? 0) * 100)}%
-                    dominance × {Math.round((row.impactBreakdown.visibilityGap ?? 0) * 100)}% gap ·
-                    Confidence: {row.confidenceSources}
-                  </p>
-                  {row.fixSteps.length > 0 ? (
-                    <ol className="dash-fix-steps">
-                      {row.fixSteps.map((step) => (
-                        <li key={step}>{step}</li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  {row.evidence.length > 0 ? (
-                    <details>
-                      <summary className="dash-source-path">Evidence ({row.evidence.length})</summary>
-                      <ul className="dash-gap-list">
-                        {row.evidence.slice(0, 6).map((item, index) => {
-                          const e = item as Record<string, string>;
-                          return (
-                            <li key={index}>
-                              <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic}</span>
-                              <em>{[e.platform, e.citation].filter(Boolean).join(" · ")}</em>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </details>
-                  ) : null}
-                  <div className="dash-brief-slot">
-                    {(() => {
-                      const brief = briefs[row.id] ?? row.brief;
-                      const meta = briefMeta[row.id];
-                      const briefError = briefErrors[row.id];
-                      if (briefLoading === row.id) {
-                        return (
-                          <p className="dash-page-sub">
-                            <NarratedLine
-                              steps={[
-                                "Reading the recommendation…",
-                                "Studying the evidence…",
-                                kitValidation?.usable
-                                  ? "Applying your brand voice…"
-                                  : "Drafting in a generic voice…",
-                                "Writing your brief…",
-                                "Polishing…",
-                              ]}
-                              intervalMs={2800}
-                            />
-                          </p>
-                        );
-                      }
-                      if (briefError) {
-                        return (
-                          <div>
-                            <p className="dash-prompts-error">{briefError}</p>
-                            <button
-                              type="button"
-                              className="dash-btn"
-                              onClick={() => void generateBriefFor(row)}
-                            >
-                              Retry generation
-                            </button>
-                          </div>
-                        );
-                      }
-                      if (!brief) {
-                        return (
-                          <div>
-                            <p className="dash-page-sub">
-                              No brief has been generated yet. Generate a
-                              personalized implementation brief.
-                            </p>
-                            <button
-                              type="button"
-                              className="dash-btn dash-btn-primary"
-                              onClick={() => void generateBriefFor(row)}
-                              disabled={row.id.startsWith("mem-")}
-                            >
-                              Generate brief
-                            </button>
-                          </div>
-                        );
-                      }
-                      const words = brief.split(/\s+/).length;
-                      const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
-                      const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
-                      const regenUsedThisWeek = Boolean(
-                        row.briefRegeneratedAt &&
-                          new Date(row.briefRegeneratedAt) >=
-                            (() => {
-                              const d = new Date();
-                              const day = d.getUTCDay();
-                              d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
-                              d.setUTCHours(0, 0, 0, 0);
-                              return d;
-                            })()
-                      );
-                      return (
-                        <div className="dash-brief">
-                          <div className="dash-brief-context">
-                            <span>Generated from: {row.recType.replace(/_/g, " ")}</span>
-                            {row.affectedTopic ? <span>Topic: {row.affectedTopic}</span> : null}
-                            {row.affectedCompetitor ? (
-                              <span>Competitor: {row.affectedCompetitor}</span>
-                            ) : null}
-                            <span>Evidence: {row.evidence.length} items</span>
-                            <span className={usedKit ? "dash-check-yes" : "dash-check-na"}>
-                              {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
-                            </span>
-                          </div>
-                          {(() => {
-                            // First sentence boundary after 40 chars (skips
-                            // "e.g." style fragments); no lookbehind for
-                            // older-Safari parse safety.
-                            let firstBreak = -1;
-                            for (let i = 40; i < brief.length - 1; i++) {
-                              if (
-                                "!?.".includes(brief[i]) &&
-                                brief[i + 1] === " " &&
-                                brief.slice(i - 3, i + 1).toLowerCase() !== "e.g." &&
-                                brief.slice(i - 3, i + 1).toLowerCase() !== "i.e."
-                              ) {
-                                firstBreak = i + 1;
-                                break;
-                              }
-                            }
-                            const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
-                            const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
-                            return (
-                              <div className="dash-brief-text">
-                                <p className="kse-brief-lead">{lead}</p>
-                                {rest ? (
-                                  <details className="kse-brief-more">
-                                    <summary>Full brief</summary>
-                                    <div>{rest}</div>
-                                  </details>
-                                ) : null}
-                              </div>
-                            );
-                          })()}
-                          <div className="dash-brief-footer">
-                            <span className="dash-page-sub">
-                              {words} words · ~{Math.max(1, Math.round(words / 220))} min read
-                              {generatedAt
-                                ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}`
-                                : ""}
-                            </span>
-                            <button
-                              type="button"
-                              className="dash-btn dash-btn-primary"
-                              onClick={() => void copyBrief(row.id, brief)}
-                            >
-                              {copied === row.id ? "Copied ✓" : "Copy Brief"}
-                            </button>
-                            <button
-                              type="button"
-                              className="dash-btn"
-                              onClick={() => void generateBriefFor(row, true)}
-                              disabled={regenUsedThisWeek || briefLoading === row.id}
-                              title="Regenerate using the latest Brand Kit"
-                            >
-                              {regenUsedThisWeek
-                                ? "Regenerated this week"
-                                : "Regenerate (1/week)"}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                  <div className="dash-scorecard-actions">
-                    <span className="dash-page-sub">Owner: {row.recommendedOwner}</span>
-                    {["detected", "viewed", "in_progress"].includes(row.status) ? (
-                      <>
-                        {row.status !== "in_progress" ? (
-                          <button
-                            type="button"
-                            className="dash-btn"
-                            onClick={() => void act(row, "in_progress")}
-                            disabled={acting === row.id}
-                          >
-                            Start working
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="dash-btn dash-btn-primary"
-                          onClick={() => void act(row, "fixed")}
-                          disabled={acting === row.id}
-                        >
-                          {row.fixedButtonLabel}
-                        </button>
-                        <button
-                          type="button"
-                          className="dash-btn"
-                          onClick={() => void act(row, "dismissed")}
-                          disabled={acting === row.id}
-                        >
-                          Not relevant
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <span className="dash-source-tag">{row.status}</span>
-                        {row.status === "fixed" && onOpenTasks ? (
-                          <button
-                            type="button"
-                            className="dash-btn"
-                            onClick={onOpenTasks}
-                            title="Shipped work becomes a task, we measure the visibility trend at day 28 (early signal) and day 60 (final)."
-                          >
-                            View task & trend →
-                          </button>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : null}
             </div>
           ))}
         </div>
@@ -1078,6 +861,263 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           </div>
         </div>
       ) : null}
+
+      {expandedRow && typeof document !== "undefined"
+        ? createPortal(
+        <div
+          className="kse-modal-scrim"
+          role="presentation"
+          onClick={() => setExpanded(null)}
+        >
+          <div
+            className="kse-modal"
+            role="dialog"
+            aria-label={expandedRow.title}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="kse-modal-head">
+              <div>
+                <span className="dash-source-tag">{expandedRow.recType.replace(/_/g, " ")}</span>
+                <h3>{expandedRow.title}</h3>
+                <div className="dash-scorecard-meta">
+                  <span>{expandedRow.displayPriority}</span>
+                  <span>{expandedRow.effort}</span>
+                  <span>{expandedRow.estimatedGain} gain</span>
+                  <span>{expandedRow.confidence} confidence</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="kse-modal-close"
+                onClick={() => setExpanded(null)}
+                aria-label="Close"
+              >
+                <i className="ti ti-x" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="dash-scorecard-detail">
+              <p className="dash-issue-why">{expandedRow.whyThisExists}</p>
+              <p className="dash-issue-rec">→ {expandedRow.recommendation}</p>
+              {expandedRow.expectedOutcome ? (
+                <p className="dash-page-sub">Expected outcome: {expandedRow.expectedOutcome}</p>
+              ) : null}
+              {expandedRow.fixSteps.length > 0 ? (
+                <ol className="dash-fix-steps">
+                  {expandedRow.fixSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              ) : null}
+              {expandedRow.evidence.length > 0 ? (
+                <details>
+                  <summary className="dash-source-path">Evidence ({expandedRow.evidence.length})</summary>
+                  <ul className="dash-gap-list">
+                    {expandedRow.evidence.slice(0, 6).map((item, index) => {
+                      const e = item as Record<string, string>;
+                      return (
+                        <li key={index}>
+                          <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic}</span>
+                          <em>{[e.platform, e.citation].filter(Boolean).join(" · ")}</em>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              ) : null}
+              <div className="dash-brief-slot">
+                {(() => {
+                  const row = expandedRow;
+                  const brief = briefs[row.id] ?? row.brief;
+                  const meta = briefMeta[row.id];
+                  const briefError = briefErrors[row.id];
+                  if (briefLoading === row.id) {
+                    return (
+                      <p className="dash-page-sub">
+                        <NarratedLine
+                          steps={[
+                            "Reading the recommendation…",
+                            "Studying the evidence…",
+                            kitValidation?.usable
+                              ? "Applying your brand voice…"
+                              : "Drafting in a generic voice…",
+                            "Writing your brief…",
+                            "Polishing…",
+                          ]}
+                          intervalMs={2800}
+                        />
+                      </p>
+                    );
+                  }
+                  if (briefError) {
+                    return (
+                      <div>
+                        <p className="dash-prompts-error">{briefError}</p>
+                        <button
+                          type="button"
+                          className="dash-btn"
+                          onClick={() => void generateBriefFor(row)}
+                        >
+                          Retry generation
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (!brief) {
+                    return (
+                      <div>
+                        <p className="dash-page-sub">
+                          No brief has been generated yet. Generate a
+                          personalized implementation brief.
+                        </p>
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-primary"
+                          onClick={() => void generateBriefFor(row)}
+                          disabled={row.id.startsWith("mem-")}
+                        >
+                          Generate brief
+                        </button>
+                      </div>
+                    );
+                  }
+                  const words = brief.split(/\s+/).length;
+                  const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
+                  const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
+                  const regenUsedThisWeek = Boolean(
+                    row.briefRegeneratedAt &&
+                      new Date(row.briefRegeneratedAt) >=
+                        (() => {
+                          const d = new Date();
+                          const day = d.getUTCDay();
+                          d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
+                          d.setUTCHours(0, 0, 0, 0);
+                          return d;
+                        })()
+                  );
+                  return (
+                    <div className="dash-brief">
+                      <div className="dash-brief-context">
+                        <span>Generated from: {row.recType.replace(/_/g, " ")}</span>
+                        {row.affectedTopic ? <span>Topic: {row.affectedTopic}</span> : null}
+                        {row.affectedCompetitor ? (
+                          <span>Competitor: {row.affectedCompetitor}</span>
+                        ) : null}
+                        <span>Evidence: {row.evidence.length} items</span>
+                        <span className={usedKit ? "dash-check-yes" : "dash-check-na"}>
+                          {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
+                        </span>
+                      </div>
+                      {(() => {
+                        let firstBreak = -1;
+                        for (let i = 40; i < brief.length - 1; i++) {
+                          if (
+                            "!?.".includes(brief[i]) &&
+                            brief[i + 1] === " " &&
+                            brief.slice(i - 3, i + 1).toLowerCase() !== "e.g." &&
+                            brief.slice(i - 3, i + 1).toLowerCase() !== "i.e."
+                          ) {
+                            firstBreak = i + 1;
+                            break;
+                          }
+                        }
+                        const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
+                        const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
+                        return (
+                          <div className="dash-brief-text">
+                            <p className="kse-brief-lead">{lead}</p>
+                            {rest ? (
+                              <details className="kse-brief-more">
+                                <summary>Full brief</summary>
+                                <div>{rest}</div>
+                              </details>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
+                      <div className="dash-brief-footer">
+                        <span className="dash-page-sub">
+                          {words} words · ~{Math.max(1, Math.round(words / 220))} min read
+                          {generatedAt
+                            ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}`
+                            : ""}
+                        </span>
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-primary"
+                          onClick={() => void copyBrief(row.id, brief)}
+                        >
+                          {copied === row.id ? "Copied ✓" : "Copy Brief"}
+                        </button>
+                        <button
+                          type="button"
+                          className="dash-btn"
+                          onClick={() => void generateBriefFor(row, true)}
+                          disabled={regenUsedThisWeek || briefLoading === row.id}
+                          title="Regenerate using the latest Brand Kit"
+                        >
+                          {regenUsedThisWeek
+                            ? "Regenerated this week"
+                            : "Regenerate (1/week)"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="dash-scorecard-actions">
+                <span className="dash-page-sub">Owner: {expandedRow.recommendedOwner}</span>
+                {["detected", "viewed", "in_progress"].includes(expandedRow.status) ? (
+                  <>
+                    {expandedRow.status !== "in_progress" ? (
+                      <button
+                        type="button"
+                        className="dash-btn"
+                        onClick={() => void act(expandedRow, "in_progress")}
+                        disabled={acting === expandedRow.id}
+                      >
+                        Start working
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn-primary"
+                      onClick={() => void act(expandedRow, "fixed")}
+                      disabled={acting === expandedRow.id}
+                    >
+                      {expandedRow.fixedButtonLabel}
+                    </button>
+                    <button
+                      type="button"
+                      className="dash-btn"
+                      onClick={() => void act(expandedRow, "dismissed")}
+                      disabled={acting === expandedRow.id}
+                    >
+                      Not relevant
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="dash-source-tag">{expandedRow.status}</span>
+                    {expandedRow.status === "fixed" && onOpenTasks ? (
+                      <button
+                        type="button"
+                        className="dash-btn"
+                        onClick={onOpenTasks}
+                        title="Shipped work becomes a task, we measure the visibility trend at day 28 (early signal) and day 60 (final)."
+                      >
+                        View task & trend →
+                      </button>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )
+        : null}
     </div>
   );
 }

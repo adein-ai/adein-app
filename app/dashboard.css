@@ -4788,6 +4788,71 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
+/* recommendation detail modal */
+.kse-modal-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: pp-fade 0.16s ease both;
+}
+
+.kse-modal {
+  width: min(520px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  padding: 22px 24px;
+  animation: kse-modal-in 0.18s ease both;
+}
+
+.kse-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.kse-modal-head h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-900);
+  line-height: 1.35;
+}
+
+.kse-modal-close {
+  border: none;
+  background: var(--ink-100);
+  color: var(--ink-500);
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 15px;
+  flex: none;
+}
+
+@keyframes kse-modal-in {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kse-modal-scrim,
+  .kse-modal {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pp-drawer-scrim,
   .pp-drawer {
