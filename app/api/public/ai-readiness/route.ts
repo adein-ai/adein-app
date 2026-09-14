@@ -15,7 +15,7 @@ export const maxDuration = 60;
    checks stays behind an account. Each anonymous run costs us bandwidth only. */
 
 const MAX_PAGES = 5;
-const PER_IP_LIMIT = 5; // checks per hour per IP
+const PER_IP_LIMIT = 15; // checks per hour per IP
 const GLOBAL_LIMIT = 300; // checks per hour across all IPs — abuse ceiling
 
 function extractInternalLinks(html: string, origin: string): string[] {
