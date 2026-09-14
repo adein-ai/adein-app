@@ -22,8 +22,21 @@ export async function GET(request: Request) {
   }
 
   let payload;
-  try { payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays); }
-  catch { return NextResponse.json({ error: "Dashboard temporarily unavailable" }, { status: 503 }); }
+  try {
+    payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays);
+  } catch (error) {
+    // Keep the client response generic, but retain the actual cause in the deployment logs.
+    // This endpoint is the aggregation boundary for the dashboard and otherwise turns every
+    // data/configuration error into an indistinguishable 503.
+    console.error(
+      "[api/dashboard] Failed to load dashboard payload",
+      error instanceof Error ? error.message : String(error)
+    );
+    return NextResponse.json(
+      { error: "Dashboard temporarily unavailable" },
+      { status: 503 }
+    );
+  }
   if (!payload) {
     return NextResponse.json({ error: "Dashboard not found" }, { status: 404 });
   }
