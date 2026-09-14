@@ -36,7 +36,7 @@ export async function GET(request: Request) {
         .limit(5),
       supabase
         .from("scans")
-        .select("created_at, score")
+        .select("created_at, mention_rate")
         .eq("workspace_id", wsId)
         .eq("status", "completed")
         .order("created_at", { ascending: false })
@@ -68,9 +68,15 @@ export async function GET(request: Request) {
     }
     for (const s of scans.data ?? []) {
       if (!s.created_at) continue;
+      // Visibility is the mention rate (stored 0..1). `scans.score` held the retired 0.5/0.3/0.2
+      // composite. A scan with no stored rate says nothing rather than printing a fabricated 0%.
+      const rate =
+        s.mention_rate === null || s.mention_rate === undefined || !Number.isFinite(Number(s.mention_rate))
+          ? null
+          : Number(s.mention_rate) * 100;
       items.push({
         type: "scan",
-        title: `Scan completed — visibility ${Math.round(Number(s.score ?? 0))}%`,
+        title: rate === null ? "Scan completed" : `Scan completed, visibility ${rate.toFixed(2)}%`,
         at: String(s.created_at),
         href: "/app?section=insights&tab=visibility",
       });

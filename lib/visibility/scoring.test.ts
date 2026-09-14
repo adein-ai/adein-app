@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { aggregateVisibility, aggregateByPlatform } from "./aggregator.ts";
-import {
-  acmeWorkedExample,
-  computeCompositeScore,
-  harmonicPositionScore,
-} from "./scoring.ts";
+import { computeMentionRate } from "./scoring.ts";
 import { parseBrandMention, isIndeterminateResponse } from "./parser.ts";
 import { computeConfidence, formatDeltaDisplay } from "./confidence.ts";
 import type { VisibilitySampleInput } from "./types.ts";
@@ -26,18 +22,39 @@ function sample(
   };
 }
 
-test("harmonic position decay matches spec", () => {
-  assert.equal(harmonicPositionScore(1), 100);
-  assert.equal(harmonicPositionScore(2), 50);
-  assert.equal(Math.round(harmonicPositionScore(3)), 33);
-  assert.equal(harmonicPositionScore(5), 20);
-  assert.equal(harmonicPositionScore(10), 10);
+test("mention rate is mentioned / analysed x 100, and 0 on an empty set", () => {
+  assert.equal(computeMentionRate(12, 30), 40);
+  assert.equal(computeMentionRate(0, 0), 0);
 });
 
-test("acme worked example computes to 75.1", () => {
-  const { components, score } = acmeWorkedExample();
-  assert.equal(computeCompositeScore(components), 75.1);
-  assert.equal(score, 75.1);
+// Founder ruling 2026-09-08, applied everywhere 2026-09-14: the score IS the mention rate.
+// Rank and engine coverage must not move it.
+test("score equals the mention rate, with no position or coverage blended in", () => {
+  const ranked: VisibilitySampleInput[] = [
+    sample({ platform: "chatgpt", brandMentioned: true, position: 1 }),
+    sample({ platform: "chatgpt", brandMentioned: true, position: 1, prompt: "p2" }),
+    sample({ platform: "chatgpt", prompt: "p3" }),
+    sample({ platform: "chatgpt", prompt: "p4" }),
+    sample({ platform: "chatgpt", prompt: "p5" }),
+  ];
+  const buried = ranked.map((s) => (s.brandMentioned ? { ...s, position: 9 } : s));
+  const opts = { windowDays: 7, trackedPlatforms: ["chatgpt", "claude", "gemini"] };
+  const a = aggregateVisibility(ranked, opts);
+  const b = aggregateVisibility(buried, opts);
+  assert.equal(a.score, 40);
+  assert.equal(b.score, 40);
+});
+
+test("score keeps two decimals of the mention rate", () => {
+  const samples: VisibilitySampleInput[] = [
+    sample({ platform: "chatgpt", brandMentioned: true, position: 1 }),
+    sample({ platform: "chatgpt", prompt: "p2" }),
+    sample({ platform: "chatgpt", prompt: "p3" }),
+    sample({ platform: "chatgpt", prompt: "p4" }),
+    sample({ platform: "chatgpt", prompt: "p5" }),
+    sample({ platform: "chatgpt", prompt: "p6" }),
+  ];
+  assert.equal(aggregateVisibility(samples, { windowDays: 7 }).score, 16.67);
 });
 
 test("mention rate and coverage components", () => {
@@ -56,7 +73,7 @@ test("mention rate and coverage components", () => {
   });
 
   assert.equal(result.components.mentionRate, 60);
-  assert.ok(result.score !== null);
+  assert.equal(result.score, 60);
   assert.equal(result.confidence, "medium");
 });
 

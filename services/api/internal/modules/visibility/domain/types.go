@@ -27,17 +27,17 @@ type Components struct {
 }
 
 type AggregateResult struct {
-	Score             *float64       `json:"score"`
-	ScoreVersion      string         `json:"scoreVersion"`
-	Components        Components     `json:"components"`
-	Confidence        ConfidenceTier `json:"confidence"`
-	ConfidenceMargin  *float64       `json:"confidenceMargin"`
-	SampleCount       int            `json:"sampleCount"`
-	EligibleCount     int            `json:"eligibleCount"`
-	DaysOfData        int            `json:"daysOfData"`
-	Message           *string        `json:"message"`
-	TrackedLLMCount   int            `json:"trackedLlmCount"`
-	LLMsWithMention   int            `json:"llmsWithMention"`
+	Score            *float64       `json:"score"`
+	ScoreVersion     string         `json:"scoreVersion"`
+	Components       Components     `json:"components"`
+	Confidence       ConfidenceTier `json:"confidence"`
+	ConfidenceMargin *float64       `json:"confidenceMargin"`
+	SampleCount      int            `json:"sampleCount"`
+	EligibleCount    int            `json:"eligibleCount"`
+	DaysOfData       int            `json:"daysOfData"`
+	Message          *string        `json:"message"`
+	TrackedLLMCount  int            `json:"trackedLlmCount"`
+	LLMsWithMention  int            `json:"llmsWithMention"`
 }
 
 type AggregateFilters struct {
@@ -75,24 +75,24 @@ type TrendPoint struct {
 }
 
 type RankingRow struct {
-	Rank             int     `json:"rank"`
-	Name             string  `json:"name"`
-	Initials         string  `json:"initials"`
-	Color            string  `json:"color"`
-	Mentions         int     `json:"mentions"`
-	Position         float64 `json:"position"`
-	Change           float64 `json:"change"`
-	Visibility       float64 `json:"visibility"`
-	IsYou            bool    `json:"isYou,omitempty"`
-	InsufficientData bool    `json:"insufficientData,omitempty"`
+	Rank             int      `json:"rank"`
+	Name             string   `json:"name"`
+	Initials         string   `json:"initials"`
+	Color            string   `json:"color"`
+	Mentions         int      `json:"mentions"`
+	Position         float64  `json:"position"`
+	Change           float64  `json:"change"`
+	Visibility       *float64 `json:"visibility"`
+	IsYou            bool     `json:"isYou,omitempty"`
+	InsufficientData bool     `json:"insufficientData,omitempty"`
 }
 
 type TopicRow struct {
-	ID             string  `json:"id"`
-	Name           string  `json:"name"`
-	Prompts        int     `json:"prompts"`
-	Score          int     `json:"score"`
-	NeedsAttention bool    `json:"needsAttention"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Prompts        int    `json:"prompts"`
+	Score          *int   `json:"score"`
+	NeedsAttention bool   `json:"needsAttention"`
 }
 
 type CitationRow struct {
@@ -142,11 +142,11 @@ type RadarAxis struct {
 }
 
 type RadarSeries struct {
-	Name     string    `json:"name"`
-	Initials string    `json:"initials"`
-	Color    string    `json:"color"`
-	IsYou    bool      `json:"isYou,omitempty"`
-	Values   []*int    `json:"values"`
+	Name     string `json:"name"`
+	Initials string `json:"initials"`
+	Color    string `json:"color"`
+	IsYou    bool   `json:"isYou,omitempty"`
+	Values   []*int `json:"values"`
 }
 
 type Radar struct {
@@ -155,26 +155,26 @@ type Radar struct {
 }
 
 type DashboardPayload struct {
-	WorkspaceSlug   string                    `json:"workspaceSlug"`
-	BrandName       string                    `json:"brandName"`
-	Score           float64                   `json:"score"`
-	ScoreDisplay    *float64                  `json:"scoreDisplay"`
-	Confidence      Confidence                `json:"confidence"`
-	ScoreVersion    string                    `json:"scoreVersion"`
-	Delta           float64                   `json:"delta"`
-	DeltaDisplay    DeltaDisplay              `json:"deltaDisplay"`
-	Trend           []TrendPoint              `json:"trend"`
-	MatrixReady     bool                      `json:"matrixReady"`
-	Ranking         []RankingRow              `json:"ranking"`
-	Matrix          MatrixPayload             `json:"matrix"`
-	Topics          []TopicRow                `json:"topics"`
-	Citations       []CitationRow             `json:"citations"`
-	PromptAnalysis  []PromptAnalysisRow       `json:"promptAnalysis"`
-	Radar           Radar                     `json:"radar"`
-	ActivePlatforms []string                  `json:"activePlatforms"`
-	PlatformScores  map[string]PlatformScore  `json:"platformScores"`
-	LastScanAt      *string                   `json:"lastScanAt"`
-	ScanCount       int                       `json:"scanCount"`
+	WorkspaceSlug   string                   `json:"workspaceSlug"`
+	BrandName       string                   `json:"brandName"`
+	Score           float64                  `json:"score"`
+	ScoreDisplay    *float64                 `json:"scoreDisplay"`
+	Confidence      Confidence               `json:"confidence"`
+	ScoreVersion    string                   `json:"scoreVersion"`
+	Delta           float64                  `json:"delta"`
+	DeltaDisplay    DeltaDisplay             `json:"deltaDisplay"`
+	Trend           []TrendPoint             `json:"trend"`
+	MatrixReady     bool                     `json:"matrixReady"`
+	Ranking         []RankingRow             `json:"ranking"`
+	Matrix          MatrixPayload            `json:"matrix"`
+	Topics          []TopicRow               `json:"topics"`
+	Citations       []CitationRow            `json:"citations"`
+	PromptAnalysis  []PromptAnalysisRow      `json:"promptAnalysis"`
+	Radar           Radar                    `json:"radar"`
+	ActivePlatforms []string                 `json:"activePlatforms"`
+	PlatformScores  map[string]PlatformScore `json:"platformScores"`
+	LastScanAt      *string                  `json:"lastScanAt"`
+	ScanCount       int                      `json:"scanCount"`
 }
 
 type MatrixPayload struct {

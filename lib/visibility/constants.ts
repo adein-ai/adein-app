@@ -4,10 +4,6 @@ export const SCORE_VERSION_V1 = "v1_legacy" as const;
 // different scale and must never be compared against older rows.
 export const SCORE_VERSION_V2 = "v2_1_visibility" as const;
 
-export const WEIGHT_MENTION = 0.5;
-export const WEIGHT_POSITION = 0.3;
-export const WEIGHT_LLM_COVERAGE = 0.2;
-
 export const INDETERMINATE_MIN_LENGTH = 50;
 
 export const INDETERMINATE_PHRASES = [

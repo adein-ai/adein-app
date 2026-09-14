@@ -97,7 +97,7 @@ func AggregateVisibility(samples []SampleInput, options AggregateOptions) Aggreg
 		PositionQuality: ComputePositionQuality(positions),
 		LLMCoverage:     ComputeLLMCoverage(len(llmsWithMention), trackedLLMCount),
 	}
-	score := ComputeCompositeScore(components)
+	score := ComputeVisibilityScore(components)
 
 	return AggregateResult{
 		Score:            &score,

@@ -35,7 +35,8 @@ verification status, code paths and screenshots.
 | Note | One line |
 |---|---|
 | [[Onboarding]] | 3-step AI wizard → first scan → dashboard |
-| [[Visibility Score]] | The core metric — composite, harmonic decay, confidence |
+| [[Visibility Score]] | The core metric: mention rate (composite removed 2026-09-14), confidence |
+| [[Reporting Scope]] | The one answer set every visibility number uses: latest completed scan (dry-run) or published period |
 | [[Visibility v3 Pipeline]] | The neutral two-stage scan rebuild (2026-09-07): engines, collector, fallback, read model; built, review fixes pending |
 | [[Prompt Portfolio]] | 20 tracked slots, A–D grading, Swap Advisor |
 | [[Prompt Intelligence]] | Discovery of new prompts + competitor mining |

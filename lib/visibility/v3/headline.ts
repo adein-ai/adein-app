@@ -10,19 +10,29 @@ import { METHODOLOGY_VERSION, feedsPublishedHeadline } from "./constants";
 import { computeProminence, computeVisibility, smoothProminence, type AnswerObservation } from "./metrics";
 import type { V3PublishedPoint } from "@/lib/types";
 import type { CandidateHeadline } from "./publication";
-import { analysisIndeterminate, isObservedRow, splitSeries, type V3ReadRow } from "./read-model";
+import { analysisIndeterminate, isObservedRow, isOpenRunStatus, splitSeries, type V3ReadRow } from "./read-model";
 
-/** Rows a published headline may be computed from. */
-export function settledScheduledRows(
+/**
+ * Every stored row (any status) of the settled scheduled batches, the batches a published
+ * headline may be computed from. The reporting scope shows these rows on every surface.
+ */
+export function settledScheduledBatchRows(
   rows: V3ReadRow[],
   runs: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">> = rows.map((row) => row.run)
 ): V3ReadRow[] {
   // Only scheduled runs. A fresh check reports itself and never the rolling figure.
   const settled = new Set(["completed", "partial", "failed", "cancelled", "expired"]);
   const blocked = new Set(runs.filter((run) => feedsPublishedHeadline(run.kind) && !settled.has(run.status)).map((run) => run.batch_id));
-  const scheduled = rows.filter((row) => feedsPublishedHeadline(row.run.kind)
+  return rows.filter((row) => feedsPublishedHeadline(row.run.kind)
     && settled.has(row.run.status) && !blocked.has(row.run.batch_id));
-  return scheduled.filter(isObservedRow);
+}
+
+/** Rows a published headline may be computed from. */
+export function settledScheduledRows(
+  rows: V3ReadRow[],
+  runs: Array<Pick<V3ReadRow["run"], "batch_id" | "kind" | "status">> = rows.map((row) => row.run)
+): V3ReadRow[] {
+  return settledScheduledBatchRows(rows, runs).filter(isObservedRow);
 }
 
 export function headlineEligibleRows(
@@ -109,6 +119,8 @@ export function buildCandidateHeadline(input: CandidateInput): CandidateBuild {
       batchKey: input.batchKey,
       batchComplete: input.batchComplete,
       observedAt: input.observedAt.toISOString(),
+      cohortBatchIds: [...new Set(settledScheduledBatchRows(input.rows, input.runs).map((row) => row.run.batch_id))],
+      cohortAnswerIds: eligible.map((row) => row.raw.id),
     },
   };
 }
@@ -178,10 +190,19 @@ function scanBatches(rows: V3ReadRow[]): Map<string, V3ReadRow[]> {
   return out;
 }
 
-/** One point per scan, oldest first. A scan with no analysed unbranded answer has no point. */
-export function buildRunSeries(rows: V3ReadRow[]): V3PublishedPoint[] {
+/**
+ * One point per scan, oldest first. A scan with no analysed unbranded answer has no point. When
+ * the run inventory is passed, a scan with any run still open is left out: only completed scans
+ * are reported, so a half-landed batch never becomes "the latest scan".
+ */
+export function buildRunSeries(
+  rows: V3ReadRow[],
+  runs: Array<Pick<V3ReadRow["run"], "batch_id" | "status">> = []
+): V3PublishedPoint[] {
+  const open = new Set(runs.filter((run) => isOpenRunStatus(run.status)).map((run) => run.batch_id));
   const points: V3PublishedPoint[] = [];
   for (const [batchId, batchRows] of scanBatches(rows)) {
+    if (open.has(batchId)) continue;
     const observations = toObservations(splitSeries(batchRows).primary);
     const visibility = computeVisibility(observations);
     if (visibility.visibility === null) continue;
@@ -210,6 +231,11 @@ export function buildRunSeries(rows: V3ReadRow[]): V3PublishedPoint[] {
     point.smoothedProminence = smoothed;
   }
   return points;
+}
+
+/** Every stored row (any status) of one scan batch, of the kinds the run series reads. */
+export function scanBatchRows(rows: V3ReadRow[], batchId: string): V3ReadRow[] {
+  return rows.filter((row) => row.run.batch_id === batchId && RUN_SERIES_KINDS.has(row.run.kind));
 }
 
 /** One engine's visibility within one scan; null when that engine produced nothing usable in it. */

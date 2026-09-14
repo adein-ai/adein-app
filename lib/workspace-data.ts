@@ -95,6 +95,8 @@ export async function loadWorkspaceContext(
     windowDays?: number;
     includeAnswerText?: boolean;
     minWindowDays?: number;
+    /** Skip the sample read when the caller scopes samples itself (the v3 reporting scope). */
+    skipSamples?: boolean;
   } = {}
 ): Promise<WorkspaceContext | null> {
   const supabase = getSupabaseAdmin();
@@ -120,7 +122,9 @@ export async function loadWorkspaceContext(
         .select("id, company_name, created_at")
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: true }),
-      useV3
+      options.skipSamples
+        ? Promise.resolve([])
+        : useV3
         ? loadV3Samples(workspaceId, Math.max(windowDays, minWindowDays), { supabase, now: () => new Date() }).then((result) => result.samples)
         : loadVisibilitySamples({
             workspaceId,
@@ -143,7 +147,7 @@ export async function loadWorkspaceContext(
   );
 
   let samples = storedSamples;
-  if (!useV3 && samples.length === 0) {
+  if (!useV3 && !options.skipSamples && samples.length === 0) {
     samples = await loadFallbackSamples(
       workspaceId,
       [brandName, ...aliases],

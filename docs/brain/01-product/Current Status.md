@@ -1,5 +1,24 @@
 # Current Status
 
+## 2026-09-14: visibility reporting cleanup ready locally, not deployed
+
+The `fix/scan-based-visibility` working tree now has one customer-facing AI Visibility measure,
+invariant coverage for equal numerator/denominator/percentage across comparable surfaces, a
+day-one baseline that excludes Fresh Checks and open runs, clearer Overview/Citations/Brand Battle
+cards, and Fresh Check labelled as an unpublished diagnostic. TypeScript, 411 tests, lint, Go API
+tests and a production build pass. The exact-publication-cohort migration remains prepared under
+`supabase/pending/` and is **not applied**; it is required before this branch can safely be deployed.
+
+## 2026-09-14: Oxylabs callbacks live, Oxylabs trial expired, test-run dashboard fixes
+
+**Start with `HANDOFF-2026-09-14.md` at the repo root.**
+
+- Production `main` = `c1f075a`: Oxylabs callbacks (`/api/webhooks/oxylabs`, `OXYLABS_CALLBACK_SECRET` set in Vercel), submits one prompt at a time (2+ concurrent hit Oxylabs' ~10/s limit and lost 3 to 6 of 16 prompts), status reads 8 at a time; progress box removed; engine tiles show only %; trend chart always has axes.
+- Committed locally, not pushed: `fix/scan-based-visibility`. Test accounts (grant reason starting "dry-run") show every card from the newest scan; competitors table uses mention rate for everyone; Brand Battle's blended score replaced by average position.
+- Oxylabs trial expired (401 on every request): ChatGPT fails each scan until renewed. OpenAI fallback key still invalid.
+- Measured: Oxylabs answer time dominates (last answer 58 to 348 s); prompt count barely matters; callbacks save up to 60 s. Fresh checks run engines one after another (2 min 44 s, about 1 min 55 s if parallel; not built).
+- Dry-run license rules and scheduling are parked until the founder says.
+
 ## 2026-09-12 (evening): dashboard cleanup live; founder account and the 10 brands next
 
 - Production `main` = `aa3fe9f`: the command center plus the dashboard cleanup. Supabase has 34

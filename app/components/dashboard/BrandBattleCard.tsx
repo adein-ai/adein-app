@@ -3,7 +3,7 @@
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import type { V3BrandBattle } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
-import { engineLogoId, formatMentionRate, formatSampleCount } from "@/lib/visibility/v3/ui-labels";
+import { engineLogoId, formatSampleCount } from "@/lib/visibility/v3/ui-labels";
 import { useState } from "react";
 
 /* Brand Battle: branded and comparison prompts ("is X better than Y"). These
@@ -33,17 +33,21 @@ function engineLabel(engine: string): string {
 
 export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFAULT }: BrandBattleCardProps) {
   const rows = battle?.rows ?? [];
+  const misses = rows.filter((row) => !row.mentioned).length;
+  const recognised = rows.length - misses;
+  const positionedMentions = rows.filter((row) => row.mentioned && row.position !== null && row.position > 0).length;
+  const avgPosition = averagePosition(rows);
   return (
     <div className="ov8-card bb-card">
       <div className="ov8-card-head">
         <div>
           <div className="ov8-eyebrow">
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-rank)" }} />
-            Brand Battle
+            Branded query checks
           </div>
           <div className="ov8-card-hint bb-hint">
             Branded and comparison prompts, where the question already names {brandName}. Measured separately and never
-            counted in the visibility score.
+            counted in visibility.
           </div>
         </div>
         {battle && battle.promptCount > 0 ? (
@@ -58,21 +62,26 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
       ) : (
         <>
           <div className="bb-stats">
-            {/* Founder call 2026-09-14: no blended score here. A second kind of number beside the
-                visibility percentage confused the page; the position a buyer sees is plainer. */}
             <div className="bb-stat">
-              <span className="bb-stat-label">Named at</span>
-              <span className={`bb-stat-value${averagePosition(rows) === null ? " is-empty" : ""}`}>
-                {averagePosition(rows) === null ? "–" : `#${averagePosition(rows)}`}
-              </span>
-              <span className="bb-stat-sub">average position when named · {formatSampleCount(battle.sampleCount, 0)}</span>
+              <span className="bb-stat-label">Misses to review</span>
+              <span className="bb-stat-value">{misses}</span>
+              <span className="bb-stat-sub">of {rows.length} analysed branded answers did not recognise you</span>
             </div>
             <div className="bb-stat">
-              <span className="bb-stat-label">Mentioned</span>
-              <span className={`bb-stat-value${battle.mentionRate === null ? " is-empty" : ""}`}>
-                {formatMentionRate(battle.mentionRate)}
+              <span className="bb-stat-label">Recognised</span>
+              <span className="bb-stat-value">{recognised}</span>
+              <span className="bb-stat-sub">of {rows.length} analysed branded answers named you</span>
+            </div>
+            <div className="bb-stat">
+              <span className="bb-stat-label">Average position</span>
+              <span className={`bb-stat-value${avgPosition === null ? " is-empty" : ""}`}>
+                {avgPosition === null ? "not measured" : `#${avgPosition}`}
               </span>
-              <span className="bb-stat-sub">when the prompt names you, absence is the signal</span>
+              <span className="bb-stat-sub">
+                {positionedMentions > 0
+                  ? `among ${positionedMentions} recognised answer${positionedMentions === 1 ? "" : "s"} with a position`
+                  : "no recognised answer had a measurable position"}
+              </span>
             </div>
           </div>
           {rows.length === 0 ? (
@@ -90,7 +99,8 @@ function BattleRows({ rows, initialRows }: { rows: V3BrandBattle["rows"]; initia
   // Every counted answer can be opened here (founder call 2026-09-14): the sample count in the
   // header must never point at answers the page cannot show.
   const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? rows : rows.slice(0, initialRows);
+  const ordered = [...rows].sort((a, b) => Number(a.mentioned) - Number(b.mentioned));
+  const visible = showAll ? ordered : ordered.slice(0, initialRows);
   const hidden = rows.length - Math.min(rows.length, initialRows);
   return (
     <div className="bb-rows">

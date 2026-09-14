@@ -20,10 +20,9 @@ export interface VisibilitySampleInput {
   sentiment?: string | null;
 }
 
+/** Visibility is the mention rate and nothing else (founder ruling 2026-09-08). */
 export interface VisibilityComponents {
   mentionRate: number;
-  positionQuality: number;
-  llmCoverage: number;
 }
 
 export interface VisibilityAggregateResult {

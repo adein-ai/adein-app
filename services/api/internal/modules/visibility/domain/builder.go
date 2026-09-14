@@ -38,18 +38,13 @@ func BuildRankingFromSamples(brandName string, samples []SampleInput, competitor
 		}
 	}
 
-	brandVisibility := 0.0
-	if brandAggregate.Score != nil {
-		brandVisibility = *brandAggregate.Score
-	}
-
 	brandRow := RankingRow{
 		Rank:       1,
 		Name:       brandName,
 		Initials:   fallback(Initials(brandName), "ME"),
 		Color:      "#138A7E",
 		Mentions:   brandMentions,
-		Visibility: brandVisibility,
+		Visibility: brandAggregate.Score,
 		IsYou:      true,
 	}
 
@@ -57,9 +52,10 @@ func BuildRankingFromSamples(brandName string, samples []SampleInput, competitor
 	for _, item := range competitors {
 		entityAggregate := AggregateVisibilityForEntity(samples, item.Name, false, opts)
 		insufficient := IsCompetitorColdStart(samples, item.Name)
-		visibility := 0.0
+		var visibility *float64
 		if !insufficient && entityAggregate.Score != nil {
-			visibility = *entityAggregate.Score
+			value := *entityAggregate.Score
+			visibility = &value
 		}
 		competitorRows = append(competitorRows, RankingRow{
 			Name:             NormalizeCompetitorName(item.Name),
@@ -106,16 +102,19 @@ func BuildTopicsFromSamples(samples []SampleInput, windowDays int, scoreVersion 
 				promptSet[sample.Prompt] = struct{}{}
 			}
 		}
-		score := 0.0
+		var score *int
+		needsAttention := false
 		if aggregate.Score != nil {
-			score = *aggregate.Score
+			value := int(*aggregate.Score + 0.5)
+			score = &value
+			needsAttention = *aggregate.Score < 50
 		}
 		out = append(out, TopicRow{
 			ID:             TopicID(name),
 			Name:           name,
 			Prompts:        len(promptSet),
-			Score:          int(score + 0.5),
-			NeedsAttention: score < 50,
+			Score:          score,
+			NeedsAttention: needsAttention,
 		})
 	}
 
@@ -207,7 +206,7 @@ func BuildMatrixValues(brandName string, samples []SampleInput, competitors []Co
 	return brands, values
 }
 
-func BuildPlatformScoresFromSamples(samples []SampleInput, previousScores map[string]float64, windowDays int, scoreVersion string, activePlatforms []string) map[string]PlatformScore {
+func BuildPlatformScoresFromSamples(samples []SampleInput, previousScores map[string]*float64, windowDays int, scoreVersion string, activePlatforms []string) map[string]PlatformScore {
 	if windowDays <= 0 {
 		windowDays = 7
 	}
@@ -266,9 +265,9 @@ func BuildPlatformScoresFromSamples(samples []SampleInput, previousScores map[st
 		if aggregate.Score != nil {
 			score = *aggregate.Score
 		}
-		previous := previousScores[platform]
-		if previous == 0 {
-			previous = score
+		previous := score
+		if stored := previousScores[platform]; stored != nil {
+			previous = *stored
 		}
 
 		output[platform] = PlatformScore{
@@ -310,7 +309,8 @@ func topCompetitors(rows []RankingRow, limit int) []RankingRow {
 func sortRanking(rows []RankingRow) {
 	for i := 0; i < len(rows); i++ {
 		for j := i + 1; j < len(rows); j++ {
-			if rows[j].Visibility > rows[i].Visibility {
+			if (rows[i].Visibility == nil && rows[j].Visibility != nil) ||
+				(rows[i].Visibility != nil && rows[j].Visibility != nil && *rows[j].Visibility > *rows[i].Visibility) {
 				rows[i], rows[j] = rows[j], rows[i]
 			}
 		}
@@ -320,7 +320,9 @@ func sortRanking(rows []RankingRow) {
 func sortTopics(rows []TopicRow) {
 	for i := 0; i < len(rows); i++ {
 		for j := i + 1; j < len(rows); j++ {
-			if rows[j].Prompts > rows[i].Prompts || (rows[j].Prompts == rows[i].Prompts && rows[j].Score > rows[i].Score) {
+			if rows[j].Prompts > rows[i].Prompts ||
+				(rows[j].Prompts == rows[i].Prompts && rows[i].Score == nil && rows[j].Score != nil) ||
+				(rows[j].Prompts == rows[i].Prompts && rows[j].Score != nil && rows[i].Score != nil && *rows[j].Score > *rows[i].Score) {
 				rows[i], rows[j] = rows[j], rows[i]
 			}
 		}

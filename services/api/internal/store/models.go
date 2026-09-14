@@ -1,9 +1,12 @@
 package store
 
 type ScanRow struct {
-	ID          string
-	BrandName   string
-	Score       float64
+	ID        string
+	BrandName string
+	Score     float64
+	// MentionRate is the stored visibility (0..1). Score holds the retired 0.5/0.3/0.2 composite
+	// on older rows, so visibility reads MentionRate, never Score.
+	MentionRate *float64
 	AvgPosition *float64
 	Breakdown   map[string]any
 	CompletedAt string
@@ -32,13 +35,14 @@ type PromptResultRow struct {
 type SnapshotRow struct {
 	SnapshotDate string
 	Score        float64
+	MentionRate  *float64
 	ScoreVersion string
 }
 
 type PlatformScoreRow struct {
 	Platform        string
 	VisibilityScore float64
-	MentionRate     float64
+	MentionRate     *float64
 	AvgPosition     *float64
 	PromptCount     int
 }

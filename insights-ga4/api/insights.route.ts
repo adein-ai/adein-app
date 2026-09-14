@@ -7,6 +7,7 @@ import {
   buildPromptRanking,
   buildWhatChanged,
   INSIGHT_VERSION,
+  rollingCohorts,
 } from "@/lib/insights";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
@@ -41,7 +42,8 @@ export async function GET(request: Request) {
     const llmRanking = buildLlmRanking(samples, 30, now);
     const weakness = buildCompetitorWeakness(samples, trackedCompetitors, 30, now);
     const promptRanking = buildPromptRanking(samples, 7, now);
-    const presence = buildPresenceScore(samples, sov, 30, now);
+    const presenceCohorts = rollingCohorts(samples, 30, now);
+    const presence = buildPresenceScore(presenceCohorts.current, presenceCohorts.previous, sov, now);
 
     const biggestOpportunity =
       weakness.rows[0] ??

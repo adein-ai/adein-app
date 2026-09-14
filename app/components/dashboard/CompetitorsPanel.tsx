@@ -14,7 +14,11 @@ import { useCallback, useEffect, useState } from "react";
 
 interface AnalysisPayload {
   brandName: string;
-  windowDays: number;
+  /** null when the reporting scope is shown instead of a rolling window. */
+  windowDays: number | null;
+  /** v3 reporting scope: the same answers the Overview figure is computed from. */
+  scope?: { mode: string; label: string } | null;
+  pipeline?: "v3" | "legacy";
   leaderboard: LeaderboardRow[];
   gaps: GapGroup[];
   detected: DetectedBrand[];
@@ -43,16 +47,20 @@ export function CompetitorsPanel() {
   const [data, setData] = useState<AnalysisPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [windowDays, setWindowDays] = useState(7);
+  // null = the server's default: the reporting scope on v3 (no picker, it matches the Overview
+  // figure), 7 days on legacy workspaces, which keep their 7d / 30d toggle.
+  const [windowDays, setWindowDays] = useState<number | null>(null);
   const [showDetected, setShowDetected] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
 
-  const load = useCallback(async (days: number) => {
+  const load = useCallback(async (days: number | null) => {
     setLoading(true);
     setError(null);
     try {
       const res = await apiFetch(
-        `/api/workspace/competitors-analysis?windowDays=${days}`
+        days === null
+          ? "/api/workspace/competitors-analysis"
+          : `/api/workspace/competitors-analysis?windowDays=${days}`
       );
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed to load analysis");
@@ -118,24 +126,27 @@ export function CompetitorsPanel() {
               }
             >
               Share of Voice = your mentions ÷ all tracked brands&apos; mentions
+              {data?.scope ? ` · ${data.scope.label}` : ""}
               {data?.mentionTotals && data.mentionTotals.totalMentions > 0
                 ? ` · from ${data.mentionTotals.totalMentions} mentions across ${data.mentionTotals.eligibleResponses} AI responses`
                 : ""}
             </div>
           </div>
-          <div className="dash-window-toggle">
-            {[7, 30].map((days) => (
-              <button
-                key={days}
-                type="button"
-                className={`dash-btn ${windowDays === days ? "dash-btn-primary" : ""}`}
-                onClick={() => setWindowDays(days)}
-                disabled={loading}
-              >
-                {days}d
-              </button>
-            ))}
-          </div>
+          {data?.pipeline === "legacy" ? (
+            <div className="dash-window-toggle">
+              {[7, 30].map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={`dash-btn ${(windowDays ?? data.windowDays) === days ? "dash-btn-primary" : ""}`}
+                  onClick={() => setWindowDays(days)}
+                  disabled={loading}
+                >
+                  {days}d
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {error ? <p className="dash-prompts-error">{error}</p> : null}
@@ -214,7 +225,7 @@ export function CompetitorsPanel() {
                           className={`dash-change ${row.wwChange >= 0 ? "pos" : "neg"}`}
                         >
                           {row.wwChange >= 0 ? "+" : ""}
-                          {row.wwChange}%
+                          {row.wwChange} pts
                         </span>
                       )}
                     </td>

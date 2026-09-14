@@ -330,6 +330,8 @@ export interface TileInput {
   runs: V3RunLite[];
   prompts: V3PromptCounts;
   windowDays: number;
+  /** Window the per-engine null gate uses; must reach the oldest sample of a pre-scoped cohort. */
+  sliceWindowDays?: number;
   now: Date;
 }
 
@@ -440,7 +442,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
     const aggregate =
       eligible.length > 0
         ? aggregateByPlatform(input.samples, engine, {
-            windowDays: input.windowDays,
+            windowDays: input.sliceWindowDays ?? input.windowDays,
             trackedPlatforms: [engine],
             allowSliceScore: true,
             now: input.now,
@@ -570,7 +572,7 @@ export function buildCitationSummary(input: {
   /** Engine label for the platform chip; defaults to the engine's display label. */
   chipFor?: (engine: EngineId) => string;
   limit?: number;
-}): { rows: DashboardCitationRow[]; totalCount: number; sourceCount: number; ownedSourceCount: number } {
+}): { rows: DashboardCitationRow[]; totalCount: number; sourceCount: number; ownedCount: number; ownedSourceCount: number } {
   const chipFor = input.chipFor ?? ((engine: EngineId) => ENGINE_LABELS[engine] ?? engine);
   const citationMap = new Map<string, DashboardCitationRow>();
 
@@ -603,8 +605,13 @@ export function buildCitationSummary(input: {
   }
 
   const all = [...citationMap.values()].sort((a, b) => b.count - a.count);
-  return { rows: all.slice(0, input.limit ?? CITATION_ROWS_LIMIT),
-    totalCount: all.reduce((sum, row) => sum + row.count, 0), sourceCount: all.length, ownedSourceCount: all.filter(row => row.owned).length };
+  return {
+    rows: all.slice(0, input.limit ?? CITATION_ROWS_LIMIT),
+    totalCount: all.reduce((sum, row) => sum + row.count, 0),
+    sourceCount: all.length,
+    ownedCount: all.filter((row) => row.owned).reduce((sum, row) => sum + row.count, 0),
+    ownedSourceCount: all.filter((row) => row.owned).length,
+  };
 }
 
 export function buildCitationRows(input: Parameters<typeof buildCitationSummary>[0]): DashboardCitationRow[] {
@@ -743,6 +750,8 @@ export interface BuildExtrasInput {
   roster: WorkspaceRoster;
   plan: "standard" | "pro";
   windowDays: number;
+  /** Window for aggregates over a pre-scoped cohort (reporting scope); defaults to windowDays. */
+  sliceWindowDays?: number;
   /** Rows inside the window (all statuses; the builders filter). */
   rows: V3ReadRow[];
   /** Runs in and around the window, open ones included (drives queued / pending tiles). */
@@ -784,9 +793,10 @@ export function buildV3Extras(input: BuildExtrasInput): V3DashboardExtras {
       runs: input.runs,
       prompts: input.prompts,
       windowDays,
+      sliceWindowDays: input.sliceWindowDays,
       now,
     }),
-    brandBattle: buildBrandBattle(input.brandBattle, roster.entitledEngines, windowDays, now),
+    brandBattle: buildBrandBattle(input.brandBattle, roster.entitledEngines, input.sliceWindowDays ?? windowDays, now),
     activeBatch: input.activeBatch,
     methodChanges: detectMethodChanges(input.rows),
     verbatim: buildVerbatim(input.rows),

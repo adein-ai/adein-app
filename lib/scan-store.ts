@@ -1,10 +1,5 @@
 import { publishedDeltaDisplay } from "@/lib/visibility/v3/dashboard-publication";
 import { normalizeCompetitorName } from "@/lib/brand";
-import {
-  WEIGHT_LLM_COVERAGE,
-  WEIGHT_MENTION,
-  WEIGHT_POSITION,
-} from "@/lib/visibility/constants";
 import { matchesTrackedName } from "@/lib/competitor-analysis";
 import { buildCitationUrl } from "@/lib/citations";
 import { computePromptScore } from "@/lib/scoring";
@@ -13,10 +8,10 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
-import { buildFreshCheck, headlineEligibleRows, toObservations, buildRunSeries } from "@/lib/visibility/v3/headline";
+import { buildFreshCheck, toObservations } from "@/lib/visibility/v3/headline";
+import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
-  loadHeadlineSeries,
   loadOpenVerification,
 } from "@/lib/visibility/v3/headline-store";
 import { describeChange } from "@/lib/visibility/v3/publication";
@@ -50,11 +45,8 @@ import {
   isVerdictRow,
   promptRowTextState,
   loadActiveBatch,
-  loadV3Samples,
-  windowStartFor,
   type V3ReadRow,
 } from "@/lib/visibility/v3/read-model";
-import { loadWorkspaceRoster } from "@/lib/visibility/v3/roster";
 import type {
   DashboardPayload,
   DashboardPlatformScore,
@@ -519,10 +511,7 @@ function buildQuadrantRows(params: {
       return {
         name,
         // Mention rate — the same metric and the same units as the brand's x
-        // value, over the same window. `aggregate.score` is the RETIRED
-        // composite and must not be read here; `components.mentionRate` is the
-        // pure mentioned/analysed rate that composite is built from, so this
-        // needs no extra query. The `score === null` guard stays: it is the one
+        // value, over the same window (`components.mentionRate`, unrounded). The `score === null` guard stays: it is the one
         // signal that the window held no scoreable sample for this competitor,
         // and in that branch the aggregator zero-fills `components`, so reading
         // mentionRate unguarded would fabricate a 0% for a competitor we simply
@@ -555,24 +544,26 @@ function buildPlatformScores(
   }>,
   previousRows: Array<{
     platform: string;
-    visibility_score: number | null;
+    mention_rate: number | null;
   }>
 ): Record<string, DashboardPlatformScore> {
-  // A previous row whose visibility_score is NULL is "no prior number", not a prior zero. Mapping
+  // Stored `visibility_score` is the retired 0.5/0.3/0.2 composite. The engine's number is its
+  // mention rate (stored 0..1), the same formula as the headline.
+  // A previous row whose mention_rate is NULL is "no prior number", not a prior zero. Mapping
   // it to 0 made hasPrevious true and delta = score - 0, so the first scored window rendered as a
   // full-magnitude jump the brand never made (R4-U4). Drop those rows instead.
   const previousByPlatform = new Map(
     previousRows
       // Number(null) is 0, so the null check has to come before the coercion.
-      .filter((row) => row.visibility_score !== null && row.visibility_score !== undefined)
-      .map((row) => [String(row.platform), Number(row.visibility_score)] as const)
+      .filter((row) => row.mention_rate !== null && row.mention_rate !== undefined)
+      .map((row) => [String(row.platform), Math.round(Number(row.mention_rate) * 10000) / 100] as const)
       .filter(([, previous]) => Number.isFinite(previous))
   );
 
   const scores: Record<string, DashboardPlatformScore> = {};
   for (const row of currentRows) {
     const platform = String(row.platform);
-    const score = Number(row.visibility_score ?? 0);
+    const score = Math.round(Number(row.mention_rate ?? 0) * 10000) / 100;
     const hasPrevious = previousByPlatform.has(platform);
     const previous = previousByPlatform.get(platform) ?? score;
     // No prompts scored means the engine never ran for this scan — report it as
@@ -665,7 +656,7 @@ export async function loadDashboardPayload(
 
   // v3 workspaces read the neutral pipeline tables; the legacy path below is untouched.
   if (isV3EnabledForWorkspace(workspaceId)) {
-    return loadV3DashboardPayload(supabase, workspaceId, String(workspace.slug), windowDays);
+    return loadV3DashboardPayload(supabase, workspaceId, String(workspace.slug));
   }
 
   const activeVersion = isVisibilityV2Enabled() ? SCORE_VERSION_V2 : "v1_legacy";
@@ -706,7 +697,7 @@ export async function loadDashboardPayload(
   ] = await Promise.all([
     supabase
       .from("scans")
-      .select("id, score, score_version")
+      .select("id, score, mention_rate, score_version")
       .eq("workspace_id", workspaceId)
       .eq("status", "completed")
       .eq("score_version", activeVersion)
@@ -714,7 +705,7 @@ export async function loadDashboardPayload(
       .limit(2),
     supabase
       .from("daily_visibility_snapshots")
-      .select("snapshot_date, score, score_version")
+      .select("snapshot_date, score, mention_rate, score_version")
       .eq("workspace_id", workspaceId)
       .eq("platform", "all")
       .eq("score_version", activeVersion)
@@ -752,7 +743,7 @@ export async function loadDashboardPayload(
   const { data: previousPlatformScoreRows } = previousScanId
     ? await supabase
         .from("scan_platform_scores")
-        .select("platform, visibility_score")
+        .select("platform, mention_rate")
         .eq("scan_id", previousScanId)
     : { data: [] };
 
@@ -823,16 +814,26 @@ export async function loadDashboardPayload(
   }
 
   const headline = buildVisibilityHeadline(samples, windowDays);
-  const score = headline.score ?? Number(latestScan.score ?? 0);
+  // Stored `scans.score` is the retired 0.5/0.3/0.2 composite; only the stored mention rate
+  // (0..1) is on the visibility formula, so the fallback and the previous scan read that.
+  const storedRate = (value: unknown): number | null =>
+    value === null || value === undefined || !Number.isFinite(Number(value))
+      ? null
+      : Math.round(Number(value) * 10000) / 100;
+  const score = headline.score ?? storedRate(latestScan.mention_rate) ?? 0;
   const scoreDisplay = headline.score;
   const previous = previousScans?.[1]
-    ? Number(previousScans[1].score ?? score)
+    ? storedRate(previousScans[1].mention_rate) ?? score
     : score;
   const rawDelta = Number((score - previous).toFixed(1));
   const deltaDisplay = formatScoreDelta(rawDelta);
 
+  // Snapshot `score` is the retired composite; plot the stored mention rate and skip rows
+  // that never recorded one rather than mixing two formulas on one line.
   const versionSnapshots = (snapshots ?? []).filter(
-    (item) => String(item.score_version ?? activeVersion) === activeVersion
+    (item) =>
+      String(item.score_version ?? activeVersion) === activeVersion &&
+      storedRate(item.mention_rate) !== null
   );
 
   const trend =
@@ -840,7 +841,7 @@ export async function loadDashboardPayload(
       ? versionSnapshots.map((item) => ({
           date: String(item.snapshot_date),
           label: labelDate(String(item.snapshot_date)),
-          score: Number(item.score ?? 0),
+          score: storedRate(item.mention_rate) ?? 0,
         }))
       : [
           {
@@ -891,10 +892,9 @@ export async function loadDashboardPayload(
   const topics = buildTopicsFromSamples(samples, windowDays);
 
   const previousPlatformMap = Object.fromEntries(
-    (previousPlatformScoreRows ?? []).map((row) => [
-      String(row.platform),
-      Number(row.visibility_score ?? 0),
-    ])
+    (previousPlatformScoreRows ?? [])
+      .filter((row) => storedRate(row.mention_rate) !== null)
+      .map((row) => [String(row.platform), storedRate(row.mention_rate) as number])
   );
 
   const platformScores = isVisibilityV2Enabled()
@@ -909,7 +909,7 @@ export async function loadDashboardPayload(
         })),
         (previousPlatformScoreRows ?? []).map((row) => ({
           platform: String(row.platform),
-          visibility_score: row.visibility_score,
+          mention_rate: row.mention_rate,
         }))
       );
 
@@ -981,8 +981,8 @@ export async function loadDashboardPayload(
 
   const quadrant = buildQuadrantRows({
     brandName,
-    // NOT `scoreDisplay`: on this legacy path the headline is still the retired
-    // composite, and the quadrant's x axis is mention rate for every point. Read
+    // The quadrant's x axis is mention rate for every point, the headline's own
+    // formula. Read
     // the mention-rate component out of the very same aggregate the headline was
     // built from — same window, same eligible set as the competitors below — so
     // brand and competitors share one unit. `headline.score === null` is the
@@ -1078,20 +1078,6 @@ export async function loadDashboardPayload(
     platformScores,
     lastScanAt: String(latestScan.completed_at ?? latestScan.created_at ?? ""),
     scanCount: scanCount ?? 1,
-    scoreBreakdown:
-      headline.score !== null
-        ? {
-            mentionRate: Math.round(headline.components.mentionRate * 10) / 10,
-            positionQuality:
-              Math.round(headline.components.positionQuality * 10) / 10,
-            llmCoverage: Math.round(headline.components.llmCoverage * 10) / 10,
-            weights: {
-              mention: WEIGHT_MENTION,
-              position: WEIGHT_POSITION,
-              coverage: WEIGHT_LLM_COVERAGE,
-            },
-          }
-        : null,
   };
 }
 
@@ -1107,26 +1093,28 @@ export async function loadDashboardPayload(
 async function loadV3DashboardPayload(
   supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
   workspaceId: string,
-  workspaceSlug: string,
-  requestedWindowDays: number
+  workspaceSlug: string
 ): Promise<DashboardPayload> {
   const now = new Date();
   const deps = v3DefaultDeps({ now: () => now });
-  const roster = await loadWorkspaceRoster(workspaceId, deps);
-  const plan = roster.plan;
-  const planWindow = v3LimitsForPlan(plan).windowDays;
-  const windowDays = requestedWindowDays > planWindow ? requestedWindowDays : planWindow;
-  const windowStart = windowStartFor(now, windowDays);
-  const tracked: string[] = [...roster.entitledEngines];
-
-  const [{ data: brand }, { data: trackedCompetitorRows }] = await Promise.all([
-    supabase
-      .from("brand_profiles")
-      .select("brand_name, website_url, brand_aliases")
-      .eq("workspace_id", workspaceId)
-      .maybeSingle(),
-    supabase.from("competitors").select("company_name").eq("workspace_id", workspaceId),
+  const [reporting, [{ data: brand }, { data: trackedCompetitorRows }]] = await Promise.all([
+    loadReportingScope(workspaceId, {
+      deps,
+      now,
+      publishedLimit: PUBLISHED_SERIES_LIMIT,
+    }),
+    Promise.all([
+      supabase
+        .from("brand_profiles")
+        .select("brand_name, website_url, brand_aliases")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
+      supabase.from("competitors").select("company_name").eq("workspace_id", workspaceId),
+    ]),
   ]);
+  const { roster, windowDays, windowStart, loaded, inWindowRows, scope, scanSeries } = reporting;
+  const plan = roster.plan;
+  const tracked: string[] = [...roster.entitledEngines];
   const brandName = String(brand?.brand_name ?? "Brand");
   const brandWebsiteUrl = String(brand?.website_url ?? "");
   const competitors = (trackedCompetitorRows ?? []).map((row) => ({
@@ -1134,42 +1122,29 @@ async function loadV3DashboardPayload(
     count: 0,
   }));
 
-  // Twice the window so the previous period's headline gives an honest delta.
-  const loaded = await loadV3Samples(workspaceId, windowDays * 2, { supabase, now: () => now });
-  const inWindow = (sampledAt: string) => new Date(sampledAt).getTime() >= windowStart.getTime();
-  // Test and dry-run accounts (founder call 2026-09-14): every number on the page comes from the
-  // newest scan, so visibility, the competitors table, share of voice, citations, the engine tiles
-  // and Brand Battle all describe the same answers. The trend keeps one point per scan. Real
-  // customers keep the rolling window.
-  const inWindowRows = loaded.rows.filter((row) => inWindow(row.raw.generated_at));
-  const scanSeries = (await isDryRunWorkspace(supabase, workspaceId)) ? buildRunSeries(inWindowRows) : [];
-  const latestScanKey = scanSeries.at(-1)?.batchKey ?? null;
-  const latestScanIds = latestScanKey
-    ? new Set(loaded.rows.filter((row) => row.run.batch_id === latestScanKey).map((row) => String(row.raw.id)))
-    : null;
-  const inScope = (s: VisibilitySampleInput) =>
-    inWindow(s.sampledAt) && (latestScanIds === null || (s.sourceId !== undefined && latestScanIds.has(s.sourceId)));
-  const samples = loaded.samples.filter(inScope);
-  const previousSamples = loaded.samples.filter((s) => !inWindow(s.sampledAt));
-  const brandBattle = loaded.brandBattle.filter(inScope);
-  const rows = latestScanKey ? inWindowRows.filter((row) => row.run.batch_id === latestScanKey) : inWindowRows;
-  // The window immediately before this one, for the change indicator on an unpublished figure.
-  const priorWindowRows = loaded.rows.filter((row) => !inWindow(row.raw.generated_at));
-  const series = {
-    ...loaded.series,
-    primary: loaded.series.primary.filter((row) => inWindow(row.raw.generated_at)),
-    secondary: loaded.series.secondary.filter((row) => inWindow(row.raw.generated_at)),
-  };
+  // Every card below reads ONE answer set, the reporting scope (lib/visibility/v3/reporting-scope.ts):
+  // the newest completed scan on dry-run workspaces, the current published period for real
+  // customers, the rolling window before a first publication. So the headline, the leaderboard,
+  // share of voice, topics, the matrix, the engine tiles, the prompt tables, citations and Brand
+  // Battle all describe the same answers. The trend, the fresh check and "last scan" stay live.
+  const cohort = scope.current;
+  const samples = cohort.samples;
+  const brandBattle = cohort.brandBattle;
+  const rows = cohort.rows;
+  const series = cohort.series;
+  const previousSamples = scope.previous?.samples ?? [];
+  // The builders window by (days, now); give them a window that reaches the cohort's oldest answer
+  // so a published period that ended days ago is never clipped.
+  const cohortWindowDays = coveringWindowDays([...samples, ...brandBattle], now, windowDays);
+  const previousWindowDays = coveringWindowDays(previousSamples, now, windowDays);
+  const inWindowSamples = loaded.samples.filter((s) => new Date(s.sampledAt).getTime() >= windowStart.getTime());
+  const liveRows = scope.mode === "latest_scan" ? rows : inWindowRows;
 
-  const headline = buildVisibilityHeadline(samples, windowDays, tracked, now);
+  const headline = buildVisibilityHeadline(samples, cohortWindowDays, tracked, now);
 
-  // v3 headline = mention rate over the window, not the 0.5/0.3/0.2 composite. The composite
-  // is still computed above because the coverage, confidence and per-engine surfaces read it,
-  // but it no longer defines the number a customer is shown.
-  const windowVisibility = computeVisibility(toObservations(headlineEligibleRows(rows)));
-  const previousWindowVisibility = computeVisibility(
-    toObservations(headlineEligibleRows(priorWindowRows))
-  );
+  // Fallback headline before a first publication: the window's settled scheduled answers.
+  const windowVisibility = computeVisibility(toObservations(cohort.series.primary));
+  const previousWindowVisibility = computeVisibility(toObservations(scope.previous?.series.primary ?? []));
   // Placeholder: replaced below by the published figure once it has been read. The window
   // recompute is only ever the fallback for a workspace that has published nothing yet.
   let score = windowVisibility.visibility ?? 0;
@@ -1179,17 +1154,17 @@ async function loadV3DashboardPayload(
       ? Number((windowVisibility.visibility - previousWindowVisibility.visibility).toFixed(2))
       : 0;
 
-  const trend = buildTrendPoints(samples, windowDays, tracked, now);
-  const ranking = buildRankingFromSamples({ brandName, samples, competitors, windowDays, trackedPlatforms: tracked, now });
-  const topics = buildTopicsFromSamples(samples, windowDays, tracked, now);
-  const previousPlatformScores = buildPlatformScoresFromSamples(previousSamples, {}, windowDays, tracked, windowStart);
+  const trend = buildTrendPoints(scope.mode === "latest_scan" ? samples : inWindowSamples, windowDays, tracked, now);
+  const ranking = buildRankingFromSamples({ brandName, samples, competitors, windowDays: cohortWindowDays, trackedPlatforms: tracked, now });
+  const topics = buildTopicsFromSamples(samples, cohortWindowDays, tracked, now);
+  const previousPlatformScores = buildPlatformScoresFromSamples(previousSamples, {}, previousWindowDays, tracked, now);
   const previousPlatformMap = Object.fromEntries(
     Object.entries(previousPlatformScores)
       .filter(([, value]) => typeof value.score === "number")
       .map(([platform, value]) => [platform, value.score as number])
   );
-  const platformScores = buildPlatformScoresFromSamples(samples, previousPlatformMap, windowDays, tracked, now);
-  const matrixBuilt = buildMatrixValues({ brandName, samples, competitors, windowDays, platforms: tracked, now });
+  const platformScores = buildPlatformScoresFromSamples(samples, previousPlatformMap, cohortWindowDays, tracked, now);
+  const matrixBuilt = buildMatrixValues({ brandName, samples, competitors, windowDays: cohortWindowDays, platforms: tracked, now });
 
   // Discovery rows only (unbranded, primary series, with a verdict) drive the legacy prompt tables.
   // An indeterminate analysis is observed for coverage but carries no verdict, so it stays out here
@@ -1266,7 +1241,7 @@ async function loadV3DashboardPayload(
     competitors,
     samples,
     promptRows: radarPromptRows.map((row) => ({ competitorDetails: row.competitorDetails })),
-    windowDays,
+    windowDays: cohortWindowDays,
   });
 
   // Citations come from the OBSERVED set, not from discoveryRows: a citation is a fact about the
@@ -1286,7 +1261,7 @@ async function loadV3DashboardPayload(
   // stored answer yet is "no answers yet", never "not connected" (U11). The roster tiles carry
   // sampleCount, which is where the UI reads "observed" from.
   const activePlatforms = roster.entitledEngines.map((e) => ENGINE_LABELS[e]);
-  const lastScanAt = rows.reduce<string | null>(
+  const lastScanAt = liveRows.reduce<string | null>(
     (latest, row) => (latest === null || row.raw.generated_at > latest ? row.raw.generated_at : latest),
     null
   );
@@ -1303,6 +1278,7 @@ async function loadV3DashboardPayload(
     roster,
     plan,
     windowDays,
+    sliceWindowDays: cohortWindowDays,
     rows,
     runs: loaded.runs,
     samples,
@@ -1314,18 +1290,30 @@ async function loadV3DashboardPayload(
     onDemand: { used: Math.min(onDemandUsed, onDemandLimit), limit: onDemandLimit },
     now,
   });
-  v3.citationSummary = { totalCount: citationSummary.totalCount, sourceCount: citationSummary.sourceCount, ownedSourceCount: citationSummary.ownedSourceCount };
+  v3.citationSummary = {
+    totalCount: citationSummary.totalCount,
+    sourceCount: citationSummary.sourceCount,
+    ownedCount: citationSummary.ownedCount,
+    ownedSourceCount: citationSummary.ownedSourceCount,
+  };
+  v3.reportingScope = {
+    mode: scope.mode,
+    label: scope.label,
+    start: cohort.start,
+    end: cohort.end,
+    mismatch: scope.mismatch,
+  };
 
   // The published rolling headline and its own history. Read separately from the window
   // aggregate above: what a customer sees as "their number" is a published fact with an
   // identity, not something recomputed on every page load.
   const headlineDeps = { supabase, now: () => now };
-  const [publishedSeries, openVerification] = await Promise.all([
-    loadHeadlineSeries(workspaceId, PUBLISHED_SERIES_LIMIT, headlineDeps),
-    loadOpenVerification(workspaceId, headlineDeps),
-  ]);
+  const publishedSeries = reporting.publishedSeries.slice(-PUBLISHED_SERIES_LIMIT);
+  const openVerification = await loadOpenVerification(workspaceId, headlineDeps);
   // Read the headline and its denominator/history from one database snapshot.
-  const currentPublished = publishedSeries.at(-1) ?? null;
+  // Only when the scope IS the published period: a dry-run workspace without a completed scan falls
+  // back to the rolling window, and a published override there would describe different answers.
+  const currentPublished = scope.mode === "published_period" ? publishedSeries.at(-1) ?? null : null;
   v3.publishedSeries = publishedSeries.map((point) => ({
     periodStart: point.periodStart,
     periodEnd: point.periodEnd,
@@ -1358,7 +1346,7 @@ async function loadV3DashboardPayload(
     score = currentPublished.visibility;
   }
 
-  const freshCheck = buildFreshCheck(rows);
+  const freshCheck = buildFreshCheck(liveRows);
   v3.latestFreshCheck = freshCheck && freshCheck.analysedAnswers > 0 ? freshCheck : null;
 
   // Test and dry-run accounts: the headline is the newest scan (the page's samples were narrowed to
@@ -1408,18 +1396,6 @@ async function loadV3DashboardPayload(
     platformScores,
     lastScanAt,
     scanCount,
-    // No composite breakdown on v3: the headline is a mention rate, and a strip explaining
-    // 0.5/0.3/0.2 weights would describe a formula this number is not computed from.
-    scoreBreakdown: null,
     v3,
   };
-}
-
-/** Dry-run brands are the operator's manual grants whose reason starts with "dry-run". */
-async function isDryRunWorkspace(
-  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
-  workspaceId: string
-): Promise<boolean> {
-  const { data } = await supabase.from("entitlements").select("grant_reason").eq("workspace_id", workspaceId).maybeSingle();
-  return /^dry-run\b/i.test(String((data as { grant_reason?: unknown } | null)?.grant_reason ?? ""));
 }

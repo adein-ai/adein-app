@@ -44,6 +44,9 @@ export interface PublishedHeadline {
   state: HeadlineState;
   /** When this figure was last verified as publishable. */
   verifiedAt: string;
+  /** Exact settled batches and primary answer rows behind this figure (new rows only). */
+  cohortBatchIds?: string[] | null;
+  cohortAnswerIds?: string[] | null;
 }
 
 export interface CandidateHeadline {
@@ -59,6 +62,9 @@ export interface CandidateHeadline {
   /** True only when every scheduled run in the batch finished. */
   batchComplete: boolean;
   observedAt: string;
+  /** Frozen evidence identity carried through a verification hold into publication. */
+  cohortBatchIds?: string[];
+  cohortAnswerIds?: string[];
 }
 
 export type PublicationDecision =
@@ -114,6 +120,8 @@ export function decidePublication(
       batchKey: candidate.batchKey,
       state: "published",
       verifiedAt: candidate.observedAt,
+      cohortBatchIds: candidate.cohortBatchIds,
+      cohortAnswerIds: candidate.cohortAnswerIds,
     },
   };
 }
@@ -186,6 +194,8 @@ export function resolveVerification(
       batchKey: candidate.batchKey,
       state: "published",
       verifiedAt: resolvedAt,
+      cohortBatchIds: candidate.cohortBatchIds,
+      cohortAnswerIds: candidate.cohortAnswerIds,
     },
   };
 }

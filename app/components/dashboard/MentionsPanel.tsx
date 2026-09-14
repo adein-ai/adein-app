@@ -191,7 +191,7 @@ export function MentionsPanel({ v3 = null, brandName = "" }: MentionsPanelProps)
       <header className="dash-page-header">
         <h1 className="dash-page-title">Mentions</h1>
         <p className="dash-page-sub">
-          The actual AI answers behind your score, where your brand shows up,
+          The actual AI answers behind your visibility, where your brand shows up,
           and who&apos;s cited alongside you.
           {data?.scanAt
             ? ` Latest scan ${new Date(data.scanAt).toLocaleDateString()}.`

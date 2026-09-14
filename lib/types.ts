@@ -232,14 +232,6 @@ export interface DashboardPayload {
   platformScores: Record<string, DashboardPlatformScore>;
   lastScanAt: string | null;
   scanCount: number;
-  /** The displayed score's actual components (0-100 each) and weights —
-      the breakdown strip must explain the number shown, not an older one. */
-  scoreBreakdown: {
-    mentionRate: number;
-    positionQuality: number;
-    llmCoverage: number;
-    weights: { mention: number; position: number; coverage: number };
-  } | null;
   /** Present when the workspace reads the v3 neutral pipeline. */
   v3?: V3DashboardExtras;
 }
@@ -349,13 +341,36 @@ export interface V3DashboardExtras {
   /** All configured prompts, including branded prompts and those without answers. */
   configuredPromptCount?: number;
   /** Totals before the displayed source list is capped. */
-  citationSummary?: { totalCount: number; sourceCount: number; ownedSourceCount: number };
+  citationSummary?: {
+    /** Citation occurrences pointing to any source in the reporting cohort. */
+    totalCount: number;
+    /** Distinct cited URLs/domains after canonicalisation. */
+    sourceCount: number;
+    /** Citation occurrences pointing to the workspace's own domain. */
+    ownedCount: number;
+    /** Distinct cited URLs/domains owned by the workspace. */
+    ownedSourceCount: number;
+  };
   market: string;
   language: string;
   plan: "standard" | "pro";
   /** "monitored daily, every prompt refreshed weekly" etc. Never "daily scan". */
   cadenceCopy: string;
   windowDays: number;
+  /** The one answer set every number on the page is computed from (lib/visibility/v3/reporting-scope.ts). */
+  reportingScope?: {
+    mode: "latest_scan" | "published_period" | "rolling_window";
+    label: string;
+    start: string | null;
+    end: string | null;
+    /** Temporary: recomputed published period does not match the stored figure (cohort not stored yet). */
+    mismatch: {
+      publishedMentioned: number;
+      publishedAnalysed: number;
+      recomputedMentioned: number;
+      recomputedAnalysed: number;
+    } | null;
+  };
   sampleCount: number;
   coverage: V3Coverage;
   /** Set client-side when the dashboard is filtered to one engine: the sample line beneath a

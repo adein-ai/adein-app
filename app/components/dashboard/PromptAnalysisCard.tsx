@@ -51,18 +51,18 @@ export function PromptAnalysisCard({
 
   const subtitle = useMemo(() => {
     if (platformFilter === "chatgpt") {
-      return `ChatGPT score and response per prompt for ${brandName}`;
+      return `ChatGPT visibility and response per prompt for ${brandName}`;
     }
     if (platformFilter === "claude") {
-      return `Claude score and response per prompt for ${brandName}`;
+      return `Claude visibility and response per prompt for ${brandName}`;
     }
     if (activePlatforms.length > 1) {
       return `${activePlatforms.join(" and ")} responses per prompt for ${brandName}`;
     }
     if (activePlatforms.length === 1) {
-      return `${activePlatforms[0]} score and response per prompt for ${brandName}`;
+      return `${activePlatforms[0]} visibility and response per prompt for ${brandName}`;
     }
-    return `AI visibility score and response per prompt for ${brandName}`;
+    return `AI visibility and response per prompt for ${brandName}`;
   }, [activePlatforms, brandName, platformFilter]);
 
   if (sortedRows.length === 0) {
@@ -102,7 +102,7 @@ export function PromptAnalysisCard({
                   <span className="dash-llm-chip dash-prompt-platform">
                     {platformChip(row.platform)}
                   </span>
-                  <span className="dash-prompt-score">{row.score}</span>
+                  <span className="dash-prompt-score">{row.score}%</span>
                   <span className="dash-prompt-text">{row.topic}</span>
                   <span
                     className={`dash-prompt-badge${row.mentioned ? " mentioned" : ""}`}
@@ -119,7 +119,7 @@ export function PromptAnalysisCard({
           <p className="dash-prompt-question">{active.prompt}</p>
           <div className="dash-prompt-meta">
             <span>{activePlatform}</span>
-            <span>Score {active.score}</span>
+            <span>Visibility {active.score}%</span>
             <span>Sentiment {active.sentiment}</span>
             {active.position ? <span>Position #{active.position}</span> : null}
           </div>

@@ -943,4 +943,22 @@ test("citation totals survive the eight-source display cap", () => {
   assert.equal(out.rows.length,8);
   assert.equal(out.sourceCount,12);
   assert.equal(out.totalCount,12);
+  assert.equal(out.ownedCount, 0);
+});
+
+test("citation summary counts owned occurrences, not only owned sources", () => {
+  const r = row({ mentioned: true });
+  r.raw.citations = [
+    { url: "https://acme.example/a", domain: "acme.example", title: null },
+    { url: "https://acme.example/a", domain: "acme.example", title: null },
+    { url: "https://other.example/b", domain: "other.example", title: null },
+  ];
+  const out = buildCitationSummary({
+    rows: [r],
+    primaryIds: new Set([r.raw.id]),
+    brandWebsiteUrl: "https://acme.example",
+  });
+  assert.equal(out.ownedCount, 2);
+  assert.equal(out.totalCount, 3);
+  assert.equal(out.ownedSourceCount, 1);
 });

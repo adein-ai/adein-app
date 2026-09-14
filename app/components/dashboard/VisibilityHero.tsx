@@ -171,7 +171,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
     loop.push({
       eyebrow: "Weakest engine",
       tone: weakest.score < 40 ? "neg" : "muted",
-      text: `${weakest.label} at ${weakest.score}, lowest of ${platformsAll.length} tracked engines`,
+      text: `${weakest.label} at ${weakest.score}%, lowest of ${platformsAll.length} tracked engines`,
     });
   }
   if (opps[0]) {
@@ -194,7 +194,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
   }
 
   return (
-    <section className="vhero-card" aria-label="Visibility score">
+    <section className="vhero-card" aria-label="Visibility">
       <div className="vhero-top">
         <div>
           <div className="vhero-eyebrow">
@@ -241,7 +241,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             className="vhero-scene"
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label={unmeasured ? "Visibility score not measured yet" : `Visibility score ${scoreRounded} out of 100`}
+            aria-label={unmeasured ? "Visibility not measured yet" : `Visibility ${scoreRounded}% of analysed answers`}
           >
             <defs>
               <linearGradient id="vheroGrad" x1="0" y1="0" x2="1" y2="1">
@@ -278,7 +278,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
                 strokeLinecap="round" transform={`rotate(135 ${SCENE_CX} ${SCENE_CY})`}
               />
               <text x={SCENE_CX} y={SCENE_CY + 3} textAnchor="middle" className="vhero-ring-num">
-                {unmeasured ? "\u2013" : scoreRounded}
+                {unmeasured ? "\u2013" : `${scoreRounded}%`}
               </text>
               <text x={SCENE_CX} y={SCENE_CY + 17} textAnchor="middle" className="vhero-ring-label">
                 VISIBILITY
@@ -306,7 +306,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
                       <text x={0} y={4} textAnchor="middle" className="vhero-chip-text">
                         {p.label}{" "}
                         <tspan className={`vhero-chip-num${p.score < 40 ? " is-warn" : ""}`}>
-                          {p.score}
+                          {p.score}%
                         </tspan>
                       </text>
                     </g>
@@ -322,7 +322,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
             <div key={p.key}>
               <div className="vhero-bar-head">
                 <span>{p.label}</span>
-                <span className="vhero-bar-num">{p.score}</span>
+                <span className="vhero-bar-num">{p.score}%</span>
               </div>
               <div className="vhero-bar-track">
                 <div className="vhero-bar-fill" style={{ width: `${p.score}%` }} />
@@ -335,8 +335,8 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
       {platforms.length === 0 ? (
         <p className="vhero-empty-note">
           {viewData.v3
-            ? "No engine has a per-engine score yet; one appears once an engine has analysed answers in this window."
-            : "No engine has reported a per-engine score for this scan yet."}
+            ? "No engine has a per-engine visibility number yet; one appears once an engine has analysed answers in this window."
+            : "No engine has reported per-engine visibility for this scan yet."}
         </p>
       ) : null}
 
@@ -403,47 +403,6 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
         </div>
       ) : null}
 
-      {viewData.scoreBreakdown ? (
-        <div className="vhero-breakdown" aria-label="How the score is calculated">
-          <span className="vhero-breakdown-label">Why this score</span>
-          {[
-            {
-              key: "mention",
-              label: "Mentioned",
-              value: viewData.scoreBreakdown.mentionRate,
-              weight: viewData.scoreBreakdown.weights.mention,
-              why: "How often AI answers to your tracked prompts mention you at all.",
-            },
-            {
-              key: "position",
-              label: "Position",
-              value: viewData.scoreBreakdown.positionQuality,
-              weight: viewData.scoreBreakdown.weights.position,
-              why: "How high you rank when mentioned, #1 is worth far more than #5.",
-            },
-            {
-              key: "coverage",
-              label: "Engine coverage",
-              value: viewData.scoreBreakdown.llmCoverage,
-              weight: viewData.scoreBreakdown.weights.coverage,
-              why: "How many of your connected AI engines mention you at least once.",
-            },
-          ].map((part) => (
-            <span
-              key={part.key}
-              className="vhero-breakdown-part"
-              title={`${part.why} Counts for ${Math.round(part.weight * 100)}% of the score: ${part.value} × ${part.weight} = ${Math.round(part.value * part.weight * 10) / 10} points.`}
-            >
-              <b>{part.value}</b> {part.label}
-              <em>×{part.weight}</em>
-            </span>
-          ))}
-          <span className="vhero-breakdown-eq" aria-hidden>
-            = {viewData.scoreDisplay ?? viewData.score}
-          </span>
-        </div>
-      ) : null}
-
       {loop.length >= 2 ? (
         <div className="vhero-loop">
           <div className="vhero-loop-title">
@@ -455,7 +414,7 @@ export function VisibilityHero({ viewData, dateRangeLabel, onOpen }: VisibilityH
               <div className="vhero-loop-task">
                 <QuickTaskButton
                   context={{
-                    title: `Improve visibility on ${weakest.label}, currently ${weakest.score}`,
+                    title: `Improve visibility on ${weakest.label}, currently ${weakest.score}%`,
                     originSection: "visibility",
                     originLabel: `Visibility · ${weakest.label}`,
                     originSignature: `visibility:weak_engine:${weakest.key}`,

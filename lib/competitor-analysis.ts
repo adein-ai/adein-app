@@ -166,7 +166,9 @@ export function buildLeaderboard(
   trackedCompetitors: TrackedCompetitor[],
   windowDays = 7,
   now: Date = new Date(),
-  brandEntityId: string | null = null
+  brandEntityId: string | null = null,
+  /** Live answers for week-over-week when `samples` is a reporting cohort (one scan or a closed period). */
+  trendSamples?: VisibilitySampleInput[]
 ): LeaderboardRow[] {
   const eligible = eligibleInWindow(samples, windowDays, now);
 
@@ -188,11 +190,13 @@ export function buildLeaderboard(
     brandMentionCount + competitorMentionCounts.reduce((a, b) => a + b, 0);
 
   const totalDataDays = distinctDays(eligible);
+  const trendBase = trendSamples ?? samples;
+  const trendDataDays = trendSamples ? distinctDays(eligibleInWindow(trendSamples, 28, now)) : totalDataDays;
 
   function wwChangeFor(name: string, isBrand: boolean): number | null {
-    if (totalDataDays < WW_MIN_DATA_DAYS) return null;
-    const currentEligible = eligibleInWindow(samples, 7, now);
-    const previousEligible = eligibleInWindow(samples, 7, shiftDays(now, 7));
+    if (trendDataDays < WW_MIN_DATA_DAYS) return null;
+    const currentEligible = eligibleInWindow(trendBase, 7, now);
+    const previousEligible = eligibleInWindow(trendBase, 7, shiftDays(now, 7));
     const currentTotal = currentEligible.length;
     const previousTotal = previousEligible.length;
     if (currentTotal === 0 || previousTotal === 0) return null;

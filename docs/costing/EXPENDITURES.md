@@ -363,3 +363,19 @@ Founder-directed visual pass on the customer dashboard, reviewed on localhost, l
 | 2026-09-12 | Launch orbit on 3 rings with all 5 nodes; sweep and pulse re-centred | ~0.5 h | $0 | $0 |
 
 **Feature 21 subtotal: ~3 h · $0 one-time · no running cost.**
+
+
+## Feature 22: One visibility formula everywhere (2026-09-14)
+
+The old 50/30/20 composite removed from every surface; mention rate is the only visibility number.
+Branch `fix/scan-based-visibility`, not pushed.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-14 | Aggregator returns mention rate; composite, weights, presence blend, per-prompt blend and weights strip removed; legacy path reads stored mention rate; attribution version stamp | ~1.5 h | $0 | $0: pure computation, fewer operations than the composite |
+| 2026-09-14 | Round-1 review fixes: notification bell, Go API service composite | ~0.5 h | $0 | $0 |
+| 2026-09-14 | Scope hardening and dashboard clarification: invariant tests, exact publication cohort wiring (pending migration), citation/Brand Battle/Fresh Check cleanup, Go null handling; TypeScript, 411 tests, Go tests, lint and build | ~2 h | $0 | $0: stored-data reads only, no vendor calls |
+
+| 2026-09-14 | Shared reporting scope: one answer set for Overview, Visibility page, leaderboards, Competitors and Insights; read-only Dot & Key verification | ~2 h | $0 | one or two extra stored-answer reads per Competitors / Insights load (published period and the one before it); no vendor calls |
+
+**Feature 22 subtotal: ~6 h · $0 one-time · no material running cost, no vendor calls.**

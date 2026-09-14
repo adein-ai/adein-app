@@ -57,10 +57,10 @@ const EFFORT_X: Record<string, number> = {
   "5 min": 8, "15 min": 18, "30 min": 30, "2 hours": 48, "Half Day": 68, Developer: 88,
 };
 
-/** Transparent estimate: winning a prompt adds ~ its share of the 50%-weighted
-    mention-rate term. Capped so one card never promises the moon. */
+/** Transparent estimate: visibility is a mention rate, so winning a prompt moves it by about
+    that prompt's share of all tracked prompts. Capped so one card never promises the moon. */
 function estPts(affected: number, totalPrompts: number): number {
-  return Math.min(8, Math.round(((affected / Math.max(1, totalPrompts)) * 50) * 10) / 10);
+  return Math.min(8, Math.round(((affected / Math.max(1, totalPrompts)) * 100) * 10) / 10);
 }
 
 export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void } = {}) {

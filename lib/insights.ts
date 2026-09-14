@@ -6,6 +6,7 @@ import {
   aggregateVisibilityForEntity,
 } from "@/lib/visibility/aggregator";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
+import { coveringWindowDays } from "@/lib/visibility/v3/reporting-scope";
 
 // AI Insights tab, pure rollups of existing sample data. $0, no LLM.
 // Locked deep-dive rules: weakness gap ≥15 · prompt ranking needs ≥5 prompts
@@ -40,6 +41,25 @@ function shiftDays(now: Date, days: number): Date {
   const d = new Date(now);
   d.setUTCDate(d.getUTCDate() - days);
   return d;
+}
+
+/** Legacy workspaces: the last `days` and the `days` before them, as explicit cohorts. */
+export function rollingCohorts(
+  samples: VisibilitySampleInput[],
+  days: number,
+  now: Date
+): { current: VisibilitySampleInput[]; previous: VisibilitySampleInput[] } {
+  const start = shiftDays(now, days).getTime();
+  const previousStart = shiftDays(now, days * 2).getTime();
+  const current: VisibilitySampleInput[] = [];
+  const previous: VisibilitySampleInput[] = [];
+  for (const sample of samples) {
+    const ts = new Date(sample.sampledAt).getTime();
+    if (Number.isNaN(ts) || ts > now.getTime()) continue;
+    if (ts >= start) current.push(sample);
+    else if (ts >= previousStart) previous.push(sample);
+  }
+  return { current, previous };
 }
 
 export interface LlmRankingEntry {
@@ -230,7 +250,10 @@ export interface PromptRanking {
 export function buildPromptRanking(
   samples: VisibilitySampleInput[],
   windowDays = 7,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Reporting-scope cohorts. When given, each prompt is scored on these instead of rolling windows;
+   *  `samples` then only decides the 14-day warm-up. */
+  cohort?: { current: VisibilitySampleInput[]; previous: VisibilitySampleInput[] }
 ): PromptRanking {
   // Eligibility: prompt first seen ≥14 days ago (warm-up exclusion).
   const firstSeen = new Map<string, number>();
@@ -262,20 +285,24 @@ export function buildPromptRanking(
   const scored: PromptRankEntry[] = eligiblePrompts
     .map((key) => {
       const label = labels.get(key) ?? key;
-      const current = aggregateVisibility(samples, {
-        windowDays,
-        now,
-        allowSliceScore: true,
-        filters: { prompt: label },
-        trackedPlatforms: getTrackedPlatforms(),
-      }).score;
-      const previous = aggregateVisibility(samples, {
-        windowDays,
-        now: shiftDays(now, windowDays),
-        allowSliceScore: true,
-        filters: { prompt: label },
-        trackedPlatforms: getTrackedPlatforms(),
-      }).score;
+      const current = cohort
+        ? scoreCohortPrompt(cohort.current, label, now)
+        : aggregateVisibility(samples, {
+            windowDays,
+            now,
+            allowSliceScore: true,
+            filters: { prompt: label },
+            trackedPlatforms: getTrackedPlatforms(),
+          }).score;
+      const previous = cohort
+        ? scoreCohortPrompt(cohort.previous, label, now)
+        : aggregateVisibility(samples, {
+            windowDays,
+            now: shiftDays(now, windowDays),
+            allowSliceScore: true,
+            filters: { prompt: label },
+            trackedPlatforms: getTrackedPlatforms(),
+          }).score;
       return {
         prompt: label,
         score: current === null ? -1 : Math.round(current),
@@ -313,8 +340,21 @@ export function buildPromptRanking(
       fastestDeclining && (fastestDeclining.trend.changePercentage ?? 0) < 0
         ? fastestDeclining
         : null,
-    confidence: `${scored.length} prompts ranked over ${windowDays} days`,
+    confidence: cohort
+      ? `${scored.length} prompts ranked in this reporting period`
+      : `${scored.length} prompts ranked over ${windowDays} days`,
   };
+}
+
+function scoreCohortPrompt(cohort: VisibilitySampleInput[], label: string, now: Date): number | null {
+  if (cohort.length === 0) return null;
+  return aggregateVisibility(cohort, {
+    windowDays: coveringWindowDays(cohort, now),
+    now,
+    allowSliceScore: true,
+    filters: { prompt: label },
+    trackedPlatforms: getTrackedPlatforms(),
+  }).score;
 }
 
 export interface PresenceScore {
@@ -323,20 +363,23 @@ export interface PresenceScore {
   components: { visibility: number | null; sov: number | null; coverage: number | null };
 }
 
+/** Visibility over the current cohort, with its change against the previous cohort. */
 export function buildPresenceScore(
-  samples: VisibilitySampleInput[],
+  current: VisibilitySampleInput[],
+  previous: VisibilitySampleInput[],
   sov: number | null,
-  windowDays = 30,
   now: Date = new Date()
 ): PresenceScore {
-  function compute(at: Date): {
+  function compute(cohort: VisibilitySampleInput[]): {
     score: number | null;
     visibility: number | null;
     coverage: number | null;
   } {
-    const aggregate = aggregateVisibility(samples, {
-      windowDays,
-      now: at,
+    if (cohort.length === 0) return { score: null, visibility: null, coverage: null };
+    // The cohort is already scoped; the window only has to reach its oldest answer.
+    const aggregate = aggregateVisibility(cohort, {
+      windowDays: coveringWindowDays(cohort, now),
+      now,
       allowSliceScore: true,
       trackedPlatforms: getTrackedPlatforms(),
     });
@@ -345,19 +388,19 @@ export function buildPresenceScore(
       aggregate.trackedLlmCount > 0
         ? (aggregate.llmsWithMention / aggregate.trackedLlmCount) * 100
         : 0;
-    // Presence = 0.5×visibility + 0.3×SoV + 0.2×coverage (flagged formula).
-    const score = Math.round(
-      0.5 * aggregate.score + 0.3 * (sov ?? aggregate.score) + 0.2 * coverage
-    );
-    return { score, visibility: Math.round(aggregate.score), coverage: Math.round(coverage) };
+    // One measurement, no blends (founder ruling 2026-09-08): this card's headline is the
+    // visibility mention rate itself. The old 0.5×visibility + 0.3×SoV + 0.2×coverage presence
+    // blend was removed on 2026-09-14; share of voice and coverage stay separate components.
+    const score = aggregate.score;
+    return { score, visibility: score, coverage: Math.round(coverage) };
   }
 
-  const current = compute(now);
-  const previous = compute(shiftDays(now, 30));
+  const figure = compute(current);
+  const before = compute(previous);
   return {
-    score: current.score,
-    trend: trendOf(current.score, previous.score),
-    components: { visibility: current.visibility, sov, coverage: current.coverage },
+    score: figure.score,
+    trend: trendOf(figure.score, before.score),
+    components: { visibility: figure.visibility, sov, coverage: figure.coverage },
   };
 }
 

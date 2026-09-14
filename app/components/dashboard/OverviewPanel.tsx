@@ -4,7 +4,6 @@ import { headlineSampleCaption } from "@/lib/visibility/v3/dashboard-publication
 import { apiFetch } from "@/lib/auth-client";
 import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
 import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
-import { MetricTrendCard } from "@/app/components/dashboard/MetricTrendCard";
 import { EngineRoster } from "@/app/components/dashboard/EngineRoster";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type {
@@ -22,8 +21,8 @@ import { useEffect, useMemo, useState } from "react";
 
 /*
  * Executive Overview v2, the locked "Turn 8b" design from Claude Design.
- * 4-KPI row (Visibility with real sparkline · Rank · Citations · Share of
- * voice with the signature 3D donut) → presence-by-engine bars → "Where we
+ * 3-KPI row (Visibility with real sparkline · competitive position combining
+ * rank and share of voice · owned citations) → presence-by-engine bars → "Where we
  * stand" competitor table → bottom activity strip.
  *
  * Data honesty: only Visibility has a per-day series (trend[]), so it is the
@@ -74,34 +73,6 @@ const ENGINE_META: Record<string, { label: string; icon: string; color: string; 
       ];
     })
   );
-
-/* SoV donut segment palette: you first (share-of-voice cyan), then rank order. */
-const DONUT_COLORS = [
-  {
-    top: "url(#ov8SovGrad)",
-    mid: "color-mix(in srgb, var(--dv-sov) 68%, black)",
-    wall: "color-mix(in srgb, var(--dv-sov) 50%, black)",
-    legend: "var(--dv-sov)",
-  },
-  {
-    top: "var(--dv-rank)",
-    mid: "color-mix(in srgb, var(--dv-rank) 72%, black)",
-    wall: "color-mix(in srgb, var(--dv-rank) 54%, black)",
-    legend: "var(--dv-rank)",
-  },
-  {
-    top: "var(--dv-cit)",
-    mid: "color-mix(in srgb, var(--dv-cit) 72%, black)",
-    wall: "color-mix(in srgb, var(--dv-cit) 54%, black)",
-    legend: "var(--dv-cit)",
-  },
-  {
-    top: "var(--dv-blue)",
-    mid: "color-mix(in srgb, var(--dv-blue) 72%, black)",
-    wall: "color-mix(in srgb, var(--dv-blue) 54%, black)",
-    legend: "var(--dv-blue)",
-  },
-];
 
 const NOTIF_ICON: Record<string, { icon: string; color: string }> = {
   scan: { icon: "ti-circle-check", color: "var(--accent)" },
@@ -203,7 +174,10 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     [viewData]
   );
 
+  const ownedCitationCount = viewData?.v3?.citationSummary?.ownedCount
+    ?? (viewData?.citations ?? []).filter((c) => c.owned).reduce((sum, c) => sum + (c.count || 0), 0);
   const ownedCitationSources = viewData?.v3?.citationSummary?.ownedSourceCount ?? (viewData?.citations ?? []).filter(c => c.owned).length;
+  const ownedCitationShare = citationsTotal > 0 ? Math.round((ownedCitationCount / citationsTotal) * 1000) / 10 : null;
 
   const top3Share = useMemo(() => {
     const rows = viewData?.promptAnalysis ?? [];
@@ -240,29 +214,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           promptCount: s.promptCount,
         };
       });
-  }, [viewData]);
-
-  const donut = useMemo(() => {
-    const ranked = (viewData?.ranking ?? []).filter(
-      (r) => typeof r.sov === "number" && r.sov !== null
-    );
-    if (ranked.length === 0) return null;
-    const youFirst = [
-      ...ranked.filter((r) => r.isYou),
-      ...ranked.filter((r) => !r.isYou),
-    ].slice(0, 3);
-    const used = youFirst.reduce((s, r) => s + (r.sov ?? 0), 0);
-    const others = Math.max(0, Math.round((100 - used) * 10) / 10);
-    const segs = youFirst.map((r, i) => ({
-      name: r.name,
-      pct: r.sov ?? 0,
-      isYou: !!r.isYou,
-      colors: DONUT_COLORS[Math.min(i, DONUT_COLORS.length - 1)],
-    }));
-    if (others > 0.5) {
-      segs.push({ name: "Others", pct: others, isYou: false, colors: DONUT_COLORS[3] });
-    }
-    return segs;
   }, [viewData]);
 
   if (!viewData) {
@@ -312,9 +263,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   const topEngines = engines.slice(0, 2);
   const presenceTier = presenceTierCopy(unmeasured && v3 ? null : viewData.scoreDisplay ?? viewData.score).label;
 
-  const CIRC = 439.8; // 2π·70
-  let donutAngle = -90;
-
   return (
     <div className="ov8-page">
       {/* Greeting */}
@@ -333,9 +281,9 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       <div className="ov8-kpis">
         {/* Visibility */}
         <div className="ov8-kpi ov8-kpi-vis">
-          <div className="ov8-eyebrow" title={v3 ? "Share of analysed discovery answers that mention your brand: mentioned answers ÷ analysed answers × 100." : "0.5 × how often AI mentions you + 0.3 × how high you rank when mentioned + 0.2 × how many of your connected engines mention you. Full breakdown in Insights → Visibility."}>
+          <div className="ov8-eyebrow" title="Share of analysed answers that mention your brand: mentioned answers ÷ analysed answers × 100.">
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-vis)" }} />
-            Visibility score
+            Visibility
           </div>
           <div className="ov8-hero-row">
             <span className={`ov8-hero${unmeasured && v3 ? " is-unmeasured" : ""}`}>{scoreText}</span>
@@ -357,7 +305,13 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                     <div className="ov8-spark-gridlines">
                       <div /><div /><div /><div /><div />
                     </div>
-                    <svg viewBox="0 0 320 98" preserveAspectRatio="none" className="ov8-spark-svg">
+                    <svg
+                      viewBox="0 0 320 98"
+                      preserveAspectRatio="none"
+                      className="ov8-spark-svg"
+                      role="img"
+                      aria-label={`Visibility trend with ${viewData.trend.length} points; latest ${viewData.trend.at(-1)?.score ?? "not measured"}%`}
+                    >
                       <defs>
                         <linearGradient id="ov8SparkVis" x1="0" x2="0" y1="0" y2="1">
                           <stop offset="0%" stopColor="var(--dv-vis)" stopOpacity=".32" />
@@ -426,30 +380,35 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
               </span>
             ) : topEngines.length > 0 ? (
               <span className="ov8-kpi-footnote">
-                Top engines: {topEngines.map((e) => `${e.label} ${e.value}`).join(" · ")}
+                Top engines: {topEngines.map((e) => `${e.label} ${e.value}%`).join(" · ")}
               </span>
             ) : null}
           </div>
         </div>
 
-        {/* Rank */}
-        <div className="ov8-kpi ov8-kpi-rank">
+        {/* Competitive position: rank and share of voice describe the same comparison story. */}
+        <div className="ov8-kpi ov8-kpi-position">
           <div
             className="ov8-eyebrow"
-            title="Your position among tracked brands, ordered by visibility score in this window."
+            title="Your rank by visibility and your share of all mentions earned by tracked brands, over the same answers."
           >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-rank)" }} />
-            Rank
+            Competitive position
           </div>
-          <div className="ov8-hero-row">
-            <span className="ov8-hero">{you ? `#${you.rank}` : "—"}</span>
-            <DeltaChip
-              value={you && you.change !== 0 ? you.change : null}
-              label={you && you.change > 0 ? "up" : you && you.change < 0 ? "down" : "flat"}
-            />
+          <div className="ov8-position-values">
+            <div>
+              <span className="ov8-position-label">Rank</span>
+              <span className="ov8-hero">{you && you.visibility !== null ? `#${you.rank}` : "—"}</span>
+            </div>
+            <div>
+              <span className="ov8-position-label">Share of voice</span>
+              <span className="ov8-hero">
+                {you && you.visibility !== null && typeof you.sov === "number" ? `${you.sov.toFixed(1)}%` : "—"}
+              </span>
+            </div>
           </div>
           <div className="ov8-kpi-body">
-            <div className="ov8-kpi-caption">Among tracked brands · {dateRangeLabel.toLowerCase()}</div>
+            <div className="ov8-kpi-caption">Compared with tracked brands · {dateRangeLabel.toLowerCase()}</div>
             {top3Share !== null ? (
               <div className="ov8-kpi-stat">
                 Top-3 position in <strong>{top3Share}%</strong> of {v3 ? "analysed answers" : "tracked prompts"}
@@ -475,27 +434,25 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
         <div className="ov8-kpi ov8-kpi-cit">
           <div
             className="ov8-eyebrow"
-            title="How many times AI answers cited a source link about your category in this window, your own site and others."
+            title="Owned citations are source links pointing to your website. Citation share is owned citations divided by all citations in the same answers."
           >
             <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-cit)" }} />
-            Citations
+            Owned citations
           </div>
           <div className="ov8-hero-row">
-            <span className={`ov8-hero${v3Empty ? " is-unmeasured" : ""}`}>{v3Empty ? "\u2013" : citationsTotal}</span>
+            <span className={`ov8-hero${v3Empty ? " is-unmeasured" : ""}`}>{v3Empty ? "\u2013" : ownedCitationCount}</span>
+            {v3Empty || ownedCitationShare === null ? null : (
+              <span className="ov8-citation-share">{ownedCitationShare.toFixed(1)}% share</span>
+            )}
           </div>
           <div className="ov8-kpi-body">
-            <div className="ov8-kpi-caption">Source links in AI answers · {dateRangeLabel.toLowerCase()}</div>
+            <div className="ov8-kpi-caption">Links to your website · {dateRangeLabel.toLowerCase()}</div>
             {v3Empty ? (
               <div className="ov8-kpi-stat ov8-kpi-stat-muted">No answers stored yet, so no citations to count.</div>
             ) : (
               <div className="ov8-kpi-stat">
-                Across <strong>{v3?.citationSummary?.sourceCount ?? viewData.citations.length}</strong> cited sources
-                {ownedCitationSources > 0 ? (
-                  <>
-                    {" "}
-                    · <strong>{ownedCitationSources}</strong> owned
-                  </>
-                ) : null}
+                <strong>{citationsTotal}</strong> total citations across <strong>{v3?.citationSummary?.sourceCount ?? viewData.citations.length}</strong> sources
+                {ownedCitationSources > 0 ? <> · <strong>{ownedCitationSources}</strong> owned sources</> : null}
               </div>
             )}
           </div>
@@ -506,142 +463,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </div>
         </div>
 
-        {/* Share of voice */}
-        <div className="ov8-kpi ov8-kpi-sov">
-          <div
-            className="ov8-eyebrow"
-            title="Your mentions ÷ (your mentions + all tracked competitors' mentions) across the same answers."
-          >
-            <span className="ov8-eyebrow-dot" style={{ background: "var(--dv-sov)" }} />
-            Share of voice
-          </div>
-          <div className="ov8-hero-row">
-            <span className="ov8-hero">
-              {you && typeof you.sov === "number" ? `${Math.round(you.sov)}%` : "—"}
-            </span>
-          </div>
-          {donut ? (
-            <>
-              <div className="ov8-donut-stage">
-                <div className="ov8-donut-tilt">
-                  <svg viewBox="0 0 200 200" className="ov8-donut-svg">
-                    <defs>
-                      <linearGradient id="ov8SovGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="color-mix(in srgb, var(--dv-sov) 70%, white)" />
-                        <stop offset="100%" stopColor="color-mix(in srgb, var(--dv-sov) 85%, black)" />
-                      </linearGradient>
-                    </defs>
-                    <ellipse cx="100" cy="150" rx="66" ry="11" fill="var(--ink-300)" opacity=".35" />
-                    {/* depth wall */}
-                    <g transform="translate(0,17)">
-                      {(() => {
-                        let a = -90;
-                        return donut.map((s, i) => {
-                          const dash = (s.pct / 100) * CIRC;
-                          const el = (
-                            <circle
-                              key={`w${i}`}
-                              cx="100"
-                              cy="100"
-                              r="70"
-                              fill="none"
-                              stroke={s.colors.wall}
-                              strokeWidth="30"
-                              strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
-                              transform={`rotate(${a.toFixed(1)} 100 100)`}
-                            />
-                          );
-                          a += (s.pct / 100) * 360;
-                          return el;
-                        });
-                      })()}
-                    </g>
-                    {/* mid layer */}
-                    <g transform="translate(0,8)" opacity=".55">
-                      {(() => {
-                        let a = -90;
-                        return donut.map((s, i) => {
-                          const dash = (s.pct / 100) * CIRC;
-                          const el = (
-                            <circle
-                              key={`m${i}`}
-                              cx="100"
-                              cy="100"
-                              r="70"
-                              fill="none"
-                              stroke={s.colors.mid}
-                              strokeWidth="30"
-                              strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
-                              transform={`rotate(${a.toFixed(1)} 100 100)`}
-                            />
-                          );
-                          a += (s.pct / 100) * 360;
-                          return el;
-                        });
-                      })()}
-                    </g>
-                    {/* top face */}
-                    {(() => {
-                      donutAngle = -90;
-                      return donut.map((s, i) => {
-                        const dash = (s.pct / 100) * CIRC;
-                        const el = (
-                          <circle
-                            key={`t${i}`}
-                            cx="100"
-                            cy="100"
-                            r="70"
-                            fill="none"
-                            stroke={s.colors.top}
-                            strokeWidth="30"
-                            strokeDasharray={`${dash.toFixed(1)} ${CIRC}`}
-                            transform={`rotate(${donutAngle.toFixed(1)} 100 100)`}
-                          />
-                        );
-                        donutAngle += (s.pct / 100) * 360;
-                        return el;
-                      });
-                    })()}
-                    {/* highlight on your segment */}
-                    {donut[0]?.isYou ? (
-                      <circle
-                        cx="100"
-                        cy="100"
-                        r="70"
-                        fill="none"
-                        stroke="color-mix(in srgb, var(--dv-sov) 35%, white)"
-                        strokeWidth="4"
-                        strokeDasharray={`${((donut[0].pct / 100) * CIRC).toFixed(1)} ${CIRC}`}
-                        strokeLinecap="round"
-                        transform="rotate(-90 100 100)"
-                        opacity=".5"
-                      />
-                    ) : null}
-                  </svg>
-                </div>
-                <div className="ov8-donut-center">
-                  <span className="ov8-donut-value">
-                    {you && typeof you.sov === "number" ? `${Math.round(you.sov)}%` : "—"}
-                  </span>
-                  <span className="ov8-donut-caption">Your share</span>
-                </div>
-              </div>
-              <div className="ov8-donut-legend">
-                {donut.map((s, i) => (
-                  <span key={i} className="ov8-legend-item">
-                    <span className="ov8-legend-swatch" style={{ background: s.colors.legend }} />
-                    {s.name}
-                    <strong>{Math.round(s.pct)}%</strong>
-                  </span>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="ov8-collecting ov8-collecting-tall">
-              Share of voice appears once competitor data is collected.
-            </div>
-          )}
-        </div>
       </div>
 
       {/* v3: the engine roster replaces the legacy presence list, every tile
@@ -649,12 +470,6 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           under it, measured separately and never in the headline. */}
       {v3 ? (
         <>
-          <MetricTrendCard
-            points={v3.publishedSeries ?? []}
-            verifying={v3.headlineVerifying}
-            change={v3.publishedChange}
-            engineFilterLabel={v3.engineFilter?.label ?? null}
-          />
           {v3.latestFreshCheck ? <FreshCheckPanel check={v3.latestFreshCheck} engineFilterLabel={v3.engineFilter?.label} /> : null}
           <EngineRoster
             roster={v3.roster}
@@ -701,7 +516,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                       }}
                     />
                   </div>
-                  <span className="ov8-engine-score">{e.value}</span>
+                  <span className="ov8-engine-score">{e.value}%</span>
                   {/* promptCount is distinct prompts, not samples. A bare "n=" beside an
                       answer-denominated score read as the sample size (R4-U5), so the unit is
                       spelled out. */}
@@ -717,9 +532,9 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                     {!e.hasPrevious
                       ? "no prior window"
                       : e.delta > 0
-                        ? `▲ ${e.delta}`
+                        ? `▲ ${e.delta} pts`
                         : e.delta < 0
-                          ? `▼ ${Math.abs(e.delta)}`
+                          ? `▼ ${Math.abs(e.delta)} pts`
                           : "–"}
                   </span>
                 </div>
@@ -746,11 +561,12 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
               Where we stand
             </div>
             <div className="ov8-stand-row">
-              <span className="ov8-stand-rank">{you ? `#${you.rank}` : "—"}</span>
+              <span className="ov8-stand-rank">{you && you.visibility !== null ? `#${you.rank}` : "—"}</span>
               {you && you.change !== 0 ? (
                 <DeltaChip
                   value={you.change}
                   label={you.change > 0 ? "up" : "down"}
+                  suffix=" pts"
                 />
               ) : null}
               <span className="ov8-card-hint">
@@ -766,24 +582,25 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
             Open Competitors <i className="ti ti-arrow-right" aria-hidden="true" />
           </button>
         </div>
-        <table className="ov8-table">
-          <thead>
-            <tr>
-              <th className="ov8-th ov8-th-num">#</th>
-              <th className="ov8-th">Brand</th>
-              <th className="ov8-th">Status</th>
-              <th className="ov8-th ov8-th-right">Mentions</th>
-              <th className="ov8-th ov8-th-right">Avg position</th>
-              <th className="ov8-th ov8-th-right">Change</th>
-              <th className="ov8-th ov8-th-right">Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {viewData.ranking.map((row) => (
-              <RankingRow key={row.name} row={row} />
-            ))}
-          </tbody>
-        </table>
+        <div className="ov8-table-wrap">
+          <table className="ov8-table">
+            <thead>
+              <tr>
+                <th className="ov8-th ov8-th-num">#</th>
+                <th className="ov8-th">Brand</th>
+                <th className="ov8-th ov8-th-right">Mentions</th>
+                <th className="ov8-th ov8-th-right">Avg position</th>
+                <th className="ov8-th ov8-th-right">Change</th>
+                <th className="ov8-th ov8-th-right">Visibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              {viewData.ranking.map((row) => (
+                <RankingRow key={row.name} row={row} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* ACTIVITY STRIP */}
@@ -814,19 +631,8 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
 }
 
 function RankingRow({ row }: { row: DashboardRankingRow }) {
-  // An unscored brand has no status and no ring, a null is not a zero and
-  // "Behind" is a verdict we never earned.
+  // An unmeasured brand has no rank and no ring. Null is not a zero.
   const visibility = row.visibility;
-  const status =
-    visibility === null
-      ? null
-      : visibility >= 70
-        ? row.rank === 1
-          ? { label: "Leading", cls: "is-teal" }
-          : { label: "Strong", cls: "is-teal" }
-        : visibility >= 40
-          ? { label: "Competitive", cls: "is-amber" }
-          : { label: "Behind", cls: "is-red" };
   const ringColor =
     visibility === null
       ? "var(--ink-400)"
@@ -842,7 +648,7 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
 
   return (
     <tr className={row.isYou ? "ov8-tr ov8-tr-you" : "ov8-tr"}>
-      <td className="ov8-td ov8-td-num">{row.rank}</td>
+      <td className="ov8-td ov8-td-num">{visibility === null ? "—" : row.rank}</td>
       <td className="ov8-td">
         <div className="ov8-brand-cell">
           <span className="ov8-brand-avatar" style={{ background: row.color }}>
@@ -851,18 +657,11 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
           <span className="ov8-brand-name">{row.name}</span>
           {row.isYou ? <span className="ov8-you-badge">YOU</span> : null}
           {row.insufficientData ? (
-            <span title={`New brands need ${row.requiredDays ?? 3} days of scan data before their score is comparable, until then the number is still settling.`} className="ov8-early-badge">
+            <span title={`New brands need ${row.requiredDays ?? 3} days of scan data before visibility is comparable; until then the number is still settling.`} className="ov8-early-badge">
               Day {row.dataDays ?? 0}/{row.requiredDays ?? 3}
             </span>
           ) : null}
         </div>
-      </td>
-      <td className="ov8-td">
-        {status ? (
-          <span className={`ov8-status ${status.cls}`}>{status.label}</span>
-        ) : (
-          "—"
-        )}
       </td>
       <td className="ov8-td ov8-td-right">{row.mentions}</td>
       <td className="ov8-td ov8-td-right">{row.position > 0 ? row.position.toFixed(1) : "–"}</td>
@@ -872,9 +671,9 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
         }`}
       >
         {row.change > 0
-          ? `▲ ${row.change.toFixed(1)}`
+          ? `▲ ${row.change.toFixed(1)} pts`
           : row.change < 0
-            ? `▼ ${Math.abs(row.change).toFixed(1)}`
+            ? `▼ ${Math.abs(row.change).toFixed(1)} pts`
             : "–"}
       </td>
       <td className="ov8-td ov8-td-right">
@@ -882,7 +681,7 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
           <span className="ov8-score-num">—</span>
         ) : (
           <span className="ov8-score-cell">
-            <svg viewBox="0 0 28 28" className="ov8-score-ring">
+            <svg viewBox="0 0 28 28" className="ov8-score-ring" aria-hidden="true">
               <circle cx="14" cy="14" r="11" fill="none" stroke="var(--track)" strokeWidth="3.2" />
               <circle
                 cx="14"
@@ -896,7 +695,7 @@ function RankingRow({ row }: { row: DashboardRankingRow }) {
                 transform="rotate(-90 14 14)"
               />
             </svg>
-            <span className="ov8-score-num">{visibility.toFixed(1)}</span>
+            <span className="ov8-score-num">{visibility.toFixed(1)}%</span>
           </span>
         )}
       </td>

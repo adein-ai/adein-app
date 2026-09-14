@@ -50,7 +50,7 @@ func (c *Client) IsWorkspaceMember(ctx context.Context, workspaceID, userID stri
 
 func (c *Client) GetLatestScan(ctx context.Context, workspaceID, scoreVersion string) (*ScanRow, error) {
 	q := url.Values{}
-	q.Set("select", "id,brand_name,score,avg_position,breakdown,completed_at,created_at,top_competitors")
+	q.Set("select", "id,brand_name,score,mention_rate,avg_position,breakdown,completed_at,created_at,top_competitors")
 	q.Set("workspace_id", "eq."+workspaceID)
 	q.Set("status", "eq.completed")
 	q.Set("order", "created_at.desc")
@@ -69,7 +69,7 @@ func (c *Client) GetLatestScan(ctx context.Context, workspaceID, scoreVersion st
 
 func (c *Client) GetPreviousScans(ctx context.Context, workspaceID, scoreVersion string, limit int) ([]ScanRow, error) {
 	q := url.Values{}
-	q.Set("select", "id,brand_name,score,avg_position,breakdown,completed_at,created_at,top_competitors")
+	q.Set("select", "id,brand_name,score,mention_rate,avg_position,breakdown,completed_at,created_at,top_competitors")
 	q.Set("workspace_id", "eq."+workspaceID)
 	q.Set("status", "eq.completed")
 	q.Set("score_version", "eq."+scoreVersion)
@@ -89,7 +89,7 @@ func (c *Client) GetPreviousScans(ctx context.Context, workspaceID, scoreVersion
 
 func (c *Client) GetSnapshots(ctx context.Context, workspaceID, scoreVersion string, limit int) ([]SnapshotRow, error) {
 	q := url.Values{}
-	q.Set("select", "snapshot_date,score,score_version")
+	q.Set("select", "snapshot_date,score,mention_rate,score_version")
 	q.Set("workspace_id", "eq."+workspaceID)
 	q.Set("platform", "eq.all")
 	q.Set("score_version", "eq."+scoreVersion)
@@ -97,9 +97,10 @@ func (c *Client) GetSnapshots(ctx context.Context, workspaceID, scoreVersion str
 	q.Set("limit", fmt.Sprintf("%d", limit))
 
 	var rows []struct {
-		SnapshotDate string  `json:"snapshot_date"`
-		Score        float64 `json:"score"`
-		ScoreVersion string  `json:"score_version"`
+		SnapshotDate string   `json:"snapshot_date"`
+		Score        float64  `json:"score"`
+		MentionRate  *float64 `json:"mention_rate"`
+		ScoreVersion string   `json:"score_version"`
 	}
 	if err := c.selectRows(ctx, "daily_visibility_snapshots", q, &rows); err != nil {
 		return nil, err
@@ -109,6 +110,7 @@ func (c *Client) GetSnapshots(ctx context.Context, workspaceID, scoreVersion str
 		out = append(out, SnapshotRow{
 			SnapshotDate: row.SnapshotDate,
 			Score:        row.Score,
+			MentionRate:  row.MentionRate,
 			ScoreVersion: row.ScoreVersion,
 		})
 	}
@@ -196,13 +198,14 @@ func (c *Client) LoadVisibilitySamples(ctx context.Context, workspaceID, scoreVe
 }
 
 type scanDBRow struct {
-	ID            string          `json:"id"`
-	BrandName     string          `json:"brand_name"`
-	Score         float64         `json:"score"`
-	AvgPosition   *float64        `json:"avg_position"`
-	Breakdown     jsonMap         `json:"breakdown"`
-	CompletedAt   *string         `json:"completed_at"`
-	CreatedAt     string          `json:"created_at"`
+	ID             string          `json:"id"`
+	BrandName      string          `json:"brand_name"`
+	Score          float64         `json:"score"`
+	MentionRate    *float64        `json:"mention_rate"`
+	AvgPosition    *float64        `json:"avg_position"`
+	Breakdown      jsonMap         `json:"breakdown"`
+	CompletedAt    *string         `json:"completed_at"`
+	CreatedAt      string          `json:"created_at"`
 	TopCompetitors jsonCompetitors `json:"top_competitors"`
 }
 
@@ -226,6 +229,7 @@ func (r scanDBRow) toModel() *ScanRow {
 		ID:          r.ID,
 		BrandName:   r.BrandName,
 		Score:       r.Score,
+		MentionRate: r.MentionRate,
 		AvgPosition: r.AvgPosition,
 		Breakdown:   r.Breakdown,
 		CompletedAt: completedAt,
@@ -291,7 +295,7 @@ func (r citationDBRow) toModel() CitationDBRow {
 type platformScoreDBRow struct {
 	Platform        string   `json:"platform"`
 	VisibilityScore float64  `json:"visibility_score"`
-	MentionRate     float64  `json:"mention_rate"`
+	MentionRate     *float64 `json:"mention_rate"`
 	AvgPosition     *float64 `json:"avg_position"`
 	PromptCount     int      `json:"prompt_count"`
 }

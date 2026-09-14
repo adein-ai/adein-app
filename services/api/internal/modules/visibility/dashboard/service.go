@@ -3,11 +3,12 @@ package dashboard
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 
 	"github.com/theaeo/api/internal/config"
-	"github.com/theaeo/api/internal/store"
 	"github.com/theaeo/api/internal/modules/visibility/domain"
+	"github.com/theaeo/api/internal/store"
 )
 
 var ErrNotFound = errors.New("dashboard not found")
@@ -74,14 +75,18 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 		return nil, err
 	}
 
-	previousPlatformScores := map[string]float64{}
+	previousPlatformScores := map[string]*float64{}
 	if len(previousScans) > 1 {
 		prevRows, err := s.store.GetPlatformScores(ctx, previousScans[1].ID)
 		if err != nil {
 			return nil, err
 		}
 		for _, row := range prevRows {
-			previousPlatformScores[row.Platform] = row.VisibilityScore
+			// Stored visibility_score is the retired composite; the engine's number is its mention rate.
+			if row.MentionRate != nil {
+				value := ratePct(*row.MentionRate)
+				previousPlatformScores[row.Platform] = &value
+			}
 		}
 	}
 
@@ -100,15 +105,20 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 	samples := toSampleInputs(sampleRows)
 
 	headline := visibility.BuildVisibilityHeadline(samples, windowDays, scoreVersion)
-	score := latestScan.Score
+	// Visibility is the mention rate. Stored scans.score is the retired composite on older rows, so
+	// the fallback and the previous scan read the stored mention rate instead.
+	score := 0.0
+	if latestScan.MentionRate != nil {
+		score = ratePct(*latestScan.MentionRate)
+	}
 	scoreDisplay := headline.Score
 	if scoreDisplay != nil {
 		score = *scoreDisplay
 	}
 
 	previousScore := score
-	if len(previousScans) > 1 {
-		previousScore = previousScans[1].Score
+	if len(previousScans) > 1 && previousScans[1].MentionRate != nil {
+		previousScore = ratePct(*previousScans[1].MentionRate)
 	}
 	rawDelta := round1(score - previousScore)
 	deltaDisplay := visibility.FormatDeltaDisplay(rawDelta)
@@ -155,17 +165,17 @@ func (s *Service) LoadDashboard(ctx context.Context, workspaceSlug, userID strin
 	}
 
 	return &visibility.DashboardPayload{
-		WorkspaceSlug:   workspace.Slug,
-		BrandName:       brandName,
-		Score:           score,
-		ScoreDisplay:    scoreDisplay,
-		Confidence:      visibility.ConfidenceFromAggregate(headline),
-		ScoreVersion:    headline.ScoreVersion,
-		Delta:           rawDelta,
-		DeltaDisplay:    deltaDisplay,
-		Trend:           trend,
-		MatrixReady:     visibility.IsMatrixReady(samples),
-		Ranking:         ranking,
+		WorkspaceSlug: workspace.Slug,
+		BrandName:     brandName,
+		Score:         score,
+		ScoreDisplay:  scoreDisplay,
+		Confidence:    visibility.ConfidenceFromAggregate(headline),
+		ScoreVersion:  headline.ScoreVersion,
+		Delta:         rawDelta,
+		DeltaDisplay:  deltaDisplay,
+		Trend:         trend,
+		MatrixReady:   visibility.IsMatrixReady(samples),
+		Ranking:       ranking,
 		Matrix: visibility.MatrixPayload{
 			Platforms: activePlatformLabels,
 			Brands:    matrixBrands,
@@ -243,15 +253,20 @@ func toCitationRows(rows []store.CitationDBRow) []visibility.CitationDBRow {
 }
 
 func buildTrend(snapshots []store.SnapshotRow, latestScan *store.ScanRow, score float64) []visibility.TrendPoint {
-	if len(snapshots) > 0 {
-		out := make([]visibility.TrendPoint, 0, len(snapshots))
-		for _, item := range snapshots {
-			out = append(out, visibility.TrendPoint{
-				Date:  item.SnapshotDate,
-				Label: visibility.LabelDate(item.SnapshotDate),
-				Score: item.Score,
-			})
+	// Plot the stored mention rate; rows without one are skipped rather than mixing in the retired
+	// composite from snapshot.score.
+	out := make([]visibility.TrendPoint, 0, len(snapshots))
+	for _, item := range snapshots {
+		if item.MentionRate == nil {
+			continue
 		}
+		out = append(out, visibility.TrendPoint{
+			Date:  item.SnapshotDate,
+			Label: visibility.LabelDate(item.SnapshotDate),
+			Score: ratePct(*item.MentionRate),
+		})
+	}
+	if len(out) > 0 {
 		return out
 	}
 	date := latestScan.CreatedAt
@@ -260,6 +275,11 @@ func buildTrend(snapshots []store.SnapshotRow, latestScan *store.ScanRow, score 
 		Label: visibility.LabelDate(date),
 		Score: score,
 	}}
+}
+
+// ratePct turns a stored 0..1 mention rate into the 0..100 visibility scale, two decimals.
+func ratePct(rate float64) float64 {
+	return math.Round(rate*10000) / 100
 }
 
 func round1(v float64) float64 {

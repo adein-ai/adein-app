@@ -168,16 +168,17 @@ func sortCompetitors(rows []CompetitorCount) {
 	}
 }
 
+// BuildWhyThisScore explains the visibility number, which is the mention rate alone. Position and
+// engine coverage are reported beside it, not as points in it (composite removed 2026-09-14).
 func BuildWhyThisScore(breakdown ScoreBreakdown) []string {
-	mentionPct := int(breakdown.MentionRate*100 + 0.5)
 	lines := []string{
-		"Mention rate contributed " + strconv.Itoa(breakdown.MentionPoints) + "/50 points (" + strconv.Itoa(mentionPct) + "% of eligible responses mentioned your brand).",
+		"Visibility " + strconv.FormatFloat(breakdown.MentionRate*100, 'f', 2, 64) + "%: that share of analysed answers mentioned your brand.",
 	}
 	if breakdown.AvgPosition != nil {
-		lines = append(lines, "Position quality contributed "+strconv.Itoa(breakdown.PositionPoints)+"/30 points (harmonic mean, avg position #"+strconv.FormatFloat(*breakdown.AvgPosition, 'f', 1, 64)+").")
+		lines = append(lines, "Average position when mentioned: #"+strconv.FormatFloat(*breakdown.AvgPosition, 'f', 1, 64)+" (shown separately, not part of visibility).")
 	} else {
-		lines = append(lines, "Position quality contributed 0/30 points (brand was not ranked in lists).")
+		lines = append(lines, "Your brand was not ranked in any list (shown separately, not part of visibility).")
 	}
-	lines = append(lines, "LLM coverage contributed "+strconv.Itoa(breakdown.CoveragePoints)+"/20 points ("+strconv.Itoa(int(breakdown.LLMCoverage+0.5))+"% of tracked LLMs).")
+	lines = append(lines, "Mentioned on "+strconv.Itoa(int(breakdown.LLMCoverage+0.5))+"% of tracked engines (shown separately, not part of visibility).")
 	return lines
 }

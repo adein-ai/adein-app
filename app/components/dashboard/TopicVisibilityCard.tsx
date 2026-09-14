@@ -52,7 +52,7 @@ export function TopicVisibilityCard({ topics }: TopicVisibilityCardProps) {
                       </div>
                     )}
                     <span className={`dash-topic-score${unmeasured ? " is-unmeasured" : ""}`}>
-                      {unmeasured ? "–" : topic.score}
+                      {unmeasured ? "–" : `${topic.score}%`}
                     </span>
                   </div>
                   <span className="dash-topic-chevron" aria-hidden>
@@ -64,16 +64,16 @@ export function TopicVisibilityCard({ topics }: TopicVisibilityCardProps) {
                   <div className="dash-topic-panel">
                     <p>
                       {unmeasured
-                        ? "No answer in this topic could be scored yet, so there is no visibility number for it."
+                        ? "No answer in this topic could be analysed yet, so there is no visibility number for it."
                         : topic.needsAttention
-                          ? "Low visibility on this prompt in the latest ChatGPT scan."
-                          : "Strong visibility on this prompt in the latest ChatGPT scan."}
+                          ? "Low visibility across this topic in the current reporting scope."
+                          : "Strong visibility across this topic in the current reporting scope."}
                     </p>
                     <div className="dash-topic-stats">
                       <span>
                         {topic.prompts} prompt{topic.prompts === 1 ? "" : "s"} tracked
                       </span>
-                      <span>{unmeasured ? "no visibility score yet" : `${topic.score} visibility score`}</span>
+                      <span>{unmeasured ? "visibility not measured yet" : `${topic.score}% visibility`}</span>
                     </div>
                   </div>
                 ) : null}

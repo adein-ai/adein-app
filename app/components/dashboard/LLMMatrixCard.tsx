@@ -15,6 +15,8 @@ interface LLMMatrixCardProps {
    *  engines are tiles, not columns) and each header carries its method. */
   roster?: V3EngineTile[] | null;
   windowDays?: number | null;
+  /** v3: the reporting scope the matrix is computed over; wins over the window label. */
+  periodLabel?: string | null;
 }
 
 interface MatrixColumn {
@@ -67,15 +69,16 @@ export function LLMMatrixCard({
   matrixReady = true,
   roster = null,
   windowDays = null,
+  periodLabel = null,
 }: LLMMatrixCardProps) {
   const columns = buildColumns(activePlatforms, roster);
-  const windowLabel = roster && windowDays ? `last ${windowDays} days` : "last 7 days";
+  const windowLabel = periodLabel ?? (roster && windowDays ? `last ${windowDays} days` : "last 7 days");
   return (
     <div className="dash-card">
       <div className="dash-card-header">
         <div className="dash-card-title">Visibility matrix</div>
         <div className="dash-card-sub">
-          Score per brand across AI engines · {windowLabel}
+          Visibility per brand across AI engines · {windowLabel}
           {roster ? " · entitled engines only, each column names its collection method" : ""}
         </div>
       </div>
@@ -129,7 +132,7 @@ export function LLMMatrixCard({
                       key={`${brand.name}-${col.key}`}
                       className="mx12-cell"
                       role="img"
-                      aria-label={`${brand.name} on ${col.label}: ${value ?? "not measured yet"}`}
+                      aria-label={`${brand.name} on ${col.label}: ${value === null ? "not measured yet" : `${value}%`}`}
                     >
                       {value === null ? (
                         <span className="mx12-cell-empty" title="not measured yet">
@@ -141,7 +144,7 @@ export function LLMMatrixCard({
                             className="mx12-cell-bar"
                             style={{ width: `${value}%`, background: cellFill(value) }}
                           />
-                          <span className="mx12-cell-score">{value}</span>
+                          <span className="mx12-cell-score">{value}%</span>
                         </>
                       )}
                     </div>
@@ -158,7 +161,7 @@ export function LLMMatrixCard({
             <i style={{ background: "var(--mx-3)" }} />
             <i style={{ background: "var(--mx-4)" }} />
             <i style={{ background: "var(--mx-5)" }} />
-            <span>High · deeper fill &amp; longer bar = stronger score</span>
+            <span>High · deeper fill &amp; longer bar = stronger visibility</span>
             <span className="mx12-legend-note">Scrolls as brands grow</span>
           </div>
         </div>

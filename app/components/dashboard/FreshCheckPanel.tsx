@@ -6,15 +6,15 @@
    and the copy says so plainly rather than leaving the customer to work it out. */
 
 import type { V3FreshCheck } from "@/lib/types";
-import { formatIndex, formatPercent } from "@/lib/visibility/v3/metrics";
+import { formatPercent } from "@/lib/visibility/v3/metrics";
 import { FRESH_CHECK_BLURB } from "@/lib/visibility/v3/ui-labels";
 
 export function FreshCheckPanel({ check, engineFilterLabel }: { check: V3FreshCheck; engineFilterLabel?: string }) {
   const when = new Date(check.observedAt);
   return (
-    <section className="fc-panel" aria-label="Latest scan">
+    <section className="fc-panel" aria-label="Unpublished fresh check result">
       <div className="fc-head">
-        <span className="fc-title">Latest scan</span>
+        <span className="fc-title">Fresh check result <span className="fc-badge">Unpublished diagnostic</span></span>
         <span className="fc-note">
           {when.toLocaleString("en-GB", { timeZone: "UTC" })} UTC · {check.analysedAnswers} answer
           {check.analysedAnswers === 1 ? "" : "s"}
@@ -23,13 +23,10 @@ export function FreshCheckPanel({ check, engineFilterLabel }: { check: V3FreshCh
       <div className="fc-head">
         <span className="fc-value">{formatPercent(check.visibility)}</span>
         <span className="fc-note">
-          Prominence {formatIndex(check.prominence)}
-          {check.positionUnavailable > 0
-            ? ` · ${check.positionUnavailable} mention${check.positionUnavailable === 1 ? "" : "s"} without a position`
-            : ""}
+          {check.mentionedAnswers} of {check.analysedAnswers} analysed answer{check.analysedAnswers === 1 ? "" : "s"} mentioned you
         </span>
       </div>
-      <p className="fc-note">Across all engines in this check{engineFilterLabel ? `; not filtered to ${engineFilterLabel}` : ""}.</p>
+      <p className="fc-note">This result covers only this check across all engines{engineFilterLabel ? `; it is not filtered to ${engineFilterLabel}` : ""}.</p>
       <p className="fc-note">{FRESH_CHECK_BLURB}</p>
     </section>
   );

@@ -60,7 +60,6 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
-import { v3LimitsForPlan } from "@/lib/visibility/v3/plans";
 import { engineFilterNoScoreMessage, onDemandCopy, tileReasonCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -550,7 +549,7 @@ export default function DashboardPageInner() {
     const analysis = [
       "Detecting brand mentions & sentiment…",
       "Collecting citations & sources…",
-      "Computing your visibility score…",
+      "Computing your visibility…",
     ];
     if (engineRoster.length === 0) return analysis;
     return [...engineRoster.map((label) => `Querying ${label}…`), ...analysis];
@@ -597,7 +596,7 @@ export default function DashboardPageInner() {
     return () => window.clearInterval(timer);
   }, [kickoffWaiting, workspaceSlug]);
 
-  const dateRangeLabel = data?.v3 ? `Last ${data.v3.windowDays} days` :
+  const dateRangeLabel = data?.v3 ? (data.v3.reportingScope?.label ?? `Last ${data.v3.windowDays} days`) :
     DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ?? "Last 7 days";
 
   const topicOptions = useMemo(
@@ -616,7 +615,6 @@ export default function DashboardPageInner() {
     let trend = data.trend;
     let delta = data.delta;
     let deltaDisplay = data.deltaDisplay;
-    let scoreBreakdown = data.scoreBreakdown;
     let v3 = data.v3;
 
     if (topic !== "all") {
@@ -627,7 +625,6 @@ export default function DashboardPageInner() {
 
     const platformKey = platformFilterKey(platform);
     if (platformKey) {
-      scoreBreakdown = null;
       if (isPlatformConnected(platform, data.activePlatforms)) {
         const platformScore = data.platformScores[platformKey];
         // v3: the headline is now this engine's own number, so the sample line beneath it must
@@ -700,7 +697,6 @@ export default function DashboardPageInner() {
       trend,
       delta,
       deltaDisplay,
-      scoreBreakdown,
       topics,
       promptAnalysis,
       matrix: { ...data.matrix, values: matrixValues },
@@ -876,6 +872,7 @@ export default function DashboardPageInner() {
           matrixReady={viewData.matrixReady}
           roster={viewData.v3?.roster ?? null}
           windowDays={viewData.v3?.windowDays ?? null}
+          periodLabel={viewData.v3?.reportingScope?.label ?? null}
         />
         <VisibilityQuadrant quadrant={viewData.quadrant} />
         <div className="dash-row-2">
@@ -1099,7 +1096,7 @@ export default function DashboardPageInner() {
             <div className="dash-content">
               <Topbar
                 dateRange={dateRange}
-                minimumWindowDays={data?.v3 ? v3LimitsForPlan(plan).windowDays : undefined}
+                fixedPeriodLabel={data?.v3 ? dateRangeLabel : null}
                 platform={platform}
                 activePlatforms={engineRoster}
                 topic={topic}

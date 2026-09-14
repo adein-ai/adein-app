@@ -1,20 +1,16 @@
 package visibility
 
 const (
-	ScoreVersion = "v2_visibility"
+	ScoreVersion = "v2_1_visibility"
 
-	WeightMention     = 0.5
-	WeightPosition    = 0.3
-	WeightLLMCoverage = 0.2
-
-	ConfidenceLowMaxDays     = 2
-	ConfidenceMediumMaxDays  = 6
-	ConfidenceMediumMargin   = 6
-	ConfidenceHighMargin     = 3
-	DeltaDisplayThreshold    = 5
-	MatrixMinDays            = 5
-	CompetitorColdStartDays  = 3
-	IndeterminateMinLength   = 50
+	ConfidenceLowMaxDays    = 2
+	ConfidenceMediumMaxDays = 6
+	ConfidenceMediumMargin  = 6
+	ConfidenceHighMargin    = 3
+	DeltaDisplayThreshold   = 5
+	MatrixMinDays           = 5
+	CompetitorColdStartDays = 3
+	IndeterminateMinLength  = 50
 )
 
 var TrackedPlatforms = []string{

@@ -3,12 +3,7 @@ import { SCORE_VERSION_V2 } from "./constants";
 import { countDistinctDays, computeConfidence } from "./confidence";
 import { activeScoreVersion, resolveTrackedPlatforms } from "./config";
 import { competitorMentionedInSample } from "./parser";
-import {
-  computeCompositeScore,
-  computeLlmCoverage,
-  computeMentionRate,
-  computePositionQuality,
-} from "./scoring";
+import { computeMentionRate } from "./scoring";
 import type {
   VisibilityAggregateFilters,
   VisibilityAggregateOptions,
@@ -69,11 +64,7 @@ export function aggregateVisibility(
   );
   const confidenceResult = computeConfidence(daysOfData, eligible.length);
 
-  const emptyComponents = {
-    mentionRate: 0,
-    positionQuality: 0,
-    llmCoverage: 0,
-  };
+  const emptyComponents = { mentionRate: 0 };
 
   if (confidenceResult.tier === "low" && !(options.allowSliceScore && eligible.length > 0)) {
     return {
@@ -91,9 +82,6 @@ export function aggregateVisibility(
   }
 
   const mentioned = eligible.filter((s) => s.brandMentioned);
-  const positions = mentioned
-    .map((s) => s.position)
-    .filter((p): p is number => p !== null && p > 0);
 
   const llmsWithMention = new Set(
     mentioned
@@ -113,12 +101,14 @@ export function aggregateVisibility(
 
   const components = {
     mentionRate: computeMentionRate(mentioned.length, eligible.length),
-    positionQuality: computePositionQuality(positions),
-    llmCoverage: computeLlmCoverage(llmsWithMention, trackedLlmCount),
   };
 
   return {
-    score: computeCompositeScore(components),
+    // Visibility = mentioned answers / analysed answers x 100 (founder ruling 2026-09-08). Every
+    // surface that reads `score` (topics, matrix, competitors, insights, opportunities, task
+    // attribution) therefore shows the same quantity as the headline. The 0.5/0.3/0.2 composite
+    // that used to live here was removed on 2026-09-14.
+    score: Number(components.mentionRate.toFixed(2)),
     scoreVersion: activeScoreVersion(),
     components,
     confidence: confidenceResult.tier,

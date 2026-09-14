@@ -14,6 +14,8 @@ import {
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
+import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import {
   isObservedRow,
   isVerdictRow,
@@ -129,18 +131,27 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const windowDays = clampWindowDays(searchParams.get("windowDays"));
+    const requestedWindow = searchParams.get("windowDays");
+    const useV3 = isV3EnabledForWorkspace(workspace.workspaceId);
+    // v3 always reads the reporting scope, the same answers the Overview figure is computed from;
+    // there is no window picker on v3. Legacy workspaces keep their 7 / 30 / 90 day windows.
+    const reportScope = useV3;
+    let windowDays = clampWindowDays(requestedWindow);
 
     const context = await loadWorkspaceContext(workspace.workspaceId, {
       windowDays,
+      skipSamples: reportScope,
     });
     if (!context) {
       return NextResponse.json({ error: "Brand not configured" }, { status: 404 });
     }
-    const { brandName, brandWebsiteUrl, trackedCompetitors, samples } = context;
+    const { brandName, brandWebsiteUrl, trackedCompetitors } = context;
+    let samples = context.samples;
+    // Week-over-week needs live answers: a single scan or a closed period has no "last 7 days".
+    let trendSamples: typeof samples | undefined;
 
     const now = new Date();
-    const useV3 = isV3EnabledForWorkspace(workspace.workspaceId);
+    let scope: { mode: string; label: string; start: string | null; end: string | null } | null = null;
 
     let battleRows: BattlePromptRow[] = [];
     let citationRows: CitationCountRow[] = [];
@@ -149,7 +160,23 @@ export async function GET(request: Request) {
     // unobserved window renders as "not measured yet".
     let citationsObserved = false;
 
-    if (useV3) {
+    if (reportScope) {
+      const reporting = await loadReportingScope(workspace.workspaceId, {
+        deps: v3DefaultDeps({ now: () => now }),
+        now,
+      });
+      const cohort = reporting.scope.current;
+      samples = cohort.samples;
+      trendSamples = reporting.loaded.samples;
+      // The cohort is already scoped; the builders' window only has to reach its oldest answer.
+      windowDays = coveringWindowDays(samples, now);
+      scope = { mode: reporting.scope.mode, label: reporting.scope.label, start: cohort.start, end: cohort.end };
+      const primaryIds = new Set(cohort.series.primary.map((row) => row.raw.id));
+      battleRows = v3BattleRows(cohort.rows, primaryIds, reporting.loaded.topicByPromptId);
+      const citationResult = v3CitationRows(cohort.rows, primaryIds, brandWebsiteUrl);
+      citationRows = citationResult.citations;
+      citationsObserved = citationResult.observedRows > 0;
+    } else if (useV3) {
       // v3 has no "scans" row: the battles and the citation split are computed over the same
       // window the rest of this route reports on. Legacy scan tables have had no writer since the
       // v3 swap, so reading them here left every panel permanently empty.
@@ -249,7 +276,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       brandName,
-      windowDays,
+      windowDays: reportScope ? null : windowDays,
+      scope,
       pipeline: useV3 ? "v3" : "legacy",
       leaderboard: buildLeaderboard(
         samples,
@@ -257,7 +285,8 @@ export async function GET(request: Request) {
         trackedCompetitors,
         windowDays,
         now,
-        workspace.workspaceId
+        workspace.workspaceId,
+        trendSamples
       ),
       mentionTotals: computeMentionTotals(samples, brandName, trackedCompetitors, windowDays, now),
       gaps: buildGapSignal(samples, brandName, trackedCompetitors, windowDays, now),

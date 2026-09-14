@@ -25,7 +25,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
         <h1 className="dash-page-title">Methodology</h1>
         <p className="dash-page-sub">
           How ClerAEO collects the AI answers behind your numbers, what counts, and what does not. Nothing on the
-          dashboard is inferred from a summary; every score is computed from stored answers.
+          dashboard is inferred from a summary; every visibility figure is computed from stored answers.
         </p>
       </header>
 
@@ -34,7 +34,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
         <p className="mt-p">
           Your workspace is {cadence}
           {windowDays ? `, and the dashboard reads a rolling ${windowDays}-day window` : ""}
-          {market ? `, located in ${market}` : ""}. A prompt is asked once per refresh, so the sample behind a score is
+          {market ? `, located in ${market}` : ""}. A prompt is asked once per refresh, so the sample behind visibility is
           the number of stored answers in the window, which is always printed next to it. On-demand runs add preview answers on
           top of the schedule; wherever they appear they are labelled &ldquo;preview&rdquo; plus the collection path that
           produced them (API-based, or consumer interface for engines with no API).
@@ -69,7 +69,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           The other interfaces are asked as they come, with whatever retrieval they run by default.
         </p>
         <p className="mt-p">
-          Scores across the two paths are not directly comparable. The dashboard marks the timeline wherever an
+          Visibility across the two paths is not directly comparable. The dashboard marks the timeline wherever an
           engine&rsquo;s collection method changed, and it never averages a consumer-interface series with an API series.
         </p>
       </div>
@@ -91,7 +91,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       </div>
 
       <div className="dash-card mt-card">
-        <div className="dash-card-title">The two numbers, and how they are published</div>
+        <div className="dash-card-title">Visibility and position diagnostics</div>
         <p className="mt-p">
           <b>Visibility</b> is the share of analysed answers that mention you:{" "}
           <code>mentioned answers ÷ analysed answers × 100</code>, over discovery prompts only, inside the reporting
@@ -101,7 +101,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
           <b>Prominence</b> is a separate index:{" "}
           <code>100 × Σ(1 ÷ position) ÷ analysed answers</code>. An earlier mention counts for more, an answer with no
           mention counts as zero. It measures how often you appear near the beginning of answers, not how often you
-          appear overall. The two are never blended into one score.
+          appear overall. It is kept as a diagnostic and never blended into visibility.
         </p>
         <p className="mt-p">
           A mention we can see but cannot place in the answer is counted in visibility and left out of prominence,
@@ -153,12 +153,12 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       <div className="dash-card mt-card">
         <div className="dash-card-title">Branded prompts and causation</div>
         <p className="mt-p">
-          Prompts that already name your brand or compare it with a competitor are measured in Brand Battle, a
-          separate series. They are never mixed into the visibility score, because a mention there is expected rather
+          Prompts that already name your brand or compare it with a competitor are measured in Branded query checks, a
+          separate series. They are never mixed into visibility, because a mention there is expected rather
           than earned.
         </p>
         <p className="mt-p">
-          Every change on the timeline is observed movement, not proven causation. A score moving after a content
+          Every change on the timeline is observed movement, not proven causation. Visibility moving after a content
           change is evidence worth watching, not proof that the change caused it.
         </p>
       </div>

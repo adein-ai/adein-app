@@ -17,6 +17,8 @@ interface InsightsPayload {
   insightVersion: string;
   generatedAt: string;
   sampleCount: number;
+  /** v3: the reporting scope these numbers describe (same answers as the Overview figure). */
+  scope?: { mode: string; label: string } | null;
   presence: PresenceScore;
   summary: {
     visibilityState: string;
@@ -162,17 +164,16 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   Last updated {ago(data.generatedAt)} · {data.insightVersion}
                 </div>
               </div>
-              <span className="dash-page-sub">Last 30 days</span>
+              <span className="dash-page-sub">{data.scope?.label ?? "Last 30 days"}</span>
             </div>
 
             <div className="dash-summary-stats">
-              <div title="Presence = 0.5×visibility + 0.3×share of voice + 0.2×platform coverage">
+              <div title="Share of analysed answers that mention you">
                 <strong>
-                  {data.presence.score ?? "—"}
-                  {data.presence.score !== null ? "/100" : ""}
+                  {data.presence.score !== null ? `${data.presence.score.toFixed(2)}%` : "—"}
                 </strong>
                 <span>
-                  AI Presence Score{" "}
+                  Visibility{" "}
                   {data.presence.trend.changePercentage !== null ? (
                     <TrendBadge pct={data.presence.trend.changePercentage} />
                   ) : null}
@@ -409,7 +410,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                           } as React.CSSProperties}
                         />
                       </div>
-                      <em>{entry.score}</em>
+                      <em>{entry.score}%</em>
                     </div>
                   ))}
                 </div>
@@ -438,7 +439,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <div className="dash-gap-head">
                     <strong>{row.competitor}</strong>
                     <span className="dash-page-sub">
-                      weakest on {row.weakestLlm} ({row.score}/100), gap{" "}
+                      weakest on {row.weakestLlm} ({row.score}% of answers), gap{" "}
                       {row.gapPct}% below their best
                     </span>
                     <span className="dash-source-tag">
@@ -447,9 +448,9 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   </div>
                   {row.yourScoreSameLlm !== null ? (
                     <p className="dash-issue-rec">
-                      → Your opportunity: you score {row.yourScoreSameLlm} on{" "}
-                      {row.weakestLlm} vs their {row.score}. Consider doubling
-                      down there.
+                      → Your opportunity: {row.weakestLlm} mentions you in{" "}
+                      {row.yourScoreSameLlm}% of answers vs {row.score}% for them.
+                      Consider doubling down there.
                     </p>
                   ) : null}
                 </div>
@@ -495,7 +496,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <h3>Top performing</h3>
                   {data.promptRanking.top.map((entry, i) => (
                     <p key={entry.prompt} className="dash-rank-row">
-                      {i + 1}. {entry.prompt}, <strong>{entry.score}</strong>{" "}
+                      {i + 1}. {entry.prompt}, <strong>{entry.score}%</strong>{" "}
                       <TrendBadge pct={entry.trend.changePercentage} />
                     </p>
                   ))}
@@ -504,7 +505,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
                   <h3>Weakest (your biggest opportunity)</h3>
                   {data.promptRanking.bottom.map((entry) => (
                     <p key={entry.prompt} className="dash-rank-row">
-                      {entry.prompt}, <strong>{entry.score}</strong>{" "}
+                      {entry.prompt}, <strong>{entry.score}%</strong>{" "}
                       <TrendBadge pct={entry.trend.changePercentage} />
                     </p>
                   ))}

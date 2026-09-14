@@ -5,15 +5,17 @@ import (
 	"time"
 )
 
-func TestComputeCompositeScoreAcmeExample(t *testing.T) {
-	components := Components{
-		MentionRate:     75,
-		PositionQuality: 72,
-		LLMCoverage:     80,
+func TestVisibilityScoreIsMentionRateOnly(t *testing.T) {
+	// Position and coverage must not move the number (formula change 2026-09-14).
+	got := ComputeVisibilityScore(Components{MentionRate: 40, PositionQuality: 100, LLMCoverage: 100})
+	if got != 40 {
+		t.Fatalf("expected 40, got %v", got)
 	}
-	got := ComputeCompositeScore(components)
-	if got != 75.1 {
-		t.Fatalf("expected 75.1, got %v", got)
+	if got := ComputeVisibilityScore(Components{MentionRate: 100.0 / 6}); got != 16.67 {
+		t.Fatalf("expected 16.67, got %v", got)
+	}
+	if ComputePromptScore(true, nil) != 100 || ComputePromptScore(false, nil) != 0 {
+		t.Fatal("per-answer score must be 100 when mentioned and 0 when not")
 	}
 }
 

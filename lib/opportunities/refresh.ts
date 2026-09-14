@@ -1,5 +1,8 @@
 import type { AuditIssue, CannibalPair } from "@/lib/geo-audit/types";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
+import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
 import { runDetectors, type OpportunityCandidate } from "./detectors";
 import { upsertCandidates } from "./store";
@@ -62,9 +65,11 @@ export async function refreshOpportunities(workspaceId: string): Promise<{
   refreshed: number;
   notes: string[];
 }> {
+  const useV3 = isV3EnabledForWorkspace(workspaceId);
   const context = await loadWorkspaceContext(workspaceId, {
     windowDays: 7,
-    includeAnswerText: true,
+    includeAnswerText: !useV3,
+    skipSamples: useV3,
   });
   if (!context) {
     return {
@@ -76,19 +81,25 @@ export async function refreshOpportunities(workspaceId: string): Promise<{
     };
   }
 
+  const now = new Date();
+  const reporting = useV3
+    ? await loadReportingScope(workspaceId, { deps: v3DefaultDeps({ now: () => now }), now })
+    : null;
+  const samples = reporting?.scope.current.samples ?? context.samples;
+  const windowDays = reporting ? coveringWindowDays(samples, now) : 7;
   const geo = await loadStoredGeo(workspaceId);
   const totalPrompts = new Set(
-    context.samples.map((s) => s.prompt.trim().toLowerCase())
+    samples.map((s) => s.prompt.trim().toLowerCase())
   ).size;
 
   const { candidates, notes } = runDetectors({
-    samples: context.samples,
+    samples,
     brandName: context.brandName,
     brandWebsiteUrl: context.brandWebsiteUrl,
     trackedCompetitors: context.trackedCompetitors,
     totalPrompts: Math.max(1, totalPrompts),
-    windowDays: 7,
-    now: new Date(),
+    windowDays,
+    now,
     geo,
   });
 

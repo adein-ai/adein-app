@@ -15,7 +15,7 @@ const HEADLINE_TABLE = "visibility_published_headlines";
 const VERIFICATION_TABLE = "visibility_headline_verifications";
 
 const HEADLINE_COLUMNS =
-  "id, workspace_id, period_start, period_end, visibility, mentioned_answers, analysed_answers, prominence, prominence_position_unavailable, smoothed_prominence, methodology_version, batch_key, batch_runs_total, batch_runs_completed, state, verified_at";
+  "id, workspace_id, period_start, period_end, visibility, mentioned_answers, analysed_answers, prominence, prominence_position_unavailable, smoothed_prominence, methodology_version, batch_key, batch_runs_total, batch_runs_completed, state, verified_at, cohort_batch_ids, cohort_answer_ids";
 
 interface HeadlineDbRow {
   id: string;
@@ -34,6 +34,8 @@ interface HeadlineDbRow {
   batch_runs_completed: number;
   state: HeadlineState | "superseded";
   verified_at: string;
+  cohort_batch_ids: string[] | null;
+  cohort_answer_ids: string[] | null;
 }
 
 /** numeric columns come back as strings from PostgREST; null must survive as null, not 0. */
@@ -48,6 +50,8 @@ export interface StoredHeadline extends PublishedHeadline {
   positionUnavailable: number;
   batchRunsTotal: number;
   batchRunsCompleted: number;
+  cohortBatchIds: string[] | null;
+  cohortAnswerIds: string[] | null;
 }
 
 export interface BatchCompleteness {
@@ -75,6 +79,8 @@ export function toPublishedHeadline(row: HeadlineDbRow): StoredHeadline {
     batchRunsCompleted: row.batch_runs_completed ?? 0,
     state: row.state === "superseded" ? "published" : row.state,
     verifiedAt: row.verified_at,
+    cohortBatchIds: Array.isArray(row.cohort_batch_ids) ? row.cohort_batch_ids.map(String) : null,
+    cohortAnswerIds: Array.isArray(row.cohort_answer_ids) ? row.cohort_answer_ids.map(String) : null,
   };
 }
 
@@ -162,6 +168,8 @@ export async function publishHeadline(
         batch_runs_completed: completeness.completedRuns,
         state: headline.state,
         verified_at: headline.verifiedAt,
+        cohort_batch_ids: headline.cohortBatchIds ?? null,
+        cohort_answer_ids: headline.cohortAnswerIds ?? null,
       },
       { onConflict: "workspace_id,batch_key", ignoreDuplicates: true }
     )
@@ -209,6 +217,8 @@ export async function openVerification(input: OpenVerificationInput, deps: Headl
         retained_headline_id: input.retainedHeadlineId,
         state: "open",
         due_at: input.dueAt.toISOString(),
+        candidate_cohort_batch_ids: candidate.cohortBatchIds ?? null,
+        candidate_cohort_answer_ids: candidate.cohortAnswerIds ?? null,
       },
       { onConflict: "workspace_id,batch_key", ignoreDuplicates: true }
     )
@@ -233,9 +243,9 @@ export interface OpenVerificationRow {
 }
 
 const VERIFICATION_COLUMNS =
-  "id, workspace_id, batch_key, candidate_visibility, candidate_mentioned_answers, candidate_analysed_answers, candidate_prominence, candidate_position_unavailable, candidate_period_start, candidate_period_end, methodology_version, delta_points, batch_runs_total, batch_runs_completed, due_at, opened_at";
+  "id, workspace_id, batch_key, candidate_visibility, candidate_mentioned_answers, candidate_analysed_answers, candidate_prominence, candidate_position_unavailable, candidate_period_start, candidate_period_end, methodology_version, delta_points, batch_runs_total, batch_runs_completed, due_at, opened_at, candidate_cohort_batch_ids, candidate_cohort_answer_ids";
 
-function toOpenVerification(row: Record<string, string | number | null>): OpenVerificationRow {
+function toOpenVerification(row: Record<string, string | number | string[] | null>): OpenVerificationRow {
   return {
     id: String(row.id),
     workspaceId: String(row.workspace_id),
@@ -258,6 +268,8 @@ function toOpenVerification(row: Record<string, string | number | null>): OpenVe
       batchKey: String(row.batch_key),
       batchComplete: true,
       observedAt: String(row.opened_at),
+      cohortBatchIds: Array.isArray(row.candidate_cohort_batch_ids) ? row.candidate_cohort_batch_ids.map(String) : undefined,
+      cohortAnswerIds: Array.isArray(row.candidate_cohort_answer_ids) ? row.candidate_cohort_answer_ids.map(String) : undefined,
     },
   };
 }
@@ -276,7 +288,7 @@ export async function loadOpenVerification(
     .limit(1)
     .maybeSingle();
   if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
-  return data ? toOpenVerification(data as Record<string, string | number | null>) : null;
+  return data ? toOpenVerification(data as Record<string, string | number | string[] | null>) : null;
 }
 
 /**
@@ -296,7 +308,7 @@ export async function loadDueVerifications(now: Date, deps: HeadlineDeps): Promi
     .order("opened_at", { ascending: true })
     .limit(100);
   if (error) throw new StorageWriteError(VERIFICATION_TABLE, error.code);
-  return ((data ?? []) as Array<Record<string, string | number | null>>).map(toOpenVerification);
+  return ((data ?? []) as Array<Record<string, string | number | string[] | null>>).map(toOpenVerification);
 }
 
 /** Closes a hold. Guarded on `state = 'open'`, so two ticks cannot resolve the same hold twice. */

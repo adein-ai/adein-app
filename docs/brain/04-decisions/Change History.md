@@ -1,5 +1,73 @@
 # Change History
 
+## 2026-09-14: one reporting scope for every visibility number (branch `fix/scan-based-visibility`, not pushed)
+
+Founder instruction: same answers on every surface; dry-run accounts use the latest completed scan,
+real customers the published reporting period. Detail and the per-surface audit in [[Reporting Scope]].
+
+- New `lib/visibility/v3/reporting-scope.ts` (`loadReportingScope`, `cohortFromRows`,
+  `coveringWindowDays`); `isDryRunWorkspace` moved there from `scan-store.ts`.
+- `buildRunSeries` takes the run inventory and skips scans with a run still open;
+  `settledScheduledBatchRows` and `scanBatchRows` added in `headline.ts`.
+- Overview and Visibility page cards, the Competitors page (new default "Reporting period" button;
+  7d and 30d kept) and Insights (label shows the scope) all read the scope. Insights'
+  `buildPresenceScore` now takes current and previous cohorts; `buildPromptRanking` accepts them.
+- Engine tiles and Brand Battle take a `sliceWindowDays` so a published period that ended days
+  ago is never clipped by the plan window.
+- Verified read-only on Dot & Key: Overview 33.33 = leaderboard 33.33 = Competitors 33.33 =
+  Insights 33.33 (Competitors' old 7-day default read 35.71).
+- Added reporting invariants that compare the headline, Overview ranking, competitor leaderboard
+  and Insights on one cohort: same numerator, denominator and percentage; all-indeterminate data
+  remains unmeasured rather than becoming 0%.
+- Round-1 review fixes (founder rulings): the v3 date picker and the Competitors 7d/30d toggle are
+  removed, the period control shows the fixed scope label (the scope is always the plan window);
+  the published override applies only when the scope is the published period; leaderboard
+  week-over-week reads live answers; a published period inside the loaded range is sliced, not
+  re-read.
+- Publication cohorts are now carried through the candidate, verification and published-headline
+  stores. Once the pending migration is applied, new publications pin their batch IDs and the exact
+  primary answer IDs; older rows retain the mismatch warning because their historic cohort cannot be
+  recovered.
+- Customer cleanup: the Overview has one AI Visibility KPI, a combined competitive-position KPI
+  (rank + share of voice), and owned citations first; Brand Battle leads with misses; Fresh Check is
+  explicitly an unpublished diagnostic; customer-facing visibility values include `%`.
+- Gates: TypeScript, 411 automated tests, Go API tests, lint and production build all pass.
+
+## 2026-09-14: old visibility composite removed everywhere (branch `fix/scan-based-visibility`, not pushed)
+
+Founder instruction: remove the old formula from everything and use the ruled one (mention rate).
+
+- **Root fix:** `aggregateVisibility` returns the mention rate as `score` (two decimals).
+  `computeCompositeScore`, the harmonic position quality, engine coverage in the score and the
+  `WEIGHT_*` constants are deleted. Every surface reading `score` follows: topic card, matrix,
+  per-engine chips, Competitors page, insights (competitor weakness, prompt ranking),
+  opportunities (per-engine and topic gaps), task attribution.
+- **Separate blends also removed:** Insights "AI Presence Score" (0.5 visibility + 0.3 SoV +
+  0.2 coverage) is now "Visibility" in %; the per-prompt score (45 + rank + sentiment) is now
+  100/0 per answer; the legacy "Why this score" weights strip and the `scoreBreakdown` field are
+  gone; the opportunities point estimate uses the full mention rate, not a 50% weight.
+- **Legacy (non-v3) path:** reads stored `mention_rate` instead of the stored composite `score`
+  / `visibility_score` for the fallback, previous scan, trend snapshots and engine tiles.
+- **Task attribution:** the aggregator version is stamped `<pipeline>+mention_rate`, so
+  baselines taken on the composite are voided ("measurement pipeline changed") rather than
+  differenced against mention-rate numbers.
+- **Copy:** "/100" and "visibility score" wording on topic, insights and opportunity text now
+  reads as a percentage of answers.
+- **Found by the round-1 adversarial review, fixed:** the notification bell printed the stored
+  composite `scans.score` as "visibility N%" (now `mention_rate`, or plain "Scan completed" when
+  missing); the Go API service (`services/api`, Render `theaeo-api`) had its own composite
+  (`ComputeCompositeScore`, weights, harmonic prompt score, "points out of 50/30/20" text). Go now
+  uses `ComputeVisibilityScore` (mention rate, two decimals) and a 100/0 per-answer score. The
+  breakdown's position and coverage points remain only as radar axes, never in the number.
+- **Found by round 2, fixed:** the Go dashboard's fallback headline, previous-scan delta, trend
+  and per-engine delta read stored `score` / `visibility_score` (composite on older rows); they
+  now read stored `mention_rate` (0..1, shown x100), skipping rows without one. Latent only:
+  that path runs when `NEXT_PUBLIC_API_URL` is set, which production leaves unset.
+- **Not changed:** two-decimal display (founder ruling, see [[Contradictions]]); site-health,
+  GEO audit and discovery scores (different metrics).
+- **Gates:** tsc clean, 403 tests pass, lint 0 errors, production build green; Go build, vet
+  and tests pass. No live UI pass: the local dev server reads production, which needs a founder yes.
+
 ## 2026-09-12 (evening): dashboard cleanup live; production prep for the dry run
 
 - **Dashboard, live on `main` at `aa3fe9f`** after the founder reviewed it on localhost:

@@ -29,6 +29,12 @@ be *suggested* to the customer but do not enter the denominator.
 **Display:** one decimal place, shown with the sample count and the period change. Two decimals were
 requested and rejected: at ~360 answers the smallest possible move is 0.28 points, so a second decimal
 cannot change on its own while the figure carries ±5 points of real uncertainty.
+**SUPERSEDED the same day:** the founder then ruled **two** decimals as a presentation choice, and
+two are implemented. See [[Contradictions]] (2026-09-08, decimal places).
+
+**Applied everywhere 2026-09-14:** the composite was removed from every remaining surface
+(topics, matrix, chips, Competitors page, insights, opportunities, attribution). See
+[[Change History]].
 
 **Rejected: adding repeats per prompt.** Profound measured an 11% visibility-precision gain for 10x
 the cost. Breadth and window pooling do the work instead.

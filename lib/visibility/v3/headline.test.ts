@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { METHODOLOGY_VERSION } from "./constants.ts";
-import { buildCandidateHeadline, buildFreshCheck, headlineEligibleRows, toObservations } from "./headline.ts";
+import { buildCandidateHeadline, buildFreshCheck, buildRunSeries, headlineEligibleRows, settledScheduledBatchRows, settledScheduledRows, toObservations } from "./headline.ts";
+import { baselineRows, cohortFromRows, coveringWindowDays } from "./reporting-scope.ts";
 import { loadCurrentHeadline, publishHeadline } from "./headline-store.ts";
 import type { PipelineDeps } from "./deps.ts";
 import type { PublishedHeadline } from "./publication.ts";
@@ -73,6 +74,15 @@ test("repeated fresh checks cannot move the published figure", () => {
   assert.equal(after.candidate?.analysedAnswers, 3);
 });
 
+test("the day-one baseline includes onboarding but excludes fresh checks and open runs", () => {
+  const onboarding = row({ kind: "onboarding", mentioned: true });
+  const scheduled = row({ kind: "scheduled", mentioned: false });
+  const fresh = row({ kind: "on_demand", mentioned: true });
+  const open = row({ kind: "scheduled", mentioned: true });
+  open.run.status = "running";
+  assert.deepEqual(baselineRows([onboarding, scheduled, fresh, open]), [onboarding, scheduled]);
+});
+
 // --- observations -----------------------------------------------------------------------
 
 test("indeterminate answers leave the denominator, no_surface stays in it", () => {
@@ -128,6 +138,8 @@ test("a candidate carries the period, the counts and the methodology identity", 
   assert.equal(build.candidate?.analysedAnswers, 4);
   assert.equal(build.candidate?.methodologyVersion, METHODOLOGY_VERSION);
   assert.equal(build.candidate?.periodStart, "2026-08-11T00:00:00.000Z");
+  assert.deepEqual(build.candidate?.cohortBatchIds, ["batch-1"]);
+  assert.deepEqual(build.candidate?.cohortAnswerIds, rows.map((item) => item.raw.id));
 });
 
 test("a mention without a determinable position is reported, not hidden", () => {
@@ -300,4 +312,54 @@ test("in-flight answers and completed siblings of an open batch cannot enter the
   const result = buildCandidateHeadline({ ...candidateInput([complete, running]), runs });
   assert.equal(result.candidate?.visibility, 0);
   assert.equal(result.candidate?.analysedAnswers, 1);
+});
+
+// --- reporting scope helpers (2026-09-14) -------------------------------------------------
+
+test("buildRunSeries leaves out a scan whose runs are still open", () => {
+  const rows = [
+    row({ kind: "on_demand", batchId: "done", mentioned: true, position: 1, at: "2026-09-13T10:00:00Z" }),
+    row({ kind: "on_demand", batchId: "running", mentioned: false, at: "2026-09-14T10:00:00Z" }),
+  ];
+  const runs = [
+    { batch_id: "done", status: "completed" },
+    { batch_id: "running", status: "submitted" },
+  ];
+  assert.deepEqual(buildRunSeries(rows, runs).map((p) => p.batchKey), ["done"]);
+  // Without the run inventory every batch with an analysed answer still counts (old behaviour).
+  assert.deepEqual(buildRunSeries(rows).map((p) => p.batchKey), ["done", "running"]);
+});
+
+test("settledScheduledBatchRows keeps every row of settled scheduled batches, observed or not", () => {
+  const rows = [
+    row({ kind: "scheduled", batchId: "b1" }),
+    row({ kind: "scheduled", batchId: "b1", status: "error", noAnalysis: true }),
+    row({ kind: "on_demand", batchId: "b2" }),
+  ];
+  assert.equal(settledScheduledBatchRows(rows).length, 2);
+  assert.equal(settledScheduledRows(rows).length, 1);
+});
+
+test("a reporting cohort's samples are exactly the answers the headline counts", () => {
+  const rows = [
+    row({ batchId: "b1", mentioned: true, position: 1 }),
+    row({ batchId: "b1", mentioned: false }),
+    row({ batchId: "b1", indeterminate: true }),
+    row({ batchId: "b1", branded: true, mentioned: true, position: 1 }),
+    row({ batchId: "b1", engine: "gemini", method: "api_fallback", mentioned: true, position: 1 }),
+    row({ batchId: "b1", engine: "gemini", method: "api", mentioned: false }),
+  ];
+  const cohort = cohortFromRows(rows, new Map(), { start: null, end: null, batchKey: "b1" });
+  const eligible = cohort.samples.filter((s) => !s.indeterminate);
+  const headline = toObservations(headlineEligibleRows(rows)).filter((o) => !o.branded);
+  assert.equal(eligible.length, headline.length);
+  assert.equal(eligible.filter((s) => s.brandMentioned).length, headline.filter((o) => o.mentioned).length);
+  assert.equal(cohort.brandBattle.length, 1);
+});
+
+test("coveringWindowDays reaches the oldest answer so builders never clip a cohort", () => {
+  const now = new Date("2026-09-14T12:00:00Z");
+  const samples = [{ sampledAt: "2026-08-10T00:00:00Z" }, { sampledAt: "2026-09-13T00:00:00Z" }] as never[];
+  assert.equal(coveringWindowDays(samples, now, 28), 37);
+  assert.equal(coveringWindowDays([], now, 28), 28);
 });

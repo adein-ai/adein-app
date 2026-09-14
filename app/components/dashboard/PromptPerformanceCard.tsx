@@ -162,7 +162,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                       style={{ width: `${Math.max(4, r.score)}%` }}
                     />
                   </span>
-                  <em className={`pp-score ${scoreClass(r.score)}`}>{r.score}</em>
+                  <em className={`pp-score ${scoreClass(r.score)}`}>{r.score}%</em>
                 </>
               ) : (
                 <em className="pp-score is-none">—</em>
@@ -250,7 +250,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                     <i style={{ width: `${g.avg}%` }} />
                   </span>
                   <span className="pp-group-meta">
-                    avg {g.avg}
+                    avg visibility {g.avg}%
                     {g.weak > 0 ? ` · ${g.weak} needs work` : " · all strong"}
                   </span>
                 </div>
@@ -289,7 +289,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                 <span className="pp-drawer-chip">Best position #{openPrompt.bestPosition}</span>
               ) : null}
               <span className="pp-drawer-chip">
-                Avg score {openPrompt.avgScore}
+                Avg visibility {openPrompt.avgScore}%
               </span>
             </div>
 
@@ -302,7 +302,7 @@ export function PromptPerformanceCard({ rows, brandName }: PromptPerformanceCard
                     <header>
                       <span className={`pp-echip pp-echip-${e}`}>{chipFor(e)}</span>
                       <b>{labelFor(e)}</b>
-                      <em className={`pp-score ${scoreClass(r.score)}`}>{r.score}</em>
+                      <em className={`pp-score ${scoreClass(r.score)}`}>{r.score}%</em>
                       <span className="pp-answer-tags">
                         {r.noSurface ? "No answer surface shown" : r.mentioned ? "Mentioned" : "Not mentioned"}
                         {r.position ? ` · #${r.position}` : ""}

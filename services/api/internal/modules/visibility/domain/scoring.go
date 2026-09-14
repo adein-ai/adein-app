@@ -45,21 +45,20 @@ func ComputeLLMCoverage(llmsWithMention, trackedLLMCount int) float64 {
 	return (float64(llmsWithMention) / float64(trackedLLMCount)) * 100
 }
 
-func ComputeCompositeScore(components Components) float64 {
-	raw := components.MentionRate*WeightMention +
-		components.PositionQuality*WeightPosition +
-		components.LLMCoverage*WeightLLMCoverage
-	return math.Round(raw*10) / 10
+// ComputeVisibilityScore is the only visibility formula: mentioned answers / analysed answers x 100,
+// kept to two decimals (founder ruling 2026-09-08). The 0.5/0.3/0.2 composite was removed on
+// 2026-09-14. Position and engine coverage stay as separate components, never blended in.
+func ComputeVisibilityScore(components Components) float64 {
+	return math.Round(components.MentionRate*100) / 100
 }
 
-func ComputePromptScore(mentioned bool, position *float64) int {
-	if !mentioned || position == nil || *position <= 0 {
-		if mentioned {
-			return 50
-		}
-		return 0
+// ComputePromptScore is one answer's visibility on the headline's scale: 100 when it mentions
+// the brand, 0 when it does not, so averages over answers equal the mention rate.
+func ComputePromptScore(mentioned bool, _ *float64) int {
+	if mentioned {
+		return 100
 	}
-	return int(math.Round(HarmonicPositionScore(*position)))
+	return 0
 }
 
 func CompetitorMentionedInSample(sample SampleInput, competitorName string) bool {

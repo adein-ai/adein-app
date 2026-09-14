@@ -2,7 +2,23 @@
 
 The core metric. Everything else in the product is downstream of it.
 
-## The formula (locked)
+## The formula (locked 2026-09-08, applied everywhere 2026-09-14)
+
+```
+visibility = mentioned answers ÷ analysed answers × 100
+```
+
+Pure mention rate, the same method Peec uses. Analysed answers exclude branded prompts (they go
+to Brand Battle) and indeterminate answers. An empty set is null ("not measured yet"), never 0.
+Share of voice is separate: `your mentions ÷ (your mentions + tracked competitors' mentions) × 100`.
+Position is reported on its own (prominence, average rank) and never blended in.
+
+Since 2026-09-14 the shared aggregator (`lib/visibility/aggregator.ts`) returns this as `score`,
+so the headline, trend, engine tiles and chips, topics, the engine-by-brand matrix, the
+Competitors page, insights, opportunities and task attribution all show one quantity. Display is
+two decimals (see [[Contradictions]], 2026-09-08). CONFIRMED against code 2026-09-14.
+
+### SUPERSEDED: the 50/30/20 composite (kept for history)
 
 ```
 visibility = (mention_rate × 0.50) + (position_quality × 0.30) + (llm_coverage × 0.20)
@@ -44,7 +60,10 @@ below every chip** — this confused us once and is documented, not a bug.
 Brand detection is exact match + alias list. Aliases matter enormously: a missing alias
 silently undercounts the score, which is why the alias editor is surfaced in [[Workspace Hub]].
 
-## Score breakdown strip ("reason everything")
+## Score breakdown strip: REMOVED 2026-09-14
+
+The weights strip below explained the composite and was deleted with it. The v3 hero keeps its
+plain "N of M analysed answers mentioned you" line instead. History:
 
 Under the visibility hero: `Why this score: 100 Mentioned ×0.5 · 94 Position ×0.3 ·
 100 Engine coverage ×0.2 = 98.2`, fed by the **real** headline components and weight constants
@@ -53,7 +72,11 @@ Hidden under platform filters, because it explains only the composite.
 
 Publishing our own weights openly is a deliberate trust differentiator — no competitor does it.
 
-## Per-prompt score (different formula)
+## Per-prompt score: replaced 2026-09-14
+
+`computePromptScore` is now 100 when the answer mentions the brand and 0 when it does not, so a
+prompt's or topic's average is exactly its mention rate. Rank and sentiment are shown beside
+the answer, not folded in. The superseded blend, for history:
 
 `computePromptScore`: mentioned base 45 + rank term (35/position; unknown rank 10) +
 sentiment (positive 20 / neutral 10 / negative 0).

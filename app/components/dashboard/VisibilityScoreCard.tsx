@@ -39,7 +39,7 @@ export function VisibilityScoreCard({
   return (
     <div className="dash-card">
       <div className="dash-card-header">
-        <div className="dash-card-title">AI Visibility Score</div>
+        <div className="dash-card-title">AI Visibility</div>
         <div className="dash-card-sub">Trend over {dateRangeLabel.toLowerCase()}</div>
       </div>
 
@@ -84,7 +84,7 @@ export function VisibilityScoreCard({
           />
           {methodChanges.length > 0 && trend.length >= 2 ? (
             <p className="dash-trend-note">
-              Diamond markers: collection method changed on that day. Scores across the two paths are not directly
+              Diamond markers: collection method changed on that day. Visibility across the two paths is not directly
               comparable.
             </p>
           ) : null}
@@ -120,7 +120,7 @@ function ScoreChart({
       <div className="dash-empty-state">
         <p className="dash-empty-copy">
           No trend to plot for this period. No answers were analysed in the window, so there is no
-          time series behind the score yet. The chart appears once at least one day of results lands.
+          visibility time series yet. The chart appears once at least one day of results lands.
         </p>
       </div>
     );
@@ -159,7 +159,7 @@ function ScoreChart({
       className="dash-chart-svg"
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label="Visibility score trend chart"
+      aria-label="Visibility trend chart"
     >
       {yTicks.map((tick) => {
         const y = padY + chartH - ((tick - min) / range) * chartH;

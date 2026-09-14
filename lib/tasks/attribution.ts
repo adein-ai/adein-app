@@ -163,8 +163,14 @@ function expectedCountFor(task: TaskLike): number {
  * compared against a different measurement basis.
  */
 export function aggregatorVersionFor(workspaceId: string): string {
-  return isV3EnabledForWorkspace(workspaceId) ? SCORE_VERSION_V3 : SCORE_VERSION_V2;
+  const pipeline = isV3EnabledForWorkspace(workspaceId) ? SCORE_VERSION_V3 : SCORE_VERSION_V2;
+  // The suffix marks the visibility formula. Baselines taken while the aggregator returned the
+  // 0.5/0.3/0.2 composite carry no suffix, so they read as a different basis and are voided
+  // instead of being differenced against mention-rate numbers (formula change 2026-09-14).
+  return `${pipeline}+${VISIBILITY_FORMULA_BASIS}`;
 }
+
+const VISIBILITY_FORMULA_BASIS = "mention_rate";
 
 async function loadWindowSamples(
   workspaceId: string,
