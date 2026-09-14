@@ -1,6 +1,6 @@
 # Change History
 
-## 2026-09-14: one reporting scope for every visibility number (branch `fix/scan-based-visibility`, not pushed)
+## 2026-09-14: one reporting scope for every visibility number (branch `fix/scan-based-visibility`)
 
 Founder instruction: same answers on every surface; dry-run accounts use the latest completed scan,
 real customers the published reporting period. Detail and the per-surface audit in [[Reporting Scope]].
@@ -32,6 +32,9 @@ real customers the published reporting period. Detail and the per-surface audit 
   (rank + share of voice), and owned citations first; Brand Battle leads with misses; Fresh Check is
   explicitly an unpublished diagnostic; customer-facing visibility values include `%`.
 - Gates: TypeScript, 411 automated tests, Go API tests, lint and production build all pass.
+- Via Codex: commit `ed3cb35` pushed to `origin/fix/scan-based-visibility`; Vercel preview is
+  ready. The four nullable publication-cohort columns were applied and verified on production
+  Supabase. No production application deployment or `main` merge was performed.
 
 ## 2026-09-14: old visibility composite removed everywhere (branch `fix/scan-based-visibility`, not pushed)
 

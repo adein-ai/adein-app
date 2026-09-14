@@ -1,5 +1,6 @@
--- NOT APPLIED. Prepared 2026-09-14 for founder approval. Kept outside supabase/migrations/ so no
--- tool applies it by accident; move it into supabase/migrations/ when approved.
+-- APPLIED manually to production on 2026-09-14 with founder approval. Kept outside
+-- supabase/migrations/ pending the repository's migration-ledger reconciliation; the statements
+-- are idempotent and the live columns were verified after application.
 --
 -- Why: the shared reporting scope (lib/visibility/v3/reporting-scope.ts) recomputes a published
 -- period's answers from stored rows. That can differ from the stored figure when a scheduled batch
@@ -11,8 +12,7 @@
 -- reliably; they stay null and keep the recompute plus the mismatch warning). No RLS change: both
 -- tables are already service-role only (revoke all from anon, authenticated).
 --
--- Follow-up code is already present in the local branch. It is deliberately not deployable until
--- this migration is applied:
+-- Follow-up code is present in the deployed preview:
 --   1. headline.ts buildCandidateHeadline: return the batch ids and raw answer ids of
 --      headlineEligibleRows(rows, runs) with the candidate.
 --   2. headline-store.ts publishHeadline / openVerification: write the new columns; resolveVerification

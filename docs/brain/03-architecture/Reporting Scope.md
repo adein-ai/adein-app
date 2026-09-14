@@ -2,15 +2,13 @@
 
 One answer set per workspace that every visibility number is computed from, so the same formula
 ([[Visibility Score]]: mentioned answers ÷ analysed answers × 100) runs over the same answers on
-every surface. Code: `lib/visibility/v3/reporting-scope.ts` (`loadReportingScope`). Built
-2026-09-14 on `fix/scan-based-visibility`, not pushed. CONFIRMED against code and against Dot & Key
-production data (read-only) on 2026-09-14.
+every surface. Code: `lib/visibility/v3/reporting-scope.ts` (`loadReportingScope`). Built and
+pushed 2026-09-14 on `fix/scan-based-visibility`; the matching production schema change is applied.
+CONFIRMED against code and against Dot & Key production data (read-only) on 2026-09-14.
 
-**Status: code complete; migration not applied.** New publications will store their exact batch and
-answer cohort as soon as the prepared migration
-`supabase/pending/20260915120000_visibility_headline_cohort.sql` is approved and applied. Existing
-published rows have no reconstructable cohort, so they retain the explicit recompute/mismatch
-warning described below.
+**Status: code and schema complete; preview deployment ready.** New publications store their exact
+batch and answer cohort. Existing published rows have no reconstructable cohort, so they retain the
+explicit recompute/mismatch warning described below.
 
 ## The rule
 

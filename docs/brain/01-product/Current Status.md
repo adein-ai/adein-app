@@ -1,13 +1,14 @@
 # Current Status
 
-## 2026-09-14: visibility reporting cleanup ready locally, not deployed
+## 2026-09-14: visibility reporting cleanup preview-deployed; production unchanged
 
 The `fix/scan-based-visibility` working tree now has one customer-facing AI Visibility measure,
 invariant coverage for equal numerator/denominator/percentage across comparable surfaces, a
 day-one baseline that excludes Fresh Checks and open runs, clearer Overview/Citations/Brand Battle
 cards, and Fresh Check labelled as an unpublished diagnostic. TypeScript, 411 tests, lint, Go API
-tests and a production build pass. The exact-publication-cohort migration remains prepared under
-`supabase/pending/` and is **not applied**; it is required before this branch can safely be deployed.
+tests and a production build pass. The exact-publication-cohort schema change was applied to the
+production database (four nullable columns, verified present); `ed3cb35` is live as a ready Vercel
+**preview**. Production remains on `main` until the preview dashboard is signed into and checked.
 
 ## 2026-09-14: Oxylabs callbacks live, Oxylabs trial expired, test-run dashboard fixes
 
