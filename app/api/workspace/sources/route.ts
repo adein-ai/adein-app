@@ -53,7 +53,9 @@ export async function GET(request: Request) {
       loadWorkspaceContext(workspaceId, {
         windowDays,
         includeAnswerText: true,
-        minWindowDays: windowDays,
+        // Widened to two windows so the previous window can be read back for the
+        // "vs previous N days" deltas. Everything below still filters to its own window.
+        minWindowDays: windowDays * 2,
       }),
       supabase
         .from("competitors")
@@ -67,6 +69,13 @@ export async function GET(request: Request) {
       context;
 
     const now = new Date();
+    const windowStartMs = now.getTime() - windowDays * 86_400_000;
+    const isPriorWindow = (sampledAt: string) => {
+      const ts = new Date(sampledAt).getTime();
+      return !Number.isNaN(ts) && ts < windowStartMs;
+    };
+    // Answers older than the requested window belong to the previous-window read only.
+    const sampleCount = samples.filter((s) => !isPriorWindow(s.sampledAt)).length;
     const rows = buildSourceRows(samples, brandWebsiteUrl, windowDays, now);
     const mix = buildSourceMix(rows);
     const gap = buildCitationGap(
@@ -165,11 +174,28 @@ export async function GET(request: Request) {
         : [];
     const summary = buildCitationSummary(rows, mix, gap, health, brandFoundPct);
 
+    // Read-only previous window: the same rows builder, anchored one window back.
+    // Present only when that window holds citations, so a first scan shows no trend.
+    const priorNow = new Date(windowStartMs);
+    const priorRows = buildSourceRows(samples, brandWebsiteUrl, windowDays, priorNow);
+    const priorDomains: Record<string, number> = {};
+    for (const row of priorRows) {
+      priorDomains[row.domain] = (priorDomains[row.domain] ?? 0) + row.count;
+    }
+    const previous =
+      priorRows.length > 0
+        ? {
+            windowDays,
+            totalCitations: priorRows.reduce((sum, row) => sum + row.count, 0),
+            domains: priorDomains,
+          }
+        : null;
+
     return NextResponse.json(
       {
         brandName,
         windowDays,
-        sampleCount: samples.length,
+        sampleCount,
         pageChecksAvailable: pageChecks.available,
         generatedAt: now.toISOString(),
         summary,
@@ -177,6 +203,7 @@ export async function GET(request: Request) {
         health,
         sources,
         gap,
+        previous,
       },
       {
         // Per-user data, and a scan only lands every few hours — a minute of

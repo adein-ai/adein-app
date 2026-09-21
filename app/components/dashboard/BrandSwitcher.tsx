@@ -7,16 +7,6 @@ interface BrandSwitcherProps {
   plan: string;
 }
 
-function initials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "CB"
-  );
-}
-
 export function BrandSwitcher({ brandName, plan }: BrandSwitcherProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -35,15 +25,13 @@ export function BrandSwitcher({ brandName, plan }: BrandSwitcherProps) {
   return (
     <div className="dash-brandswitch-wrap" ref={ref}>
       <button type="button" className="dash-brandswitch" onClick={() => setOpen((v) => !v)}>
-        <span className="dash-brandswitch-avatar">{initials(label)}</span>
         <span className="dash-brandswitch-name">{label}</span>
         <i className="ti ti-chevron-down" aria-hidden="true" />
       </button>
       {open ? (
         <div className="dash-brandswitch-panel">
           <div className="dash-brandswitch-current">
-            <span className="dash-brandswitch-avatar">{initials(label)}</span>
-            <span className="dash-brandswitch-name">{label}</span>
+                <span className="dash-brandswitch-name">{label}</span>
             <i className="ti ti-check" aria-hidden="true" style={{ marginLeft: "auto", color: "var(--accent)" }} />
           </div>
           <button

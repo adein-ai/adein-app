@@ -69,3 +69,10 @@ both themes), 24px chip targets + focus-visible, aria-labels on placeholder-only
 
 ---
 *Sources: `docs/UI_Fixes.md` (2026-07-28 Workspace hub). Curated 2026-08-05.*
+
+
+## Shell and profile changes, coded locally (2026-09-22)
+- Sidebar is one uniform list: Overview (with its icon, larger and set apart), Visibility, Prompts, Competitors, Mentions, Sources, Traffic, Recommendations, Tasks, Site Health, Settings. No group labels, no icons except Overview, no brand logo tile. The brand name is a plain row at the top; the row at the bottom shows the brand name and opens a small menu (name, email, plan, My profile, Log out).
+- The top-right avatar button (which logged you out on click) is removed; Log out now lives in the profile menu.
+- Workspace tabs are now Brand, Team, Billing, Integrations. Methodology and Alerts are removed. The Engine status card moved from Alerts to the top of Integrations (`EngineStatusCard.tsx`). The alerts API is untouched. `/app/methodology` still redirects to the Workspace hub.
+- New "My profile" page (`ProfilePanel.tsx`, route `?section=profile`): your details (brand, plan), change email (Supabase confirmation link), change password (current password checked first). Delete account is shown but switched off until the founder decides what happens to the workspace, brands and scan history; when built it is immediate and irreversible and blocked while a plan is active.

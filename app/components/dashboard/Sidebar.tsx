@@ -8,6 +8,7 @@ import {
   type SidebarItem,
 } from "@/lib/dashboard-ui";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 interface SidebarProps {
   activeNav: string;
@@ -24,6 +25,7 @@ interface SidebarProps {
   userEmail?: string;
   plan?: string;
   onUpgrade?: () => void;
+  onLogout?: () => void;
 }
 
 /** A tab row is active on its exact hub + tab; a hub row on any tab of its hub. */
@@ -44,9 +46,31 @@ export function Sidebar({
   userEmail,
   plan,
   onUpgrade,
+  onLogout,
 }: SidebarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   const brand = brandName?.trim() ?? "";
-  const userName = userEmail?.split("@")[0]?.trim() ?? "";
+  const emailName = userEmail?.split("@")[0]?.trim() ?? "";
+  // The signed-in row is named for the brand, not the email. The email stays as a quiet subtitle in the menu.
+  const userName = brand || emailName;
   const planLabel = plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : null;
 
   const renderItem = (item: SidebarItem) => {
@@ -56,11 +80,12 @@ export function Sidebar({
       <button
         key={`${item.hub}:${tab ?? ""}`}
         type="button"
-        className={`dash-nav-item${active ? " active" : ""}`}
+        className={`dash-nav-item${active ? " active" : ""}${item.hub === "overview" ? "" : " dash-nav-item-plain"}`}
         onClick={() => (tab && onOpenTab ? onOpenTab(item.hub, tab) : onNavChange(item.hub))}
         aria-current={active ? "page" : undefined}
       >
-        <i className={`ti ${item.icon}`} aria-hidden="true" />
+        {/* Only Overview keeps its icon; every other row is text-only, aligned to the same text column. */}
+        {item.hub === "overview" ? <i className={`ti ${item.icon}`} aria-hidden="true" /> : null}
         <span className="dash-nav-text">{item.label}</span>
       </button>
     );
@@ -102,25 +127,12 @@ export function Sidebar({
       ) : null}
 
       <nav className="dash-nav" aria-label="Main navigation">
-        {SIDEBAR_SECTIONS.map((section) => (
-          <div
-            key={section.id}
-            className="dash-nav-section"
-            role={section.label ? "group" : undefined}
-            aria-labelledby={section.label ? `dash-nav-label-${section.id}` : undefined}
-          >
-            {section.label ? (
-              <div id={`dash-nav-label-${section.id}`} className="dash-nav-label">
-                {section.label}
-              </div>
-            ) : null}
-            {section.items.map(renderItem)}
-          </div>
-        ))}
+        <div className="dash-nav-section">
+          {[...SIDEBAR_SECTIONS.flatMap((section) => section.items), SIDEBAR_SETTINGS_ITEM].map(renderItem)}
+        </div>
       </nav>
 
       <div className="dash-side-foot">
-        {renderItem(SIDEBAR_SETTINGS_ITEM)}
         {onUpgrade && plan !== "pro" ? (
           <button type="button" className="dash-side-upgrade" onClick={onUpgrade}>
             <i className="ti ti-sparkles" aria-hidden="true" />
@@ -128,14 +140,61 @@ export function Sidebar({
           </button>
         ) : null}
         {userName ? (
-          <div className="dash-side-user" title={userEmail}>
-            <span className="dash-side-user-avatar" aria-hidden="true">
-              {userName.slice(0, 2).toUpperCase()}
-            </span>
-            <span className="dash-side-user-meta">
-              <span className="dash-side-user-name">{userName}</span>
-              {planLabel ? <span className="dash-side-user-plan">{planLabel}</span> : null}
-            </span>
+          <div className="dash-usermenu-wrap" ref={menuRef}>
+            {menuOpen ? (
+              <div className="dash-usermenu" role="menu">
+                <div className="dash-usermenu-head">
+                  <span className="dash-usermenu-name">{userName}</span>
+                  <span className="dash-usermenu-email">{userEmail}</span>
+                  {planLabel ? <span className="dash-usermenu-plan">{planLabel}</span> : null}
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dash-usermenu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onNavChange("profile");
+                  }}
+                >
+                  My profile
+                </button>
+                {onLogout ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dash-usermenu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogout();
+                    }}
+                  >
+                    Log out
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className="dash-side-user"
+              title={userEmail || undefined}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <span className="dash-side-user-avatar" aria-hidden="true">
+                {userName
+                  .split(/\s+/)
+                  .filter((w) => /[\p{L}\p{N}]/u.test(w))
+                  .slice(0, 2)
+                  .map((w) => (w.match(/[\p{L}\p{N}]/u)?.[0] ?? "").toUpperCase())
+                  .join("")}
+              </span>
+              <span className="dash-side-user-meta">
+                <span className="dash-side-user-name">{userName}</span>
+                {planLabel ? <span className="dash-side-user-plan">{planLabel}</span> : null}
+              </span>
+            </button>
           </div>
         ) : null}
       </div>

@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/auth-client";
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
+import { EngineStatusCard } from "@/app/components/dashboard/EngineStatusCard";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type { V3EngineTile } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
@@ -108,6 +109,8 @@ export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBil
         <h1 className="dash-page-title">Integrations</h1>
         <p className="dash-page-sub">Connect data sources to enrich your dashboard.</p>
       </header>
+
+      <EngineStatusCard />
 
       {state !== "loading" && enginesLoaded ? (
         (() => {

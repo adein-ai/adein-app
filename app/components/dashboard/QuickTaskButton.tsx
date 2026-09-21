@@ -20,7 +20,17 @@ export interface QuickTaskContext {
 
 type State = "idle" | "open" | "saving" | "done" | "exists" | "error";
 
-export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
+export function QuickTaskButton({
+  context,
+  triggerLabel,
+  triggerClassName,
+}: {
+  context: QuickTaskContext;
+  /** Optional: replaces the default "+ Task" trigger text (and drops the plus icon). */
+  triggerLabel?: string;
+  /** Optional: replaces the default trigger class. */
+  triggerClassName?: string;
+}) {
   const [state, setState] = useState<State>("idle");
   const [title, setTitle] = useState(context.title);
   const [note, setNote] = useState("");
@@ -93,7 +103,7 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
       <button
         type="button"
         ref={btnRef}
-        className="qt-btn"
+        className={triggerClassName ?? "qt-btn"}
         onClick={() => {
           if (state === "open") {
             setState("idle");
@@ -117,7 +127,13 @@ export function QuickTaskButton({ context }: { context: QuickTaskContext }) {
         aria-haspopup="dialog"
         aria-expanded={state === "open"}
       >
-        <i className="ti ti-plus" aria-hidden="true" /> Task
+        {triggerLabel ? (
+          triggerLabel
+        ) : (
+          <>
+            <i className="ti ti-plus" aria-hidden="true" /> Task
+          </>
+        )}
       </button>
 
       {state === "open" || state === "saving" || state === "error" ? (

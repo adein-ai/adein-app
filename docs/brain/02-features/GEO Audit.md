@@ -80,3 +80,7 @@ ended 4/4 and clean.
 
 ---
 *Sources: `geo-audit/README.md`, `GEOAudit_DeepDive.docx`, `Health_Audit_PRD_Update.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Site Health is one page (`SiteHealthPanel.tsx`, `sh-*` CSS): headline band, score by area, and one control for Fixes, Pages, AI access and Duplicates, with right-side drawers. The Audit and Issues sub-tabs are gone; the crawler sentence is the locked wording. Create task uses a local button calling the same quick-create API with the `site-health:*` origin signatures.
+- Not covered: the audit running state does not survive leaving the page; restored audits carry no per-area scores.

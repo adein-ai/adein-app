@@ -83,3 +83,8 @@ brand, which is worse than letting an odd name through.
 
 ---
 *Sources: `competitor-analysis/README.md`, `C_Share_of_Voice_PRD_Update.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05; sanity net added 2026-08-10.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Competitors is rebuilt (`CompetitorsPanel.tsx`, `CompetitorBattleground.tsx`, `cp-*` CSS): headline band, one continuous share-of-voice table, "Prompts you lose" accordion with Create task, tug-of-war head-to-head. Citation share is removed from this page.
+- Not built: "See how this moved" and "up N places" (the payload has no previous-scan share of voice or rank); Visibility column dropped.
+- Decision needed: Create task now dedupes per prompt (`competitors:they_win:<prompt>`), not per prompt, engine and rival.

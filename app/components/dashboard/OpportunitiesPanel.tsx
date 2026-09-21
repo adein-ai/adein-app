@@ -7,9 +7,16 @@ import type {
 } from "@/lib/briefs/boilerplate";
 import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
+import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
 import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import type { DashboardPayload } from "@/lib/types";
+import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+/*
+ * Recommendations, redesigned per docs/Dashboard Redesign/CHANGES.md (Section - Recommendations).
+ * Presentation only: same endpoints, same actions, same data. Null is never shown as zero.
+ */
 
 interface OpportunitiesPayload {
   storageAvailable: boolean;
@@ -19,61 +26,135 @@ interface OpportunitiesPayload {
   lockedCount: number;
 }
 
-type Filter =
-  | "all"
-  | "critical"
-  | "quickwins"
-  | "Content"
-  | "Technical"
-  | "Authority"
-  | "Monitoring"
-  | "fixed"
-  | "dismissed";
+type StatusTab = "todo" | "progress" | "done" | "dismissed";
+type Lens = "all" | "critical" | "quickwins" | "impact";
+type Grouping = "type" | "effort" | "flat";
 type Sort = "impact" | "newest" | "quickwins" | "confidence";
 
+interface TaskInfo {
+  measured: boolean;
+  kind: string | null;
+  before: number | null;
+  after: number | null;
+}
+
 const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
+const EFFORT_ORDER = ["5 min", "15 min", "30 min", "2 hours", "Half Day", "Developer"];
 
-/* KSE presentation layer (2026-07-27): asset identity per rec type,
-   transparent est-pts model, week's plan, impact×effort quadrant, proof. */
-const ASSET_FOR_REC: Record<string, { icon: string; label: string; tint: string }> = {
-  content_gap: { icon: "❓", label: "FAQ / CONTENT", tint: "amber" },
-  onpage_rewrite: { icon: "✍️", label: "REWRITE", tint: "purple" },
-  schema_fix: { icon: "🔧", label: "SCHEMA FIX", tint: "blue" },
-  freshness_decay: { icon: "🕰️", label: "REFRESH", tint: "purple" },
-  per_llm: { icon: "🤖", label: "ENGINE FIX", tint: "blue" },
-  prompt_recommendation: { icon: "🔍", label: "TRACK PROMPT", tint: "teal" },
-  cannibalization_fix: { icon: "🪓", label: "MERGE PAGES", tint: "purple" },
-  competitor_prompt_mining: { icon: "⛏️", label: "MINE PROMPTS", tint: "teal" },
-  citation_win: { icon: "📡", label: "CITATION WIN", tint: "teal" },
-  prompt_winback: { icon: "⚔️", label: "WIN-BACK", tint: "amber" },
-  offsite_action: { icon: "📣", label: "OFF-SITE", tint: "blue" },
-};
-
-function assetFor(recType: string, title: string) {
-  if (/\bvs\b/i.test(title)) return { icon: "⚖️", label: "COMPARISON", tint: "teal" };
-  return ASSET_FOR_REC[recType] ?? { icon: "💡", label: recType.replace(/_/g, " ").toUpperCase(), tint: "teal" };
+/** What you would build, in plain words, per recommendation type. */
+function assetFor(row: OpportunityRow): string {
+  if (/\bvs\b/i.test(row.title)) return "Comparison page";
+  switch (row.recType) {
+    case "content_gap":
+      return "FAQ / content page";
+    case "onpage_rewrite":
+      return "Page rewrite";
+    case "schema_fix":
+      return "Schema markup";
+    case "freshness_decay":
+      return "Page refresh";
+    case "per_llm":
+      return "Engine-specific content";
+    case "prompt_recommendation":
+      return "Tracked competitors";
+    case "competitor_prompt_mining":
+    case "prompt_winback":
+      return "Prompt content";
+    case "citation_win":
+      return "Listing or placement";
+    case "offsite_action":
+      return "Community post";
+    case "cannibalization_fix":
+      return "Merged page";
+    default:
+      return "Content";
+  }
 }
 
-const EFFORT_X: Record<string, number> = {
-  "5 min": 8, "15 min": 18, "30 min": 30, "2 hours": 48, "Half Day": 68, Developer: 88,
-};
-
-/** Transparent estimate: visibility is a mention rate, so winning a prompt moves it by about
-    that prompt's share of all tracked prompts. Capped so one card never promises the moon. */
-function estPts(affected: number, totalPrompts: number): number {
-  return Math.min(8, Math.round(((affected / Math.max(1, totalPrompts)) * 100) * 10) / 10);
+interface GroupDef {
+  key: string;
+  label: string;
+  note?: string;
 }
 
-export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void } = {}) {
+/** Groups are named by what you would build. */
+function typeGroupOf(row: OpportunityRow): GroupDef {
+  switch (row.recType) {
+    case "content_gap":
+      return row.affectedUrl
+        ? { key: "cited", label: "Get cited on other sites" }
+        : { key: "topic", label: "Cover a weak topic" };
+    case "citation_win":
+    case "offsite_action":
+      return { key: "cited", label: "Get cited on other sites" };
+    case "competitor_prompt_mining":
+    case "prompt_winback":
+      return { key: "rival", label: "Win prompts a rival holds" };
+    case "prompt_recommendation":
+      return { key: "track", label: "Track brands AI names", note: "setup, no content needed" };
+    case "per_llm":
+      return { key: "engine", label: "Fix one engine" };
+    case "freshness_decay":
+      return { key: "refresh", label: "Refresh a page" };
+    default:
+      return { key: "page", label: "Fix a page" };
+  }
+}
+const TYPE_ORDER = ["cited", "rival", "track", "engine", "topic", "page", "refresh"];
+
+function engineName(platform: string): string {
+  return (ENGINE_LABELS as Record<string, string>)[platform] ?? platform;
+}
+
+function formatDay(iso: string | null | undefined, withYear = true): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-GB", withYear ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+}
+
+function promptCount(row: OpportunityRow): number {
+  return row.affectedPrompts?.length ?? 0;
+}
+
+function plural(n: number, one: string, many?: string): string {
+  return `${n} ${n === 1 ? one : (many ?? `${one}s`)}`;
+}
+
+function confDot(conf: string): string {
+  return conf === "high" ? "g" : conf === "medium" ? "w" : "b";
+}
+
+function cap(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+interface SeriesPoint {
+  date: string;
+  value: number;
+}
+
+interface OpportunitiesPanelProps {
+  onOpenTasks?: () => void;
+  /** Unfiltered dashboard payload: scope line and the real visibility series. */
+  dashboard?: DashboardPayload | null;
+}
+
+export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: OpportunitiesPanelProps = {}) {
   const [data, setData] = useState<OpportunitiesPayload | null>(null);
   const [memoryCandidates, setMemoryCandidates] = useState<OpportunityRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [tab, setTab] = useState<StatusTab>("todo");
+  const [lens, setLens] = useState<Lens>("all");
+  const [grouping, setGrouping] = useState<Grouping>("type");
   const [sort, setSort] = useState<Sort>("impact");
   const [search, setSearch] = useState("");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [briefs, setBriefs] = useState<Record<string, string>>({});
@@ -81,16 +162,15 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
   const [briefLoading, setBriefLoading] = useState<string | null>(null);
   const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
-  const [totalPrompts, setTotalPrompts] = useState(20);
-  const [proof, setProof] = useState<Array<{
-    id: string; title: string; beforePct: number; afterPct: number;
-    aggregatePp: number; final: boolean;
-  }>>([]);
+  const [totalPrompts, setTotalPrompts] = useState<number | null>(null);
+  const [portfolioTotal, setPortfolioTotal] = useState<number | null>(null);
+  const [taskInfo, setTaskInfo] = useState<Record<string, TaskInfo>>({});
   const [kit, setKit] = useState<BrandKitFields>({});
   const [kitValidation, setKitValidation] = useState<BrandKitValidation | null>(null);
   const [kitOpen, setKitOpen] = useState(false);
   const [kitSaving, setKitSaving] = useState(false);
   const [kitSaved, setKitSaved] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   const loadKit = useCallback(async () => {
     try {
@@ -177,8 +257,9 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed to load");
       setData(json as OpportunitiesPayload);
+      setLoadError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load");
+      setLoadError(err instanceof Error ? err.message : "Failed to load");
     } finally {
       setLoading(false);
     }
@@ -242,19 +323,38 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
     void load();
   }, [load]);
 
+  const storageOk = Boolean(data?.storageAvailable);
+  const activeAll = useMemo(
+    () => (data && data.storageAvailable ? data.active : (memoryCandidates ?? [])),
+    [data, memoryCandidates]
+  );
+  const resolvedAll = useMemo(() => (data && data.storageAvailable ? data.resolved : []), [data]);
+  const lockedCount = data && data.storageAvailable ? data.lockedCount : 0;
+  const openRows = useMemo(() => activeAll.filter((r) => !r.locked), [activeAll]);
+
+  const tabRows = useMemo(() => {
+    if (tab === "todo") return openRows.filter((r) => r.status === "detected" || r.status === "viewed");
+    if (tab === "progress") return openRows.filter((r) => r.status === "in_progress");
+    if (tab === "done") return resolvedAll.filter((r) => r.status === "fixed");
+    return resolvedAll.filter((r) => r.status === "dismissed");
+  }, [tab, openRows, resolvedAll]);
+
+  const tabCounts = useMemo(
+    () => ({
+      todo: openRows.filter((r) => r.status === "detected" || r.status === "viewed").length,
+      progress: openRows.filter((r) => r.status === "in_progress").length,
+      done: resolvedAll.filter((r) => r.status === "fixed").length,
+      dismissed: resolvedAll.filter((r) => r.status === "dismissed").length,
+    }),
+    [openRows, resolvedAll]
+  );
+
   const rows = useMemo(() => {
-    const source =
-      data && data.storageAvailable
-        ? filter === "fixed" || filter === "dismissed"
-          ? data.resolved.filter((r) => r.status === filter)
-          : data.active
-        : (memoryCandidates ?? []);
-    let filtered = source;
-    if (filter === "critical") filtered = source.filter((r) => r.critical);
-    else if (filter === "quickwins")
-      filtered = source.filter((r) => r.displayPriority === "Quick Win");
-    else if (["Content", "Technical", "Authority", "Monitoring"].includes(filter))
-      filtered = source.filter((r) => r.category === filter);
+    let filtered = tabRows;
+    if (lens === "critical") filtered = filtered.filter((r) => r.critical);
+    else if (lens === "quickwins") filtered = filtered.filter((r) => r.displayPriority === "Quick Win");
+    else if (lens === "impact")
+      filtered = filtered.filter((r) => r.estimatedGain === "Very High" || r.estimatedGain === "High");
 
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -266,18 +366,62 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
     }
 
     return [...filtered].sort((a, b) => {
-      if (sort === "newest")
-        return b.firstDetectedAt.localeCompare(a.firstDetectedAt);
+      if (tab === "done") return (b.fixedAt ?? "").localeCompare(a.fixedAt ?? "");
+      if (sort === "newest") return b.firstDetectedAt.localeCompare(a.firstDetectedAt);
       if (sort === "quickwins")
         return (
-          Number(b.displayPriority === "Quick Win") -
-            Number(a.displayPriority === "Quick Win") || b.rankScore - a.rankScore
+          Number(b.displayPriority === "Quick Win") - Number(a.displayPriority === "Quick Win") ||
+          b.rankScore - a.rankScore
         );
       if (sort === "confidence")
-        return CONF_ORDER[b.confidence] - CONF_ORDER[a.confidence] || b.rankScore - a.rankScore;
+        return (CONF_ORDER[b.confidence] ?? 0) - (CONF_ORDER[a.confidence] ?? 0) || b.rankScore - a.rankScore;
       return b.rankScore - a.rankScore;
     });
-  }, [data, memoryCandidates, filter, sort, search]);
+  }, [tabRows, lens, search, sort, tab]);
+
+  const lensCounts = useMemo(
+    () => ({
+      critical: tabRows.filter((r) => r.critical).length,
+      quickwins: tabRows.filter((r) => r.displayPriority === "Quick Win").length,
+    }),
+    [tabRows]
+  );
+
+  const summary = useMemo(() => {
+    const quickWins = openRows.filter((r) => r.displayPriority === "Quick Win");
+    const critical = openRows.filter((r) => r.critical);
+    const types = new Set(openRows.map((r) => typeGroupOf(r).key));
+    const uniquePrompts = new Set(
+      openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.trim().toLowerCase()))
+    );
+    const byImpactThenPrompts = (a: OpportunityRow, b: OpportunityRow) =>
+      b.impact - a.impact || promptCount(b) - promptCount(a);
+    return {
+      quickWins,
+      critical,
+      types: types.size,
+      touched: uniquePrompts.size,
+      topQuick: [...quickWins].sort(byImpactThenPrompts).slice(0, 3),
+      topImpact: [...openRows].sort(byImpactThenPrompts).slice(0, 3),
+    };
+  }, [openRows]);
+
+  const groups = useMemo(() => {
+    if (grouping === "flat" || tab === "done") return [] as Array<GroupDef & { rows: OpportunityRow[] }>;
+    const map = new Map<string, GroupDef & { rows: OpportunityRow[] }>();
+    for (const row of rows) {
+      const def: GroupDef = grouping === "type" ? typeGroupOf(row) : { key: `e:${row.effort}`, label: row.effort };
+      const existing = map.get(def.key);
+      if (existing) existing.rows.push(row);
+      else map.set(def.key, { ...def, rows: [row] });
+    }
+    const order = (g: GroupDef) => {
+      if (grouping === "type") return TYPE_ORDER.indexOf(g.key);
+      const i = EFFORT_ORDER.indexOf(g.key.slice(2));
+      return i === -1 ? 99 : i;
+    };
+    return [...map.values()].sort((a, b) => order(a) - order(b));
+  }, [rows, grouping, tab]);
 
   const expandedRow = useMemo(() => {
     if (!expanded) return null;
@@ -288,24 +432,6 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
       null
     );
   }, [expanded, data, memoryCandidates]);
-
-  const summary = useMemo(() => {
-    const active = data?.storageAvailable ? data.active : (memoryCandidates ?? []);
-    const open = active.filter((r) => !r.locked);
-    const quickWins = open.filter((r) => r.displayPriority === "Quick Win");
-    const critical = open.filter((r) => r.critical);
-    const highImpact = open.filter(
-      (r) => r.estimatedGain === "Very High" || r.estimatedGain === "High"
-    );
-    const top = open[0] ?? null;
-    // Opportunity Score = avg of top-10 (impact × confidence multiplier).
-    const top10 = [...open].sort((a, b) => b.rankScore - a.rankScore).slice(0, 10);
-    const score =
-      open.length >= 5
-        ? Math.min(100, Math.round(top10.reduce((a, r) => a + r.rankScore, 0) / top10.length))
-        : null;
-    return { open, quickWins, critical, highImpact, top, score };
-  }, [data, memoryCandidates]);
 
   async function act(row: OpportunityRow, action: string) {
     if (row.id.startsWith("mem-")) return;
@@ -346,6 +472,15 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
   }
 
   useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
+
+  useEffect(() => {
     void (async () => {
       try {
         const res = await apiFetch("/api/workspace/me");
@@ -355,769 +490,935 @@ export function OpportunitiesPanel({ onOpenTasks }: { onOpenTasks?: () => void }
           if (Number.isFinite(q) && q > 0) setTotalPrompts(q);
         }
       } catch {
-        // default stands
+        // falls back to the prompts seen in the payload
+      }
+      try {
+        // The tracked-prompt total comes from the same portfolio the Prompts page lists.
+        const res = await apiFetch("/api/workspace/prompts/portfolio");
+        if (res.ok) {
+          const json = await res.json();
+          const n = Array.isArray(json.portfolio?.rows) ? json.portfolio.rows.length : 0;
+          if (n > 0) setPortfolioTotal(n);
+        }
+      } catch {
+        // falls back to the prompts seen in the payload
       }
       try {
         const res = await apiFetch("/api/workspace/tasks");
         if (res.ok) {
           const json = await res.json();
-          const rows = Array.isArray(json.tasks) ? json.tasks : [];
-          setProof(
-            rows
-              .filter(
-                (t: {
-                  result?: { display?: string; beforePct?: number; afterPct?: number } | null;
-                  taskStatus?: string;
-                }) =>
-                  t.taskStatus !== "archived" &&
-                  t.result &&
-                  t.result.display !== "no_change" &&
-                  Number.isFinite(t.result.beforePct) &&
-                  Number.isFinite(t.result.afterPct)
-              )
-              .sort(
-                (a: { measurementStatus?: string }, b: { measurementStatus?: string }) =>
-                  Number(b.measurementStatus === "measured") -
-                  Number(a.measurementStatus === "measured")
-              )
-              .map((t: {
-                id: string; title: string;
-                result: { beforePct: number; afterPct: number; aggregatePp: number; kind?: string };
-                measurementStatus?: string;
-              }) => ({
-                id: t.id,
-                title: t.title,
-                beforePct: t.result.beforePct,
-                afterPct: t.result.afterPct,
-                aggregatePp: t.result.aggregatePp,
-                final: t.measurementStatus === "measured",
-              }))
-              .slice(0, 4)
-          );
+          const list = Array.isArray(json.tasks) ? json.tasks : [];
+          const info: Record<string, TaskInfo> = {};
+          for (const t of list as Array<{
+            opportunityId?: string | null;
+            result?: { kind?: string; beforePct?: number; afterPct?: number } | null;
+          }>) {
+            if (!t.opportunityId) continue;
+            const r = t.result;
+            const hasNums = Boolean(r) && Number.isFinite(r?.beforePct) && Number.isFinite(r?.afterPct);
+            info[t.opportunityId] = {
+              measured: hasNums,
+              kind: r?.kind ?? null,
+              before: hasNums ? (r!.beforePct as number) : null,
+              after: hasNums ? (r!.afterPct as number) : null,
+            };
+          }
+          setTaskInfo(info);
         }
       } catch {
-        // proof section simply hides
+        // Done tab simply shows no measured result
       }
     })();
   }, []);
 
   const quota = data?.quota;
-  const storageMissing = data ? !data.storageAvailable : false;
 
-  return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Opportunities</h1>
-        <p className="dash-page-sub">
-          Your deterministic AI optimization advisor, what matters, why it
-          matters, and the next action.
-        </p>
-      </header>
+  // Visibility series: the real published series in the payload, else the payload trend.
+  const series: SeriesPoint[] = useMemo(() => {
+    const pub = dashboard?.v3?.publishedSeries;
+    if (pub && pub.length > 0) {
+      return pub
+        .filter((p) => Number.isFinite(p.visibility))
+        .map((p) => ({ date: p.periodEnd, value: p.visibility }));
+    }
+    return (dashboard?.trend ?? [])
+      .filter((p) => Number.isFinite(p.score))
+      .map((p) => ({ date: p.date, value: p.score }));
+  }, [dashboard]);
 
-      {error ? <p className="dash-prompts-error">{error}</p> : null}
-      {storageMissing ? (
-        <p className="dash-prompts-error">
-          Results are not being saved, apply the latest database migration to
-          enable statuses and weekly quotas.
-        </p>
-      ) : null}
-      {notes.map((note) => (
-        <p key={note} className="dash-page-sub">
-          {note}
-        </p>
-      ))}
+  const shipMarks = useMemo(
+    () =>
+      resolvedAll
+        .filter((r) => r.status === "fixed" && r.fixedAt)
+        .map((r) => ({ id: r.id, title: r.title, at: r.fixedAt as string })),
+    [resolvedAll]
+  );
 
-      {data && data.active.length > 0 ? (
-        <div className="cb-verdict">
-          {(() => {
-            const openRows = data.active.filter((r) => !r.locked);
-            const uniquePrompts = new Set(
-              openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.trim().toLowerCase()))
-            );
-            const totalEst = estPts(uniquePrompts.size, totalPrompts);
-            return (
-              <div className="cb-verdict-main">
-                <span
-                  className="cb-verdict-rank"
-                  title={
-                    totalEst > 0
-                      ? `Transparent estimate: ${uniquePrompts.size} unique prompts these recommendations touch ÷ your ${totalPrompts} tracked prompts × the 50% mention-rate weight (capped).`
-                      : undefined
-                  }
-                >
-                  {totalEst > 0 ? `+${totalEst.toFixed(1)} pts` : openRows.length}
-                </span>
-                <span className="cb-verdict-copy">
-                  {totalEst > 0 ? "available across " : "open recommendation"}
-                  {totalEst > 0
-                    ? `${openRows.length} open recommendation${openRows.length === 1 ? "" : "s"}`
-                    : openRows.length === 1
-                      ? ""
-                      : "s"}
-                  {quota ? ` · ${quota.opensUsed}/${quota.opensLimit} opened this week` : ""}
-                  {data.lockedCount > 0 ? ` · ${data.lockedCount} locked` : ""}
-                </span>
-              </div>
-            );
-          })()}
-          {proof.length > 0 ? (
-            <span className="cb-verdict-clear">
-              <i className="ti ti-trending-up" aria-hidden="true" />
-              Track record: {proof.length} measured ·{" "}
-              {(
-                proof.reduce(
-                  (s2, t) => s2 + (Number.isFinite(t.aggregatePp) ? t.aggregatePp : 0),
-                  0
-                ) / proof.length
-              ).toFixed(1)}{" "}
-              pp avg
+  const distinctPromptTotal = useMemo(() => {
+    const set = new Set((dashboard?.promptAnalysis ?? []).map((p) => p.prompt.trim().toLowerCase()));
+    return set.size > 0 ? set.size : null;
+  }, [dashboard]);
+  const promptTotal = portfolioTotal ?? distinctPromptTotal ?? totalPrompts;
+
+  const scanDay = formatDay(dashboard?.lastScanAt);
+  const noScanYet = Boolean(dashboard) && dashboard!.scanCount === 0 && dashboard!.lastScanAt === null;
+  const scopeBits: string[] = [];
+  if (dashboard?.brandName) scopeBits.push(dashboard.brandName);
+  if (scanDay) scopeBits.push(`from the ${scanDay} scan`);
+  if (data) {
+    let openBit = `${openRows.length} open`;
+    if (summary.touched > 0 && promptTotal) openBit += `, touching ${summary.touched} of your ${promptTotal} tracked prompts`;
+    scopeBits.push(openBit);
+  }
+
+  function goToList(next: Lens) {
+    setTab("todo");
+    setLens(next);
+    setSearch("");
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const listReady = !loading && !loadError;
+  const kpiReady = !loading && !loadError && data !== null;
+
+  function renderRow(row: OpportunityRow) {
+    const quick = row.displayPriority === "Quick Win";
+    const prev = row.previousImpact;
+    const moved = prev !== null && prev !== undefined && prev !== row.impact;
+    return (
+      <tr
+        key={row.id}
+        className="rc-row"
+        tabIndex={0}
+        role="button"
+        aria-label={`Open ${row.title}`}
+        onClick={() => void openCard(row)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            void openCard(row);
+          }
+        }}
+      >
+        <td className="rc-c-title">
+          <span>{row.title}</span>
+          {moved ? (
+            <span className={`rc-move ${row.impact > (prev as number) ? "up" : "dn"}`}>
+              <i aria-hidden="true">{row.impact > (prev as number) ? "▲" : "▼"}</i> impact {prev} to {row.impact}
             </span>
-          ) : (
-            (() => {
-              const top = [...data.active].sort((a, b) => b.impact - a.impact)[0];
-              return top ? (
-                <span className="src-verdict-note">
-                  <i className="ti ti-bulb" aria-hidden="true" />
-                  Highest impact: {top.title}
-                </span>
-              ) : null;
-            })()
-          )}
-        </div>
-      ) : null}
+          ) : null}
+        </td>
+        <td><span className="rc-asset">{assetFor(row)}</span></td>
+        <td>
+          <span className="rc-pri">
+            <span className="rc-pri-l">
+              <i className={`rd-dot ${row.critical ? "b" : ""}`} style={row.critical ? undefined : { background: "var(--rd-t3)" }} />
+              {row.critical ? "Critical" : "Not critical"}
+            </span>
+            {quick ? <span className="rc-pri-s">Quick win</span> : null}
+          </span>
+        </td>
+        <td>{row.effort}</td>
+        <td><span className="rc-conf"><i className={`rd-dot ${confDot(row.confidence)}`} />{cap(row.confidence)}</span></td>
+        <td>{promptCount(row) > 0 ? promptCount(row) : "–"}</td>
+        <td className="rc-chev"><i className="ti ti-chevron-right" aria-hidden="true" /></td>
+      </tr>
+    );
+  }
 
-      {data && data.active.length > 0 ? (
-        <div className="kse-row">
-          <div className="dash-card kse-plan">
-            <div className="dash-card-title">This week&apos;s plan</div>
-            <div className="dash-card-sub">Top 3 by impact ÷ effort, finish these before opening more</div>
-            {[...data.active]
-              .filter((r) => !r.locked)
-              .sort(
-                (a, b) =>
-                  b.impact / (EFFORT_X[b.effort] ?? 50) - a.impact / (EFFORT_X[a.effort] ?? 50)
-              )
-              .slice(0, 3)
-              .map((row) => {
-                const asset = assetFor(row.recType, row.title);
-                return (
-                  <div key={row.id} className={`kse-hero tint-${asset.tint}`}>
-                    <div className="kse-hero-tile">
-                      <i aria-hidden>{asset.icon}</i>
-                      <span>{asset.label}</span>
-                    </div>
-                    <div className="kse-hero-main">
-                      <div className="kse-hero-title">{row.title}</div>
-                      <div className="kse-hero-why">{row.whyThisExists}</div>
-                      <div className="kse-hero-chips">
-                        <span className="chip-conf">{row.confidence} confidence</span>
-                        <span className="chip-eff">{row.effort}</span>
-                        <span className="chip-ev">
-                          {row.affectedPrompts?.length ?? 0} prompt
-                          {(row.affectedPrompts?.length ?? 0) === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="kse-hero-side">
-                      {estPts(row.affectedPrompts?.length ?? 0, totalPrompts) > 0 ? (
-                        <div className="kse-hero-gain">
-                          +{estPts(row.affectedPrompts?.length ?? 0, totalPrompts).toFixed(1)} pts
-                          <small>EST. GAIN</small>
-                        </div>
-                      ) : (
-                        <div className="kse-hero-gain is-muted">
-                          {row.estimatedGain}
-                          <small>EST. GAIN</small>
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        className="dash-btn dash-btn-primary"
-                        onClick={() => void openCard(row)}
-                        title="Opening a new card uses one of your weekly opens"
-                      >
-                        Open →
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-          <div className="dash-card kse-quad-card">
-            <div className="dash-card-title">Where to spend effort</div>
-            <div className="dash-card-sub">Impact vs effort · every open recommendation</div>
-            <div className="kse-quad">
-              <div className="kse-quad-v" />
-              <div className="kse-quad-h" />
-              <span className="kse-quad-lbl tl">QUICK WINS</span>
-              <span className="kse-quad-lbl tr">BIG BETS</span>
-              <span className="kse-quad-lbl bl">FILL-INS</span>
-              <span className="kse-quad-lbl br">SKIP FOR NOW</span>
-              {data.active.filter((r) => !r.locked).slice(0, 12).map((row, i) => {
-                const asset = assetFor(row.recType, row.title);
-                // small deterministic jitter so identical impact+effort dots
-                // don't stack unclickably
-                const x = (EFFORT_X[row.effort] ?? 50) + ((i % 3) - 1) * 3;
-                const y = 100 - Math.min(96, Math.max(6, row.impact));
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    className={`kse-dot${row.impact >= 50 && x <= 50 ? " hot" : ""}`}
-                    style={{ left: `${x}%`, top: `${y}%` }}
-                    title={`${row.title} · impact ${row.impact} · ${row.effort}`}
-                    onClick={() => void openCard(row)}
-                  >
-                    {asset.icon}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : null}
+  function renderRowTable(list: OpportunityRow[]) {
+    return (
+      <div className="rc-tw">
+        <table className="rc-tbl">
+          <colgroup>
+            <col />
+            <col style={{ width: 170 }} />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 84 }} />
+            <col style={{ width: 108 }} />
+            <col style={{ width: 68 }} />
+            <col style={{ width: 28 }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Recommendation</th>
+              <th>Asset to create</th>
+              <th>Priority</th>
+              <th>Effort</th>
+              <th>Confidence</th>
+              <th>Prompts</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>{list.map((row) => renderRow(row))}</tbody>
+        </table>
+      </div>
+    );
+  }
 
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <button
-            type="button"
-            className="dash-kit-toggle"
-            onClick={() => setKitOpen((prev) => !prev)}
-          >
+  function renderMiniCard(list: OpportunityRow[], showEffort: boolean) {
+    return (
+      <div className="rd-cd rc-mini">
+        {list.map((row) => (
+          <button key={row.id} type="button" className="rc-mini-row" onClick={() => void openCard(row)}>
+            <span className="rc-mini-main">
+              <span className="rc-mini-t">{row.title}</span>
+              <span className="rc-asset">{assetFor(row)}</span>
+            </span>
+            {showEffort ? <span className="rc-mini-e">{row.effort}</span> : null}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  function renderChart() {
+    if (series.length === 0) return null;
+    const latest = series[series.length - 1];
+    const latestDay = formatDay(latest.date);
+    if (series.length < 3) {
+      return (
+        <div className="rd-s">
+          <div className="rd-sh">
             <div>
-              <div className="dash-card-title">
-                Brand Kit{" "}
-                {kitValidation ? (
-                  <span className="dash-source-tag">
-                    {kitValidation.completeness}% complete
-                  </span>
-                ) : null}
-              </div>
-              <div className="dash-card-sub">
-                Briefs are written in this voice.{" "}
-                {kitValidation && !kitValidation.passed
-                  ? "Using generic brand voice for missing fields."
-                  : ""}
-              </div>
+              <h2>Visibility over time</h2>
             </div>
-            <span aria-hidden>{kitOpen ? "▴" : "▾"}</span>
+          </div>
+          <div className="rd-cd rc-bar-card">
+            <div className="rc-r">
+              <span className="rc-r-lab">{latestDay ? `Latest scan, ${latestDay}` : "Latest scan"}</span>
+              <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(100, latest.value))}%` }} /></span>
+              <span className="rc-r-val">{Math.round(latest.value)}%</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const W = 1080, H = 268, L = 48, R = 32, T = 28, B = 36;
+    const pw = W - L - R, ph = H - T - B;
+    const max = Math.max(...series.map((p) => p.value));
+    const yMax = Math.max(60, Math.ceil(max / 20) * 20);
+    const times = series.map((p) => new Date(p.date).getTime());
+    const t0 = times[0], t1 = times[times.length - 1];
+    const timeOk = times.every((t) => Number.isFinite(t)) && t1 > t0;
+    const xOf = (i: number) => L + (timeOk ? ((times[i] - t0) / (t1 - t0)) * pw : (i / (series.length - 1)) * pw);
+    const yOf = (v: number) => T + ph - (Math.max(0, Math.min(yMax, v)) / yMax) * ph;
+    const pts = series.map((p, i) => ({ x: xOf(i), y: yOf(p.value), p }));
+    const line = pts.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");
+    const ticks: number[] = [];
+    for (let v = 0; v <= yMax; v += 20) ticks.push(v);
+    // Label from the right, skipping any date that would sit on top of the one after it.
+    const showLabel = new Set<number>();
+    let keptX = Infinity;
+    for (let i = pts.length - 1; i >= 0; i--) {
+      if (keptX - pts[i].x >= 72) {
+        showLabel.add(i);
+        keptX = pts[i].x;
+      } else if (i === pts.length - 1) {
+        showLabel.add(i);
+        keptX = pts[i].x;
+      }
+    }
+    const marks = timeOk
+      ? shipMarks
+          .map((m) => ({ ...m, t: new Date(m.at).getTime() }))
+          .filter((m) => Number.isFinite(m.t) && m.t >= t0 && m.t <= t1)
+          .sort((a, b) => a.t - b.t)
+          .map((m) => ({ ...m, x: L + ((m.t - t0) / (t1 - t0)) * pw }))
+      : [];
+    const tintX = marks.length > 0 ? marks[0].x : null;
+    return (
+      <div className="rd-s">
+        <div className="rd-sh">
+          <div>
+            <h2>Visibility over time</h2>
+            {marks.length > 0 ? (
+              <p>Dashed lines mark the day you marked a recommendation done. Movement is observed next to the action, not proof it caused the change.</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="rd-cd rc-chart">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Visibility across completed scans" className="rc-svg">
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={L} x2={W - R} y1={yOf(v)} y2={yOf(v)} className="rc-grid" />
+                <text x={L - 10} y={yOf(v) + 4} textAnchor="end" className="rc-ax">{v}%</text>
+              </g>
+            ))}
+            {tintX !== null ? <rect x={tintX} y={T} width={W - R - tintX} height={ph} className="rc-tint" /> : null}
+            {marks.map((m, i) => (
+              <g key={m.id}>
+                <line x1={m.x} x2={m.x} y1={T} y2={T + ph} className="rc-ship" />
+                <text x={m.x + 6} y={T + 12 + (i % 2) * 14} className="rc-shiplab">
+                  {`Shipped: ${m.title.length > 34 ? `${m.title.slice(0, 33)}...` : m.title}`}
+                </text>
+              </g>
+            ))}
+            <path d={line} className="rc-line" fill="none" />
+            {pts.map((q, i) => {
+              const last = i === pts.length - 1;
+              return (
+                <g key={`${q.p.date}-${i}`}>
+                  <circle cx={q.x} cy={q.y} r={last ? 4.5 : 3.5} className={last ? "rc-pt-last" : "rc-pt"} />
+                  {last ? <text x={q.x} y={q.y - 12} textAnchor="end" className="rc-val">{Math.round(q.p.value)}%</text> : null}
+                  {showLabel.has(i) ? (
+                    <text x={q.x} y={H - 10} textAnchor={i === 0 ? "start" : last ? "end" : "middle"} className="rc-ax">
+                      {formatDay(q.p.date, false) ?? ""}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
+  function renderBrief(row: OpportunityRow) {
+    const brief = briefs[row.id] ?? row.brief;
+    const meta = briefMeta[row.id];
+    const briefError = briefErrors[row.id];
+    if (briefLoading === row.id) {
+      return (
+        <p className="rd-note">
+          <NarratedLine
+            steps={[
+              "Reading the recommendation...",
+              "Studying the evidence...",
+              kitValidation?.usable ? "Applying your brand voice..." : "Drafting in a generic voice...",
+              "Writing your brief...",
+              "Polishing...",
+            ]}
+            intervalMs={2800}
+          />
+        </p>
+      );
+    }
+    if (briefError) {
+      return (
+        <div>
+          <p className="rc-inline-err">{briefError}</p>
+          <button type="button" className="rd-btn" onClick={() => void generateBriefFor(row)}>
+            Retry generation
           </button>
         </div>
-        {kitOpen ? (
-          <div className="dash-kit-grid">
-            {BRAND_KIT_FIELDS.map((field) => (
-              <label key={field.key} className="dash-kit-field">
-                <span>{field.label}</span>
-                <textarea
-                  rows={2}
-                  value={kit[field.key] ?? ""}
-                  onChange={(e) =>
-                    setKit((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  }
-                />
-              </label>
-            ))}
-            <div className="dash-kit-actions">
-              {kitValidation?.warnings.map((warning) => (
-                <span key={warning} className="dash-page-sub">
-                  {warning}
-                </span>
-              ))}
-              <button
-                type="button"
-                className="dash-btn dash-btn-primary"
-                onClick={() => void saveKit()}
-                disabled={kitSaving}
-              >
-                {kitSaving ? "Saving…" : kitSaved ? "Saved ✓" : "Save Brand Kit"}
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <div>
-            <div className="dash-card-title">Opportunity summary</div>
-            <div className="dash-card-sub">
-              {quota
-                ? `${quota.opensUsed}/${quota.opensLimit} scorecard opens used this week (${quota.plan} plan, resets Monday)`
-                : "Scorecard opens are limited per week by plan"}
-            </div>
-          </div>
+      );
+    }
+    if (!brief) {
+      return (
+        <div className="rc-brief-empty">
+          <p>No brief has been generated yet.</p>
           <button
             type="button"
-            className="dash-btn dash-btn-primary"
-            onClick={() => void refresh()}
-            disabled={refreshing}
+            className="rd-btn"
+            onClick={() => void generateBriefFor(row)}
+            disabled={row.id.startsWith("mem-")}
           >
-            {refreshing ? "Detecting…" : "Refresh opportunities"}
+            Generate brief
           </button>
         </div>
-
-        <div className="dash-summary-stats">
-          <div>
-            <strong>{summary.score ?? "—"}</strong>
-            <span>opportunity score{summary.score === null ? " (collecting data…)" : ""}</span>
-          </div>
-          <div>
-            <strong>{summary.open.length}</strong>
-            <span>open opportunities</span>
-          </div>
-          <div>
-            <strong>{summary.critical.length}</strong>
-            <span>critical</span>
-          </div>
-          <div>
-            <strong>{summary.quickWins.length}</strong>
-            <span>quick wins</span>
-          </div>
-          <div>
-            <strong>{summary.highImpact.length}</strong>
-            <span>high impact</span>
-          </div>
-        </div>
-        {summary.top ? (
-          <p className="dash-insight">
-            Highest impact next action: {summary.top.title}
-          </p>
+      );
+    }
+    const words = brief.split(/\s+/).length;
+    const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
+    const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
+    const regenUsedThisWeek = Boolean(
+      row.briefRegeneratedAt &&
+        new Date(row.briefRegeneratedAt) >=
+          (() => {
+            const d = new Date();
+            const day = d.getUTCDay();
+            d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
+            d.setUTCHours(0, 0, 0, 0);
+            return d;
+          })()
+    );
+    let firstBreak = -1;
+    for (let i = 40; i < brief.length - 1; i++) {
+      if (
+        "!?.".includes(brief[i]) &&
+        brief[i + 1] === " " &&
+        brief.slice(i - 3, i + 1).toLowerCase() !== "e.g." &&
+        brief.slice(i - 3, i + 1).toLowerCase() !== "i.e."
+      ) {
+        firstBreak = i + 1;
+        break;
+      }
+    }
+    const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
+    const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
+    return (
+      <div className="rc-brief">
+        <p className="rd-note">
+          {usedKit ? "Written with your Brand Kit." : "Written in a generic voice."} {plural(row.evidence.length, "evidence item")}
+          {row.affectedTopic ? ` · Topic: ${row.affectedTopic}` : ""}
+          {row.affectedCompetitor ? ` · Competitor: ${row.affectedCompetitor}` : ""}
+        </p>
+        <p className="rc-brief-lead">{lead}</p>
+        {rest ? (
+          <details className="rc-brief-more">
+            <summary>Full brief</summary>
+            <div>{rest}</div>
+          </details>
         ) : null}
-        {quota ? (
-          <div className="dash-quota-meter" aria-hidden>
-            <div
-              style={{
-                width: `${Math.min(100, (quota.opensUsed / Math.max(1, quota.opensLimit)) * 100)}%`,
-              }}
-            />
-          </div>
-        ) : null}
-      </div>
-
-      {summary.quickWins.length > 0 ? (
-        <div className="dash-card">
-          <div className="dash-card-title">Quick wins</div>
-          <div className="dash-card-sub">High impact, low effort, start here.</div>
-          <div className="dash-quickwins">
-            {summary.quickWins.slice(0, 5).map((row) => (
-              <button
-                key={row.id}
-                type="button"
-                className="dash-quickwin-chip"
-                onClick={() => void openCard(row)}
-              >
-                ⚡ {row.title} <em>{row.effort}</em>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <div className="dash-opp-filters">
-            {(
-              [
-                ["all", "All"],
-                ["critical", "Critical"],
-                ["quickwins", "Quick Wins"],
-                ["Content", "Content"],
-                ["Technical", "Technical"],
-                ["Authority", "Authority"],
-                ["Monitoring", "Monitoring"],
-                ["fixed", "Fixed"],
-                ["dismissed", "Dismissed"],
-              ] as Array<[Filter, string]>
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={`dash-btn ${filter === value ? "dash-btn-primary" : ""}`}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="dash-opp-tools">
-            <input
-              className="dash-opp-search"
-              placeholder="Search keyword, competitor, URL…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <select
-              className="dash-opp-sort"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
+        <div className="rc-brief-foot">
+          <span className="rd-note">
+            {words} words · about {Math.max(1, Math.round(words / 220))} min read
+            {generatedAt ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}` : ""}
+          </span>
+          <span className="rc-brief-acts">
+            <button type="button" className="rd-btn" onClick={() => void copyBrief(row.id, brief)}>
+              {copied === row.id ? "Copied" : "Copy brief"}
+            </button>
+            <button
+              type="button"
+              className="rd-btn"
+              onClick={() => void generateBriefFor(row, true)}
+              disabled={regenUsedThisWeek || briefLoading === row.id}
+              title="Regenerate using the latest Brand Kit"
             >
-              <option value="impact">Highest impact</option>
-              <option value="newest">Newest</option>
-              <option value="quickwins">Quick wins</option>
-              <option value="confidence">Highest confidence</option>
-            </select>
-          </div>
+              {regenUsedThisWeek ? "Regenerated this week" : "Regenerate (1 per week)"}
+            </button>
+          </span>
         </div>
-
-        {loading ? <p className="dash-page-sub">Loading opportunities…</p> : null}
-        {!loading && rows.length === 0 ? (
-          <p className="dash-page-sub">
-            {summary.open.length === 0
-              ? "No opportunities yet, run a scan, then press Refresh opportunities."
-              : "Nothing matches this filter."}
-          </p>
-        ) : null}
-
-        <div className="dash-scorecards">
-          {rows.map((row) => (
-            <div
-              key={row.id}
-              className={`dash-scorecard${row.locked ? " locked" : ""}${row.critical ? " critical" : ""}`}
-            >
-              <button
-                type="button"
-                className="dash-scorecard-head"
-                onClick={() => void openCard(row)}
-                disabled={row.locked}
-              >
-                <div className="dash-scorecard-top">
-                  <span className="dash-source-tag">{row.recType.replace(/_/g, " ")}</span>
-                  {row.critical ? <span className="dash-check-no">critical</span> : null}
-                  <span className="dash-opp-impact">{row.impact}</span>
-                </div>
-                <strong>{row.title}</strong>
-                {!row.locked ? (
-                  <div className="dash-scorecard-meta">
-                    <span>{row.displayPriority}</span>
-                    <span>{row.effort}</span>
-                    <span>{row.estimatedGain} gain</span>
-                    <span>{"★".repeat(row.roiStars)}</span>
-                    <span>{row.confidence} confidence</span>
-                  </div>
-                ) : (
-                  <div className="dash-scorecard-meta">
-                    <span>Upgrade to unlock</span>
-                  </div>
-                )}
-                {row.blockedBy ? (
-                  <div className="dash-blocked-tag">
-                    Blocked by: Cannibalization recommendation
-                  </div>
-                ) : null}
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {data && data.lockedCount > 0 ? (
-          <p className="dash-page-sub">
-            {data.lockedCount} more detected, upgrade to unlock, or wait for
-            Monday&apos;s reset.
-          </p>
-        ) : null}
       </div>
+    );
+  }
 
-      {proof.length > 0 ? (
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <div>
-              <div className="dash-card-title">Proof, what following the engine did</div>
-              <div className="dash-card-sub">
-                Measured against frozen baselines at day 28 / day 60
-                {onOpenTasks ? " · full detail in Tasks" : ""}
-              </div>
-            </div>
-          </div>
-          <div className="kse-proof-grid">
-            {proof.map((t) => (
-              <div key={t.id} className="kse-proof-card">
-                <div className="kse-proof-head">
-                  <span className={`kse-proof-badge${t.final ? " final" : ""}`}>
-                    {t.final ? "✓ DAY-60 FINAL" : "⏱ EARLY SIGNAL"}
-                  </span>
-                  <span className="kse-proof-title">{t.title}</span>
-                </div>
-                <div className="kse-proof-nums">
-                  <b>{t.beforePct}%</b>
-                  <i className="ti ti-arrow-narrow-right" aria-hidden="true" />
-                  <b className="is-after">{t.afterPct}%</b>
-                  <span className={`kse-proof-delta${t.aggregatePp < 0 ? " neg" : ""}`}>
-                    {t.aggregatePp >= 0 ? "▲ +" : "▼ "}
-                    {Math.abs(t.aggregatePp)} pp
-                  </span>
-                  <svg viewBox="0 0 150 34" className="kse-proof-spark" aria-hidden="true">
-                    <path d="M0,24 C25,24 40,23 55,23" className="kse-spark-pre" fill="none" />
-                    <path
-                      d={`M55,23 C85,${23 - (t.aggregatePp > 0 ? 8 : -4)} 115,${23 - (t.aggregatePp > 0 ? 13 : -6)} 148,${23 - (t.aggregatePp > 0 ? 16 : -8)}`}
-                      className="kse-spark-post"
-                      fill="none"
-                    />
-                    <line x1="55" y1="4" x2="55" y2="30" className="kse-spark-ship" />
-                    <circle cx="148" cy={23 - (t.aggregatePp > 0 ? 16 : -8)} r="2.5" className="kse-spark-dot" />
-                  </svg>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {expandedRow && typeof document !== "undefined"
-        ? createPortal(
-        <div
-          className="kse-modal-scrim"
-          role="presentation"
-          onClick={() => setExpanded(null)}
-        >
-          <div
-            className="kse-modal"
-            role="dialog"
-            aria-label={expandedRow.title}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="kse-modal-head">
-              <div>
-                <span className="dash-source-tag">{expandedRow.recType.replace(/_/g, " ")}</span>
-                <h3>{expandedRow.title}</h3>
-                <div className="dash-scorecard-meta">
-                  <span>{expandedRow.displayPriority}</span>
-                  <span>{expandedRow.effort}</span>
-                  <span>{expandedRow.estimatedGain} gain</span>
-                  <span>{expandedRow.confidence} confidence</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="kse-modal-close"
-                onClick={() => setExpanded(null)}
-                aria-label="Close"
-              >
+  function renderDrawer(row: OpportunityRow) {
+    const evidence = (row.evidence ?? []) as Array<Record<string, string>>;
+    const evidencePrompts = evidence.filter((e) => e.prompt);
+    const engines = new Set(evidence.map((e) => e.platform).filter(Boolean));
+    const n = promptCount(row);
+    const bd = row.impactBreakdown ?? {};
+    const hasBd =
+      Number.isFinite(bd.affectedQueries) && Number.isFinite(bd.competitorDominance) && Number.isFinite(bd.visibilityGap);
+    const group = typeGroupOf(row);
+    const first = formatDay(row.firstDetectedAt, false);
+    const canAct = ["detected", "viewed", "in_progress"].includes(row.status);
+    return (
+      <div className="rc-scrim" role="presentation" onClick={() => setExpanded(null)}>
+        <aside className="rc-drawer" role="dialog" aria-label={row.title} onClick={(e) => e.stopPropagation()}>
+          <div className="rc-d-head">
+            <div className="rc-d-top">
+              <span className="rd-note">{group.label}{first ? ` · first seen ${first}` : ""}</span>
+              <button type="button" className="rc-x" aria-label="Close" onClick={() => setExpanded(null)}>
                 <i className="ti ti-x" aria-hidden="true" />
               </button>
             </div>
+            <h2 className="rc-d-title">{row.title}</h2>
+            <div className="rc-d-asset">Asset to create: <span className="rc-asset">{assetFor(row)}</span></div>
+            <div className="rc-d-meta">
+              <span className="rc-pri-l">
+                <i className={`rd-dot ${row.critical ? "b" : ""}`} style={row.critical ? undefined : { background: "var(--rd-t3)" }} />
+                {row.critical ? "Critical" : "Not critical"}
+              </span>
+              <span>{row.effort}</span>
+              <span className="rc-conf"><i className={`rd-dot ${confDot(row.confidence)}`} />{cap(row.confidence)}</span>
+              <span>{row.recommendedOwner}</span>
+            </div>
+          </div>
 
-            <div className="dash-scorecard-detail">
-              <p className="dash-issue-why">{expandedRow.whyThisExists}</p>
-              <p className="dash-issue-rec">→ {expandedRow.recommendation}</p>
-              {expandedRow.expectedOutcome ? (
-                <p className="dash-page-sub">Expected outcome: {expandedRow.expectedOutcome}</p>
-              ) : null}
-              {expandedRow.fixSteps.length > 0 ? (
-                <ol className="dash-fix-steps">
-                  {expandedRow.fixSteps.map((step) => (
+          <div className="rc-d-body">
+            {row.expectedOutcome || n > 0 ? (
+              <section className="rc-sec">
+                <h3>What you can get</h3>
+                <ul className="rc-ul">
+                  {row.expectedOutcome ? <li>{row.expectedOutcome}</li> : null}
+                  {n > 0 ? (
+                    <li>
+                      Reaches {n}{promptTotal ? ` of your ${promptTotal}` : ""} {n === 1 && !promptTotal ? "prompt" : "prompts"}
+                      {engines.size > 0 ? `, on ${plural(engines.size, "AI engine")}` : ""}
+                    </li>
+                  ) : null}
+                </ul>
+              </section>
+            ) : null}
+
+            {row.whyThisExists ? (
+              <section className="rc-sec">
+                <h3>Why this exists</h3>
+                <p>{row.whyThisExists}</p>
+              </section>
+            ) : null}
+
+            <section className="rc-sec">
+              <h3>What to do</h3>
+              <p className="rc-strong">{row.recommendation}</p>
+              {row.fixSteps.length > 0 ? (
+                <ol className="rc-ol">
+                  {row.fixSteps.map((step) => (
                     <li key={step}>{step}</li>
                   ))}
                 </ol>
               ) : null}
-              {expandedRow.evidence.length > 0 ? (
-                <details>
-                  <summary className="dash-source-path">Evidence ({expandedRow.evidence.length})</summary>
-                  <ul className="dash-gap-list">
-                    {expandedRow.evidence.slice(0, 6).map((item, index) => {
-                      const e = item as Record<string, string>;
-                      return (
-                        <li key={index}>
-                          <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic}</span>
-                          <em>{[e.platform, e.citation].filter(Boolean).join(" · ")}</em>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              ) : null}
-              <div className="dash-brief-slot">
-                {(() => {
-                  const row = expandedRow;
-                  const brief = briefs[row.id] ?? row.brief;
-                  const meta = briefMeta[row.id];
-                  const briefError = briefErrors[row.id];
-                  if (briefLoading === row.id) {
-                    return (
-                      <p className="dash-page-sub">
-                        <NarratedLine
-                          steps={[
-                            "Reading the recommendation…",
-                            "Studying the evidence…",
-                            kitValidation?.usable
-                              ? "Applying your brand voice…"
-                              : "Drafting in a generic voice…",
-                            "Writing your brief…",
-                            "Polishing…",
-                          ]}
-                          intervalMs={2800}
+              {row.blockedBy ? <p className="rd-note">Blocked by: {row.blockedBy}</p> : null}
+            </section>
+
+            {evidence.length > 0 ? (
+              <section className="rc-sec">
+                <h3>
+                  {evidencePrompts.length > 0 ? `The ${plural(evidencePrompts.length, "prompt")} behind it` : "The evidence behind it"}
+                  {row.confidenceSources ? <span className="rc-h-sub"> · {row.confidenceSources}</span> : null}
+                </h3>
+                <ul className="rc-ev">
+                  {evidence.slice(0, 8).map((e, index) => (
+                    <li key={index}>
+                      <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic ?? e.citation}</span>
+                      <em>
+                        {e.prompt
+                          ? e.platform ? engineName(e.platform) : ""
+                          : [e.platform ? engineName(e.platform) : "", e.citation].filter(Boolean).join(" · ")}
+                      </em>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {hasBd ? (
+              <section className="rc-sec">
+                <h3>How this was scored</h3>
+                <div className="rc-sc">
+                  <div className="rc-r">
+                    <span className="rc-r-lab">Prompts affected</span>
+                    <span className="rc-r-track"><i style={{ width: `${promptTotal ? Math.min(100, (bd.affectedQueries / promptTotal) * 100) : 0}%` }} /></span>
+                    <span className="rc-r-val">{bd.affectedQueries}</span>
+                  </div>
+                  <div className="rc-r">
+                    <span className="rc-r-lab">Rival dominance</span>
+                    <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(1, bd.competitorDominance)) * 100}%` }} /></span>
+                    <span className="rc-r-val">{bd.competitorDominance.toFixed(1)}</span>
+                  </div>
+                  <div className="rc-r">
+                    <span className="rc-r-lab">Visibility gap</span>
+                    <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(1, bd.visibilityGap)) * 100}%` }} /></span>
+                    <span className="rc-r-val">{bd.visibilityGap.toFixed(2)}</span>
+                  </div>
+                </div>
+                <p className="rd-note">Impact {row.impact} = prompts affected × rival dominance × visibility gap × 100, capped at 100.</p>
+              </section>
+            ) : null}
+
+            <section className="rc-sec">
+              <h3>Brief</h3>
+              {renderBrief(row)}
+              <div className="rc-kit">
+                <button type="button" className="rd-link" onClick={() => setKitOpen((prev) => !prev)} aria-expanded={kitOpen}>
+                  Brand Kit{kitValidation ? `, ${kitValidation.completeness}% complete` : ""}
+                  <i className={`ti ${kitOpen ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden="true" />
+                </button>
+                <p className="rd-note">
+                  Briefs are written in this voice.{kitValidation && !kitValidation.passed ? " A generic voice is used for missing fields." : ""}
+                </p>
+                {kitOpen ? (
+                  <div className="rc-kit-grid">
+                    {BRAND_KIT_FIELDS.map((field) => (
+                      <label key={field.key} className="rc-kit-field">
+                        <span>{field.label}</span>
+                        <textarea
+                          rows={2}
+                          value={kit[field.key] ?? ""}
+                          onChange={(e) => setKit((prev) => ({ ...prev, [field.key]: e.target.value }))}
                         />
-                      </p>
-                    );
-                  }
-                  if (briefError) {
-                    return (
-                      <div>
-                        <p className="dash-prompts-error">{briefError}</p>
-                        <button
-                          type="button"
-                          className="dash-btn"
-                          onClick={() => void generateBriefFor(row)}
-                        >
-                          Retry generation
-                        </button>
-                      </div>
-                    );
-                  }
-                  if (!brief) {
-                    return (
-                      <div>
-                        <p className="dash-page-sub">
-                          No brief has been generated yet. Generate a
-                          personalized implementation brief.
-                        </p>
-                        <button
-                          type="button"
-                          className="dash-btn dash-btn-primary"
-                          onClick={() => void generateBriefFor(row)}
-                          disabled={row.id.startsWith("mem-")}
-                        >
-                          Generate brief
-                        </button>
-                      </div>
-                    );
-                  }
-                  const words = brief.split(/\s+/).length;
-                  const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
-                  const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
-                  const regenUsedThisWeek = Boolean(
-                    row.briefRegeneratedAt &&
-                      new Date(row.briefRegeneratedAt) >=
-                        (() => {
-                          const d = new Date();
-                          const day = d.getUTCDay();
-                          d.setUTCDate(d.getUTCDate() - (day === 0 ? 6 : day - 1));
-                          d.setUTCHours(0, 0, 0, 0);
-                          return d;
-                        })()
-                  );
-                  return (
-                    <div className="dash-brief">
-                      <div className="dash-brief-context">
-                        <span>Generated from: {row.recType.replace(/_/g, " ")}</span>
-                        {row.affectedTopic ? <span>Topic: {row.affectedTopic}</span> : null}
-                        {row.affectedCompetitor ? (
-                          <span>Competitor: {row.affectedCompetitor}</span>
-                        ) : null}
-                        <span>Evidence: {row.evidence.length} items</span>
-                        <span className={usedKit ? "dash-check-yes" : "dash-check-na"}>
-                          {usedKit ? "Generated using Brand Kit ✓" : "Generic Voice"}
-                        </span>
-                      </div>
-                      {(() => {
-                        let firstBreak = -1;
-                        for (let i = 40; i < brief.length - 1; i++) {
-                          if (
-                            "!?.".includes(brief[i]) &&
-                            brief[i + 1] === " " &&
-                            brief.slice(i - 3, i + 1).toLowerCase() !== "e.g." &&
-                            brief.slice(i - 3, i + 1).toLowerCase() !== "i.e."
-                          ) {
-                            firstBreak = i + 1;
-                            break;
-                          }
-                        }
-                        const lead = firstBreak > 0 ? brief.slice(0, firstBreak) : brief;
-                        const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
-                        return (
-                          <div className="dash-brief-text">
-                            <p className="kse-brief-lead">{lead}</p>
-                            {rest ? (
-                              <details className="kse-brief-more">
-                                <summary>Full brief</summary>
-                                <div>{rest}</div>
-                              </details>
-                            ) : null}
-                          </div>
-                        );
-                      })()}
-                      <div className="dash-brief-footer">
-                        <span className="dash-page-sub">
-                          {words} words · ~{Math.max(1, Math.round(words / 220))} min read
-                          {generatedAt
-                            ? ` · Generated ${new Date(generatedAt).toLocaleDateString()}`
-                            : ""}
-                        </span>
-                        <button
-                          type="button"
-                          className="dash-btn dash-btn-primary"
-                          onClick={() => void copyBrief(row.id, brief)}
-                        >
-                          {copied === row.id ? "Copied ✓" : "Copy Brief"}
-                        </button>
-                        <button
-                          type="button"
-                          className="dash-btn"
-                          onClick={() => void generateBriefFor(row, true)}
-                          disabled={regenUsedThisWeek || briefLoading === row.id}
-                          title="Regenerate using the latest Brand Kit"
-                        >
-                          {regenUsedThisWeek
-                            ? "Regenerated this week"
-                            : "Regenerate (1/week)"}
-                        </button>
-                      </div>
+                      </label>
+                    ))}
+                    {kitValidation?.warnings.map((warning) => (
+                      <p key={warning} className="rd-note">{warning}</p>
+                    ))}
+                    <div>
+                      <button type="button" className="rd-btn" onClick={() => void saveKit()} disabled={kitSaving}>
+                        {kitSaving ? "Saving..." : kitSaved ? "Saved" : "Save Brand Kit"}
+                      </button>
                     </div>
-                  );
-                })()}
+                  </div>
+                ) : null}
               </div>
-              <div className="dash-scorecard-actions">
-                <span className="dash-page-sub">Owner: {expandedRow.recommendedOwner}</span>
-                {["detected", "viewed", "in_progress"].includes(expandedRow.status) ? (
-                  <>
-                    {expandedRow.status !== "in_progress" ? (
+            </section>
+          </div>
+
+          <div className="rc-d-foot">
+            {canAct ? (
+              <>
+                <button type="button" className="rc-fill" onClick={() => void act(row, "fixed")} disabled={acting === row.id}>
+                  {row.fixedButtonLabel}
+                </button>
+                {row.status !== "in_progress" ? (
+                  <button type="button" className="rd-btn rc-big" onClick={() => void act(row, "in_progress")} disabled={acting === row.id}>
+                    Start working
+                  </button>
+                ) : null}
+                <button type="button" className="rc-quiet" onClick={() => void act(row, "dismissed")} disabled={acting === row.id}>
+                  Not relevant
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="rd-note">{row.status === "fixed" ? "Marked done" : cap(row.status)}</span>
+                {row.status === "fixed" && onOpenTasks ? (
+                  <button type="button" className="rd-btn rc-big" onClick={onOpenTasks}>
+                    View task and trend
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
+    );
+  }
+
+  function renderDoneList() {
+    return (
+      <div className="rd-cd rc-done">
+        {rows.map((row) => {
+          const info = taskInfo[row.id];
+          const day = formatDay(row.fixedAt, false);
+          const kindText = info?.kind === "final" ? "Day 60, final" : info?.kind === "interim" ? "Day 28, early signal" : null;
+          return (
+            <button key={row.id} type="button" className="rc-done-row" onClick={() => void openCard(row)}>
+              <span className="rc-done-main">
+                <span className="rc-mini-t">{row.title}</span>
+                <span className="rd-note">
+                  {[
+                    day ? `Marked done ${day}` : null,
+                    kindText,
+                    info?.measured ? `mentions on the ${plural(promptCount(row), "prompt")} it touched` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <span className="rc-done-res">
+                {info?.measured ? `${info.before}% → ${info.after}%` : info ? "Not measured yet" : "No data"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  function renderListBody() {
+    if (loading) {
+      return (
+        <div className="rd-cd rc-skel-card" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rc-skel-row">
+              <span className="rd-sk" style={{ width: "46%" }} />
+              <span className="rd-sk" style={{ width: 90 }} />
+              <span className="rd-sk" style={{ width: 60 }} />
+              <span className="rd-sk" style={{ width: 50 }} />
+              <span className="rd-sk" style={{ width: 60 }} />
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (loadError) {
+      return (
+        <div className="rd-cd rd-err">
+          <div>
+            <div className="rc-strong">This list couldn&apos;t load</div>
+            <div>Your other pages are unaffected.</div>
+          </div>
+          <button
+            type="button"
+            className="rd-link"
+            onClick={() => {
+              setLoading(true);
+              void load();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      );
+    }
+    if (tab === "done" && rows.length === 0 && tabCounts.done === 0) {
+      return (
+        <div className="rd-cd rd-empty rc-center">
+          <div className="rc-strong">Nothing marked done yet</div>
+          <div>When you mark one done, we compare visibility on the prompts it touches at day 28 (early signal) and day 60 (final).</div>
+        </div>
+      );
+    }
+    if (rows.length === 0) {
+      const filtered = lens !== "all" || search.trim() !== "";
+      return (
+        <div className="rd-cd rd-empty rc-center">
+          <div className="rc-strong">
+            {filtered ? "No recommendations match these filters" : tab === "todo" ? "Nothing open right now" : "Nothing here"}
+          </div>
+          <div>
+            {filtered
+              ? "Clear the search or switch to All."
+              : tab === "todo"
+                ? "Detection runs again after each scan. Anything you finished is under Done."
+                : "Recommendations you move here will appear in this list."}
+          </div>
+        </div>
+      );
+    }
+    if (tab === "done") return renderDoneList();
+    if (grouping === "flat") {
+      return <div className="rd-cd">{renderRowTable(rows)}</div>;
+    }
+    return (
+      <div className="rc-groups">
+        {groups.map((g, gi) => {
+          const promptsInGroup = new Set(
+            g.rows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.trim().toLowerCase()))
+          ).size;
+          const defaultOpen = gi < 3 && g.rows.length > 1;
+          const isOpen = collapsed[g.key] === undefined ? defaultOpen : !collapsed[g.key];
+          const limit = gi === 0 ? 5 : 3;
+          const expandedAll = showAll[g.key] === true;
+          const visible = expandedAll ? g.rows : g.rows.slice(0, limit);
+          const meta = [
+            plural(g.rows.length, "recommendation"),
+            promptsInGroup > 0 ? plural(promptsInGroup, "prompt") : null,
+            grouping === "type" ? (g.note ?? null) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <div key={g.key} className="rd-cd rc-group">
+              <button
+                type="button"
+                className="rc-gh"
+                aria-expanded={isOpen}
+                onClick={() => setCollapsed((prev) => ({ ...prev, [g.key]: isOpen }))}
+              >
+                <i className={`ti ${isOpen ? "ti-chevron-down" : "ti-chevron-right"}`} aria-hidden="true" />
+                <b>{g.label}</b>
+                <span>{meta}</span>
+              </button>
+              {isOpen ? (
+                <>
+                  {renderRowTable(visible)}
+                  {g.rows.length > limit ? (
+                    <div className="rc-more">
                       <button
                         type="button"
-                        className="dash-btn"
-                        onClick={() => void act(expandedRow, "in_progress")}
-                        disabled={acting === expandedRow.id}
+                        className="rd-link"
+                        onClick={() => setShowAll((prev) => ({ ...prev, [g.key]: !expandedAll }))}
                       >
-                        Start working
+                        {expandedAll ? "Show fewer" : `Show ${g.rows.length - limit} more`}
                       </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="dash-btn dash-btn-primary"
-                      onClick={() => void act(expandedRow, "fixed")}
-                      disabled={acting === expandedRow.id}
-                    >
-                      {expandedRow.fixedButtonLabel}
-                    </button>
-                    <button
-                      type="button"
-                      className="dash-btn"
-                      onClick={() => void act(expandedRow, "dismissed")}
-                      disabled={acting === expandedRow.id}
-                    >
-                      Not relevant
-                    </button>
-                  </>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const gateNote =
+    lockedCount > 0 ? (
+      PLAN_GATE_ENABLED ? (
+        <div className="rd-cd rc-locked">
+          <span>{lockedCount} more detected</span>
+          <span className="rd-link" aria-disabled="true">Unlock with Pro</span>
+        </div>
+      ) : (
+        <p className="rd-note rc-locked-note">{lockedCount} more detected. Their detail opens as your weekly opens reset.</p>
+      )
+    ) : null;
+
+  const statusTabs: Array<[StatusTab, string, number]> = [
+    ["todo", "To do", tabCounts.todo],
+    ["progress", "In progress", tabCounts.progress],
+    ["done", "Done", tabCounts.done],
+    ["dismissed", "Dismissed", tabCounts.dismissed],
+  ];
+  const lensTabs: Array<[Lens, string, number | null]> = [
+    ["all", "All", null],
+    ["critical", "Critical", lensCounts.critical],
+    ["quickwins", "Quick wins", lensCounts.quickwins],
+    ["impact", "Highest impact", null],
+  ];
+
+  return (
+    <div className="rd">
+      <div className="rd-ttl">
+        <div>
+          <h1>Recommendations</h1>
+          <p>What to change so AI assistants name you more often.</p>
+          {scopeBits.length > 0 ? <p className="rd-note">{scopeBits.join(" · ")}</p> : null}
+        </div>
+        {!noScanYet ? (
+          <button type="button" className="rd-btn" onClick={() => void refresh()} disabled={refreshing}>
+            <i className="ti ti-refresh" aria-hidden="true" style={{ marginRight: 6 }} />
+            {refreshing ? "Detecting..." : "Refresh recommendations"}
+          </button>
+        ) : null}
+      </div>
+
+      {error ? <div className="rd-cd rd-err rc-banner"><span>{error}</span></div> : null}
+      {data && !storageOk ? (
+        <div className="rd-cd rd-err rc-banner">
+          <span>Results are not being saved. Apply the latest database migration to enable statuses and weekly quotas.</span>
+        </div>
+      ) : null}
+      {notes.map((note) => (
+        <p key={note} className="rd-note rc-banner">{note}</p>
+      ))}
+
+      {noScanYet ? (
+        <div className="rd-s">
+          <div className="rd-cd rd-empty rc-center">
+            <div className="rc-strong">No recommendations yet</div>
+            <div>They are built from your first completed scan. Use Run a fresh check in the top bar.</div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="rc-kp">
+            {loading ? (
+              [0, 1, 2, 3].map((i) => (
+                <div key={i} className="rd-cd rc-kc" aria-hidden="true">
+                  <span className="rd-sk" style={{ width: 60 }} />
+                  <span className="rd-sk" style={{ width: 48, height: 28 }} />
+                  <span className="rd-sk" style={{ width: "70%" }} />
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-vis)" }}>
+                  <div className="rc-kh"><span><i className="rc-mk" />Open</span></div>
+                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? openRows.length : "–"}</div>
+                  <div className="rc-ks">{kpiReady ? `Across ${plural(summary.types, "type")} of change` : "Could not load"}</div>
+                </div>
+                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-rank)" }}>
+                  <div className="rc-kh">
+                    <span><i className="rc-mk" />Critical</span>
+                    {kpiReady && summary.critical.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("critical")}>View</button> : null}
+                  </div>
+                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.critical.length : "–"}</div>
+                  <div className="rc-ks">Impact score 80 or higher</div>
+                </div>
+                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-sov)" }}>
+                  <div className="rc-kh">
+                    <span><i className="rc-mk" />Quick wins</span>
+                    {kpiReady && summary.quickWins.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("quickwins")}>View</button> : null}
+                  </div>
+                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.quickWins.length : "–"}</div>
+                  <div className="rc-ks">15 minutes or less each</div>
+                </div>
+                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-cit)" }}>
+                  <div className="rc-kh"><span><i className="rc-mk" />Done</span></div>
+                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? tabCounts.done : "–"}</div>
+                  <div className="rc-ks">Measured 28 days after you mark one done</div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {kpiReady && (summary.topQuick.length > 0 || summary.topImpact.length > 0) ? (
+            <div className="rd-s rc-two">
+              <div>
+                <div className="rd-sh">
+                  <div><h2>Quick wins</h2><p>15 minutes or less each.</p></div>
+                  {summary.quickWins.length > 3 ? (
+                    <button type="button" className="rd-link" onClick={() => goToList("quickwins")}>See all {summary.quickWins.length}</button>
+                  ) : null}
+                </div>
+                {summary.topQuick.length > 0 ? (
+                  renderMiniCard(summary.topQuick, true)
                 ) : (
-                  <>
-                    <span className="dash-source-tag">{expandedRow.status}</span>
-                    {expandedRow.status === "fixed" && onOpenTasks ? (
-                      <button
-                        type="button"
-                        className="dash-btn"
-                        onClick={onOpenTasks}
-                        title="Shipped work becomes a task, we measure the visibility trend at day 28 (early signal) and day 60 (final)."
-                      >
-                        View task & trend →
-                      </button>
-                    ) : null}
-                  </>
+                  <div className="rd-cd rd-empty">No quick wins right now.</div>
                 )}
               </div>
+              <div>
+                <div className="rd-sh">
+                  <div><h2>Highest impact</h2><p>Highest impact score first.</p></div>
+                  {openRows.length > 3 ? (
+                    <button type="button" className="rd-link" onClick={() => goToList("all")}>See all {openRows.length}</button>
+                  ) : null}
+                </div>
+                {renderMiniCard(summary.topImpact, false)}
+              </div>
             </div>
+          ) : null}
+
+          {renderChart()}
+
+          <div className="rd-s" ref={listRef}>
+            <div className="rd-sh">
+              <div>
+                <h2>All recommendations</h2>
+                {grouping === "type" && tab !== "done" ? <p>Grouped by the asset you would build. Ordered by priority within each group.</p> : null}
+              </div>
+            </div>
+
+            {PLAN_GATE_ENABLED && quota ? (
+              <div className="rd-cd rc-meter">
+                <span>{quota.opensUsed} of {quota.opensLimit} opens used this week · resets Monday</span>
+                <span>{cap(quota.plan)} plan</span>
+              </div>
+            ) : null}
+
+            <div className="rc-tools">
+              <div className="rc-seg" role="group" aria-label="Status">
+                {statusTabs.map(([v, label, count]) => (
+                  <button key={v} type="button" aria-pressed={tab === v} className={tab === v ? "on" : ""} onClick={() => setTab(v)}>
+                    {label}{kpiReady ? <em>{count}</em> : null}
+                  </button>
+                ))}
+              </div>
+              {tab !== "done" ? (
+                <div className="rc-seg" role="group" aria-label="Lens">
+                  {lensTabs.map(([v, label, count]) => (
+                    <button key={v} type="button" aria-pressed={lens === v} className={lens === v ? "on" : ""} onClick={() => setLens(v)}>
+                      {label}{count !== null && kpiReady ? <em>{count}</em> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            {tab !== "done" ? (
+              <div className="rc-tools">
+                <div className="rc-seg" role="group" aria-label="Grouping">
+                  {(
+                    [
+                      ["type", "By type"],
+                      ["effort", "By effort"],
+                      ["flat", "Flat"],
+                    ] as Array<[Grouping, string]>
+                  ).map(([v, label]) => (
+                    <button key={v} type="button" aria-pressed={grouping === v} className={grouping === v ? "on" : ""} onClick={() => setGrouping(v)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="rc-tools-r">
+                  <label className="rc-search">
+                    <i className="ti ti-search" aria-hidden="true" />
+                    <input placeholder="Search" aria-label="Search recommendations" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  </label>
+                  <select className="rc-sort" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                    <option value="impact">Sort: Priority</option>
+                    <option value="newest">Sort: Newest</option>
+                    <option value="quickwins">Sort: Quick wins</option>
+                    <option value="confidence">Sort: Confidence</option>
+                  </select>
+                </div>
+              </div>
+            ) : null}
+
+            {renderListBody()}
+            {listReady ? gateNote : null}
           </div>
-        </div>,
-        document.body
-      )
-        : null}
+        </>
+      )}
+
+      {expandedRow ? renderDrawer(expandedRow) : null}
     </div>
   );
 }

@@ -82,13 +82,12 @@ export const HUB_TABS: Record<string, readonly NavItem[]> = {
     { id: "team", label: "Team", icon: "ti-users-group" },
     { id: "billing", label: "Billing", icon: "ti-credit-card" },
     { id: "integrations", label: "Integrations", icon: "ti-plug" },
-    { id: "alerts", label: "Alerts", icon: "ti-bell" },
-    { id: "methodology", label: "Methodology", icon: "ti-book" },
   ],
 };
 
 export const HUB_IDS = Object.keys(HUB_TABS);
-export const TOP_NAV_IDS = NAV_ITEMS.map((n) => n.id);
+/** The sidebar hubs plus the profile page, which is opened from the profile menu, not the list. */
+export const TOP_NAV_IDS = [...NAV_ITEMS.map((n) => n.id), "profile"];
 
 export function defaultTabFor(hubId: string): string | null {
   return HUB_TABS[hubId]?.[0]?.id ?? null;

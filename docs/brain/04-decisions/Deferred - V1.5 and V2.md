@@ -123,6 +123,9 @@ or when analysis cost becomes annoying. Not before.
 
 **Product depth:**
 
+- ~~**Category Trend Radar**~~ — **MOVED TO V2 on 2026-09-19 by founder ruling.** Merged with the
+  category-wise trending prompts and features ask into a single V2 entry; see "Category trends:
+  trending prompts and features" under V2 candidates. Do not re-add here.
 - Competitor content intelligence — crawl rival sites, link new pages to citation wins
   (the real "why they win" moat)
 - Gap simulator — "close this gap → +N est."
@@ -141,6 +144,28 @@ or when analysis cost becomes annoying. Not before.
 - Free public GEO Audit tool as lead-gen *(partially shipped early as `/ai-readiness`)*
 
 ## V2 candidates
+
+- **Category trends: trending prompts and features.** Founder ruling 2026-09-19: this is a **V2**
+  feature and it is **one** feature, not two. It absorbs the former "Category Trend Radar" entry
+  that sat in V1.5 from 2026-09-18; that entry was retired the next day and must not be re-added
+  to V1.5.
+
+  A category-level view of what is rising *now* for the selected market, covering:
+  - **Trending prompts** in the customer's category, plus the relevant prompt opportunity for
+    the brand.
+  - **Trending features and attributes** — what buyers increasingly ask the category to have.
+    This is the dimension the 2026-09-19 ruling added over the original Trend Radar scope.
+  - Emerging topics, questions, products and themes (the original Trend Radar scope).
+
+  **Honesty constraint, load-bearing:** never call something "trending" from ClerAEO's own small
+  customer prompt set. The feature must show its source, geography, observation window and trend
+  direction. The likely input is an external current-demand source joined with ClerAEO's prompt
+  and visibility data, which carries a **recurring data-provider cost** and a source-quality
+  decision. Neither has been authorized.
+
+  Nothing designed, nothing built, no spend approved. Gated behind the standing V1.5/V2 open
+  items at the top of this note (upgrade trigger, cross-sell design): raise those with the founder
+  before scoping this.
 
 - **Predictive citation score** ("Citation Probability", à la Menttion) — an honest version
   needs 60+ days of daily snapshots across brands. Foundation is `daily_kpi_snapshots`.

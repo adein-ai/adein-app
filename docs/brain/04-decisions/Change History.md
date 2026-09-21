@@ -1,5 +1,66 @@
 # Change History
 
+## 2026-09-22: sidebar, top bar and My profile finalised locally, not pushed
+
+Shell restyled to DESIGN-SYSTEM section 4 (flat ground, hairline sidebar border, 32px rows, 56px top bar). Sidebar simplified to one uniform list; Settings sits in the list; brand name replaces the logo tile and the email as the account name. Top-right avatar (accidental logout) removed; profile menu at the bottom holds My profile and Log out. Workspace: Methodology and Alerts tabs removed, engine status moved to Integrations. New My profile page with change email and change password; delete account is built but switched off pending the workspace-deletion rule. Feature note: [[Workspace Hub]]. Presentation plus Supabase's own auth flows; no schema change, no migration.
+
+## 2026-09-21: dashboard redesign coded locally (10 sections), not pushed
+
+Branch `feat/dashboard-redesign` off `origin/main`. Overview, Prompts, Visibility, Mentions, Competitors, Traffic, Sources, Recommendations, Tasks and Site Health are rebuilt to the locked specs in `docs/Dashboard Redesign/`. Workspace, Settings and the shell are untouched. Presentation only, with one read-only additive field on `/api/workspace/sources` (`previous`). Verified locally: `tsc`, lint (0 errors), 411 tests, `next build`, and both themes at ~1440px in the browser. Not pushed, not deployed. Per-section notes are in the feature notes; open items are listed there and in the founder report. Mock files (`app/design-preview`, two `public/*.html`) were moved out of the repo to the backup folder.
+
+## 2026-09-19: category-wise trending prompts and features recorded as a V2 candidate
+
+Founder instruction: per category, give the customer the trending PROMPTS and the trending
+FEATURES (the product attributes buyers are asking about). Recorded in
+[[Deferred - V1.5 and V2]] under V2 candidates. Nothing designed, nothing built, no external-data
+spend authorized.
+
+**Resolved the same day.** The overlap with the **Category Trend Radar** entry added to **V1.5** one
+day earlier (2026-09-18, entry below) was raised with the founder, who ruled: **keep it in V2, remove
+the V1.5 one.** The two are **one feature**, not two. The V1.5 bullet in
+[[Deferred - V1.5 and V2]] was struck through with a pointer to the V2 entry rather than deleted,
+so the move stays visible; it must not be re-added to V1.5. The 2026-09-18 entry below is superseded
+by this one and kept as history.
+
+The consolidated V2 feature covers trending prompts, trending features and attributes (the dimension
+added by today's ruling), and the original Trend Radar scope of emerging topics, questions, products
+and themes. The honesty constraint carries over unchanged: nothing may be called trending from
+ClerAEO's own small prompt sample, so an external demand source with a recurring data-provider cost
+and a source-quality decision is still required. Neither is authorized.
+
+## 2026-09-18 — via Codex: Category Trend Radar added to V1.5
+
+Founder requested a feature for current category trends. Added **Category Trend Radar** to
+[[Deferred - V1.5 and V2]]: it will surface genuinely rising category topics, questions, products
+and themes by market, connected to a brand's prompt opportunity. It must disclose its demand-data
+source, geography and time window, and cannot label a topic trending from ClerAEO's own small
+prompt sample. No implementation or external-data spend was authorized.
+
+## 2026-09-18: dry-run cadence finalised
+
+Founder direction was consolidated in [[Dry Run Cadence Decision]] and revised to six actual brands. The run starts directly on Days 0, 2, 4, 6, 8, 10 and 12 (42 brand-cycles total); the prior pilot is removed because the necessary scan validation has already been completed. The five-minute visibility tick remains an execution heartbeat, not the scan cadence. The app variable-usage cap is $20 per brand and $120 fleet-wide. The six-brand schedule needs 1,260 of the Oxylabs free trial's 2,000 results, so Micro is not required solely for this run. Expected API cash spend is about $100.55; reserve $109.20 for conservative operating cost and $120 as the hard campaign ceiling, before any applicable tax. The normal customer plan schedules are unchanged; a grant-reason-scoped dry-run scheduler override remains to be built and verified before activation.
+
+Via Codex.
+
+## 2026-09-15: client UI copy simplified
+
+Founder decision: remove explanatory subtitles below the main headings across sidebar sections and
+do not expose visibility formulas or arithmetic in the client-facing UI. The internal methodology
+source remains available to the team.
+
+## 2026-09-15: Branded comparisons remain in Prompts
+
+Founder revised the information architecture: keep the Branded comparisons card in the Prompts
+section only, remove it from Overview and Competitors, and retain the agreed cleanup (no Brand
+Score; misses first; recognised count second; answer placement separately).
+
+## 2026-09-14: dashboard UI decision record saved to the vault
+
+Added [[Dashboard UI Decisions and Change Record]] as the canonical record for the visibility
+measurement rules, Overview/Visibility/Competitors changes, approved Topic Details direction, and
+the final verification/deployment checklist. The local UI edits remain uncommitted and production
+is unchanged.
+
 ## 2026-09-14: one reporting scope for every visibility number (branch `fix/scan-based-visibility`)
 
 Founder instruction: same answers on every surface; dry-run accounts use the latest completed scan,

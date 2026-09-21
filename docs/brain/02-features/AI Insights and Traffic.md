@@ -71,3 +71,8 @@ Data API enabled and a real property. See [[Current Status]].
 
 ---
 *Sources: `insights-ga4/README.md`, `FreeFeatures_DeepDive.docx`, `AI_Insights_PRD_Update.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Traffic is rebuilt (`InsightsPanel.tsx`, `tv-*` CSS) around one question: is AI sending visits. Four KPI cards, a three-count "Answers, citations and visits" card (no conversion rate), visits by assistant, landing pages with a "Cited in AI answers" column joined in the UI from the Sources payload, and the connect-GA4 card first when not connected.
+- Retired from this page: executive summary, LLM ranking, competitor weakness radar, prompt performance ranking (the last still has no home). The insights fetch was dropped with them.
+- Open: hide the top-bar scan and topic filters on Traffic (shell), GA4 visits by day (fetch change), confirm `GA4_SERVICE_ACCOUNT_JSON` in Vercel.

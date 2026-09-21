@@ -39,3 +39,7 @@ QuickTask creation from absent answers → [[Tasks and Attribution]]
 
 ---
 *Sources: `docs/UI_Fixes.md` (2026-07-27 Mentions + Traffic pass). Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+The v3 verbatim view is rebuilt (`MentionsPanel.tsx`, `mn-*` CSS): three synthesis cards, answers grouped by question with a cross-engine consensus row, collapsed citations, "Turn into a task" on absent answers (open while `PLAN_GATE_ENABLED` is false), competitor highlighting restored. The attention group uses the plain hairline border per the build TODO.
+- Not built: later-scan delta chip, owned-source line, per-card error states (all need a data change or are covered by the page-level retry). The legacy non-v3 path is untouched.

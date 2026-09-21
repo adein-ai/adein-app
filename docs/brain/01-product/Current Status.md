@@ -1,5 +1,16 @@
 # Current Status
 
+## 2026-09-19: six-brand dry run is the current founder plan; activation remains pending
+
+The final dry-run decision is recorded in [[Dry Run Cadence Decision]] and supersedes the earlier
+10-brand direction: run **6 brands**, with **7 full four-engine scans** on Days 0, 2, 4, 6, 8, 10
+and 12. Set a $20 per-brand variable-usage cap and $120 fleet ceiling. The retired two-brand pilot
+is now only a non-production verification of the required scheduler override, not the production
+campaign. Before Day 0: the new Oxylabs account must show its full 2,000-result trial allowance;
+one controlled ChatGPT collector scan must pass; the five-minute production heartbeat must be
+verified; and the dry-run-only override must be tested. Do not purchase Oxylabs Micro solely for
+this run.
+
 ## 2026-09-14: visibility reporting cleanup preview-deployed; production unchanged
 
 The `fix/scan-based-visibility` working tree now has one customer-facing AI Visibility measure,
