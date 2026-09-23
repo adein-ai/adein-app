@@ -1,6 +1,9 @@
--- APPLIED manually to production on 2026-09-14 with founder approval. Kept outside
--- supabase/migrations/ pending the repository's migration-ledger reconciliation; the statements
--- are idempotent and the live columns were verified after application.
+-- APPLIED manually to production on 2026-09-14 with founder approval, so the DDL below had
+-- already run by hand before this file entered the ledger. Reconciled on 2026-09-18: moved here
+-- from supabase/pending/ and stamped in supabase_migrations.schema_migrations as version
+-- 20260915120000, after verifying all four columns exist live. The DDL was NOT re-run; only the
+-- ledger row was inserted. The statements are idempotent (add column if not exists), so a replay
+-- on a fresh database produces the same schema.
 --
 -- Why: the shared reporting scope (lib/visibility/v3/reporting-scope.ts) recomputes a published
 -- period's answers from stored rows. That can differ from the stored figure when a scheduled batch
