@@ -1,7 +1,11 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import { CompetitorBattleground } from "@/app/components/dashboard/CompetitorBattleground";
+import {
+  HeadToHead,
+  PromptsSkeleton,
+  PromptsYouLose,
+} from "@/app/components/dashboard/CompetitorBattleground";
 import type {
   CitationShare,
   CompetitorBattles,
@@ -10,7 +14,13 @@ import type {
   GapGroup,
   LeaderboardRow,
 } from "@/lib/competitor-analysis";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/*
+ * Competitors, redesigned per docs/Dashboard Redesign/CHANGES.md section 5.
+ * Presentation only: same endpoint, same add-competitor call, same payload fields.
+ * Null is never shown as zero.
+ */
 
 interface AnalysisPayload {
   brandName: string;
@@ -25,37 +35,67 @@ interface AnalysisPayload {
   sampleCount: number;
   mentionTotals?: { totalMentions: number; eligibleResponses: number };
   battles?: CompetitorBattles[];
+  battlesState?: "measured" | "no_data_yet";
   engineEdge?: Record<string, EngineEdgeRow[]>;
   citationShare?: CitationShare | null;
 }
 
-function initialsOf(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "CP"
-  );
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function dash(value: number | null, suffix = ""): string {
-  return value === null ? "—" : `${value}${suffix}`;
+function CompetitorsSkeleton() {
+  return (
+    <div className="rd" aria-busy="true" aria-label="Loading competitors">
+      <div className="rd-ttl">
+        <div>
+          <span className="rd-sk" style={{ width: 200, height: 22, marginBottom: 8 }} />
+          <span className="rd-sk" style={{ width: 360 }} />
+        </div>
+      </div>
+      <div className="cp-head" style={{ marginTop: 32 }}>
+        <span className="rd-sk" style={{ width: 72, height: 34 }} />
+        <span className="rd-sk" style={{ width: 300, marginTop: 10 }} />
+        <span className="rd-sk" style={{ width: 240, marginTop: 10 }} />
+      </div>
+      <section className="rd-s">
+        <div className="rd-sh"><h2>Share of voice</h2></div>
+        <div className="rd-cd cp-rows">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="cp-r">
+              <span className="rd-sk" style={{ width: 16 }} />
+              <span className="rd-sk" style={{ width: 120 }} />
+              <span className="rd-sk" style={{ height: 8 }} />
+              <span className="rd-sk" style={{ width: 40, marginLeft: "auto" }} />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="rd-s">
+        <div className="rd-sh"><h2>Prompts you lose</h2></div>
+        <PromptsSkeleton />
+      </section>
+    </div>
+  );
 }
 
 export function CompetitorsPanel() {
   const [data, setData] = useState<AnalysisPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
   // null = the server's default: the reporting scope on v3 (no picker, it matches the Overview
   // figure), 7 days on legacy workspaces, which keep their 7d / 30d toggle.
   const [windowDays, setWindowDays] = useState<number | null>(null);
-  const [showDetected, setShowDetected] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const h2hRef = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async (days: number | null) => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await apiFetch(
         days === null
@@ -66,7 +106,7 @@ export function CompetitorsPanel() {
       if (!res.ok) throw new Error(json.error ?? "Failed to load analysis");
       setData(json as AnalysisPayload);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load analysis");
+      setLoadError(err instanceof Error ? err.message : "Failed to load analysis");
     } finally {
       setLoading(false);
     }
@@ -76,205 +116,295 @@ export function CompetitorsPanel() {
     void load(windowDays);
   }, [windowDays, load]);
 
-  async function addCompetitor(name: string) {
-    setAdding(name);
-    try {
-      const res = await apiFetch("/api/workspace/competitors", {
-        method: "POST",
-        body: JSON.stringify({ companyName: name }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Failed to add competitor");
-      await load(windowDays);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add competitor");
-    } finally {
-      setAdding(null);
+  /** Adds each name through the existing endpoint, then reloads once. */
+  async function addCompetitors(names: string[]): Promise<boolean> {
+    setAddError(null);
+    let ok = true;
+    for (const name of names) {
+      setAdding(name);
+      try {
+        const res = await apiFetch("/api/workspace/competitors", {
+          method: "POST",
+          body: JSON.stringify({ companyName: name }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "Failed to add competitor");
+      } catch (err) {
+        setAddError(err instanceof Error ? err.message : "Failed to add competitor");
+        ok = false;
+        break;
+      }
+    }
+    setAdding(null);
+    await load(windowDays);
+    return ok;
+  }
+
+  async function submitNew(event: React.FormEvent) {
+    event.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    if (await addCompetitors([name])) {
+      setNewName("");
+      setFormOpen(false);
     }
   }
 
-  return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Competitors</h1>
-        <p className="dash-page-sub">
-          How you rank against competitors inside AI answers, mentions,
-          position, and Share of Voice.
-        </p>
-      </header>
+  if (loading && !data) return <CompetitorsSkeleton />;
 
-      {!loading && data && data.sampleCount > 0 ? (
-        <CompetitorBattleground
-          brandName={data.brandName}
-          leaderboard={data.leaderboard}
-          battles={data.battles ?? []}
-          engineEdge={data.engineEdge ?? {}}
-          citationShare={data.citationShare ?? null}
-        />
-      ) : null}
-
-      <div className="dash-card">
-        <div className="dash-card-header">
+  if (!data) {
+    return (
+      <div className="rd">
+        <div className="rd-ttl">
           <div>
-            <div className="dash-card-title">Brand leaderboard</div>
-            <div
-              className="dash-card-sub"
-              title={
-                data?.mentionTotals
-                  ? `Calculated from ${data.mentionTotals.totalMentions} brand mentions across ${data.mentionTotals.eligibleResponses} AI responses`
-                  : undefined
-              }
-            >
-              Share of Voice · tracked brand comparison
-              {data?.scope ? ` · ${data.scope.label}` : ""}
-              {data?.mentionTotals && data.mentionTotals.totalMentions > 0
-                ? ` · from ${data.mentionTotals.totalMentions} mentions across ${data.mentionTotals.eligibleResponses} AI responses`
-                : ""}
-            </div>
+            <h1>Competitors</h1>
+            <p>How you rank against competitors inside AI answers.</p>
           </div>
-          {data?.pipeline === "legacy" ? (
-            <div className="dash-window-toggle">
-              {[7, 30].map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  className={`dash-btn ${(windowDays ?? data.windowDays) === days ? "dash-btn-primary" : ""}`}
-                  onClick={() => setWindowDays(days)}
-                  disabled={loading}
-                >
-                  {days}d
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
+        <div className="rd-cd rd-err" style={{ marginTop: 32 }}>
+          <span>{loadError ?? "This page couldn't load."}</span>
+          <button type="button" className="rd-btn" onClick={() => void load(windowDays)}>Try again</button>
+        </div>
+      </div>
+    );
+  }
 
-        {error ? <p className="dash-prompts-error">{error}</p> : null}
-        {loading ? <p className="dash-page-sub">Loading analysis…</p> : null}
+  const leaderboard = data.leaderboard;
+  const you = leaderboard.find((r) => r.isYou) ?? null;
+  const battles = data.battles;
+  const threat = (battles ?? []).find((b) => b.theyWin > 0) ?? null;
+  const hasBattleEntries = (battles ?? []).some((b) => b.entries.length > 0);
+  const noPrevious = leaderboard.every((r) => r.wwChange === null);
+  const busy = adding !== null || loading;
+  const totals = data.mentionTotals;
+  const youWw = you?.wwChange ?? null;
 
-        {!loading && data && data.sampleCount === 0 ? (
-          <p className="dash-page-sub">
-            No scan data yet, run a scan from the Visibility page first.
-          </p>
-        ) : null}
-
-        {!loading && data && data.sampleCount > 0 ? (
-          <div className="dash-table-wrap">
-            <table className="dash-table">
-              <thead>
-                <tr>
-                  <th className="dash-th-rank">#</th>
-                  <th>Brand</th>
-                  <th>Mentions</th>
-                  <th>Avg Position</th>
-                  <th>Share of Voice</th>
-                  <th>Visibility</th>
-                  <th>W/W</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.leaderboard.map((row) => (
-                  <tr
-                    key={row.name}
-                    className={`dash-table-row${row.isYou ? " you" : ""}`}
-                  >
-                    <td className="dash-td-rank">{row.rank}</td>
-                    <td>
-                      <div className="dash-brand-cell">
-                        <span
-                          className={`dash-brand-avatar${row.isYou ? " is-you" : " is-rival"}`}
-                        >
-                          {initialsOf(row.name)}
-                        </span>
-                        <span className="dash-brand-name">{row.name}</span>
-                        {row.isYou ? (
-                          <span className="dash-you-tag">YOU</span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td>{row.mentions}</td>
-                    <td>{dash(row.avgPosition)}</td>
-                    <td
-                      title={
-                        row.sov === null
-                          ? "Not enough mentions to calculate Share of Voice."
-                          : undefined
-                      }
-                    >
-                      {dash(row.sov, "%")}
-                    </td>
-                    <td>{dash(row.visibility, "%")}</td>
-                    <td>
-                      {row.wwChange === null ? (
-                        <span
-                          title="Week-over-week needs 14 days of history."
-                          className="dash-muted"
-                        >
-                          —
-                        </span>
-                      ) : (
-                        <span
-                          className={`dash-change ${row.wwChange >= 0 ? "pos" : "neg"}`}
-                        >
-                          {row.wwChange >= 0 ? "+" : ""}
-                          {row.wwChange} pts
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {!loading && data && data.detected.length > 0 ? (
-          <div className="dash-detected">
-            <button
-              type="button"
-              className="dash-btn"
-              onClick={() => setShowDetected((prev) => !prev)}
-            >
-              {showDetected ? "Hide" : `+${data.detected.length} more`} detected
-              brands
-            </button>
-            {showDetected ? (
-              <div className="dash-table-wrap">
-                <table className="dash-table">
-                  <tbody>
-                    {data.detected.map((brand) => (
-                      <tr key={brand.name} className="dash-table-row">
-                        <td>
-                          <div className="dash-brand-cell">
-                            <span className="dash-brand-avatar is-rival">
-                              {initialsOf(brand.name)}
-                            </span>
-                            <span className="dash-brand-name">{brand.name}</span>
-                          </div>
-                        </td>
-                        <td>{brand.mentions} mentions</td>
-                        <td>
-                          <button
-                            type="button"
-                            className="dash-btn dash-btn-primary"
-                            onClick={() => void addCompetitor(brand.name)}
-                            disabled={adding !== null}
-                          >
-                            {adding === brand.name
-                              ? "Adding…"
-                              : "Add as competitor"}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+  return (
+    <div className="rd">
+      <div className="rd-ttl">
+        <div>
+          <h1>Competitors</h1>
+          <p>How you rank against competitors inside AI answers.</p>
+        </div>
       </div>
 
+      {loadError ? (
+        <div className="rd-cd rd-err" style={{ marginTop: 24 }}>
+          <span>{loadError}</span>
+          <button type="button" className="rd-btn" onClick={() => void load(windowDays)}>Try again</button>
+        </div>
+      ) : null}
+
+      {data.sampleCount === 0 ? (
+        <div className="rd-cd rd-empty cp-none">
+          <div>
+            <div className="cp-none-t">No scan data yet</div>
+            <div>Run a fresh check from the Visibility page to see how you compare.</div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Headline band */}
+          {you ? (
+            <div className="cp-head">
+              <div className="cp-head-main">
+                <span className="cp-head-rank">#{you.rank}</span>
+                <span className="cp-head-of">of {plural(leaderboard.length, "tracked brand")}</span>
+              </div>
+              <div className="cp-facts">
+                <span>{you.sov !== null ? `${you.sov}% share of voice` : "Share of voice: no data"}</span>
+                {totals && totals.totalMentions > 0 ? (
+                  <span>
+                    {plural(totals.totalMentions, "mention")} across {plural(totals.eligibleResponses, "AI response")}
+                  </span>
+                ) : null}
+                <span>
+                  {youWw !== null && youWw !== 0 ? (
+                    <>
+                      <i className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`} aria-hidden="true">
+                        {youWw < 0 ? "▼" : "▲"}
+                      </i>{" "}
+                      {Math.abs(youWw)} pts week over week
+                    </>
+                  ) : (
+                    "No earlier scan to compare yet"
+                  )}
+                </span>
+              </div>
+              {threat ? (
+                <button
+                  type="button"
+                  className="cp-threat"
+                  onClick={() => {
+                    setSelected(threat.competitor);
+                    h2hRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
+                  <span>
+                    Most often ahead of you: <b>{threat.competitor}</b>, in {plural(threat.theyWin, "answer")} →
+                  </span>
+                </button>
+              ) : hasBattleEntries ? (
+                <p className="cp-fact-line">
+                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
+                  No competitor ranks ahead of you in any tracked answer
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Share of voice */}
+          <section className="rd-s" aria-labelledby="cp-sov">
+            <div className="rd-sh">
+              <div>
+                <h2 id="cp-sov">Share of voice</h2>
+                <p>
+                  Tracked brand comparison
+                  {data.scope ? ` · ${data.scope.label}` : ""}
+                </p>
+              </div>
+              {data.pipeline === "legacy" ? (
+                <div className="cp-seg" role="group" aria-label="Window">
+                  {[7, 30].map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={(windowDays ?? data.windowDays) === days}
+                      onClick={() => setWindowDays(days)}
+                      disabled={loading}
+                    >
+                      {days}d
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <div className="rd-cd">
+              <div className="cp-rows">
+                {leaderboard.map((row) => (
+                  <div key={row.name} className={`cp-r${row.isYou ? " you" : ""}`}>
+                    <span className="cp-rank">{row.rank}</span>
+                    <span className="cp-lab">
+                      {row.name}
+                      {row.isYou ? <span className="rd-you">You</span> : null}
+                    </span>
+                    <span className="cp-mid">
+                      <span
+                        className="cp-track"
+                        role="img"
+                        aria-label={row.sov === null ? `${row.name}: no share of voice data` : `${row.name}: ${row.sov}% share of voice`}
+                      >
+                        {row.sov !== null ? <i style={{ width: `${Math.min(100, Math.max(0, row.sov))}%` }} /> : null}
+                      </span>
+                      <span className="cp-sub">
+                        {plural(row.mentions, "mention")}
+                        {row.isYou && youWw !== null && youWw !== 0 ? (
+                          <>
+                            {" · "}
+                            <i className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`} aria-hidden="true">
+                              {youWw < 0 ? "▼" : "▲"}
+                            </i>{" "}
+                            {Math.abs(youWw)} pts week over week
+                          </>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className={`cp-val${row.sov === null ? " is-none" : ""}`}>
+                      {row.sov === null ? "No data" : `${row.sov}%`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {noPrevious ? (
+                <p className="rd-note cp-note">
+                  Week-over-week and visibility appear once a second scan gives something to compare.
+                </p>
+              ) : null}
+
+              <div className="cp-foot">
+                {formOpen ? (
+                  <form className="cp-add" onSubmit={(e) => void submitNew(e)}>
+                    <input
+                      className="cp-input"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="Competitor name"
+                      aria-label="Competitor name"
+                      autoFocus
+                    />
+                    <button type="submit" className="cp-cta" disabled={busy || !newName.trim()}>
+                      {adding !== null && adding === newName.trim() ? "Adding…" : "Add"}
+                    </button>
+                    <button
+                      type="button"
+                      className="rd-btn"
+                      onClick={() => {
+                        setFormOpen(false);
+                        setNewName("");
+                        setAddError(null);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <button type="button" className="cp-cta" onClick={() => setFormOpen(true)}>
+                    Add competitor
+                  </button>
+                )}
+                {data.detected.length > 0 ? (
+                  <div className="cp-seen">
+                    <span>Also seen in answers, not tracked:</span>
+                    {data.detected.map((brand) => (
+                      <button
+                        key={brand.name}
+                        type="button"
+                        className="rd-link"
+                        title={`Add ${brand.name} as a competitor (${plural(brand.mentions, "mention")})`}
+                        onClick={() => void addCompetitors([brand.name])}
+                        disabled={busy}
+                      >
+                        {adding === brand.name ? "Adding…" : brand.name}
+                      </button>
+                    ))}
+                    {data.detected.length > 1 ? (
+                      <button
+                        type="button"
+                        className="rd-link cp-add-all"
+                        onClick={() => void addCompetitors(data.detected.map((b) => b.name))}
+                        disabled={busy}
+                      >
+                        Add these
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+              {addError ? <p className="cp-add-err" role="alert">{addError}</p> : null}
+            </div>
+          </section>
+
+          <PromptsYouLose
+            brandName={data.brandName}
+            battles={battles}
+            hasBattleData={data.battlesState !== "no_data_yet"}
+            onRetry={() => void load(windowDays)}
+          />
+
+          <HeadToHead
+            brandName={data.brandName}
+            leaderboard={leaderboard}
+            battles={battles ?? []}
+            engineEdge={data.engineEdge ?? {}}
+            citationShare={data.citationShare ?? null}
+            selected={selected}
+            onSelect={setSelected}
+            sectionRef={h2hRef}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -3,38 +3,28 @@
 import { FRESH_CHECK_BLURB, FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
 import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
-import { YourPromptsPanel } from "@/app/components/dashboard/YourPromptsPanel";
-import { CitationsCard } from "@/app/components/dashboard/CitationsCard";
+import { PromptsSection } from "@/app/components/dashboard/PromptsSection";
 import { CompetitorsPanel } from "@/app/components/dashboard/CompetitorsPanel";
 import { SourcesPanel } from "@/app/components/dashboard/SourcesPanel";
 import { SiteHealthPanel } from "@/app/components/dashboard/SiteHealthPanel";
-import { IssuesPanel } from "@/app/components/dashboard/IssuesPanel";
 import { OpportunitiesPanel } from "@/app/components/dashboard/OpportunitiesPanel";
 import { TasksPanel } from "@/app/components/dashboard/TasksPanel";
-import { PromptResearchPanel } from "@/app/components/dashboard/PromptResearchPanel";
 import { InsightsPanel } from "@/app/components/dashboard/InsightsPanel";
 import { BillingPanel } from "@/app/components/dashboard/BillingPanel";
 import {
   type BatchProgressPayload,
 } from "@/app/components/dashboard/BatchProgressStrip";
-import { MethodologyPanel } from "@/app/components/dashboard/MethodologyPanel";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
-import { VisibilityQuadrant } from "@/app/components/dashboard/VisibilityQuadrant";
-import { IndustryRankingCard } from "@/app/components/dashboard/IndustryRankingCard";
-import { LLMMatrixCard } from "@/app/components/dashboard/LLMMatrixCard";
-import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
-import { OverviewPanel } from "@/app/components/dashboard/OverviewPanel";
-import { BrandBattleCard } from "@/app/components/dashboard/BrandBattleCard";
+import { MentionsPanel, MentionsSkeleton } from "@/app/components/dashboard/MentionsPanel";
+import { ProfilePanel } from "@/app/components/dashboard/ProfilePanel";
+import { OverviewPanel, OverviewSkeleton } from "@/app/components/dashboard/OverviewPanel";
+import { VisibilityNoScan, VisibilityPage, VisibilitySkeleton } from "@/app/components/dashboard/VisibilityPage";
 import { BrandPanel } from "@/app/components/dashboard/BrandPanel";
 import { TeamPanel } from "@/app/components/dashboard/TeamPanel";
 import { IntegrationsPanel } from "@/app/components/dashboard/IntegrationsPanel";
-import { AlertsPanel } from "@/app/components/dashboard/AlertsPanel";
 import { TabStrip } from "@/app/components/dashboard/TabStrip";
 import { Sidebar } from "@/app/components/dashboard/Sidebar";
 import { Topbar } from "@/app/components/dashboard/Topbar";
-import { TopicVisibilityCard } from "@/app/components/dashboard/TopicVisibilityCard";
-import { VisibilityHero } from "@/app/components/dashboard/VisibilityHero";
-import { VisibilityScoreCard } from "@/app/components/dashboard/VisibilityScoreCard";
 import {
   buildTopicFilterOptions,
   buildTopicsFromPromptRows,
@@ -57,10 +47,10 @@ import type { DashboardPayload } from "@/lib/types";
 import {
   greetingName,
   isDashboardNavId,
-  launchSectionToNavId,
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
+import { OXYLABS_COUNTRY_NAMES } from "@/lib/visibility/v3/constants";
 import { engineFilterNoScoreMessage, onDemandCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -80,15 +70,6 @@ interface WorkspaceAccessSummary {
   enforcementAvailable: boolean;
 }
 
-const PROMPT_SUBTABS: readonly NavItem[] = [
-  { id: "tracked", label: "Tracked", icon: "ti-list-check" },
-  { id: "discover", label: "Discover", icon: "ti-search" },
-];
-const SITE_SUBTABS: readonly NavItem[] = [
-  { id: "audit", label: "Audit", icon: "ti-stethoscope" },
-  { id: "issues", label: "Issues", icon: "ti-alert-triangle" },
-];
-
 /** The goal is stored as free text on the brand profile, so an older or
  *  hand-edited value can be anything; only a known goal keys the copy maps. */
 function isOnboardingGoal(value: unknown): value is OnboardingGoal {
@@ -105,6 +86,11 @@ function platformLabel(filter: PlatformFilter): string {
 function listSentence(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Settings scope line: cadenceCopy() reads lowercase mid-sentence; capitalised here since it opens one. */
+function capitalize(value: string): string {
+  return value.length > 0 ? value[0].toUpperCase() + value.slice(1) : value;
 }
 
 function resolveTab(section: string | null, tab: string | null): string {
@@ -126,8 +112,6 @@ export default function DashboardPageInner() {
     isDashboardNavId(initialSection) ? initialSection : "overview"
   );
   const [activeTab, setActiveTab] = useState(() => resolveTab(initialSection, initialTab));
-  const [promptsSub, setPromptsSub] = useState("tracked");
-  const [siteSub, setSiteSub] = useState("audit");
   const [dateRange, setDateRange] = useState<DateRange>("7d");
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [topic, setTopic] = useState<TopicFilter>("all");
@@ -222,25 +206,18 @@ export default function DashboardPageInner() {
     router.replace(`/app?${params.toString()}`, { scroll: false });
   }, [router, searchParams]);
 
-  const openSectionFromLaunch = useCallback(
-    (sectionLabel: string) => {
-      const navId = launchSectionToNavId(sectionLabel);
-      if (navId === "agent") return; // reserved, not selectable
-      const tab = defaultTabFor(navId);
-      setActiveNav(navId);
-      setActiveTab(tab ?? "");
-      setAppScreen("leaving");
-      window.setTimeout(() => {
-        setAppScreen("dash");
-        updateNavInUrl(navId, tab);
-      }, 480);
-    },
-    [updateNavInUrl]
-  );
-
-  const backToOrbit = useCallback(() => {
-    setAppScreen("launch");
-    updateNavInUrl(null, null);
+  // Post-login transition only: the orbit no longer offers a category
+  // choice (the sidebar already lists every page), so it always opens on
+  // Overview once the mark has spun for a beat.
+  const enterDashboardFromLaunch = useCallback(() => {
+    const tab = defaultTabFor("overview");
+    setActiveNav("overview");
+    setActiveTab(tab ?? "");
+    setAppScreen("leaving");
+    window.setTimeout(() => {
+      setAppScreen("dash");
+      updateNavInUrl("overview", tab);
+    }, 480);
   }, [updateNavInUrl]);
 
   const handleNavChange = useCallback(
@@ -253,6 +230,12 @@ export default function DashboardPageInner() {
     },
     [appScreen, updateNavInUrl]
   );
+
+  // The sidebar brand mark used to return to the orbit; with the picker gone
+  // it's just a way home, same as clicking Overview.
+  const backToOrbit = useCallback(() => {
+    handleNavChange("overview");
+  }, [handleNavChange]);
 
   const handleTabChange = useCallback(
     (tabId: string) => {
@@ -846,88 +829,18 @@ export default function DashboardPageInner() {
           />
         </>
       ) : (
-      <>
-        <header className="dash-page-header">
-          <h1 className="dash-page-title">Visibility</h1>
-          <p className="dash-page-sub">{visibilitySubtitle}</p>
-          {scanError ? (
-            <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p>
-          ) : null}
-          {viewData.v3 ? (
-            <p className="dash-scan-note">
-              {viewData.v3.cadenceCopy}
-              {viewData.lastScanAt ? ` · latest answer ${new Date(viewData.lastScanAt).toLocaleString()}` : ""}
-              {onDemand ? ` · ${onDemand.text}` : ""}
-            </p>
-          ) : viewData.lastScanAt ? (
-            <p className="dash-scan-note">
-              Latest scan: {new Date(viewData.lastScanAt).toLocaleString()} · scan #{viewData.scanCount}. Run now again to refresh all cards.
-            </p>
-          ) : null}
-        </header>
-        <div className="visibility-engine-filter">
-          <span className="visibility-engine-filter-label">AI engine</span>
-          <label className="dash-filter-pill">
-            <span className="dash-filter-icon dash-filter-icon-stack" aria-hidden />
-            <select
-              className="dash-filter-select"
-              value={platform}
-              onChange={(event) => setPlatform(event.target.value as PlatformFilter)}
-              aria-label="Filter visibility by AI engine"
-            >
-              {buildPlatformFilterOptions(engineRoster, v3FilterRoster ?? undefined).map((option) => (
-                <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
-              ))}
-            </select>
-            <span className="dash-filter-label">{platformLabel(platform)}</span>
-            <span className="dash-chev" aria-hidden>▾</span>
-          </label>
-        </div>
-        <VisibilityHero
-          viewData={viewData}
-          dateRangeLabel={dateRangeLabel}
-          onOpen={openHubTab}
-        />
-        <div className="dash-row-2">
-          <VisibilityScoreCard
-            score={viewData.score}
-            scoreDisplay={viewData.scoreDisplay}
-            confidence={viewData.confidence}
-            delta={viewData.delta}
-            deltaDisplay={viewData.deltaDisplay}
-            trend={viewData.trend}
-            dateRangeLabel={dateRangeLabel}
-            scoreVersion={viewData.scoreVersion}
-            methodChanges={viewData.v3?.methodChanges ?? []}
-          />
-          <IndustryRankingCard rows={viewData.ranking} onViewAll={() => openHubTab("insights", "competitors")} />
-        </div>
-        <PromptPerformanceCard
-          rows={viewData.promptAnalysis}
-          brandName={viewData.brandName}
-          detailTopic={topicDetail}
-          onOpenTopic={openTopicDetails}
-          onBackFromTopic={closeTopicDetails}
-        />
-        <LLMMatrixCard
-          activePlatforms={viewData.matrix.platforms}
-          brands={viewData.matrix.brands}
-          values={viewData.matrix.values}
-          matrixReady={viewData.matrixReady}
-          roster={viewData.v3?.roster ?? null}
-          windowDays={viewData.v3?.windowDays ?? null}
-          periodLabel={viewData.v3?.reportingScope?.label ?? null}
-        />
-        <VisibilityQuadrant quadrant={viewData.quadrant} />
-        <div className="dash-row-2">
-          <TopicVisibilityCard topics={viewData.topics} />
-          <CitationsCard
-            citations={viewData.citations}
-            brandName={viewData.brandName}
-            onViewAll={() => openHubTab("insights", "sources")}
-          />
-        </div>
-      </>
+      <VisibilityPage
+        viewData={viewData}
+        dateRangeLabel={dateRangeLabel}
+        subtitle={visibilitySubtitle}
+        scanError={scanError}
+        onDemandText={onDemand?.text ?? null}
+        platform={platform}
+        platformOptions={buildPlatformFilterOptions(engineRoster, v3FilterRoster ?? undefined)}
+        onPlatformChange={setPlatform}
+        onOpen={openHubTab}
+        onOpenTopic={openTopicDetails}
+      />
       )
     ) : kickoffWaiting ? (
       <div className="dash-stub">
@@ -977,18 +890,13 @@ export default function DashboardPageInner() {
         <p className="dash-page-sub">Usually ready in 2 to 3 minutes, every answer lands here as it arrives. You can leave this page; the scan keeps running.</p>
       </div>
     ) : (
-      <div className="dash-stub">
-        <h1 className="dash-page-title">{kickoffTimedOut ? "Scan is taking longer than expected" : "No scans yet"}</h1>
-        <p className="dash-page-sub">
-          {kickoffTimedOut
-            ? "Your first scan hasn't finished yet, run a fresh check or check back shortly."
-            : "Run your first scan to populate visibility cards with live results."}
-        </p>
-        {scanError ? <p className="dash-page-sub" style={{ color: "var(--neg)" }}>{scanError}</p> : null}
-        <button type="button" className="dash-btn dash-btn-primary" onClick={handleRunNow} disabled={scanning}>
-          {scanning ? "Scanning…" : FRESH_CHECK_LABEL}
-        </button>
-      </div>
+      <VisibilityNoScan
+        timedOut={kickoffTimedOut}
+        scanError={scanError}
+        scanning={scanning}
+        actionLabel={FRESH_CHECK_LABEL}
+        onRun={handleRunNow}
+      />
     );
 
   function renderContent() {
@@ -997,6 +905,15 @@ export default function DashboardPageInner() {
     // one specific tab.
     if (kickoffWaiting) {
       return visibilityBlock;
+    }
+    if (loading && activeNav === "overview") {
+      return <OverviewSkeleton />;
+    }
+    if (loading && activeNav === "insights" && activeTab === "visibility") {
+      return <VisibilitySkeleton />;
+    }
+    if (loading && activeNav === "insights" && activeTab === "mentions") {
+      return <MentionsSkeleton />;
     }
     if (loading) {
       return (
@@ -1032,9 +949,9 @@ export default function DashboardPageInner() {
         <>
           {activeTab === "visibility" ? visibilityBlock
             : activeTab === "competitors" ? <CompetitorsPanel />
-            : activeTab === "mentions" ? <MentionsPanel v3={data?.v3 ?? null} brandName={data?.brandName ?? brandName} />
-            : activeTab === "sources" ? <SourcesPanel />
-            : activeTab === "traffic" ? <InsightsPanel onOpenOpportunities={() => openHubTab("actions", "recommendations")} />
+            : activeTab === "mentions" ? <MentionsPanel v3={data?.v3 ?? null} brandName={data?.brandName ?? brandName} competitors={(data?.ranking ?? []).filter((r) => !r.isYou).map((r) => r.name)} />
+            : activeTab === "sources" ? <SourcesPanel onRunFreshCheck={() => void handleRunNow()} />
+            : activeTab === "traffic" ? <InsightsPanel viewData={data} dateRangeLabel={dateRangeLabel} onOpen={openHubTab} />
             : null}
         </>
       );
@@ -1043,58 +960,50 @@ export default function DashboardPageInner() {
     if (activeNav === "actions") {
       return (
         <>
-          {activeTab === "recommendations" ? <OpportunitiesPanel onOpenTasks={() => handleTabChange("tasks")} />
-            : activeTab === "tasks" ? <TasksPanel />
+          {activeTab === "recommendations" ? <OpportunitiesPanel onOpenTasks={() => handleTabChange("tasks")} dashboard={data} />
+            : activeTab === "tasks" ? <TasksPanel onOpen={openHubTab} />
             : activeTab === "prompts" ? (
-              <>
-                <TabStrip size="sub" tabs={PROMPT_SUBTABS} active={promptsSub} onChange={setPromptsSub} />
-                {promptsSub === "tracked" ? (
-                  <>
-                    <YourPromptsPanel
-                      onOpenRecommendations={() => openHubTab("actions", "recommendations")}
-                    />
-                    {data?.v3 ? (
-                      <BrandBattleCard battle={data.v3.brandBattle} brandName={data.brandName} />
-                    ) : null}
-                  </>
-                ) : (
-                  <PromptResearchPanel />
-                )}
-              </>
+              <PromptsSection
+                promptAnalysis={data?.promptAnalysis ?? null}
+                lastScanAt={data?.lastScanAt ?? null}
+                battle={data?.v3 ? data.v3.brandBattle : null}
+                brandName={data?.brandName ?? brandName}
+                onOpenRecommendations={() => openHubTab("actions", "recommendations")}
+                onUnlock={() => openHubTab("workspace", "billing")}
+              />
             ) : activeTab === "site-health" ? (
-              <>
-                <TabStrip size="sub" tabs={SITE_SUBTABS} active={siteSub} onChange={setSiteSub} />
-                {siteSub === "audit" ? <SiteHealthPanel /> : <IssuesPanel />}
-              </>
+              <SiteHealthPanel onOpenBrand={() => openHubTab("workspace", "brand")} />
             ) : null}
         </>
       );
     }
 
+    if (activeNav === "profile") {
+      return <ProfilePanel brandName={brandName || data?.brandName || workspaceLabel} plan={plan} userEmail={userEmail} />;
+    }
+
     if (activeNav === "workspace") {
+      const settingsBrand = brandName || data?.brandName || workspaceLabel;
+      const planLabel = plan === "pro" ? "Pro" : "Standard";
+      const scopeLine =
+        activeTab === "integrations" && data?.v3
+          ? `${settingsBrand} · ${planLabel} plan · ${OXYLABS_COUNTRY_NAMES[data.v3.market] ?? data.v3.market} (${data.v3.market}) · ${capitalize(data.v3.cadenceCopy)}`
+          : `${settingsBrand} · ${planLabel} plan`;
       return (
-        <>
+        <div className="rd">
+          <div className="rd-ttl st-head">
+            <div>
+              <h1>Settings</h1>
+              <p>{scopeLine}</p>
+            </div>
+          </div>
           <TabStrip tabs={HUB_TABS.workspace} active={activeTab} onChange={handleTabChange} />
-          {activeTab === "brand" ? <BrandPanel plan={plan} />
+          {activeTab === "brand" ? <BrandPanel />
             : activeTab === "team" ? <TeamPanel />
             : activeTab === "billing" ? <BillingPanel />
-            : activeTab === "integrations" ? (
-              <IntegrationsPanel
-                roster={data?.v3?.roster ?? null}
-                cadenceCopy={data?.v3?.cadenceCopy ?? null}
-                onOpenBilling={() => openHubTab("workspace", "billing")}
-              />
-            )
-            : activeTab === "alerts" ? <AlertsPanel />
-            : activeTab === "methodology" ? (
-              <MethodologyPanel
-                v3={data?.v3 ?? null}
-                plan={plan}
-                onOpenBrandSettings={() => openHubTab("workspace", "brand")}
-              />
-            )
+            : activeTab === "integrations" ? <IntegrationsPanel roster={data?.v3?.roster ?? null} />
             : null}
-        </>
+        </div>
       );
     }
 
@@ -1103,13 +1012,7 @@ export default function DashboardPageInner() {
 
   return (
     <>
-      <LaunchScreen
-        state={launchState}
-        onSelect={openSectionFromLaunch}
-        greetingBrand={greetingBrand}
-        workspaceLabel={brandName || viewData?.brandName || workspaceLabel}
-        accountInitials={userLabel}
-      />
+      <LaunchScreen state={launchState} onEnter={enterDashboardFromLaunch} />
 
       <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
         <div className="dash-app">
@@ -1137,6 +1040,7 @@ export default function DashboardPageInner() {
               userEmail={userEmail}
               plan={plan}
               onUpgrade={() => openHubTab("workspace", "billing")}
+              onLogout={handleLogout}
             />
             <div className="dash-content">
               <Topbar

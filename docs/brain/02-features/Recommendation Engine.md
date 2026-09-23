@@ -82,3 +82,8 @@ plus 3 residuals → fixed.
 
 ---
 *Sources: `recommendations/README.md`, `RecEngineCore_DeepDive.docx`, `RecTypes_DeepDive.docx`, `docs/UI_Fixes.md`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Recommendations is rebuilt (`OpportunitiesPanel.tsx`, `rc-*` CSS): four KPI cards, Quick wins and Highest impact cards, a visibility-over-time block (single bar for 1 or 2 scans, line with ship markers from the 3rd), grouped list, detail drawer. Removed: quadrant, "+8.0 pts", opportunity score, fake proof sparkline, stars and emoji.
+- Brand Kit is temporarily a collapsible inside the drawer's Brief section until Settings is designed.
+- Open: locked rows are still redacted server-side (`redact()` in `lib/opportunities/store.ts`), so "everything open for the dry run" needs a non-presentation change; "Unlock with Pro" has no destination yet.

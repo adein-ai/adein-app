@@ -1,324 +1,206 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
-import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
+import { isPlatformConnected } from "@/lib/dashboard-ui";
 import type { V3EngineTile } from "@/lib/types";
-import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
-import { engineLogoId, observedEngineCount, tileReasonCopy, tileStatusCopy } from "@/lib/visibility/v3/ui-labels";
+import { ENGINE_IDS, ENGINE_LABELS, type EngineId } from "@/lib/visibility/v3/constants";
 import { useCallback, useEffect, useState } from "react";
 
 interface IntegrationsPanelProps {
-  /** v3 roster: engine tiles read their state from here (active, add-on,
-   *  coming soon, not configured) instead of the hardcoded legacy list. */
+  /** v3 roster: a tile's status decides Connected/Not connected. Null on a
+   *  legacy (non-v3) workspace, where the 4 wired engines fall back to the
+   *  key-based /api/workspace/me answer and the rest read Not connected. */
   roster?: V3EngineTile[] | null;
-  cadenceCopy?: string | null;
-  onOpenBilling?: () => void;
 }
 
-/* `wired` means ClerAEO has a scan integration for that engine today. Only
-   those two exist, so an engine without a key reads "Not connected" (fixable)
-   while an unbuilt one reads "Coming soon" (not fixable by the customer). */
-const ENGINE_TILES: Array<{
-  key: Exclude<PlatformFilter, "all">;
-  chip: string;
-  label: string;
-  wired: boolean;
-}> = [
-  { key: "chatgpt", chip: "GPT", label: ENGINE_LABELS.chatgpt, wired: true },
-  { key: "claude", chip: "CLD", label: ENGINE_LABELS.claude, wired: true },
-  { key: "perplexity", chip: "PPX", label: ENGINE_LABELS.perplexity, wired: false },
-  { key: "gemini", chip: "GEM", label: ENGINE_LABELS.gemini, wired: false },
-  { key: "copilot", chip: "COP", label: ENGINE_LABELS.copilot, wired: false },
+type GaState = "loading" | "unavailable" | "not_configured" | "connected";
+
+/* "wired" = ClerAEO holds an API integration for the engine (S.3: 4 wired,
+   3 unwired). ENGINE_IDS is already ordered API engines first, so no
+   re-sorting is needed. "Connected" = entitled and wired, never "answered
+   recently" (S.5.5): a tile that is neither an add-on, kill-switched, nor
+   missing a server key counts, even if its last answer is stale. */
+function engineConnected(engine: EngineId, roster: V3EngineTile[] | null, activeEngines: string[]): boolean {
+  if (roster) {
+    const tile = roster.find((t) => t.engine === engine);
+    if (!tile) return false;
+    return tile.status !== "addon" && tile.status !== "coming_soon" && tile.status !== "not_configured";
+  }
+  return isPlatformConnected(engine, activeEngines);
+}
+
+const ROADMAP = [
+  { key: "gsc", label: "Google Search Console" },
+  { key: "shopify", label: "Shopify" },
+  { key: "slack", label: "Slack" },
+  { key: "webhook", label: "Webhooks / API" },
 ];
 
-export function IntegrationsPanel({ roster = null, cadenceCopy = null, onOpenBilling }: IntegrationsPanelProps) {
-  const [state, setState] = useState<string>("loading");
+function Row({ name, connected, onClick }: { name: string; connected: boolean | null; onClick?: () => void }) {
+  const dot = connected === null ? "n" : connected ? "g" : "n";
+  const state = connected === null ? "Checking…" : connected ? "Connected" : "Not connected";
+  const content = (
+    <>
+      <span className="st-row-name">{name}</span>
+      <span className={`st-row-state${connected ? " is-on" : ""}`}>
+        <i className={`rd-dot ${dot}`} aria-hidden="true" />
+        {state}
+      </span>
+    </>
+  );
+  if (!onClick) return <div className="st-row">{content}</div>;
+  return (
+    <button type="button" className="st-row is-btn" onClick={onClick}>
+      {content}
+    </button>
+  );
+}
+
+export function IntegrationsPanel({ roster = null }: IntegrationsPanelProps) {
   const [activeEngines, setActiveEngines] = useState<string[]>([]);
   const [enginesLoaded, setEnginesLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const [gaState, setGaState] = useState<GaState>("loading");
   const [serviceEmail, setServiceEmail] = useState<string | null>(null);
   const [propertyId, setPropertyId] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [gaSaving, setGaSaving] = useState(false);
+  const [gaMsg, setGaMsg] = useState<string | null>(null);
+  const [gaOpen, setGaOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  const loadGa = useCallback(async () => {
     try {
       const res = await apiFetch("/api/workspace/ga4");
       const json = await res.json().catch(() => null);
       if (!res.ok || !json) {
-        // An outage is not a configuration fact, never claim the server is
-        // missing a service account when we simply couldn't ask.
-        setState("unavailable");
+        setGaState("unavailable");
         return;
       }
-      setState(String(json.state ?? "not_configured"));
+      setGaState(String(json.state ?? "not_configured") as GaState);
       setServiceEmail(json.serviceEmail ?? null);
     } catch {
-      setState("unavailable");
+      setGaState("unavailable");
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    setLoadError(false);
+    setEnginesLoaded(false);
+    void loadGa();
     void (async () => {
       try {
         const res = await apiFetch("/api/workspace/me");
-        if (!res.ok) return;
+        if (!res.ok) {
+          setLoadError(true);
+          return;
+        }
         const json = await res.json();
         if (Array.isArray(json.activePlatforms)) {
           setActiveEngines(json.activePlatforms.map((x: unknown) => String(x)));
         }
       } catch {
-        // tiles fall back to their not-connected / coming-soon states
+        setLoadError(true);
       } finally {
         setEnginesLoaded(true);
       }
     })();
-  }, [load]);
+  }, [loadGa, attempt]);
 
-  async function connect() {
-    setSaving(true);
-    setMsg(null);
+  async function connectGa() {
+    setGaSaving(true);
+    setGaMsg(null);
     try {
-      const res = await apiFetch("/api/workspace/ga4", {
-        method: "POST",
-        body: JSON.stringify({ propertyId: propertyId.trim() }),
-      });
+      const res = await apiFetch("/api/workspace/ga4", { method: "POST", body: JSON.stringify({ propertyId: propertyId.trim() }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not connect");
-      setState(String(json.state ?? "connected"));
-      setMsg("Connected");
+      setGaState(String(json.state ?? "connected") as GaState);
+      setGaMsg("Connected");
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Could not connect");
+      setGaMsg(err instanceof Error ? err.message : "Could not connect");
     } finally {
-      setSaving(false);
+      setGaSaving(false);
     }
   }
 
-  const connected = state === "connected";
+  if (!enginesLoaded || gaState === "loading") {
+    return (
+      <section className="rd-s" aria-label="Connectors">
+        <div className="rd-sh"><div><h2>Connectors</h2></div></div>
+        <div className="rd-cd" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }} aria-busy="true">
+          {[0, 1, 2, 3].map((i) => <span key={i} className="rd-sk" style={{ width: `${70 - i * 10}%` }} />)}
+        </div>
+      </section>
+    );
+  }
 
-  // With the v3 roster, a connected engine is one that contributed at least one stored answer in
-  // the window: the same observedEngineCount the hero and overview print, so the three never
-  // disagree. The legacy count comes from the key-based /api/workspace/me answer.
-  const engineCount = roster ? observedEngineCount(roster) : activeEngines.length;
+  if (loadError) {
+    return (
+      <section className="rd-s" aria-label="Connectors">
+        <div className="rd-sh"><div><h2>Connectors</h2></div></div>
+        <div className="rd-cd rd-err">
+          <span>Connectors couldn&apos;t load.</span>
+          <button type="button" className="rd-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      </section>
+    );
+  }
+
+  const gaConnected = gaState === "connected";
 
   return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Integrations</h1>
-        <p className="dash-page-sub">Connect data sources to enrich your dashboard.</p>
-      </header>
-
-      {state !== "loading" && enginesLoaded ? (
-        (() => {
-          const total = engineCount + (connected ? 1 : 0);
-          return (
-            <div className="cb-verdict">
-              <div className="cb-verdict-main">
-                <span
-                  className="cb-verdict-rank"
-                  style={{ color: connected ? "var(--pos)" : "var(--warn)" }}
-                >
-                  {total}
-                </span>
-                <span className="cb-verdict-copy">
-                  {`data source${total === 1 ? "" : "s"} connected`}
-                  {engineCount > 0
-                    ? `, ${engineCount} AI engine${engineCount === 1 ? "" : "s"} ${roster ? "collecting" : "scanning"}`
-                    : ""}
-                  {connected
-                    ? " and GA4 attributing real traffic."
-                    : state === "unavailable"
-                      ? " · GA4 status couldn't be checked just now."
-                      : " · connect GA4 to see the traffic AI actually sends you."}
-                </span>
-              </div>
-            </div>
-          );
-        })()
-      ) : null}
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <div>
-            <div className="dash-card-title">AI engines</div>
-            <div className="dash-card-sub">
-              {roster
-                ? `Which answer engines your workspace collects from${cadenceCopy ? `, ${cadenceCopy}` : ""}.`
-                : "Which answer engines your scans cover."}
-            </div>
-          </div>
-        </div>
-        <div className="int-tiles">
-          {roster
-            ? roster.map((tile) => {
-                const copy = tileStatusCopy(tile.status, tile.engine);
-                const on = copy.tone === "on" || copy.tone === "wait";
-                return (
-                  <div
-                    key={tile.engine}
-                    className={`int-tile${on ? " is-on" : copy.showsData ? "" : " is-roadmap"}`}
-                  >
-                    <span className="int-tile-logo">
-                      <EngineLogo id={engineLogoId(tile.engine)} size={14} tone="mono" />
-                    </span>
-                    <span>
-                      <b>{tile.label}</b>
-                      <span className="int-tile-why">
-                        {tileReasonCopy(tile.reason) ?? (copy.showsData ? tile.methodLabel : copy.detail)}
-                      </span>
-                    </span>
-                    {tile.status === "addon" && onOpenBilling ? (
-                      <button type="button" className="dash-btn int-tile-add" aria-label={`Add ${tile.label}`} onClick={onOpenBilling}>
-                        Add
-                      </button>
-                    ) : (
-                      <span className="int-tile-state">{copy.label}</span>
-                    )}
-                  </div>
-                );
-              })
-            : ENGINE_TILES.map((engine) => {
-            // Three states, never two: an engine we query and it is running,
-            // an engine we query that this server has no key for, and one that
-            // is not built yet. Collapsing the last two into "Coming soon"
-            // hides a fixable config problem behind a roadmap promise.
-            const on = isPlatformConnected(engine.key, activeEngines);
-            const state = on
-              ? "Scanning"
-              : engine.wired
-                ? "Not connected"
-                : "Coming soon";
-            return (
-              <div
-                key={engine.key}
-                className={`int-tile${on ? " is-on" : engine.wired ? "" : " is-roadmap"}`}
-              >
-                <span className={`pp-echip pp-echip-${engine.key}`}>{engine.chip}</span>
-                <b>{engine.label}</b>
-                <span className="int-tile-state">{state}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-integration-row">
-          <div>
-            <div className="dash-card-title">Google Analytics 4</div>
-            <div className="dash-card-sub">
-              Shows how much traffic AI assistants actually drove to your site
-              ("AI drove X visits").
-            </div>
-          </div>
-          <span
-            className={`dash-mention-badge ${connected ? "hit" : "miss"}`}
-          >
-            {connected
-              ? "Connected"
-              : state === "unavailable"
-                ? "Status unknown"
-                : "Not connected"}
-          </span>
-        </div>
-        {state === "loading" ? (
-          <p className="dash-trend-note">Checking GA4 connection…</p>
-        ) : state === "unavailable" ? (
-          <p className="dash-trend-note">
-            Couldn&apos;t check the GA4 connection just now, refresh to try
-            again.
-          </p>
-        ) : state === "not_configured" ? (
-          <p className="dash-trend-note">
-            GA4 needs a service account on the server (env GA4_SERVICE_ACCOUNT_JSON)
-            before it can be connected.
-          </p>
-        ) : (
-          <>
-            {serviceEmail ? (
-              <p className="dash-trend-note">
-                Grant <strong>{serviceEmail}</strong> Viewer access on your GA4
-                property, then paste the property ID below.
-              </p>
-            ) : null}
-            <div className="dash-task-actions">
-              <input
-                className="dash-opp-search"
-                placeholder="GA4 property ID (e.g. 123456789)"
-                aria-label="GA4 property ID"
-                value={propertyId}
-                onChange={(e) => setPropertyId(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && propertyId.trim() && !saving) {
-                    e.preventDefault();
-                    void connect();
-                  }
-                }}
-              />
-              <button type="button" className="dash-btn dash-btn-primary" disabled={saving || !propertyId.trim()} onClick={connect}>
-                {saving ? "Connecting…" : "Connect"}
-              </button>
-              {msg ? <span className="dash-cand-quota" role="status">{msg}</span> : null}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-integration-row">
-          <div>
-            <div className="dash-card-title">Reddit</div>
-            <div className="dash-card-sub">
-              Powers the Reddit signal in Prompt discovery. Set REDDIT_CLIENT_ID
-              and REDDIT_CLIENT_SECRET on the server (free script app).
-            </div>
-          </div>
-          <span className="dash-mention-badge miss">Server env</span>
-        </div>
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <div>
-            <div className="dash-card-title">On the roadmap</div>
-            <div className="dash-card-sub">
-              Not built yet, listed so you know what is and isn&apos;t
-              available today
-            </div>
-          </div>
-        </div>
-        <div className="int-tiles">
-          {[
-            {
-              key: "gsc",
-              label: "Google Search Console",
-              why: "Compare AI answers with classic search demand",
-            },
-            {
-              key: "shopify",
-              label: "Shopify",
-              why: "Pull product pages straight into audits and briefs",
-            },
-            {
-              key: "slack",
-              label: "Slack",
-              why: "Send visibility alerts where your team already works",
-            },
-            {
-              key: "webhook",
-              label: "Webhooks / API",
-              why: "Push your visibility data into your own stack",
-            },
-          ].map((item) => (
-            <div key={item.key} className="int-tile is-roadmap">
-              <b>{item.label}</b>
-              <span className="int-tile-why">{item.why}</span>
-              <span className="int-tile-state">Roadmap</span>
-            </div>
+    <section className="rd-s" aria-label="Connectors">
+      <div className="rd-sh"><div><h2>Connectors</h2></div></div>
+      <div className="rd-cd">
+        <div className="st-rows">
+          {ENGINE_IDS.map((engine) => (
+            <Row key={engine} name={ENGINE_LABELS[engine]} connected={engineConnected(engine, roster, activeEngines)} />
+          ))}
+          <Row
+            name="Google Analytics 4"
+            connected={gaConnected}
+            onClick={!gaConnected ? () => setGaOpen((v) => !v) : undefined}
+          />
+          <Row name="Reddit signal" connected={false} />
+          {ROADMAP.map((item) => (
+            <Row key={item.key} name={item.label} connected={false} />
           ))}
         </div>
+        {gaOpen && !gaConnected ? (
+          <div className="st-expand">
+            {gaState === "unavailable" ? (
+              <p className="rd-note" style={{ margin: 0 }}>Couldn&apos;t check the GA4 connection just now, refresh to try again.</p>
+            ) : gaState === "not_configured" ? (
+              <p className="rd-note" style={{ margin: 0 }}>GA4 needs a service account on the server before it can be connected.</p>
+            ) : (
+              <>
+                {serviceEmail ? (
+                  <p className="rd-note" style={{ margin: 0 }}>Grant <strong>{serviceEmail}</strong> Viewer access on your GA4 property, then paste the property ID below.</p>
+                ) : null}
+                <div className="st-addrow">
+                  <input
+                    className="st-in"
+                    placeholder="GA4 property ID (e.g. 123456789)"
+                    aria-label="GA4 property ID"
+                    value={propertyId}
+                    onChange={(e) => setPropertyId(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && propertyId.trim() && !gaSaving) {
+                        e.preventDefault();
+                        void connectGa();
+                      }
+                    }}
+                  />
+                  <button type="button" className="st-btn-p" disabled={gaSaving || !propertyId.trim()} onClick={() => void connectGa()}>
+                    {gaSaving ? "Connecting…" : "Connect"}
+                  </button>
+                </div>
+                {gaMsg ? <span className="st-msg" role="status">{gaMsg}</span> : null}
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
-    </div>
+    </section>
   );
 }

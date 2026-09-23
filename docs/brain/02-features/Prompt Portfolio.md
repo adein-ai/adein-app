@@ -75,3 +75,9 @@ scanned prompts — null ≠ zero) via `buildTopicFilterOptions`.
 
 ---
 *Sources: `docs/UI_Fixes.md` (2026-07-28). Curated 2026-08-05; callout + narration 2026-08-10.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Prompts is rebuilt (`PromptsSection.tsx`, `YourPromptsPanel.tsx`, `PromptResearchPanel.tsx`, `pr-*` CSS). Two views, Prompts and Discover; Needs attention is the Opportunities lens with a right-side drawer; topic grouping with an adaptive cap; presence label instead of grades, engine chips and sparklines.
+- Plan gate is `PLAN_GATE_ENABLED` in `lib/dashboard-flags.ts` (false for the dry run: everything open).
+- Not built (need a non-presentation change): Potential column, manual Add-prompt topic auto-classify, prompt-to-recommendation id link, per-prompt last-checked date.
+- Added beyond the spec: a fourth presence label, "Limited presence". Status: coded locally, not pushed.

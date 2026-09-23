@@ -111,3 +111,9 @@ list-style AI answers — the component is 0 and the UI says **"Neutral"**, not 
 
 ---
 *Sources: `DECISION_LOG.md` (V1–V15, M1–M19, LM1–LM10), `docs/UI_Fixes.md`, `lib/visibility/scoring.ts`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Overview and the Visibility page are rebuilt on the redesign system (`.rd` tokens, `rd-*` and `vz-*` classes in `app/dashboard.css`). Presentation only: same payload fields, no scoring change.
+- Overview: greeting and scope line, four KPI cards (Visibility, Rank, Share of voice, Owned citations), four engine cards, a flat "Where you stand" table, Recent activity with its own loading and error state. Trend elements appear only once a previous scan exists; missing values read "No data".
+- Visibility (`VisibilityPage.tsx`): headline band with one bar, visibility over time, one breakdown module (By engine, By competitor, By topic, By source), quadrant. The orbit hero, the "loop this week" cards and the leaked internal method label are gone.
+- Status: coded locally, not pushed, not deployed. Open: the trend chart's latest point (published series) can differ from the headline (latest scan) in the dev data; confirm which the founder wants labelled.

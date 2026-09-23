@@ -1,11 +1,16 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-/* Brand, the facts every scan, audit and brief is built on. Verdict first:
-   what is still missing and what it costs. Aliases are load-bearing (a missing
-   alias = an uncounted mention), so they live here, not frozen at onboarding. */
+/* Brand, the facts every scan, audit and brief is built on. Redesigned per
+   docs/Dashboard Redesign/CHANGES.md, Section — Settings, S.3 Brand.
+   One card holds identity + aliases + domains behind one Save footer (the
+   old page had three separate save contexts with no unsaved-state signal).
+   Domain ownership and Brand Kit are their own cards so one failed fetch
+   never blanks the other two. Market/Language and the browser-collector
+   switch are dropped from Settings for now (S.5.2, S.5.3), no replacement
+   location proposed yet. */
 
 const FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "brandVoice", label: "Brand voice", hint: "e.g. warm, expert, no-nonsense" },
@@ -26,33 +31,7 @@ interface Profile {
   brandAliases: string[];
   domainVariations: string[];
   domainVerified: boolean;
-  /** v3 collection settings; absent on a server without the v3 migration. */
-  market?: string;
-  markets?: string[];
-  language?: string;
-  collectorOptOut?: boolean;
-  collectionSettingsAvailable?: boolean;
 }
-
-/* Common markets, uppercase ISO 3166-1 alpha-2. The select is deliberately
-   short; a workspace outside this list picks the closest and tells us. */
-const MARKET_OPTIONS: { code: string; label: string }[] = [
-  { code: "IN", label: "India (IN)" },
-  { code: "US", label: "United States (US)" },
-  { code: "GB", label: "United Kingdom (GB)" },
-  { code: "CA", label: "Canada (CA)" },
-  { code: "AU", label: "Australia (AU)" },
-  { code: "DE", label: "Germany (DE)" },
-  { code: "FR", label: "France (FR)" },
-  { code: "NL", label: "Netherlands (NL)" },
-  { code: "SG", label: "Singapore (SG)" },
-  { code: "AE", label: "United Arab Emirates (AE)" },
-  { code: "JP", label: "Japan (JP)" },
-  { code: "BR", label: "Brazil (BR)" },
-];
-
-const COLLECTOR_PRIVACY_SENTENCE =
-  "Your tracked prompts are sent to third-party collection vendors and AI providers to be answered, and those vendors may retain them. Opting out keeps prompts on official APIs only (ChatGPT, Gemini, Perplexity, Claude); Google AI Overviews, Google AI Mode and Copilot have no API and are then not collected at all, their tiles read missing with the reason.";
 
 interface Verification {
   websiteUrl: string;
@@ -65,200 +44,230 @@ interface Verification {
   metaTag: string;
 }
 
-function ChipList({
-  items,
-  onRemove,
-  emptyLabel,
-  disabled,
-}: {
-  items: string[];
-  onRemove: (value: string) => void;
-  emptyLabel: string;
-  disabled: boolean;
-}) {
-  if (items.length === 0) {
-    return <p className="dash-page-sub">{emptyLabel}</p>;
-  }
-  return (
-    <div className="br-chips">
-      {items.map((item) => (
-        <span key={item} className="br-chip">
-          {item}
-          <button
-            type="button"
-            aria-label={`Remove ${item}`}
-            disabled={disabled}
-            onClick={() => onRemove(item)}
-          >
-            ×
-          </button>
-        </span>
-      ))}
-    </div>
-  );
+// Client-side mirror of the server check (S.5.4): catches a bare ".in"
+// before it round-trips, the server remains the authority on save.
+const DOMAIN_SHAPE_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i;
+
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
-interface BrandPanelProps {
-  /** "standard" | "pro"; Standard tracks one market, Pro up to five. */
-  plan?: string;
+function shortDate(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function BrandPanel({ plan = "standard" }: BrandPanelProps) {
-  const [kit, setKit] = useState<Record<string, string>>({});
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [verification, setVerification] = useState<Verification | null>(null);
+function methodLabel(method: string | null): string {
+  return method === "dns_txt" ? "DNS record" : method === "meta_tag" ? "meta tag" : "verification";
+}
+
+export function BrandPanel() {
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [profileMsg, setProfileMsg] = useState<string | null>(null);
-  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
-  const [completeness, setCompleteness] = useState<number | null>(null);
-  const [aliasDraft, setAliasDraft] = useState("");
-  const [variationDraft, setVariationDraft] = useState("");
-  const [showKit, setShowKit] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    // Each source is independent: one failure must not blank the others, and
-    // no verdict is shown for data we failed to fetch.
-    const readJson = async (res: Response) => {
-      try {
-        return await res.json();
-      } catch {
-        return null;
-      }
-    };
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  const [brandAttempt, setBrandAttempt] = useState(0);
+
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [verificationError, setVerificationError] = useState(false);
+  const [verifyAttempt, setVerifyAttempt] = useState(0);
+
+  const [kit, setKit] = useState<Record<string, string>>({});
+  const [kitError, setKitError] = useState(false);
+  const [kitAttempt, setKitAttempt] = useState(0);
+
+  // Draft state for the Brand card: edits live here until Save commits them
+  // together, so the card carries one dirty flag instead of three contexts.
+  const [brandName, setBrandName] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
+  const [primaryIndustry, setPrimaryIndustry] = useState("");
+  const [description, setDescription] = useState("");
+  const [aliases, setAliases] = useState<string[]>([]);
+  const [domains, setDomains] = useState<string[]>([]);
+  const [aliasInput, setAliasInput] = useState("");
+  const [domainInput, setDomainInput] = useState("");
+  const [domainInputErr, setDomainInputErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
+  const [verifying, setVerifying] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [method, setMethod] = useState<"dns" | "meta">("dns");
+
+  const [showKit, setShowKit] = useState(false);
+  const [kitDraft, setKitDraft] = useState<Record<string, string>>({});
+  const [kitSaving, setKitSaving] = useState(false);
+  const [kitMsg, setKitMsg] = useState<string | null>(null);
+
+  function syncDraftFrom(p: Profile) {
+    setBrandName(p.brandName);
+    setWebsiteUrl(p.websiteUrl);
+    setPrimaryIndustry(p.primaryIndustry);
+    setDescription(p.description);
+    setAliases(p.brandAliases);
+    setDomains(p.domainVariations);
+  }
+
+  const loadBrand = useCallback(async () => {
+    setProfileError(false);
     try {
-      const [kitRes, profileRes, verifyRes] = await Promise.all([
-        apiFetch("/api/workspace/brand-kit"),
-        apiFetch("/api/workspace/brand-profile"),
-        apiFetch("/api/workspace/domain-verification"),
-      ]);
-      const kitJson = await readJson(kitRes);
-      if (kitRes.ok && kitJson) {
-        setKit((kitJson.kit ?? {}) as Record<string, string>);
-        setCompleteness(kitJson.validation?.completeness ?? null);
-      } else {
-        setCompleteness(null);
-      }
-      const profileJson = await readJson(profileRes);
-      if (profileRes.ok && profileJson?.profile) {
-        setProfile(profileJson.profile as Profile);
-      } else {
+      const res = await apiFetch("/api/workspace/brand-profile");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.profile) {
         setProfile(null);
-        setLoadError(
-          profileJson?.error ??
-            "Couldn't load your brand profile. Refresh to try again."
-        );
+        setProfileError(true);
+        return;
       }
-      const verifyJson = await readJson(verifyRes);
-      setVerification(verifyRes.ok && verifyJson ? (verifyJson as Verification) : null);
+      setProfile(json.profile as Profile);
+      syncDraftFrom(json.profile as Profile);
     } catch {
       setProfile(null);
+      setProfileError(true);
+    }
+  }, []);
+
+  const loadVerification = useCallback(async () => {
+    setVerificationError(false);
+    try {
+      const res = await apiFetch("/api/workspace/domain-verification");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) {
+        setVerification(null);
+        setVerificationError(true);
+        return;
+      }
+      setVerification(json as Verification);
+    } catch {
       setVerification(null);
-      setLoadError("Couldn't reach the server. Refresh to try again.");
-    } finally {
-      setLoading(false);
+      setVerificationError(true);
+    }
+  }, []);
+
+  const loadKit = useCallback(async () => {
+    setKitError(false);
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) {
+        setKitError(true);
+        return;
+      }
+      const loaded = (json.kit ?? {}) as Record<string, string>;
+      setKit(loaded);
+      setKitDraft(loaded);
+    } catch {
+      setKitError(true);
     }
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void (async () => {
+      setLoading(true);
+      await Promise.all([loadBrand(), loadVerification(), loadKit()]);
+      setLoading(false);
+    })();
+  }, [loadBrand, loadVerification, loadKit]);
 
-  async function saveKit() {
+  useEffect(() => {
+    if (brandAttempt > 0) void loadBrand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brandAttempt]);
+  useEffect(() => {
+    if (verifyAttempt > 0) void loadVerification();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verifyAttempt]);
+  useEffect(() => {
+    if (kitAttempt > 0) void loadKit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kitAttempt]);
+
+  const dirty = useMemo(() => {
+    if (!profile) return false;
+    return (
+      brandName !== profile.brandName ||
+      websiteUrl !== profile.websiteUrl ||
+      primaryIndustry !== profile.primaryIndustry ||
+      description !== profile.description ||
+      !sameList(aliases, profile.brandAliases) ||
+      !sameList(domains, profile.domainVariations)
+    );
+  }, [profile, brandName, websiteUrl, primaryIndustry, description, aliases, domains]);
+
+  async function saveBrand() {
+    if (!profile || saving || !dirty) return;
     setSaving(true);
-    setMsg(null);
+    setSaveMsg(null);
     try {
-      const res = await apiFetch("/api/workspace/brand-kit", {
-        method: "PUT",
-        body: JSON.stringify({ kit }),
+      const res = await apiFetch("/api/workspace/brand-profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          brandName,
+          websiteUrl,
+          primaryIndustry,
+          description,
+          brandAliases: aliases,
+          domainVariations: domains,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not save");
-      setCompleteness(json.validation?.completeness ?? null);
-      setMsg("Saved");
+
+      const fresh = await apiFetch("/api/workspace/brand-profile");
+      const freshJson = await fresh.json().catch(() => null);
+      if (fresh.ok && freshJson?.profile) {
+        setProfile(freshJson.profile as Profile);
+        syncDraftFrom(freshJson.profile as Profile);
+      }
+
+      if (json.domainReset) {
+        setSaveMsg("Saved, the website changed, so domain verification was reset");
+        await loadVerification();
+      } else {
+        setSaveMsg("Saved");
+      }
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Could not save");
+      setSaveMsg(err instanceof Error ? err.message : "Could not save");
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveProfile(patch: Partial<Profile>) {
-    if (savingProfile) return; // one write at a time, concurrent PATCHes drop entries
-    setSavingProfile(true);
-    setProfileMsg(null);
-    try {
-      const res = await apiFetch("/api/workspace/brand-profile", {
-        method: "PATCH",
-        body: JSON.stringify(patch),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Could not save");
+  function addAlias() {
+    const value = aliasInput.trim();
+    if (!value || aliases.some((a) => a.toLowerCase() === value.toLowerCase())) return;
+    setAliases((prev) => [...prev, value]);
+    setAliasInput("");
+  }
 
-      // Re-read the stored truth (the server dedupes and caps lists) but merge
-      // ONLY the fields this patch touched, a chip save must not overwrite
-      // identity fields the user is still typing.
-      const fresh = await apiFetch("/api/workspace/brand-profile");
-      const freshJson = await fresh.json().catch(() => null);
-      const stored = fresh.ok ? (freshJson?.profile as Profile | undefined) : undefined;
-      if (stored) {
-        setProfile((prev) => {
-          if (!prev) return stored;
-          const merged = { ...prev, domainVerified: stored.domainVerified };
-          for (const key of Object.keys(patch) as (keyof Profile)[]) {
-            (merged[key] as Profile[keyof Profile]) = stored[key];
-          }
-          return merged;
-        });
-      }
-
-      if (json.domainReset) {
-        setProfileMsg("Saved, the website changed, so domain verification was reset");
-        // Verification instructions belong to the new domain now.
-        const verifyRes = await apiFetch("/api/workspace/domain-verification");
-        const verifyJson = await verifyRes.json().catch(() => null);
-        setVerification(verifyRes.ok && verifyJson ? (verifyJson as Verification) : null);
-      } else {
-        const listPatched =
-          patch.brandAliases !== undefined || patch.domainVariations !== undefined;
-        const dropped =
-          listPatched &&
-          stored &&
-          ((patch.brandAliases?.length ?? 0) > stored.brandAliases.length ||
-            (patch.domainVariations?.length ?? 0) > stored.domainVariations.length);
-        setProfileMsg(
-          dropped ? "Already on the list (or the limit was reached)" : "Saved"
-        );
-      }
-    } catch (err) {
-      setProfileMsg(err instanceof Error ? err.message : "Could not save");
-    } finally {
-      setSavingProfile(false);
+  function addDomain() {
+    const value = domainInput.trim();
+    if (!value) return;
+    if (!DOMAIN_SHAPE_RE.test(value)) {
+      setDomainInputErr(`"${value}" doesn't look like a domain (e.g. minimalist.in)`);
+      return;
     }
+    if (domains.some((d) => d.toLowerCase() === value.toLowerCase())) {
+      setDomainInputErr(null);
+      setDomainInput("");
+      return;
+    }
+    setDomains((prev) => [...prev, value]);
+    setDomainInput("");
+    setDomainInputErr(null);
   }
 
   async function verifyDomain() {
     setVerifying(true);
     setVerifyMsg(null);
     try {
-      const res = await apiFetch("/api/workspace/domain-verification", {
-        method: "POST",
-      });
+      const res = await apiFetch("/api/workspace/domain-verification", { method: "POST" });
       const json = await res.json();
       if (!res.ok || !json.verified) {
-        throw new Error(
-          json.error ??
-            "Could not find the record yet, DNS changes can take a few minutes"
-        );
+        throw new Error(json.error ?? "Could not find the record yet, DNS changes can take a few minutes");
       }
       setVerifyMsg("Verified, site audits are unlocked");
-      await load();
+      await loadVerification();
     } catch (err) {
       setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
     } finally {
@@ -266,509 +275,280 @@ export function BrandPanel({ plan = "standard" }: BrandPanelProps) {
     }
   }
 
-  const aliases = profile?.brandAliases ?? [];
-  const variations = profile?.domainVariations ?? [];
-  const verified = verification?.verified ?? profile?.domainVerified ?? false;
+  async function saveKit() {
+    setKitSaving(true);
+    setKitMsg(null);
+    try {
+      const res = await apiFetch("/api/workspace/brand-kit", {
+        method: "PUT",
+        body: JSON.stringify({ kit: kitDraft }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Could not save");
+      setKit(kitDraft);
+      setKitMsg("Saved");
+    } catch (err) {
+      setKitMsg(err instanceof Error ? err.message : "Could not save");
+    } finally {
+      setKitSaving(false);
+    }
+  }
 
-  // Verdict: count only what the founder can act on right now, and only when
-  // the underlying data actually loaded, never score a failed fetch.
-  const gaps: string[] = [];
-  if (!verified) gaps.push("verify your domain to unlock site audits");
-  if (aliases.length === 0)
-    gaps.push("add the other names AI might call you, so mentions aren't missed");
-  if (completeness === null || completeness < 70)
-    gaps.push("fill more of the Brand Kit so briefs sound like you");
-  const verdictReady = !loading && profile !== null;
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setVerifyMsg("Copied");
+      window.setTimeout(() => setVerifyMsg((m) => (m === "Copied" ? null : m)), 2000);
+    } catch {
+      // Clipboard permission denied: the code block is still selectable by hand.
+    }
+  }
+
+  const filledCount = FIELDS.filter((f) => kit[f.key]?.trim()).length;
+  const verified = verification?.verified ?? false;
+
+  if (loading) {
+    return (
+      <>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rd-s">
+            <div className="rd-cd" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }} aria-busy="true">
+              <span className="rd-sk" style={{ width: "30%" }} />
+              <span className="rd-sk" style={{ width: "70%" }} />
+              <span className="rd-sk" style={{ width: "50%" }} />
+            </div>
+          </div>
+        ))}
+      </>
+    );
+  }
 
   return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Brand</h1>
-        <p className="dash-page-sub">
-          Everything ClerAEO knows about you, scans, audits and briefs are all
-          built on these facts.
-        </p>
-      </header>
-
-      {loadError ? <p className="dash-prompts-error">{loadError}</p> : null}
-
-      {verdictReady ? (
-        <div className="cb-verdict">
-          <div className="cb-verdict-main">
-            <span
-              className="cb-verdict-rank"
-              style={{ color: gaps.length === 0 ? "var(--pos)" : "var(--warn)" }}
-            >
-              {3 - gaps.length}
-              <span className="br-verdict-denom">/3</span>
-            </span>
-            <span className="cb-verdict-copy">
-              {gaps.length === 0
-                ? "Your brand profile is complete, scans, audits and briefs all have what they need."
-                : `Your brand profile is ${3 - gaps.length} of 3 ready, ${gaps.join(" · ")}.`}
-            </span>
+    <>
+      <section className="rd-s" aria-label="Brand">
+        <div className="rd-sh"><div><h2>Brand</h2></div></div>
+        {profileError || !profile ? (
+          <div className="rd-cd rd-err">
+            <span>Brand couldn&apos;t load.</span>
+            <button type="button" className="rd-btn" onClick={() => setBrandAttempt((n) => n + 1)}>Try again</button>
           </div>
-          {verified ? (
-            <span className="cb-verdict-clear">
-              <i className="ti ti-shield-check" aria-hidden="true" />
-              Domain verified
-            </span>
-          ) : (
-            <span className="src-verdict-note">
-              <i className="ti ti-alert-triangle" aria-hidden="true" />
-              Domain not verified
-            </span>
-          )}
-        </div>
-      ) : null}
-
-      {loading ? <p className="dash-page-sub">Loading…</p> : null}
-
-      {!loading && profile ? (
-        <>
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div>
-                <div className="dash-card-title">Identity</div>
-                <div className="dash-card-sub">
-                  Used as the brand name in every scan and as the site we audit
-                </div>
-              </div>
-            </div>
-            <div className="br-grid">
-              <label className="dash-brand-field">
-                <span className="dash-brand-label">Brand name</span>
-                <input
-                  className="dash-opp-search"
-                  value={profile.brandName}
-                  onChange={(e) =>
-                    setProfile({ ...profile, brandName: e.target.value })
-                  }
-                />
+        ) : (
+          <div className="rd-cd">
+            <div className="st-grid">
+              <label className="st-field">
+                <span>Brand name</span>
+                <input className="st-in" value={brandName} onChange={(e) => setBrandName(e.target.value)} />
               </label>
-              <label className="dash-brand-field">
-                <span className="dash-brand-label">Website</span>
-                <input
-                  className="dash-opp-search"
-                  value={profile.websiteUrl}
-                  onChange={(e) =>
-                    setProfile({ ...profile, websiteUrl: e.target.value })
-                  }
-                />
+              <label className="st-field">
+                <span>Industry</span>
+                <input className="st-in" value={primaryIndustry} onChange={(e) => setPrimaryIndustry(e.target.value)} />
               </label>
-              <label className="dash-brand-field">
-                <span className="dash-brand-label">Industry</span>
-                <input
-                  className="dash-opp-search"
-                  value={profile.primaryIndustry}
-                  onChange={(e) =>
-                    setProfile({ ...profile, primaryIndustry: e.target.value })
-                  }
-                />
+              <label className="st-field st-span">
+                <span>Website</span>
+                <input className="st-in" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} />
               </label>
-              <label className="dash-brand-field br-span">
-                <span className="dash-brand-label">What you do</span>
-                <textarea
-                  className="dash-task-notes-input"
-                  rows={2}
-                  value={profile.description}
-                  onChange={(e) =>
-                    setProfile({ ...profile, description: e.target.value })
-                  }
-                />
+              <label className="st-field st-span">
+                <span>What you do</span>
+                <textarea className="st-in" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
               </label>
             </div>
-            <p className="dash-trend-note">
-              Changing the website resets domain verification, ownership is
-              proven per domain.
-            </p>
-            <div className="dash-task-actions">
-              <button
-                type="button"
-                className="dash-btn dash-btn-primary"
-                disabled={savingProfile}
-                onClick={() =>
-                  void saveProfile({
-                    brandName: profile.brandName,
-                    websiteUrl: profile.websiteUrl,
-                    primaryIndustry: profile.primaryIndustry,
-                    description: profile.description,
-                  })
-                }
-              >
-                {savingProfile ? "Saving…" : "Save identity"}
-              </button>
-              {profileMsg ? (
-                <span className="dash-cand-quota" role="status">{profileMsg}</span>
-              ) : null}
-            </div>
-          </div>
+            <p className="st-note">Changing the website resets domain verification, ownership is proven per domain.</p>
 
-          <CollectionCard
-            profile={profile}
-            plan={plan}
-            saving={savingProfile}
-            message={profileMsg}
-            onSave={(patch) => void saveProfile(patch)}
-          />
-
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div>
-                <div className="dash-card-title">
-                  Also known as ({aliases.length})
-                </div>
-                <div className="dash-card-sub">
-                  Every other name AI might use for you. A missing alias means a
-                  real mention goes uncounted and your score reads low.
-                </div>
-              </div>
-            </div>
-            <ChipList
-              items={aliases}
-              onRemove={(value) =>
-                void saveProfile({
-                  brandAliases: aliases.filter((a) => a !== value),
-                })
-              }
-              emptyLabel="No aliases yet, add any shortened, spaced or legal-entity version of your name."
-              disabled={savingProfile}
-            />
-            <div className="dash-task-actions">
-              <input
-                className="dash-opp-search"
-                placeholder='e.g. "Be Minimalist"'
-                value={aliasDraft}
-                onChange={(e) => setAliasDraft(e.target.value)}
-                aria-label="New alias"
-                disabled={savingProfile}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && aliasDraft.trim() && !savingProfile) {
-                    e.preventDefault();
-                    void saveProfile({
-                      brandAliases: [...aliases, aliasDraft.trim()],
-                    });
-                    setAliasDraft("");
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="dash-btn"
-                disabled={savingProfile || !aliasDraft.trim()}
-                onClick={() => {
-                  void saveProfile({
-                    brandAliases: [...aliases, aliasDraft.trim()],
-                  });
-                  setAliasDraft("");
-                }}
-              >
-                Add alias
-              </button>
-            </div>
-
-            <div className="br-divider" />
-
-            <div className="dash-card-title">
-              Other domains ({variations.length})
-            </div>
-            <div className="dash-card-sub">
-              Old or regional domains that still point at you, citations to
-              these count as yours.
-            </div>
-            <ChipList
-              items={variations}
-              onRemove={(value) =>
-                void saveProfile({
-                  domainVariations: variations.filter((d) => d !== value),
-                })
-              }
-              emptyLabel="No other domains recorded."
-              disabled={savingProfile}
-            />
-            <div className="dash-task-actions">
-              <input
-                className="dash-opp-search"
-                placeholder="e.g. minimalist.in"
-                value={variationDraft}
-                onChange={(e) => setVariationDraft(e.target.value)}
-                aria-label="New domain"
-                disabled={savingProfile}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && variationDraft.trim() && !savingProfile) {
-                    e.preventDefault();
-                    void saveProfile({
-                      domainVariations: [...variations, variationDraft.trim()],
-                    });
-                    setVariationDraft("");
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="dash-btn"
-                disabled={savingProfile || !variationDraft.trim()}
-                onClick={() => {
-                  void saveProfile({
-                    domainVariations: [...variations, variationDraft.trim()],
-                  });
-                  setVariationDraft("");
-                }}
-              >
-                Add domain
-              </button>
-            </div>
-          </div>
-
-          {verification ? (
-            <div className="dash-card">
-              <div className="dash-card-header has-action">
-                <div>
-                  <div className="dash-card-title">Domain ownership</div>
-                  <div className="dash-card-sub">
-                    {verified
-                      ? `Verified${verification.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}${verification.method ? ` by ${verification.method === "dns_txt" ? "DNS record" : "meta tag"}` : ""}, site audits are unlocked.`
-                      : "We only fetch a site whose owner proved it's theirs. Add either record below, then press Verify."}
-                  </div>
-                </div>
-                {!verified ? (
-                  <button
-                    type="button"
-                    className="dash-btn dash-btn-primary"
-                    disabled={verifying}
-                    onClick={() => void verifyDomain()}
-                  >
-                    {verifying ? "Checking…" : "Verify domain"}
-                  </button>
-                ) : null}
-              </div>
-              {!verified ? (
-                <>
-                  <div className="br-record">
-                    <span className="br-record-label">
-                      Option 1 · DNS TXT record on {verification.domain || "your domain"}
+            <div className="st-taghead">Also known as ({aliases.length})</div>
+            <div className="st-tags">
+              {aliases.length === 0 ? (
+                <p className="rd-note" style={{ margin: 0 }}>No aliases yet, add any shortened, spaced or legal-entity version of your name.</p>
+              ) : (
+                <div className="st-chips">
+                  {aliases.map((a) => (
+                    <span key={a} className="st-chip">
+                      {a}
+                      <button type="button" aria-label={`Remove ${a}`} onClick={() => setAliases((prev) => prev.filter((v) => v !== a))}>×</button>
                     </span>
-                    <code>{verification.dnsRecord}</code>
-                  </div>
-                  <div className="br-record">
-                    <span className="br-record-label">
-                      Option 2 · meta tag in your homepage &lt;head&gt;
-                    </span>
-                    <code>{verification.metaTag}</code>
-                  </div>
-                  {verifyMsg ? (
-                    <p className="dash-trend-note" role="status">{verifyMsg}</p>
-                  ) : null}
-                </>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="dash-card">
-            <div className="dash-card-header has-action">
-              <div>
-                <div className="dash-card-title">
-                  Brand Kit
-                  {completeness !== null ? (
-                    <span className="br-kit-pct">{Math.round(completeness)}% complete</span>
-                  ) : null}
+                  ))}
                 </div>
-                <div className="dash-card-sub">
-                  Teaches ClerAEO to write briefs in your voice, the fuller it
-                  is, the less editing you do
-                </div>
+              )}
+              <div className="st-addrow">
+                <input
+                  className="st-in"
+                  placeholder='e.g. "Be Minimalist"'
+                  aria-label="New alias"
+                  value={aliasInput}
+                  onChange={(e) => setAliasInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addAlias();
+                    }
+                  }}
+                />
+                <button type="button" className="st-btn" disabled={!aliasInput.trim()} onClick={addAlias}>Add alias</button>
               </div>
-              <button
-                type="button"
-                className="sh-rule-toggle"
-                aria-expanded={showKit}
-                onClick={() => setShowKit((v) => !v)}
-              >
-                {showKit ? "− Show less" : "+ Edit all 8 fields"}
+            </div>
+
+            <div className="st-divider" />
+
+            <div className="st-taghead">Other domains ({domains.length})</div>
+            <div className="st-tags">
+              {domains.length === 0 ? (
+                <p className="rd-note" style={{ margin: 0 }}>No other domains recorded.</p>
+              ) : (
+                <div className="st-chips">
+                  {domains.map((d) => (
+                    <span key={d} className="st-chip">
+                      {d}
+                      <button type="button" aria-label={`Remove ${d}`} onClick={() => setDomains((prev) => prev.filter((v) => v !== d))}>×</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="st-addrow">
+                <input
+                  className="st-in"
+                  placeholder="e.g. minimalist.in"
+                  aria-label="New domain"
+                  value={domainInput}
+                  onChange={(e) => {
+                    setDomainInput(e.target.value);
+                    setDomainInputErr(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addDomain();
+                    }
+                  }}
+                />
+                <button type="button" className="st-btn" disabled={!domainInput.trim()} onClick={addDomain}>Add domain</button>
+              </div>
+              {domainInputErr ? <p className="st-msg is-err" role="alert">{domainInputErr}</p> : null}
+            </div>
+
+            <div className="st-foot">
+              <button type="button" className="st-btn-p" disabled={saving || !dirty} onClick={() => void saveBrand()}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+              {saveMsg ? <span className="st-msg" role="status">{saveMsg}</span> : null}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="rd-s" aria-label="Domain ownership">
+        <div className="rd-sh"><div><h2>Domain ownership</h2></div></div>
+        {verificationError || !verification ? (
+          <div className="rd-cd rd-err">
+            <span>Domain ownership couldn&apos;t load.</span>
+            <button type="button" className="rd-btn" onClick={() => setVerifyAttempt((n) => n + 1)}>Try again</button>
+          </div>
+        ) : verified ? (
+          <div className="rd-cd">
+            <div className="st-drow">
+              <span className="st-dstatus">
+                <i className="rd-dot g" aria-hidden="true" />
+                Verified by {methodLabel(verification.method)}
+                {verification.verifiedAt ? ` · ${shortDate(verification.verifiedAt)}` : ""}
+              </span>
+              <button type="button" className="st-btn" disabled={verifying} onClick={() => void verifyDomain()}>
+                {verifying ? "Checking…" : "Check again"}
+              </button>
+            </div>
+            {verifyMsg ? <p className="st-msg" style={{ margin: "0 20px 16px" }} role="status">{verifyMsg}</p> : null}
+          </div>
+        ) : (
+          <div className="rd-cd">
+            <div className="st-drow">
+              <span className="st-dstatus">
+                <i className="rd-dot w" aria-hidden="true" />
+                Not verified
+              </span>
+            </div>
+            <div className="st-expand">
+              <div className="st-seg" role="group" aria-label="Verification method">
+                <button type="button" aria-pressed={method === "dns"} onClick={() => setMethod("dns")}>DNS TXT record</button>
+                <button type="button" aria-pressed={method === "meta"} onClick={() => setMethod("meta")}>Meta tag</button>
+              </div>
+              {method === "dns" ? (
+                <div className="st-copyrow">
+                  <code className="st-code">{verification.dnsRecord}</code>
+                  <button type="button" className="st-btn" onClick={() => void copy(verification.dnsRecord)}>Copy</button>
+                </div>
+              ) : (
+                <div className="st-copyrow">
+                  <code className="st-code">{verification.metaTag}</code>
+                  <button type="button" className="st-btn" onClick={() => void copy(verification.metaTag)}>Copy</button>
+                </div>
+              )}
+              <p className="rd-note" style={{ margin: 0 }}>
+                {method === "dns"
+                  ? `Add this as a TXT record on ${verification.domain || "your domain"}, then press Verify. DNS changes can take a few minutes.`
+                  : "Add this tag inside your homepage <head>, then press Verify."}
+              </p>
+              <div className="st-foot" style={{ padding: 0, border: 0, marginTop: 0 }}>
+                <button type="button" className="st-btn-p" disabled={verifying} onClick={() => void verifyDomain()}>
+                  {verifying ? "Checking…" : "Verify domain"}
+                </button>
+                {verifyMsg ? <span className="st-msg" role="status">{verifyMsg}</span> : null}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="rd-s" aria-label="Brand Kit">
+        <div className="rd-sh"><div><h2>Brand Kit</h2><p>Teaches ClerAEO to write briefs in your voice</p></div></div>
+        {kitError ? (
+          <div className="rd-cd rd-err">
+            <span>Brand Kit couldn&apos;t load.</span>
+            <button type="button" className="rd-btn" onClick={() => setKitAttempt((n) => n + 1)}>Try again</button>
+          </div>
+        ) : (
+          <div className="rd-cd">
+            <div className="st-drow st-kithead">
+              <span>{filledCount} of {FIELDS.length} fields filled</span>
+              <button type="button" className="st-btn" onClick={() => setShowKit((v) => !v)}>
+                {showKit ? "Show less" : "Edit all 8 fields"}
               </button>
             </div>
             {showKit ? (
               <>
-                <div className="dash-brand-grid">
+                <div className="st-grid">
                   {FIELDS.map((f) => (
-                    <label key={f.key} className="dash-brand-field">
-                      <span className="dash-brand-label">{f.label}</span>
+                    <label key={f.key} className="st-field st-span">
+                      <span>{f.label}</span>
                       <textarea
-                        className="dash-task-notes-input"
+                        className="st-in"
                         rows={2}
                         placeholder={f.hint}
-                        value={kit[f.key] ?? ""}
-                        onChange={(e) =>
-                          setKit((k) => ({ ...k, [f.key]: e.target.value }))
-                        }
+                        value={kitDraft[f.key] ?? ""}
+                        onChange={(e) => setKitDraft((d) => ({ ...d, [f.key]: e.target.value }))}
                       />
                     </label>
                   ))}
                 </div>
-                <div className="dash-task-actions">
-                  <button
-                    type="button"
-                    className="dash-btn dash-btn-primary"
-                    disabled={saving}
-                    onClick={saveKit}
-                  >
-                    {saving ? "Saving…" : "Save Brand Kit"}
+                <div className="st-foot">
+                  <button type="button" className="st-btn-p" disabled={kitSaving} onClick={() => void saveKit()}>
+                    {kitSaving ? "Saving…" : "Save Brand Kit"}
                   </button>
-                  {msg ? <span className="dash-cand-quota" role="status">{msg}</span> : null}
+                  {kitMsg ? <span className="st-msg" role="status">{kitMsg}</span> : null}
                 </div>
               </>
             ) : (
-              <div className="br-kit-summary">
-                {FIELDS.map((f) => (
-                  <span
-                    key={f.key}
-                    className={`br-kit-pill${kit[f.key]?.trim() ? " is-filled" : ""}`}
-                    title={kit[f.key]?.trim() ? kit[f.key] : "Not filled yet"}
-                  >
-                    {kit[f.key]?.trim() ? "✓" : "○"} {f.label}
-                  </span>
-                ))}
+              <div className="st-list">
+                {FIELDS.map((f) => {
+                  const set = Boolean(kit[f.key]?.trim());
+                  return (
+                    <button key={f.key} type="button" className="st-lrow" onClick={() => setShowKit(true)}>
+                      <span>{f.label}</span>
+                      <span className={`st-lstatus${set ? " is-set" : ""}`}>{set ? "Added · Edit" : "Not set · Add"}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-/* Collection settings: which market the answers are located in, the language,
-   and whether the browser collector may be used. Saved through the same
-   brand-profile PATCH as everything else on this page. */
-function CollectionCard({
-  profile,
-  plan,
-  saving,
-  message,
-  onSave,
-}: {
-  profile: Profile;
-  plan: string;
-  saving: boolean;
-  message: string | null;
-  onSave: (patch: Partial<Profile>) => void;
-}) {
-  const available = profile.collectionSettingsAvailable !== false;
-  const isPro = plan === "pro";
-  const markets = profile.markets && profile.markets.length > 0 ? profile.markets : [profile.market ?? "US"];
-  const primary = markets[0];
-  const collectorOn = !(profile.collectorOptOut ?? false);
-  const [draftMarket, setDraftMarket] = useState("");
-  const optionsFor = (current: string) =>
-    MARKET_OPTIONS.some((o) => o.code === current)
-      ? MARKET_OPTIONS
-      : [{ code: current, label: current }, ...MARKET_OPTIONS];
-
-  return (
-    <div className="dash-card">
-      <div className="dash-card-header">
-        <div>
-          <div className="dash-card-title">Collection</div>
-          <div className="dash-card-sub">
-            Where answers are located, which language is asked, and which collection paths may be used.
-          </div>
-        </div>
-      </div>
-      {!available ? (
-        <p className="dash-trend-note">
-          Collection settings are not available on this server yet. Answers use the defaults: market US, English.
-        </p>
-      ) : null}
-      <div className="br-grid">
-        <label className="dash-brand-field">
-          <span className="dash-brand-label">{isPro ? "Primary market" : "Market"}</span>
-          <select
-            className="dash-opp-search"
-            value={primary}
-            disabled={saving || !available}
-            onChange={(e) => onSave({ markets: [e.target.value.toUpperCase(), ...markets.slice(1)] })}
-          >
-            {optionsFor(primary).map((o) => (
-              <option key={o.code} value={o.code}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <span className="dash-trend-note">
-            {isPro
-              ? "Pro tracks up to 5 markets; each is collected as its own series."
-              : "Standard tracks one market. Upgrade to Pro to track more than one."}
-          </span>
-        </label>
-        <label className="dash-brand-field">
-          <span className="dash-brand-label">Language</span>
-          <input className="dash-opp-search" value="English only at launch" readOnly aria-readonly="true" />
-          <span className="dash-trend-note">Prompts are asked in English (en) in every market for now.</span>
-        </label>
-      </div>
-      {isPro ? (
-        <>
-          <div className="dash-card-sub" style={{ marginTop: 12 }}>
-            Additional markets ({Math.max(0, markets.length - 1)} of 4)
-          </div>
-          <ChipList
-            items={markets.slice(1)}
-            onRemove={(code) => onSave({ markets: markets.filter((m) => m !== code) })}
-            emptyLabel="No additional markets."
-            disabled={saving || !available}
-          />
-          <div className="dash-task-actions">
-            <select
-              className="dash-opp-search"
-              value={draftMarket}
-              aria-label="Add a market"
-              disabled={saving || !available || markets.length >= 5}
-              onChange={(e) => setDraftMarket(e.target.value)}
-            >
-              <option value="">Add a market…</option>
-              {MARKET_OPTIONS.filter((o) => !markets.includes(o.code)).map((o) => (
-                <option key={o.code} value={o.code}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="dash-btn"
-              disabled={saving || !available || !draftMarket || markets.length >= 5}
-              onClick={() => {
-                onSave({ markets: [...markets, draftMarket] });
-                setDraftMarket("");
-              }}
-            >
-              Add market
-            </button>
-          </div>
-        </>
-      ) : null}
-
-      <div className="br-divider" />
-
-      <label className="br-toggle">
-        <input
-          type="checkbox"
-          checked={collectorOn}
-          disabled={saving || !available}
-          onChange={(e) => onSave({ collectorOptOut: !e.target.checked })}
-        />
-        <span>
-          <b>Use browser collector</b>
-          <span className="dash-trend-note" style={{ display: "block" }}>
-            Collects answers from the consumer interfaces (ChatGPT, Gemini, Google AI Overviews, AI Mode, Copilot) the
-            way a person in your market would see them. {COLLECTOR_PRIVACY_SENTENCE}
-          </span>
-        </span>
-      </label>
-      {message ? (
-        <p className="dash-trend-note" role="status">
-          {message}
-        </p>
-      ) : null}
-    </div>
+        )}
+      </section>
+    </>
   );
 }

@@ -1,15 +1,19 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import type {
-  CitationGapRow,
-  CitationSummary,
-  SourceHealthEntry,
-  SourceMixEntry,
-} from "@/lib/citation-analysis";
-import type { SourceType } from "@/lib/source-types";
+import type { CitationGapRow, CitationSummary, SourceMixEntry } from "@/lib/citation-analysis";
+import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
+import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-types";
+import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+/*
+ * Sources, redesigned per docs/Dashboard Redesign/CHANGES.md section 6.
+ * Presentation only. Same /api/workspace/sources payload, plus one additive
+ * read-only field (`previous`) so later-scan deltas can show. Source health
+ * scores are not shown (the formula is untouched). Null is never shown as zero.
+ */
 
 interface SourceRowPayload {
   id: string;
@@ -35,45 +39,87 @@ interface SourcesPayload {
   generatedAt: string;
   summary: CitationSummary;
   mix: SourceMixEntry[];
-  health: SourceHealthEntry[];
   sources: SourceRowPayload[];
   gap: CitationGapRow[];
+  /** Read-only previous window. Absent or null until a previous window holds citations. */
+  previous?: { windowDays: number; totalCitations: number; domains: Record<string, number> } | null;
 }
 
-const MIX_COLORS: Record<string, string> = {
-  editorial: "var(--mix-editorial)",
-  review: "var(--mix-review)",
-  ugc: "var(--mix-ugc)",
-  youtube: "var(--mix-youtube)",
-  marketplace: "var(--mix-marketplace)",
-  press: "var(--mix-press)",
-  own_site: "var(--mix-own)",
-  other: "var(--mix-other)",
-};
+interface DomainGroup {
+  domain: string;
+  count: number;
+  type: SourceType;
+  rival: string | null;
+  owned: boolean;
+  engines: string[];
+  pages: SourceRowPayload[];
+}
 
-export function SourcesPanel() {
+// Mirrors INSIGHT_MIN_OCCURRENCES in lib/citation-analysis.ts (the existing cold-start guard).
+// That module is server-side logic, so the number is repeated here rather than imported.
+const SMALL_SAMPLE = 20;
+const DOMAINS_DEFAULT = 10;
+const GAPS_DEFAULT = 7;
+const PAGE_STEP = 10;
+
+function typeLabel(type: SourceType): string {
+  return type === "other" ? "Not classified" : SOURCE_TYPE_LABELS[type];
+}
+
+function engineLabel(id: string): string {
+  return (ENGINE_LABELS as Record<string, string>)[id] ?? id;
+}
+
+function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function share(count: number, total: number): string {
+  return total > 0 ? `${((count / total) * 100).toFixed(1)}%` : "0.0%";
+}
+
+function Delta({ delta, label }: { delta: number; label: string }) {
+  if (delta === 0) return <span className="sr-delta">No change {label}</span>;
+  return (
+    <span className="sr-delta">
+      <i className={delta > 0 ? "up" : "dn"} aria-hidden="true">{delta > 0 ? "▲" : "▼"}</i>
+      <span className="sr-sr">{delta > 0 ? "Up" : "Down"}</span> {Math.abs(delta)} {label}
+    </span>
+  );
+}
+
+export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void } = {}) {
   const [data, setData] = useState<SourcesPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [windowDays, setWindowDays] = useState(7);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [view, setView] = useState<"domain" | "type">("domain");
+  const [openDomain, setOpenDomain] = useState<string | null>(null);
+  const [showAllDomains, setShowAllDomains] = useState(false);
+  const [openGap, setOpenGap] = useState<string | null>(null);
+  const [showAllGaps, setShowAllGaps] = useState(false);
+  const [showHow, setShowHow] = useState(false);
+  const [query, setQuery] = useState("");
+  const [pageType, setPageType] = useState<SourceType | "all" | "no_mention">("all");
+  const [pagesShown, setPagesShown] = useState(PAGE_STEP);
 
-  const load = useCallback(async (days: number, signal?: AbortSignal) => {
+  const load = useCallback(async (days: number, signal: AbortSignal) => {
     setLoading(true);
-    setError(null);
+    setError(false);
     try {
       const res = await apiFetch(`/api/workspace/sources?windowDays=${days}`, { signal });
       const json = await res.json();
       // A response that lands after the window changed or the page unmounted
       // belongs to a request nobody is waiting for, drop it.
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
       if (!res.ok) throw new Error(json.error ?? "Failed to load sources");
       setData(json as SourcesPayload);
-    } catch (err) {
-      if (signal?.aborted) return;
-      setError(err instanceof Error ? err.message : "Failed to load sources");
+    } catch {
+      if (signal.aborted) return;
+      setError(true);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, []);
 
@@ -81,368 +127,507 @@ export function SourcesPanel() {
     const controller = new AbortController();
     void load(windowDays, controller.signal);
     return () => controller.abort();
-  }, [windowDays, load]);
+  }, [windowDays, attempt, load]);
 
-  const displayedGaps = data?.gap.filter((row) => row.displayed) ?? [];
+  const sources = useMemo(() => data?.sources ?? [], [data]);
+  const total = data?.summary.totalCitations ?? 0;
 
-  const brandToken = (data?.brandName ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-  const domainsToWin = (data?.sources ?? [])
-    .filter(
-      (row) =>
-        !row.owned &&
-        row.brandOnPage === "no" &&
-        // never suggest winning a competitor's own site
-        !row.competitorOwned &&
-        // brand-lookalike domains (e.g. minimalist.co.in when you own
-        // beminimalist.co) are an ownership question, not a placement target
-        !(brandToken.length >= 4 &&
-          row.domain.toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandToken))
-    )
-    .slice(0, 6);
+  const domains = useMemo<DomainGroup[]>(() => {
+    const map = new Map<string, DomainGroup>();
+    for (const row of sources) {
+      const g = map.get(row.domain);
+      if (g) {
+        g.count += row.count;
+        g.pages.push(row);
+        for (const p of row.platforms) if (!g.engines.includes(p)) g.engines.push(p);
+        if (!g.rival && row.competitorOwned) g.rival = row.competitorOwned;
+      } else {
+        map.set(row.domain, {
+          domain: row.domain,
+          count: row.count,
+          type: row.sourceType,
+          rival: row.competitorOwned,
+          owned: row.owned,
+          engines: [...row.platforms],
+          pages: [row],
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain));
+  }, [sources]);
+
+  const prev = data?.previous ?? null;
+  const prevLabel = prev ? `vs previous ${prev.windowDays} days` : "";
+
+  const ownCount = sources.filter((r) => r.owned).reduce((s, r) => s + r.count, 0);
+  const checkedPages = sources.filter((r) => !r.owned && r.brandOnPage !== "na").length;
+  const anyChecks = checkedPages > 0 && data?.summary.brandFoundPct !== null;
+
+  const gaps = useMemo(() => (Array.isArray(data?.gap) ? data.gap.filter((g) => g.displayed) : null), [data]);
+
+  const typeOptions = useMemo(
+    () => [...(data?.mix ?? [])].sort((a, b) => b.count - a.count).map((m) => m.type),
+    [data]
+  );
+
+  const filteredPages = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sources.filter((r) => {
+      if (pageType === "no_mention") {
+        if (r.owned || r.brandOnPage !== "no") return false;
+      } else if (pageType !== "all" && r.sourceType !== pageType) return false;
+      if (q && !`${r.domain}${r.path}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [sources, query, pageType]);
+
+  const date = data
+    ? new Date(data.generatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : "";
+
+  const header = (
+    <div className="rd-ttl">
+      <div>
+        <h1>Sources</h1>
+        {data && !loading && !error && data.sampleCount > 0 && total > 0 ? (
+          <p>
+            {data.brandName} · {data.windowDays}-day window to {date} · {plural(total, "citation")} across{" "}
+            {plural(domains.length, "domain")} · from {plural(data.sampleCount, "answer")}
+          </p>
+        ) : (
+          <p>Where AI assistants get their information about your category.</p>
+        )}
+      </div>
+      <div className="sr-seg" role="group" aria-label="Window">
+        {[7, 30].map((d) => (
+          <button key={d} type="button" aria-pressed={windowDays === d} onClick={() => setWindowDays(d)}>
+            {d} days
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (error && !loading) {
+    return (
+      <div className="rd">
+        {header}
+        <div className="rd-cd rd-s">
+          <div className="rd-err">
+            <span>Sources couldn&apos;t load.</span>
+            <button type="button" className="rd-btn" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading || !data) {
+    return (
+      <div className="rd" aria-busy="true">
+        {header}
+        <div className="sr-kp">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rd-cd sr-kc">
+              <span className="rd-sk" style={{ width: "50%" }} />
+              <span className="rd-sk" style={{ width: "36%", height: 28 }} />
+              <span className="rd-sk" style={{ width: "70%" }} />
+            </div>
+          ))}
+        </div>
+        <div className="rd-s">
+          <div className="rd-sh"><div><h2>Who AI cites</h2></div></div>
+          <div className="rd-cd sr-rows">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="sr-skrow">
+                <span className="rd-sk" style={{ width: `${70 - i * 8}%` }} />
+                <span className="rd-sk" style={{ width: "40%" }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (data.sampleCount === 0) {
+    return (
+      <div className="rd">
+        {header}
+        <div className="rd-cd rd-s sr-empty">
+          <strong>No citations yet</strong>
+          <span>Sources appear here after your first completed scan.</span>
+          {onRunFreshCheck ? (
+            <button type="button" className="sr-btn" onClick={onRunFreshCheck}>
+              Run a fresh check
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (total === 0) {
+    return (
+      <div className="rd">
+        {header}
+        <div className="rd-cd rd-s sr-empty">
+          <strong>No citations in this window</strong>
+          <span>Try a longer window or run a fresh check.</span>
+        </div>
+      </div>
+    );
+  }
+
+  const smallSample = total < SMALL_SAMPLE;
+  const top10 = domains.slice(0, DOMAINS_DEFAULT);
+  const top10Sum = top10.reduce((s, d) => s + d.count, 0);
+  const onceCount = domains.filter((d) => d.count === 1).length;
+  const multiEngine = domains.filter((d) => d.engines.length > 1).length;
+  const shownDomains = showAllDomains ? domains : top10;
+  const maxDomain = domains[0]?.count ?? 1;
+  const typeRows = [...data.mix].sort((a, b) => b.count - a.count);
+  const maxType = typeRows[0]?.count ?? 1;
+  const shownGaps = gaps ? (showAllGaps ? gaps : gaps.slice(0, GAPS_DEFAULT)) : [];
 
   return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Sources</h1>
-        <p className="dash-page-sub">
-          Where AI assistants get their information about your category, and
-          where competitors get cited instead of you.
-        </p>
-      </header>
+    <div className="rd">
+      {header}
 
-      {error ? <p className="dash-prompts-error">{error}</p> : null}
-      {loading ? <p className="dash-page-sub">Loading sources…</p> : null}
-
-      {!loading && data && data.sampleCount === 0 ? (
-        <div className="dash-card">
-          <p className="dash-page-sub">
-            No scan data yet, run a scan from the Visibility page first.
-          </p>
-        </div>
-      ) : null}
-
-      {!loading && data && data.sampleCount > 0 ? (
-        <>
-          {(() => {
-            const ownPct = data.mix.find((m) => m.type === "own_site")?.pct ?? 0;
-            return (
-              <div className="cb-verdict">
-                <div className="cb-verdict-main">
-                  <span className="cb-verdict-rank">{data.summary.uniqueDomains}</span>
-                  <span className="cb-verdict-copy">
-                    domains AI pulls from about your category · your own site is{" "}
-                    <strong>{ownPct}%</strong> of citations
-                  </span>
-                </div>
-                {ownPct < 15 && domainsToWin.length > 0 ? (
-                  <span className="src-verdict-note">
-                    <i className="ti ti-info-circle" aria-hidden="true" />
-                    Most of your AI story is told by other sites, win the ones below
-                  </span>
-                ) : ownPct < 15 ? (
-                  <span className="src-verdict-note">
-                    <i className="ti ti-info-circle" aria-hidden="true" />
-                    Most of your AI story is told by other sites
-                  </span>
-                ) : (
-                  <span className="cb-verdict-clear">
-                    <i className="ti ti-shield-check" aria-hidden="true" />
-                    Strong owned-citation share
-                  </span>
-                )}
-              </div>
-            );
-          })()}
-
-          {(() => {
-            const toWin = domainsToWin;
-            if (toWin.length === 0) return null;
-            return (
-              <div className="dash-card">
-                <div className="dash-card-header">
-                  <div>
-                    <div className="dash-card-title">Domains to win</div>
-                    <div className="dash-card-sub">
-                      Sources AI already trusts where your brand isn&apos;t on the
-                      page, checked among your top 20 cited sources.
-                    </div>
-                  </div>
-                </div>
-                {toWin.map((row) => (
-                  <div key={row.id} className="src-win-row">
-                    <div className="src-win-main">
-                      <a href={row.url} target="_blank" rel="noreferrer" className="dash-source-link">
-                        {row.domain}
-                      </a>
-                      <span className="dash-source-path">{row.path}</span>
-                    </div>
-                    <span className="src-win-meta">
-                      {row.count} citation{row.count === 1 ? "" : "s"} · {row.uniquePromptCount}{" "}
-                      prompt{row.uniquePromptCount === 1 ? "" : "s"}
-                    </span>
-                    <QuickTaskButton
-                      context={{
-                        title: `Get ${data.brandName} featured on ${row.domain}${row.path !== "/" ? row.path : ""}`,
-                        originSection: "sources",
-                        originLabel: `Sources · ${row.domain}`,
-                        originSignature: `sources:win:${row.domain}${row.path}`,
-                        affectedPrompts: row.examplePrompts?.slice(0, 5) ?? [],
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div>
-                <div className="dash-card-title">Citation summary</div>
-                <div className="dash-card-sub">
-                  Updated {new Date(data.generatedAt).toLocaleString()}
-                </div>
-              </div>
-              <div className="dash-window-toggle">
-                {[7, 30].map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    className={`dash-btn ${windowDays === days ? "dash-btn-primary" : ""}`}
-                    onClick={() => setWindowDays(days)}
-                    disabled={loading}
-                  >
-                    {days}d
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="dash-summary-stats">
-              <div>
-                <strong>{data.summary.totalCitations}</strong>
-                <span>total citations</span>
-              </div>
-              <div>
-                <strong>{data.summary.uniqueDomains}</strong>
-                <span>unique domains</span>
-              </div>
-              <div>
-                <strong>
-                  {data.summary.brandFoundPct === null
-                    ? "—"
-                    : `${data.summary.brandFoundPct}%`}
-                </strong>
-                <span>brand found on page</span>
-              </div>
-              <div>
-                <strong>{data.summary.largestMissingCategory ?? "—"}</strong>
-                <span>largest missing category</span>
-              </div>
-            </div>
-
-            {data.summary.insight ? (
-              <p className="dash-insight">{data.summary.insight}</p>
-            ) : null}
-
-            {data.mix.length > 0 ? (
-              <>
-                <div className="dash-mix-bar" aria-hidden>
-                  {data.mix.map((entry) => (
-                    <div
-                      key={entry.type}
-                      style={{
-                        width: `${entry.pct}%`,
-                        background: MIX_COLORS[entry.type] ?? "var(--mix-other)",
-                      }}
-                      title={`${entry.label}: ${entry.pct}%`}
-                    />
-                  ))}
-                </div>
-                <div className="dash-mix-legend">
-                  {data.mix.map((entry) => (
-                    <span key={entry.type}>
-                      <i style={{ background: MIX_COLORS[entry.type] ?? "var(--mix-other)" }} />
-                      {entry.label} {entry.pct}%
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : null}
-
-            {data.health.length > 0 && data.health.some((h) => (h.health ?? 100) < 100) ? (
-              <div className="dash-health-row">
-                {data.health.map((entry) => (
-                  <span
-                    key={entry.type}
-                    className="dash-health-chip"
-                    title={`Your share of ${entry.label} citations vs competitors`}
-                  >
-                    {entry.label}{" "}
-                    <strong
-                      style={{
-                        color:
-                          (entry.health ?? 0) >= 60
-                            ? "var(--pos)"
-                            : (entry.health ?? 0) >= 35
-                              ? "var(--warn)"
-                              : "var(--neg)",
-                      }}
-                    >
-                      {entry.health}/100
-                    </strong>
-                  </span>
-                ))}
-              </div>
-            ) : null}
+      <div className="sr-kp">
+        <div className="rd-cd sr-kc">
+          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Citations</span></div>
+          <div className="sr-kv">{total}</div>
+          {prev ? <Delta delta={total - prev.totalCitations} label={prevLabel} /> : null}
+          <div className="rd-ks">
+            {smallSample
+              ? `From ${plural(data.sampleCount, "answer")}. Small sample, so ranks can shift with one answer`
+              : `From ${plural(data.sampleCount, "answer")}`}
           </div>
+        </div>
+        <div className="rd-cd sr-kc">
+          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Domains</span></div>
+          <div className="sr-kv">{domains.length}</div>
+          <div className="rd-ks">
+            {domains.length > DOMAINS_DEFAULT
+              ? `Top ${DOMAINS_DEFAULT} supply ${top10Sum} citations (${share(top10Sum, total)})`
+              : `${plural(domains.length, "domain")} cited`}
+          </div>
+        </div>
+        <div className="rd-cd sr-kc">
+          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Your own site</span></div>
+          <div className="sr-kv">{ownCount}</div>
+          <div className="rd-ks">{ownCount} of {total} citations</div>
+        </div>
+        <div className="rd-cd sr-kc">
+          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Pages that mention you</span></div>
+          {anyChecks ? (
+            <>
+              <div className="sr-kv">{data.summary.brandFoundPct}%</div>
+              <div className="rd-ks">Of {plural(checkedPages, "checked page")}</div>
+            </>
+          ) : (
+            <>
+              <div className="sr-kv is-none">No data</div>
+              <div className="rd-ks">Checked weekly, none complete yet</div>
+            </>
+          )}
+        </div>
+      </div>
 
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div className="dash-card-title">All sources</div>
-              <div className="dash-card-sub">
-                {data.pageChecksAvailable
-                  ? "Brand-on-page checks refresh weekly."
-                  : "Page checks unavailable, showing N/A until database migration is applied."}
-              </div>
+      {/* Who AI cites */}
+      <section className="rd-s" aria-label="Who AI cites">
+        <div className="rd-sh">
+          <div>
+            <h2>Who AI cites</h2>
+            <p>{view === "domain" ? "Sources ranked by how often the engines cited them" : "Citations grouped by the kind of site"}</p>
+          </div>
+          <div className="sr-seg" role="group" aria-label="Group by">
+            <button type="button" aria-pressed={view === "domain"} onClick={() => setView("domain")}>By domain</button>
+            <button type="button" aria-pressed={view === "type"} onClick={() => setView("type")}>By type</button>
+          </div>
+        </div>
+        <div className="rd-cd">
+          <div className="sr-rows">
+            {view === "domain"
+              ? shownDomains.map((d, i) => {
+                  const open = openDomain === d.domain;
+                  const dDelta = prev ? d.count - (prev.domains[d.domain] ?? 0) : 0;
+                  return (
+                    <div key={d.domain} className="sr-item">
+                      <button
+                        type="button"
+                        className="sr-r"
+                        aria-expanded={open}
+                        onClick={() => setOpenDomain(open ? null : d.domain)}
+                      >
+                        <span className="sr-rank">{i + 1}</span>
+                        <span className="sr-lab">
+                          <span className="sr-name">
+                            <i className={`ti ti-chevron-right sr-chev${open ? " is-open" : ""}`} aria-hidden="true" />
+                            {d.domain}
+                          </span>
+                          <span className="sr-sub">
+                            {d.rival ? `Rival site: ${d.rival}` : typeLabel(d.type)} · {d.engines.map(engineLabel).join(", ")} ·{" "}
+                            {plural(d.pages.length, "page")}
+                            {prev && dDelta !== 0 ? (
+                              <>
+                                {" · "}
+                                <Delta delta={dDelta} label={prevLabel} />
+                              </>
+                            ) : null}
+                          </span>
+                        </span>
+                        <span className="sr-track"><i style={{ width: `${(d.count / maxDomain) * 100}%` }} /></span>
+                        <span className="sr-val">
+                          <b>{d.count}</b>
+                          <span>{share(d.count, total)}</span>
+                        </span>
+                      </button>
+                      {open ? (
+                        <div className="sr-pages">
+                          {d.pages.map((p) => (
+                            <div key={p.id} className="sr-pg">
+                              <a href={p.url} target="_blank" rel="noreferrer">{p.path}</a>
+                              <span>{p.count}</span>
+                            </div>
+                          ))}
+                          <p className="sr-rule">
+                            {typeLabel(d.type)}: {d.pages[0]?.sourceRule ?? "No rule matched"}
+                          </p>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })
+              : typeRows.map((t, i) => (
+                  <div key={t.type} className="sr-item">
+                    <div className="sr-r is-static">
+                      <span className="sr-rank">{i + 1}</span>
+                      <span className="sr-lab">
+                        <span className="sr-name">{typeLabel(t.type)}</span>
+                        <span className="sr-sub">
+                          {plural(t.uniqueDomains, "domain")}
+                          {t.type === "other" ? " · no classification rule matched" : ""}
+                        </span>
+                      </span>
+                      <span className="sr-track"><i style={{ width: `${(t.count / maxType) * 100}%` }} /></span>
+                      <span className="sr-val">
+                        <b>{t.count}</b>
+                        <span>{t.pct.toFixed(1)}%</span>
+                      </span>
+                    </div>
+                  </div>
+                ))}
+          </div>
+          <div className="sr-foot">
+            {view === "domain" ? (
+              <>
+                <span>
+                  {onceCount} of {domains.length} domains are cited exactly once. {multiEngine} are cited by more than one engine.
+                </span>
+                {domains.length > DOMAINS_DEFAULT ? (
+                  <button type="button" className="rd-link" onClick={() => setShowAllDomains((v) => !v)}>
+                    {showAllDomains ? `Show top ${DOMAINS_DEFAULT}` : `Show all ${domains.length} domains`}
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span>Types come from a fixed rule list (known publishers, marketplaces, video and community sites, keywords).</span>
+                <button type="button" className="rd-link" aria-expanded={showHow} onClick={() => setShowHow((v) => !v)}>
+                  How types are assigned
+                </button>
+              </>
+            )}
+          </div>
+          {view === "type" && showHow ? (
+            <p className="sr-how">
+              Each domain is matched against fixed lists of known community, video, marketplace, review, news and editorial
+              sites, then against domain keywords and news top-level domains. Your own domain is Own site. A domain that
+              matches nothing is Not classified.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Where rivals are cited and you are not */}
+      <section className="rd-s" aria-label="Where rivals are cited and you are not">
+        <div className="rd-sh">
+          <div>
+            <h2>Where rivals are cited and you are not</h2>
+            <p>Ranked by how many prompts the domain appeared in</p>
+          </div>
+          {gaps && gaps.length > GAPS_DEFAULT ? (
+            <button type="button" className="rd-link" onClick={() => setShowAllGaps((v) => !v)}>
+              {showAllGaps ? "Show fewer" : `Show all ${gaps.length}`}
+            </button>
+          ) : null}
+        </div>
+        <div className="rd-cd">
+          {!gaps ? (
+            <div className="rd-err">
+              <span>Where rivals are cited couldn&apos;t load.</span>
+              <button type="button" className="rd-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
             </div>
-            <div className="dash-table-wrap">
-              <table className="dash-table">
+          ) : gaps.length === 0 ? (
+            <div className="rd-empty">No domains in this window where rivals are cited and you are not.</div>
+          ) : (
+            <div className="sr-gaps">
+              {shownGaps.map((g) => {
+                const open = openGap === g.domain;
+                return (
+                  <div key={g.domain} className="sr-item">
+                    <button
+                      type="button"
+                      className="sr-g"
+                      aria-expanded={open}
+                      onClick={() => setOpenGap(open ? null : g.domain)}
+                    >
+                      <i className={`ti ti-chevron-right sr-chev${open ? " is-open" : ""}`} aria-hidden="true" />
+                      <span className="sr-lab">
+                        <span className="sr-name">{g.domain}</span>
+                        <span className="sr-sub">{typeLabel(g.sourceType)}</span>
+                      </span>
+                      <span className="sr-rivals">
+                        {g.competitors.slice(0, 3).join(", ")}
+                        {g.competitors.length > 3 ? ` +${g.competitors.length - 3}` : ""}
+                      </span>
+                      <span className="sr-count">{plural(g.uniquePromptCount, "prompt")}</span>
+                    </button>
+                    {open ? (
+                      <div className="sr-gopen">
+                        <p className="sr-cf">Cited for</p>
+                        {g.examplePrompts.map((ex) => (
+                          <div key={`${ex.platform}|${ex.prompt}`} className="sr-ex">
+                            <span>{engineLabel(ex.platform)}</span>
+                            <span>{ex.prompt}</span>
+                          </div>
+                        ))}
+                        <div className="sr-gfoot">
+                          <span>
+                            {plural(g.competitorCitations, "rival citation")} · {plural(g.competitorCount, "rival brand")} · you are
+                            not cited on this domain
+                          </span>
+                          {!PLAN_GATE_ENABLED ? (
+                            <QuickTaskButton
+                              triggerLabel="Create task"
+                              triggerClassName="sr-btn"
+                              context={{
+                                title: `Get ${data.brandName} cited on ${g.domain}`,
+                                originSection: "sources",
+                                originLabel: `Sources · ${g.domain}`,
+                                originSignature: `sources:win:${g.domain}`,
+                                affectedPrompts: g.examplePrompts.map((ex) => ex.prompt).slice(0, 5),
+                              }}
+                            />
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* All cited pages */}
+      <section className="rd-s" aria-label="All cited pages">
+        <div className="rd-sh">
+          <div>
+            <h2>All cited pages</h2>
+            <p>Every page the engines cited in this window</p>
+          </div>
+        </div>
+        <div className="rd-cd">
+          <div className="sr-tools">
+            <input
+              type="search"
+              className="sr-search"
+              placeholder="Search pages"
+              aria-label="Search pages"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPagesShown(PAGE_STEP);
+              }}
+            />
+            <div className="sr-seg" role="group" aria-label="Filter by type">
+              <button type="button" aria-pressed={pageType === "all"} onClick={() => { setPageType("all"); setPagesShown(PAGE_STEP); }}>
+                All
+              </button>
+              {typeOptions.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={pageType === t}
+                  onClick={() => { setPageType(t); setPagesShown(PAGE_STEP); }}
+                >
+                  {typeLabel(t)}
+                </button>
+              ))}
+              {anyChecks ? (
+                <button
+                  type="button"
+                  aria-pressed={pageType === "no_mention"}
+                  onClick={() => { setPageType("no_mention"); setPagesShown(PAGE_STEP); }}
+                >
+                  Doesn&apos;t mention you
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="rd-tbl">
+            {filteredPages.length === 0 ? (
+              <div className="rd-empty">No pages match.</div>
+            ) : (
+              <table>
                 <thead>
                   <tr>
-                    <th>Source</th>
+                    <th>Page</th>
                     <th>Type</th>
-                    <th>Platforms</th>
-                    <th>Citations</th>
-                    <th>Prompts</th>
-                    <th>Brand on page</th>
+                    <th>Engines</th>
+                    <th className="num">Citations</th>
+                    <th className="num">Prompts</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.sources.slice(0, 30).map((row) => (
-                    <tr
-                      key={row.id}
-                      className={`dash-table-row src-row${expanded === row.id ? " is-open" : ""}`}
-                      onClick={() => setExpanded(expanded === row.id ? null : row.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setExpanded(expanded === row.id ? null : row.id);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-expanded={expanded === row.id}
-                    >
-                      <td>
-                        <a
-                          href={row.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="dash-source-link"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {row.domain}
-                          {row.owned ? (
-                            <span className="dash-you-tag">OWNED</span>
-                          ) : null}
-                          {row.competitorOwned ? (
-                            <span className="src-comp-tag">{row.competitorOwned}</span>
-                          ) : null}
+                  {filteredPages.slice(0, pagesShown).map((r) => (
+                    <tr key={r.id}>
+                      <td className="sr-pcell">
+                        <a href={r.url} target="_blank" rel="noreferrer">
+                          <b>{r.domain}</b>
+                          <span>{r.path}</span>
                         </a>
-                        <div className="dash-source-path">{row.path}</div>
-                        {expanded === row.id && (row.examplePrompts?.length ?? 0) > 0 ? (
-                          <ul className="src-drill">
-                            {row.examplePrompts.map((prompt) => (
-                              <li key={prompt}>{prompt}</li>
-                            ))}
-                          </ul>
-                        ) : null}
                       </td>
-                      <td>
-                        <span className="dash-source-tag" title={row.sourceRule}>
-                          {row.sourceType === "ugc"
-                            ? "UGC"
-                            : row.sourceType.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td>{row.platforms.join(", ")}</td>
-                      <td>{row.count}</td>
-                      <td>{row.uniquePromptCount}</td>
-                      <td>
-                        {row.brandOnPage === "yes" ? (
-                          <span className="dash-check-yes">Yes</span>
-                        ) : row.brandOnPage === "no" ? (
-                          <span className="dash-check-no">No</span>
-                        ) : (
-                          <span
-                            className="dash-check-na"
-                            title="Not checked yet or page unreachable"
-                          >
-                            N/A
-                          </span>
-                        )}
-                      </td>
+                      <td>{r.competitorOwned ? `Rival site: ${r.competitorOwned}` : typeLabel(r.sourceType)}</td>
+                      <td>{r.platforms.map(engineLabel).join(", ")}</td>
+                      <td className="num">{r.count}</td>
+                      <td className="num">{r.uniquePromptCount}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div className="dash-card-title">Citation gaps</div>
-              <div className="dash-card-sub">
-                Where competitors get cited, and you don&apos;t. Ranked by
-                repeatable demand.
-              </div>
-            </div>
-            {displayedGaps.length === 0 ? (
-              <p className="dash-page-sub">
-                No citation gaps in this window, you appear on every source
-                your competitors do.
-              </p>
-            ) : (
-              displayedGaps.map((row) => (
-                <div key={row.domain} className="dash-gap-group">
-                  <div className="dash-gap-head">
-                    <strong>{row.domain}</strong>
-                    <span className="dash-source-tag">
-                      {row.sourceType === "ugc"
-                        ? "UGC"
-                        : row.sourceType.replace("_", " ")}
-                    </span>
-                    <span className="dash-page-sub">
-                      {row.competitorCitations} competitor citation
-                      {row.competitorCitations === 1 ? "" : "s"} ·{" "}
-                      {row.uniquePromptCount} prompt
-                      {row.uniquePromptCount === 1 ? "" : "s"} ·{" "}
-                      {row.competitors.join(", ")}
-                    </span>
-                  </div>
-                  <details>
-                    <summary className="dash-source-path">
-                      Example prompts
-                    </summary>
-                    <ul className="dash-gap-list">
-                      {row.examplePrompts.map((example) => (
-                        <li key={example.prompt}>
-                          <span>{example.prompt}</span>
-                          <em>{example.platform}</em>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                  <p className="dash-gap-action">→ {row.action}</p>
-                </div>
-              ))
             )}
           </div>
-        </>
-      ) : null}
+          <div className="sr-foot">
+            <span>
+              {anyChecks
+                ? `${Math.min(pagesShown, filteredPages.length)} of ${filteredPages.length} shown`
+                : `${Math.min(pagesShown, filteredPages.length)} of ${filteredPages.length} shown. Whether each page mentions you is checked weekly. That filter appears here once a check completes.`}
+            </span>
+            {filteredPages.length > pagesShown ? (
+              <button type="button" className="rd-link" onClick={() => setPagesShown((n) => n + PAGE_STEP)}>
+                Show more
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

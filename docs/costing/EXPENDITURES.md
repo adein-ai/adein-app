@@ -379,3 +379,26 @@ Branch `fix/scan-based-visibility`, not pushed.
 | 2026-09-14 | Shared reporting scope: one answer set for Overview, Visibility page, leaderboards, Competitors and Insights; read-only Dot & Key verification | ~2 h | $0 | one or two extra stored-answer reads per Competitors / Insights load (published period and the one before it); no vendor calls |
 
 **Feature 22 subtotal: ~6 h · $0 one-time · no material running cost, no vendor calls.**
+
+
+## Feature 23: Dashboard redesign, all ten sections (2026-09-21)
+
+Presentation rebuild of Overview, Prompts, Visibility, Mentions, Competitors, Traffic, Sources, Recommendations, Tasks and Site Health. Branch `feat/dashboard-redesign`, not pushed.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-21 | Ten section rebuilds on the shared `.rd` tokens and components, per-section states, drawers; Sources prior-window read-only field | ~14 h | $0 | $0: no new vendor calls; the Sources route reads one wider window of stored answers per load, and Recommendations reads the existing prompt portfolio once |
+| 2026-09-21 | Verification: type-check, lint, 411 tests, build, browser check in both themes | ~2 h | $0 | $0 |
+
+**Feature 23 subtotal: ~16 h · $0 one-time · no new variable cost.**
+
+
+## Feature 24: Shell restyle and My profile (2026-09-22)
+
+Sidebar and top bar on the redesign system, profile menu, My profile page (change email and password via Supabase Auth). Branch `feat/dashboard-redesign`, not pushed.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-22 | Shell restyle, sidebar simplification, profile menu, Workspace tab cleanup, engine status move, My profile page | ~5 h | $0 | $0: Supabase Auth is already in use; a confirmation email per email change is one auth email, no new service |
+
+**Feature 24 subtotal: ~5 h · $0 one-time · no new variable cost.**

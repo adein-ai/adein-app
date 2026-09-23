@@ -86,3 +86,7 @@ as designed.
 
 ---
 *Sources: `tasks-attribution/README.md`, `Attribution_DeepDive.docx` §13, `Workflow_and_Visibility_Trend_PRD_Update.docx`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Tasks is rebuilt (`TasksPanel.tsx`, `tk-*` CSS): one segmented control (All, To do, Measuring, Results), two-line rows with a stage-aware right cell, a right-side drawer. The locked methodology, no-change and decline sentences are unchanged and verbatim; the biased average-lift claim is removed. Actions and API calls are unchanged.
+- Note: the Results counts line comes from `measurementSummary` (includes archived), the tab counts exclude archived, so they can differ slightly.

@@ -1,22 +1,9 @@
 import { HUB_TABS, TOP_NAV_IDS } from "@/lib/dashboard-ui";
 
-// Orbit launch-screen node label → top-level nav id. 5 category nodes on 3 concentric rings.
-export const LAUNCH_SECTION_TO_NAV: Record<string, string> = {
-  Overview: "overview",
-  Insights: "insights",
-  Actions: "actions",
-  Workspace: "workspace",
-  "Cler Agent": "agent",
-};
-
 const TOP_IDS = new Set<string>(TOP_NAV_IDS);
 const ALL_TAB_IDS = new Set<string>(
   Object.values(HUB_TABS).flatMap((tabs) => tabs.map((t) => t.id))
 );
-
-export function launchSectionToNavId(section: string): string {
-  return LAUNCH_SECTION_TO_NAV[section] ?? "overview";
-}
 
 /** A valid top-level destination (the 5 sidebar items). */
 export function isDashboardNavId(value: string | null | undefined): value is string {

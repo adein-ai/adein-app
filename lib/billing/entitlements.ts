@@ -2,6 +2,7 @@ import { PLAN_MARKETS, PLAN_PROMPT_QUOTA, SCORECARD_WEEKLY_OPENS, type Workspace
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { canRunOnDemand } from "@/lib/visibility/v3/budgets";
 import { nextUtcMonthStart } from "@/lib/visibility/v3/hash";
+import { AUDIT_RUNS_PER_MONTH, BRIEFS_PER_MONTH } from "@/lib/visibility/v3/plans";
 import {
   planForPriceId,
   retrieveSubscription,
@@ -93,8 +94,6 @@ export function onDemandQuotaError(
 }
 
 const GRACE_DAYS = 7;
-const AUDIT_RUNS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 10, pro: 30 };
-const BRIEFS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 30, pro: 80 };
 
 export function capabilitiesForPlan(plan: WorkspacePlan): CapabilitySnapshot {
   return {

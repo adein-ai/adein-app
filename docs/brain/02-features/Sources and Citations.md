@@ -57,3 +57,8 @@ output shape) rather than being refactored onto page-check — lower risk, no be
 
 ---
 *Sources: `sources-citations/README.md`, "Citation and SOurces.docx", `docs/UI_Fixes.md`. Curated 2026-08-05.*
+
+## Dashboard redesign, coded locally (2026-09-21)
+Sources is rebuilt (`SourcesPanel.tsx`, `sr-*` CSS): four KPI cards, one ranked module (By domain, By type), "Where rivals are cited and you are not" with Create task, all cited pages. The verdict, insight banner, source health scores and dead Brand-on-page column are removed; "Other" shows as "Not classified" in the panel.
+- One read-only API change: `/api/workspace/sources` gains an optional `previous` field (prior-window totals and per-domain counts) for "vs previous N days" deltas. No schema change, no writes.
+- Open data issues unchanged: Gemini redirect domain, rival alias gaps, weak classification coverage. `SOURCE_TYPE_LABELS.other` in `lib/source-types.ts` still says "Other" for Overview's citations card.

@@ -63,13 +63,11 @@ export function Topbar({
   queuedLabel = null,
   runNowHint = null,
   runNowDisabledReason = null,
-  userLabel,
   workspaceKey,
   onDateRangeChange,
   onPlatformChange,
   onTopicChange,
   onRunNow,
-  onLogout,
 }: TopbarProps) {
   return (
     <header className="dash-topbar">
@@ -131,15 +129,6 @@ export function Topbar({
       <ThemeToggle />
 
       <NotificationBell workspaceKey={workspaceKey} />
-
-      <button
-        type="button"
-        className="dash-avatar"
-        title="Log out"
-        onClick={onLogout}
-      >
-        {userLabel}
-      </button>
     </header>
   );
 }

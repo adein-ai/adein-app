@@ -68,12 +68,14 @@ verification status, code paths and screenshots.
 - [[Decision Log]] — every locked decision with its rationale
 - [[Deferred - V1.5 and V2]] — what we consciously did not build
 - [[Change History]] — the running build log, newest first
+- [[Dashboard UI Decisions and Change Record]] — canonical dashboard decisions, local UI changes, and deployment checklist
 
 ## Operations
 
 - [[Maintenance Runbook]] — routine checks, how to run them
 - [[Incident Runbook]] — when something is broken in production
 - [[Verification Standard]] — the adversarial-agent rule, zero-bug exit
+- [[Dry Run Cadence Decision]] — the direct six-brand, alternate-day dry-run schedule and spend guardrails
 - [[Scan v3 Scoring and Noise]] — why visibility swings between identical runs, the 7 formula defects, the measured fix
 - [[Environment and Secrets]] — which env vars exist (never their values)
 - [[Content Agent]] — founder's social content system: one insight → a week of assets, rendered locally

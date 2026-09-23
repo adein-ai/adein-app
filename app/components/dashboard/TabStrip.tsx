@@ -6,22 +6,23 @@ interface TabStripProps {
   tabs: readonly NavItem[];
   active: string;
   onChange: (id: string) => void;
-  size?: "hub" | "sub";
 }
 
-/** In-page tab strip. Reuses the dash-btn / dash-btn-primary active convention. */
-export function TabStrip({ tabs, active, onChange, size = "hub" }: TabStripProps) {
+/** Settings' in-page tab strip — the only hub that still has one (every other
+ *  hub is one sidebar row per page, per lib/dashboard-ui.ts SIDEBAR_SECTIONS).
+ *  Renders the design system's segmented control (.st-seg). */
+export function TabStrip({ tabs, active, onChange }: TabStripProps) {
   return (
-    <div className={`dash-tabstrip${size === "sub" ? " dash-tabstrip-sub" : ""}`}>
+    <div className="st-seg" role="tablist">
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
-          className={`dash-tab${active === tab.id ? " active" : ""}`}
+          role="tab"
+          aria-selected={active === tab.id}
+          aria-pressed={active === tab.id}
           onClick={() => onChange(tab.id)}
-          aria-current={active === tab.id ? "page" : undefined}
         >
-          <i className={`ti ${tab.icon}`} aria-hidden="true" />
           {tab.label}
         </button>
       ))}

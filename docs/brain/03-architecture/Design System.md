@@ -66,3 +66,6 @@ side) · [[Verification Standard]] · [[Change History]]
 
 ---
 *Curated from `docs/ClerAEO_Design_System_v2.md` and `docs/UI_Fixes.md`, 2026-08-05.*
+
+## Dashboard redesign tokens and components (2026-09-21)
+The redesign tokens live on a `.rd` wrapper (`--rd-*`, dark and light) at the end of `app/dashboard.css`, so the untouched shell keeps its own tokens. Shared classes: `rd-cd` (flat card), `rd-s`, `rd-sh`, `rd-link`, `rd-btn`, `rd-sk` (skeleton), `rd-empty`, `rd-err`, `rd-dot`, `rd-bar`. Each section has its own prefix (`vz-`, `pr-`, `mn-`, `cp-`, `tv-`, `sr-`, `rc-`, `tk-`, `sh-`). New sections must avoid legacy class names (a legacy `.mn-tone` collided with a new one on Mentions). The dry-run plan gate is `PLAN_GATE_ENABLED` in `lib/dashboard-flags.ts`.

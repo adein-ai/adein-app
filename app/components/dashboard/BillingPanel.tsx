@@ -1,7 +1,14 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { AUDIT_RUNS_PER_MONTH, BRIEFS_PER_MONTH, SCORECARD_WEEKLY_OPENS, V3_PLAN_LIMITS, cadenceCopy as cadenceCopyFor } from "@/lib/visibility/v3/plans";
 import { useCallback, useEffect, useState } from "react";
+
+/* Billing, redesigned per docs/Dashboard Redesign/CHANGES.md, Section — Settings, S.3 Billing.
+   Screenshots approved as drawn 2026-09-22, no changes requested. The plan comparison table is
+   always visible (the live page only showed it once unsubscribed, so a subscribed client could
+   never compare Standard with Pro) and reads the real limits instead of the stale PLAN_CARDS
+   feature-list copy (S.1.5, S.5.1). */
 
 interface BillingPayload {
   configured: boolean;
@@ -9,7 +16,7 @@ interface BillingPayload {
   access: {
     active: boolean;
     accessState: string;
-    plan: string;
+    plan: "standard" | "pro";
     source: string;
     trialEndsAt: string | null;
     graceEndsAt: string | null;
@@ -28,96 +35,64 @@ interface BillingPayload {
     weeklyOpens: number | null;
     audits: number | null;
     briefs: number | null;
+    weekStart?: string;
+    monthStart?: string;
   };
 }
 
-/* Usage meters read from the same tables that enforce the quota, so the bar
-   can't disagree with what the app allows. Unknown counts render "—". */
+// Prices are not derived from a limits table (no per-workspace billing API); confirmed against
+// the live PLAN_CARDS copy at code time (S.5.1) — check here first if they ever drift.
+const PRICES: Record<"standard" | "pro", { usd: string; inr: string }> = {
+  standard: { usd: "$29", inr: "≈₹2,400" },
+  pro: { usd: "$59", inr: "≈₹4,900" },
+};
+
+function shortDate(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function nextMonday(weekStartIso: string): string {
+  const t = Date.parse(weekStartIso);
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+function nextMonthStart(monthStartIso: string): string {
+  const t = Date.parse(monthStartIso);
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
 function UsageMeter({
   label,
   used,
   limit,
-  period,
+  reset,
 }: {
   label: string;
   used: number | null | undefined;
   limit: number;
-  period: string;
+  reset: string;
 }) {
   const known = typeof used === "number" && Number.isFinite(used);
   const pct = known && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
   const full = known && used >= limit;
   return (
-    <div className="bl-meter">
-      <div className="bl-meter-head">
-        <span className="bl-meter-label">{label}</span>
-        <span className={`bl-meter-num${full ? " is-full" : ""}`}>
-          {known ? used : "—"}
-          <span>/{limit}</span>
-        </span>
+    <div className="st-meter">
+      <div className="st-mhead">
+        <span>{label}</span>
+        <span className={`st-mnum${full ? " is-warn" : ""}`}>{known ? used : "—"} of {limit}</span>
       </div>
-      <div className="bl-meter-track">
-        <i
-          style={{
-            width: `${pct}%`,
-            background: full
-              ? "linear-gradient(90deg, var(--warn), var(--neg))"
-              : "linear-gradient(90deg, var(--accent-deep), var(--accent))",
-          }}
-        />
-      </div>
-      <span className="bl-meter-period">
-        {known ? period : "count unavailable"}
-      </span>
+      <div className="st-mtrack"><i className={full ? "is-warn" : ""} style={{ width: `${pct}%` }} /></div>
+      <p className="st-mreset">{known ? reset : "count unavailable"}</p>
     </div>
   );
-}
-
-/* Engine bullets name the engines ClerAEO actually queries. Both plans get
-   every engine we run, the price is per workspace rather than per engine, but
-   the copy must never bill for engines that are not wired yet. */
-export const PLAN_CARDS = [
-  {
-    plan: "standard",
-    name: "Standard",
-    usd: "$29",
-    inr: "approximately ₹2,400",
-    features: [
-      "20 tracked prompts",
-      "3 scorecard opens / week",
-      "Standard audit & brief limits",
-      "ChatGPT & Claude scans, no per-engine add-ons",
-    ],
-  },
-  {
-    plan: "pro",
-    name: "Pro",
-    usd: "$59",
-    inr: "approximately ₹4,900",
-    features: [
-      "40 tracked prompts",
-      "10 scorecard opens / week",
-      "Higher audit & brief limits",
-      "ChatGPT & Claude scans, no per-engine add-ons",
-      "Recommendation engine",
-    ],
-  },
-] as const;
-
-function StateBadge({ state }: { state: string }) {
-  const label: Record<string, string> = {
-    active: "Active",
-    active_with_warning: "Payment issue, grace period",
-    active_until_period_end: "Cancels at period end",
-    locked: "No active subscription",
-  };
-  const cls =
-    state === "active"
-      ? "dash-check-yes"
-      : state === "locked"
-        ? "dash-check-no"
-        : "dash-priority-high";
-  return <span className={cls}>{label[state] ?? state}</span>;
 }
 
 export function BillingPanel() {
@@ -144,17 +119,15 @@ export function BillingPanel() {
 
   useEffect(() => {
     void load();
-    // Checkout return: poll until the webhook lands.
     const params = new URLSearchParams(window.location.search);
     if (params.get("checkout") === "success") {
       setConfirming(true);
       let attempts = 0;
       const timer = window.setInterval(async () => {
         attempts += 1;
-        await load(attempts === 3); // one sync attempt mid-poll
+        await load(attempts === 3);
         if (attempts >= 6) {
           window.clearInterval(timer);
-          // Never spin forever: say what to do instead.
           setConfirming(false);
           setConfirmTimedOut(true);
         }
@@ -175,10 +148,7 @@ export function BillingPanel() {
     setBusy(plan);
     setError(null);
     try {
-      const res = await apiFetch("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan }),
-      });
+      const res = await apiFetch("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Checkout could not be created");
       window.location.href = json.url;
@@ -202,204 +172,179 @@ export function BillingPanel() {
     }
   }
 
+  if (loading) {
+    return (
+      <section className="rd-s" aria-label="Current plan">
+        <div className="rd-sh"><div><h2>Current plan</h2></div></div>
+        <div className="rd-cd" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }} aria-busy="true">
+          <span className="rd-sk" style={{ width: "30%", height: 28 }} />
+          <span className="rd-sk" style={{ width: "60%" }} />
+        </div>
+      </section>
+    );
+  }
+
   const access = data?.access;
 
-  return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Billing</h1>
-        <p className="dash-page-sub">Manage your plan and subscription.</p>
-      </header>
-
-      {error ? <p className="dash-prompts-error">{error}</p> : null}
-      {loading ? <p className="dash-page-sub">Loading billing…</p> : null}
-      {confirming ? (
-        <p className="dash-insight" role="status">
-          Confirming your subscription…
-        </p>
-      ) : null}
-      {confirmTimedOut ? (
-        <p className="dash-prompts-error" role="status">
-          Your payment went through but we haven&apos;t received confirmation
-          yet. Refresh in a minute, if the plan still doesn&apos;t appear,
-          contact support with your payment receipt and we&apos;ll activate it
-          manually. You have not been charged twice.
-        </p>
-      ) : null}
-      {data && !data.access.enforcementAvailable ? (
-        <p className="dash-prompts-error">
-          Billing enforcement temporarily unavailable, subscription states
-          cannot be verified right now.
-        </p>
-      ) : null}
-
-      {data && access ? (
-        <>
-          {(() => {
-            // Verdict: the one thing the founder needs to know about billing.
-            const planName = access.active
-              ? access.plan === "pro"
-                ? "Pro"
-                : "Standard"
-              : "No plan";
-            const line =
-              !access.active
-                ? "No active subscription, scans, audits, opportunities and briefs are locked."
-                : access.accessState === "active_with_warning"
-                  ? `Payment failed, access ends ${access.graceEndsAt ? new Date(access.graceEndsAt).toLocaleDateString() : "soon"} unless it succeeds.`
-                  : access.cancelAtPeriodEnd && access.currentPeriodEnd
-                    ? `Cancels ${new Date(access.currentPeriodEnd).toLocaleDateString()}, access continues until then.`
-                    : access.source === "manual" && access.trialEndsAt
-                      ? `Pilot trial, ends ${new Date(access.trialEndsAt).toLocaleDateString()}.`
-                      : `Everything is active${access.currentPeriodEnd ? ` · renews ${new Date(access.currentPeriodEnd).toLocaleDateString()}` : ""}.`;
-            const good = access.active && access.accessState === "active";
-            return (
-              <div className="cb-verdict">
-                <div className="cb-verdict-main">
-                  <span
-                    className="cb-verdict-rank"
-                    style={{
-                      fontSize: 26,
-                      color: good ? "var(--pos)" : "var(--warn)",
-                    }}
-                  >
-                    {planName}
-                  </span>
-                  <span className="cb-verdict-copy">{line}</span>
-                </div>
-              </div>
-            );
-          })()}
-
-          <div className="dash-card">
-            <div className="dash-card-header has-action">
-              <div>
-                <div className="dash-card-title">
-                  Current plan:{" "}
-                  {access.active
-                    ? access.plan === "pro"
-                      ? "Pro"
-                      : "Standard"
-                    : "None"}{" "}
-                  <StateBadge state={access.accessState} />
-                </div>
-                <div className="dash-card-sub">
-                  {access.source === "manual" && access.trialEndsAt
-                    ? `Pilot trial, ends ${new Date(access.trialEndsAt).toLocaleDateString()}`
-                    : access.cancelAtPeriodEnd && access.currentPeriodEnd
-                      ? `Cancels on ${new Date(access.currentPeriodEnd).toLocaleDateString()}, access continues until then`
-                      : access.accessState === "active_with_warning" && access.graceEndsAt
-                        ? `Payment failed, access ends ${new Date(access.graceEndsAt).toLocaleDateString()} unless payment succeeds`
-                        : access.currentPeriodEnd
-                          ? `Renews ${new Date(access.currentPeriodEnd).toLocaleDateString()}`
-                          : "Subscribe to unlock scans, audits, opportunities and briefs."}
-                </div>
-              </div>
-              <div className="dash-window-toggle">
-                {data.isBillingAdmin && access.source === "stripe" ? (
-                  <>
-                    <button
-                      type="button"
-                      className="dash-btn"
-                      onClick={() => void load(true)}
-                    >
-                      Sync billing
-                    </button>
-                    <button
-                      type="button"
-                      className="dash-btn dash-btn-primary"
-                      onClick={() => void openPortal()}
-                      disabled={busy === "portal"}
-                    >
-                      Manage in Stripe
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            </div>
-            {access.active ? (
-              <div className="bl-meters">
-                <UsageMeter
-                  label="Tracked prompts"
-                  used={data.usage?.prompts}
-                  limit={data.capabilities.trackedPromptsLimit}
-                  period="slots in use"
-                />
-                <UsageMeter
-                  label="Scorecard opens"
-                  used={data.usage?.weeklyOpens}
-                  limit={data.capabilities.weeklyScorecardOpens}
-                  period="this week · resets Monday"
-                />
-                <UsageMeter
-                  label="Site audits"
-                  used={data.usage?.audits}
-                  limit={data.capabilities.auditRunsLimit}
-                  period="this month"
-                />
-                <UsageMeter
-                  label="Briefs generated"
-                  used={data.usage?.briefs}
-                  limit={data.capabilities.briefGenerationsLimit}
-                  period="this month"
-                />
-              </div>
-            ) : null}
+  if (error && !data) {
+    return (
+      <>
+        {confirming ? <p className="rd-note">Confirming your subscription…</p> : null}
+        <section className="rd-s" aria-label="Current plan">
+          <div className="rd-sh"><div><h2>Current plan</h2></div></div>
+          <div className="rd-cd rd-err">
+            <span>Billing couldn&apos;t load.</span>
+            <button type="button" className="rd-btn" onClick={() => void load()}>Try again</button>
           </div>
+        </section>
+      </>
+    );
+  }
 
-          {!access.active || access.accessState !== "active" ? (
-            <div className="dash-plan-cards">
-              {PLAN_CARDS.map((card) => (
-                <div key={card.plan} className="dash-plan-card">
-                  <h3>{card.name}</h3>
-                  <p className="dash-plan-price">
-                    {card.usd}
-                    <span>/month</span>
-                  </p>
-                  <p className="dash-page-sub">{card.inr}/month for eligible India billing</p>
-                  <ul>
-                    {card.features.map((feature) => (
-                      <li key={feature}>✓ {feature}</li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    className="dash-btn dash-btn-primary"
-                    onClick={() => void startCheckout(card.plan)}
-                    disabled={busy !== null || !data.configured || !data.isBillingAdmin}
-                  >
-                    {busy === card.plan ? "Opening checkout…" : `Subscribe to ${card.name}`}
-                  </button>
+  if (!data || !access) return null;
+
+  const planName = access.active ? (access.plan === "pro" ? "Pro" : "Standard") : "No plan";
+  const dot = !access.active ? "n" : access.accessState === "active" ? "g" : access.accessState === "active_with_warning" ? "w" : "w";
+  const line = !access.active
+    ? "No active subscription, scans, audits, opportunities and briefs are locked."
+    : access.accessState === "active_with_warning"
+      ? `Payment failed · access ends ${access.graceEndsAt ? shortDate(access.graceEndsAt) : "soon"} unless it succeeds.`
+      : access.cancelAtPeriodEnd && access.currentPeriodEnd
+        ? `Cancels ${shortDate(access.currentPeriodEnd)} · access continues until then.`
+        : access.source === "manual" && access.trialEndsAt
+          ? `Pilot trial · ends ${shortDate(access.trialEndsAt)}.`
+          : `Renews${access.currentPeriodEnd ? ` ${shortDate(access.currentPeriodEnd)}` : ""}.`;
+
+  const rows: { label: string; cell: (p: "standard" | "pro") => string }[] = [
+    { label: "Price", cell: (p) => `${PRICES[p].usd}/mo` },
+    { label: "Tracked prompts", cell: (p) => String(V3_PLAN_LIMITS[p].prompts) },
+    { label: "Refresh cadence", cell: (p) => cadenceCopyFor(p) },
+    { label: "Markets", cell: (p) => String(V3_PLAN_LIMITS[p].markets) },
+    { label: "Fresh checks", cell: (p) => `${V3_PLAN_LIMITS[p].onDemandRunsPerMonth}/month` },
+    { label: "Scorecard opens", cell: (p) => `${SCORECARD_WEEKLY_OPENS[p]}/week` },
+    { label: "Site audits", cell: (p) => `${AUDIT_RUNS_PER_MONTH[p]}/month` },
+    { label: "Briefs", cell: (p) => `${BRIEFS_PER_MONTH[p]}/month` },
+  ];
+  const locked = !access.active;
+
+  return (
+    <>
+      {confirming ? <p className="rd-note">Confirming your subscription…</p> : null}
+      {confirmTimedOut ? (
+        <p className="rd-note" role="status">
+          Your payment went through but we haven&apos;t received confirmation yet. Refresh in a minute, if the plan still
+          doesn&apos;t appear, contact support with your payment receipt, you have not been charged twice.
+        </p>
+      ) : null}
+      {error ? <p className="st-msg is-err">{error}</p> : null}
+      {!access.enforcementAvailable ? (
+        <p className="st-msg is-err">Billing enforcement temporarily unavailable, subscription states cannot be verified right now.</p>
+      ) : null}
+
+      <section className="rd-s" aria-label="Current plan">
+        <div className="rd-sh"><div><h2>Current plan</h2></div></div>
+        <div className="rd-cd">
+          <div className="st-plan">
+            <div className="st-phead">
+              <div>
+                <div className="st-pname">{planName}</div>
+                <div className="st-pstatus">
+                  <i className={`rd-dot ${dot}`} aria-hidden="true" />
+                  {access.accessState === "active" ? "Active" : access.accessState === "active_with_warning" ? "Payment issue, grace period" : access.accessState === "active_until_period_end" ? "Cancels at period end" : "No active subscription"}
                 </div>
-              ))}
-              <div className="dash-plan-card dash-plan-contact">
-                <h3>Studio & Agency</h3>
-                <p className="dash-plan-price">5–10 brands</p>
-                <ul>
-                  <li>✓ Multiple brands per account</li>
-                  <li>✓ Everything in Pro, per brand</li>
-                </ul>
-                <a className="dash-btn" href="mailto:hello@cleraeo.com?subject=Studio%2FAgency%20plan">
-                  Contact us
-                </a>
+                <p className="st-pline">{line}</p>
               </div>
+              {data.isBillingAdmin && access.source === "stripe" ? (
+                <div className="st-pacts">
+                  <button type="button" className="st-btn" onClick={() => void load(true)}>Sync billing</button>
+                  <button type="button" className="st-btn-p" disabled={busy === "portal"} onClick={() => void openPortal()}>Manage in Stripe</button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+          {access.active ? (
+            <div className="st-meters">
+              <UsageMeter
+                label="Tracked prompts"
+                used={data.usage?.prompts}
+                limit={data.capabilities.trackedPromptsLimit}
+                reset="slots in use"
+              />
+              <UsageMeter
+                label="Scorecard opens"
+                used={data.usage?.weeklyOpens}
+                limit={data.capabilities.weeklyScorecardOpens}
+                reset={data.usage?.weekStart ? `this week · resets ${nextMonday(data.usage.weekStart)}` : "this week"}
+              />
+              <UsageMeter
+                label="Site audits"
+                used={data.usage?.audits}
+                limit={data.capabilities.auditRunsLimit}
+                reset={data.usage?.monthStart ? `this month · resets ${nextMonthStart(data.usage.monthStart)}` : "this month"}
+              />
+              <UsageMeter
+                label="Briefs generated"
+                used={data.usage?.briefs}
+                limit={data.capabilities.briefGenerationsLimit}
+                reset={data.usage?.monthStart ? `this month · resets ${nextMonthStart(data.usage.monthStart)}` : "this month"}
+              />
             </div>
           ) : null}
+        </div>
+      </section>
 
-          {/* Sits next to a checkout button: it states what the money buys
-              today, not what the roadmap hopes for. ClerAEO queries ChatGPT
-              and Claude, Perplexity / Google AI Overview / Copilot are not
-              wired, so no plan can include them. */}
-          <p className="dash-page-sub">
-            Pricing is per workspace, not per engine. Every plan scans the
-            engines ClerAEO queries today: ChatGPT and Claude. Perplexity,
-            Google AI Overview and Copilot are on the roadmap, not live yet,
-            and are not sold as add-ons.
-            {!data.configured ? " · Billing is not configured yet." : ""}
-            {!data.isBillingAdmin ? " · Ask a workspace owner to manage billing." : ""}
-          </p>
-        </>
-      ) : null}
-    </div>
+      <section className="rd-s" aria-label="Plans">
+        <div className="rd-sh"><div><h2>Plans</h2></div></div>
+        <div className="rd-cd st-plantbl">
+          <table>
+            <thead>
+              <tr>
+                <th />
+                <th className={access.active && access.plan === "standard" ? "st-yourplan" : undefined}>
+                  Standard{access.active && access.plan === "standard" ? <span className="st-tag">your plan</span> : null}
+                </th>
+                <th className={access.active && access.plan === "pro" ? "st-yourplan" : undefined}>
+                  Pro{access.active && access.plan === "pro" ? <span className="st-tag">your plan</span> : null}
+                </th>
+                <th>Studio &amp; Agency</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.label}>
+                  <td>{row.label}</td>
+                  <td className={access.active && access.plan === "standard" ? "st-yourplan" : undefined}>{row.cell("standard")}</td>
+                  <td className={access.active && access.plan === "pro" ? "st-yourplan" : undefined}>{row.cell("pro")}</td>
+                  <td>Contact us</td>
+                </tr>
+              ))}
+              {locked ? (
+                <tr>
+                  <td />
+                  <td>
+                    <button type="button" className="st-btn-p" disabled={busy !== null || !data.configured || !data.isBillingAdmin} onClick={() => void startCheckout("standard")}>
+                      {busy === "standard" ? "Opening…" : "Subscribe"}
+                    </button>
+                  </td>
+                  <td>
+                    <button type="button" className="st-btn-p" disabled={busy !== null || !data.configured || !data.isBillingAdmin} onClick={() => void startCheckout("pro")}>
+                      {busy === "pro" ? "Opening…" : "Subscribe"}
+                    </button>
+                  </td>
+                  <td>
+                    <a className="st-btn" href="mailto:hello@cleraeo.com?subject=Studio%2FAgency%20plan">Contact us</a>
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="rd-note">
+          Prices in India billing are approximate, converted at checkout.
+          {!data.configured ? " Plan changes open once billing is configured." : ""}
+          {!data.isBillingAdmin ? " Ask a workspace owner to manage billing." : ""}
+        </p>
+      </section>
+    </>
   );
 }
