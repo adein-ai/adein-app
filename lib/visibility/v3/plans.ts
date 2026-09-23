@@ -38,6 +38,18 @@ export const V3_PLAN_LIMITS: Record<WorkspacePlan, V3PlanLimits> = {
   },
 };
 
+// Weekly scorecard-open limits (Recommendation Engine), reset Monday UTC.
+export const SCORECARD_WEEKLY_OPENS: Record<WorkspacePlan, number> = {
+  standard: 3,
+  pro: 10,
+};
+
+// Monthly limits enforced in lib/billing/entitlements.ts; declared here so the
+// client-safe plan comparison table (Settings > Billing) can read the same
+// numbers without importing that Stripe-backed module.
+export const AUDIT_RUNS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 10, pro: 30 };
+export const BRIEFS_PER_MONTH: Record<WorkspacePlan, number> = { standard: 30, pro: 80 };
+
 export const ADDON_LABELS: Record<EngineId, string> = {
   chatgpt: "ChatGPT",
   gemini: "Gemini",

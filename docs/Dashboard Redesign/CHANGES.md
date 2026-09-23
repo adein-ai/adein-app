@@ -1251,8 +1251,242 @@ for all; light rendered for the main view.
 - Vault: `docs/brain/02-features/GEO Audit.md` and `Change History.md` to be updated when coded
   (rule: work is not done until its note is).
 
+## Section — Settings (Brand · Team · Billing · Integrations)  ⬛ VERIFIED 2026-09-23
+
+On the locked design system (tokens §1, base + shell §4, components §5 pasted verbatim; new work
+uses `st-*` classes only, tokens only, weights 400/500). Presentation only, plus the copy
+corrections listed in S.5 (flagged, not silently made). Live surface captured signed-in against
+Dot & Key (dummy03 account, Standard plan, manual pilot trial), all four tabs. Mockup lives in the
+session scratchpad (`settings/index.html`, served locally; views `#brand #team #billing
+#integrations` + `-loading/-error/-verified/-active/-grace/-cancels/-locked/-empty/-multi`,
+`?t=light` for light). Nothing was added to the repo. PNG export into `settings-mock/` happens on
+approval (rule 5: no mock files in the app).
+
+Live components in scope: `BrandPanel.tsx` (774 lines), `TeamPanel.tsx` (127), `BillingPanel.tsx`
+(405), `IntegrationsPanel.tsx` (327) + `EngineStatusCard.tsx`, rendered from the `workspace` hub in
+`DashboardPageInner.tsx` behind the in-page `TabStrip` (`HUB_TABS.workspace`). Old classes to retire:
+`dash-*`, `cb-verdict`, `br-*`, `bl-*`, `tm-*`, `pp-echip`.
+
+### S.1 What the live page is today (verified in-browser + against the API payloads)
+Settings is four unrelated pages under a tab strip, each opening with a different "verdict" card
+whose big number means something else: Brand `1/3`, Team `1/1`, Billing a green `Standard`,
+Integrations `3`. From a client's seat:
+1. **Brand has two completeness measures** ("1 of 3 ready" and "Brand Kit 13% complete") plus a
+   "Domain not verified" pill, so the client cannot tell what to do first. The domain-ownership
+   record, the thing that unlocks site audits, sits below five other blocks.
+2. **Privacy/collection copy is a 90-word paragraph inside a checkbox label.** Three separate Save
+   contexts (identity, aliases, kit) with no unsaved-state signal.
+3. **Uppercase tracked labels** ("OPTION 1 · DNS TXT RECORD ON DOTANDKEY.COM"), pills, `ENTITLED` /
+   `NOT ON YOUR PLAN` chips, red/green big words: all disallowed by the system.
+4. **Team leaks an internal id:** "Everyone with access to dot-key" (the workspace slug).
+5. **Billing copy contradicts the product.** The footnote and both plan cards say scans cover
+   "ChatGPT and Claude" and that Perplexity is "not live yet", while Integrations shows Gemini,
+   Perplexity and Claude Active. Plan cards say Standard "20 tracked prompts" while the live limit
+   is 30 (`V3_PLAN_LIMITS.standard.prompts`), and Pro "40" vs code 80. Plan cards only appear when
+   the plan is not active, so a subscribed client can never compare Standard with Pro. Dates print
+   `10/15/2026` (ambiguous for an India-based client).
+6. **Integrations lists engines twice** (Engine status: ENTITLED / NOT CONFIGURED; AI engines:
+   ACTIVE / MISSING) in two vocabularies, and the "3 data sources connected" figure is really 3
+   engines. It also prints server env-var names to clients (`GA4_SERVICE_ACCOUNT_JSON`,
+   `REDDIT_CLIENT_ID`), which a client cannot act on.
+7. Data quality worth a look: the "Other domains" value stored for Dot & Key is `.in`, not a
+   domain (`domainVariations: [".in"]`), so citations to dotandkey.in would not be matched.
+
+### S.2 Redesign thesis
+Settings answers three client questions, one per page: **"Is my brand set up so the numbers are
+right?"** (Brand), **"What can I do and how much have I used?"** (Team + Billing), **"Is every
+engine actually feeding me?"** (Integrations). Same page shell for all four (h1 Settings + scope
+line + segmented tab control), the same row grammar, no verdict cards. The value comes from data we
+already hold and were not showing.
+
+### S.3 Page structure
+**Shell:** `h1` Settings · scope line `Dot & Key · Standard plan` (Integrations adds
+`India (IN) · Monitored daily, every prompt refreshed weekly`). Tabs become the system `.seg`
+control (Brand · Team · Billing · Integrations). Top-bar scan/topic filters are irrelevant here
+(same shell-pass item as Traffic).
+
+**Brand — cut down twice, 2026-09-22.** First pass checked what Peec, Otterly and Profound ask for
+on this page (name + aliases, a domain, market/language, competitors — none show a domain
+*verification* step or a Brand Kit) against what our six original blocks actually drive in code.
+Language was its own row and drives nothing (fixed to English); the browser-collector switch is an
+engine setting, not a brand one (`collectorOptOut` feeds the roster tiles); the 3-column status card
+duplicated the sections below it once trimmed to three.
+
+**Second pass — domain verification briefly removed, then restored (founder call, 2026-09-22).**
+Re-checked what the verification actually protects: `runGeoAudit` only crawls public pages
+(robots.txt, sitemap, page fetches) — the same thing any SEO crawler does on a public URL, no
+ownership needed to *read* it. The code's own comment says the real reason is abuse/cost
+prevention ("otherwise anyone could aim our crawler at a third party"), not a data-sensitivity
+requirement, and confirmed the backend gate (`isDomainVerified` in `audit/run/route.ts` and
+`geo-audit/runner.ts`) only fires for Site Health audits, never the visibility scan — Dot & Key has
+been scanning unverified the whole time. **Founder ruling: keep it as its own feature, restored to
+Brand**, same as the original page (status row, collapses when verified, expands to DNS TXT / Meta
+tag instructions on Verify) — just no longer bundled into the old 3-column "setup status" card.
+
+Market/Language dropped from Settings entirely for now (founder: "we'll see it later"); no
+replacement location proposed yet.
+
+(top to bottom, one card per section, `.sh2` headers outside the cards):
+1. **Brand:** one card — 2-column identity form (name, industry, website full-width with the
+   reset-verification hint, description) · **Also known as** and **Other domains** as two labelled
+   tag rows in the same card. One Save footer, disabled until something changes.
+2. **Domain ownership:** its own card — a status row (dot + "Verified" / instructions expanded on
+   Verify), DNS TXT / Meta tag segmented switch, one code block + Copy, one Verify button; verified
+   state collapses to a single row ("Verified by DNS record · date") with Check again.
+3. **Brand Kit:** unchanged — list of the 8 fields, each `Not set · Add` or `Added · Edit`, header
+   "1 of 8 fields filled" + "Edit all 8 fields". No second percentage.
+
+**Moved out of Brand:** the browser-collector switch and its privacy sentence move to the
+Integrations engine table (S.3 Integrations, unchanged from the first pass) — it turns AI Overviews/
+AI Mode/Copilot collection on or off, which belongs next to the engines it affects, not on the brand
+form.
+
+**Team — locked 2026-09-22.** Close to the live page already; the redesign is mostly the internal-
+slug fix plus §5 tokens. `Members` card = seat meter row ("1 of 1 seat in use" + 4px bar) then
+member rows (avatar, email, "You", joined date, role). "Everyone with access to this workspace"
+replaces "Everyone with access to dot-key" — **checked against the API:** `workspace.team` returns
+only `workspaceSlug`, no display name, so the copy is now name-agnostic rather than promising a
+workspace-name field that doesn't exist. `Invite teammates` is one quiet row ("Not available on your
+plan yet…") with a disabled **"+ Add teammate"** button (founder addition, 2026-09-22 — visible
+affordance even though it's inert today) instead of only a Contact-us link; becomes a live invite
+form (email, role select, "+ Send invite") when `invitesAvailable` is true.
+
+**Corrected from the first pass:** `seatLimit` is hardcoded to `1` and `invitesAvailable` to `false`
+in `app/api/workspace/team/route.ts` — Studio/Agency multi-seat isn't built. The multi-member mock
+is kept only as an **illustrative preview**, not a designed state, and other members never get
+invented emails in it — the API only knows the requesting user's own email, so non-you rows read
+"Workspace member" (matches the code's own comment: "never invent addresses for the others"). Roles
+shown as a select only in that illustrative preview. Dry run: no gate, flag off, same as Prompts.
+
+**Billing — locked 2026-09-22.** Screenshots shown: pilot-trial (live state), payment-issue, no-plan/
+locked, both themes. Approved as drawn, no changes requested.
+1. **Current plan:** one card, plan name 30/500 in `--t1` (no green), status dot + word + the one
+   sentence the live page already builds (`Pilot trial · ends 15 Oct 2026 · 23 days left`, `Renews`,
+   `Payment failed · access ends`, `Cancels`, `No active subscription`). Buttons only for stripe
+   sources. Dates written `15 Oct 2026`.
+2. **Usage:** the system ranked-bar rows (`.r`), one row per meter with the reset moment under the
+   label from fields already returned (`weekStart`, `monthStart`): "this week · resets Mon 28 Sep",
+   "this month · resets 1 Oct". Value `20 of 30`; a full meter turns `--warn`, no gradient.
+3. **Plans:** always visible, one comparison table (Standard · Pro · Studio & Agency), your plan
+   column tinted `--hl` and labelled "your plan". Rows: price · tracked prompts · refresh cadence ·
+   markets · fresh checks · scorecard opens · site audits · briefs. Footer line states plan changes
+   open once billing is configured (today's real state, `configured: false`), with Subscribe buttons
+   only in the locked state.
+
+**Integrations — cut down 2026-09-23 (founder call), locked as one list.** First draft was an engine
+table (collected-via, plan, 7-day answer count, last answer, model) plus separate Data sources and
+Planned cards. Founder ruling: drop all of that — "just show which engines are connected, nothing
+else" and "one list of all the connectors." Final: **one card, one list, 13 rows** — the 4 wired
+engines (ChatGPT, Gemini, Perplexity, Claude), the 3 unwired engines (Google AI Overviews, Google AI
+Mode, Copilot), GA4, Reddit signal, and the 4 roadmap connectors (Google Search Console, Shopify,
+Slack, Webhooks/API) — each row just a name, a 6px dot, and Connected / Not connected. No collection
+method, no answer counts, no model names, no plan column, no browser-collector switch, no roadmap
+descriptions. "Connected" = entitled and wired (ChatGPT counts as connected even though its last
+Oxylabs answer is stale — connection status, not answer freshness).
+
+**Note:** the browser-collector switch and its privacy sentence, which the first Integrations pass
+had moved here from Brand, is dropped along with everything else in this cut — it has no home right
+now (same open-item status as Market/Language). Flagged in S.5.
+
+### S.4 States built (§6)
+Loading (skeletons in final shape, all four tabs) · Brand: saved / unsaved, per-card error (Brand
+card / Domain ownership / Brand Kit each fail alone, "Try again", rest stays up) · Team: single
+seat (live), illustrative multi-member preview · Billing: pilot trial (live), stripe active,
+payment issue (grace), cancels at period end, no plan (locked, Subscribe buttons), section error ·
+Integrations: connected / not connected per row, section error (whole list fails, "Try again").
+No trend states: Settings has no time series.
+
+### S.5 Open items carried past lock (not blocking; each needs a home later)
+0. **Domain verification — decided 2026-09-22: kept as a Brand section**, unchanged from the live
+   page's shape (status row, DNS TXT / Meta tag instructions on Verify). Confirmed it only gates
+   Site Health audits (`audit/run/route.ts`, `geo-audit/runner.ts`), never the visibility scan
+   itself. No backend change.
+1. **Billing copy correction — done.** The plan comparison now takes its rows from the live limits
+   (`V3_PLAN_LIMITS`, `SCORECARD_WEEKLY_OPENS`, audits/briefs per plan), correcting the stale
+   "20 prompts / ChatGPT & Claude" cards. Prices ($29 / $59) still come from `PLAN_CARDS` — confirm
+   at code time they haven't changed since.
+2. **Market/Language has no page.** Dropped from Settings 2026-09-22 ("we'll see it later"); no
+   replacement location proposed. `market`/`markets`/`language` fields in `brand-profile` are
+   unedited by the client until this gets a home.
+3. **Browser collector switch has no home.** Was going to move from Brand to Integrations, then cut
+   along with everything else in the Integrations simplification (2026-09-23). `collectorOptOut`
+   stays server-set / unreachable from Settings for now.
+4. **`.in` other-domain value — validation fixed at code time, data left alone.** Added a
+   domain-shape check (`DOMAIN_SHAPE_RE`, mirrored client-side for inline feedback) to the
+   `domainVariations` PATCH path in `app/api/workspace/brand-profile/route.ts`, so a new bare
+   `.in`-style entry can no longer be saved. Dot & Key's existing live `.in` record was **not**
+   touched — fixing stored data is a write outside presentation-only scope and needs its own call.
+5. **Integrations "Connected" is coarse by design** (founder call): a connector is Connected once
+   entitled + wired, regardless of whether it has answered recently (ChatGPT reads Connected today
+   even though its last real answer predates the expired Oxylabs trial). If that reads as
+   misleading once live, the fix is copy/logic, not layout.
+6. **Tabs vs sidebar rows.** Every other hub is one sidebar row per page; Settings keeps one row
+   with the `.seg` tab control (the only remaining in-page tab strip). Not raised again after the
+   first pass — treat as accepted unless flagged.
+
+### S.6 New controls (scoped `st-*`, tokens only)
+Form input (32px, `--hr` border, radius 6, `--bg` fill) · secondary button (32px hairline) ·
+primary button = existing `.rb` look, disabled at **60% opacity** (raised from the spec's 45% at
+code time — measured contrast of the button's own label against its own fill was 1.94:1 in light
+theme / 2.33:1 in dark at 45%, well under what every other shipped section uses for the same
+pattern (0.5–0.6); 60% brings it to 2.50 / 3.16 and matches precedent) · tag chip (`--hl`, radius 6) ·
+code block (monospace, the only non-Sofia face) · 4px seat meter (accent fill always — a full "1 of
+1" meter reads `--warn` nowhere here, since V1's hard 1-seat plan makes "full" the permanent, not
+alarming, state). **Not built:** the switch listed in the original draft has no control in the final
+page — the browser-collector switch it would have driven was cut from Integrations (S.5.3), so
+nothing in Settings needs one. Everything else is §5 (`.cd`, `.sh2`, `.seg`, `.r`, table, `.dot`, `.sk`).
+
+### S.7 Honesty rules honoured
+No new metric, endpoint or schema. Every figure comes from `brand-profile`, `domain-verification`,
+`brand-kit`, `team`, `billing` (capabilities + usage + `weekStart`/`monthStart`), `engine-status`
+roster and the dashboard `v3.roster`. "23 days left" and reset dates are computed from returned
+dates. Nothing decides for the client (no "you should upgrade", no "at risk"). Null is "—" or
+"No data", 0 is written as 0. Illustrative values appear only in states the live account cannot
+show (verified domain, stripe plans, multi-member team) and are labelled as mock.
+
+### S.8 Not covered / at code time
+Contrast measured both themes at code time: `--t1`/`--t2`/`--t3` on `--card` range 5.3–16.8:1 in
+both themes; the light `--warn` dot on `--card` (flagged unmeasured at lock) is 4.55:1, clearing the
+3:1 non-text minimum — closed. Disabled-button opacity was under-legible at the spec's 45% and was
+raised to 60% (S.6). 1024px and phone deferred by the system. Real Stripe states (payment-issue,
+cancels, locked) cannot be produced locally (`configured: false`) — reviewed from source only, not
+screenshotted against a live state.
+
+### S.9 Code pass (2026-09-23)
+Live components rewritten in place: `BrandPanel.tsx`, `TeamPanel.tsx`, `BillingPanel.tsx`,
+`IntegrationsPanel.tsx`; `EngineStatusCard.tsx` deleted (Integrations no longer needs it, confirmed
+no other importer); `TabStrip.tsx` restyled to the `.st-seg` segmented control (it's now Settings'
+only remaining consumer); shell (`h1` Settings + scope line + tab strip) added inline in
+`DashboardPageInner.tsx`'s `workspace` branch. Retired from `dashboard.css`: `br-*`, `bl-*`, `tm-*`,
+`int-tile*`, plus the narrower `dash-mention-badge` / `dash-integration-row` / `dash-plan-*` /
+`dash-window-toggle` / `dash-insight` / `dash-tabstrip` / `dash-tab` / `dash-brand-grid` /
+`dash-brand-field` / `dash-brand-label` — each grepped across the repo first; `cb-verdict` and
+`pp-echip` kept, still used elsewhere (`IssuesPanel.tsx`, `MentionsPanel.tsx`, etc).
+
+**Two judgment calls made at code time, neither pre-approved, both worth a look:**
+- **GA4 stayed clickable.** S.3's "one list, just name + dot + status, nothing else" read as
+  covering every row including GA4's own connect flow, but that would have deleted the only way to
+  connect GA4 from the UI. Kept the flat list for every row at rest; only the GA4 row (the one row
+  with a real, unbuilt action) expands on click into the same property-ID form the old page had.
+  Reddit and the four roadmap rows stay inert.
+- **Reddit's row is a static "Not connected"**, not a live check. No API exposes whether
+  `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` are set server-side, and adding one would be an API
+  change outside presentation-only scope. This carries forward the exact same (lack of) claim the
+  old page made with its non-committal "Server env" badge — just restated in the new
+  Connected/Not-connected vocabulary. If Reddit is actually configured on a given server, this row
+  will read wrong; fixing it needs a small, explicit API addition someone should sign off on.
+
+**Verification gate:** `npx tsc --noEmit`, `npm test` (411/411), `npm run build` all pass. Adversarial
+logic pass found and fixed 3 bugs (Billing: post-checkout "Confirming…" banner was swallowed by the
+new error early-return; Brand: a failed domain re-verification after the first verify showed no
+error once already verified; Integrations: the loading-skeleton gate used AND instead of OR and
+could clear before both fetches actually resolved). Adversarial UI pass measured contrast in both
+themes (see S.8) and found the disabled-opacity issue (fixed, see S.6); GA4-row discoverability was
+flagged and intentionally left as-is. Both passes at zero open findings as of this entry. Screenshots
+shown and push held for explicit go per the standing rule.
+
 ## Sections still to do
 
 Sources · Traffic · Recommendations · Tasks · Prompts · Site Health ·
-Workspace (Brand/Team/Billing/Integrations) · Settings · plus the shell (sidebar, top bar,
-frameless canvas) as a final cross-cutting pass.
+plus the shell (sidebar, top bar, frameless canvas) as a final cross-cutting pass.
+(Settings/Workspace — Brand/Team/Billing/Integrations — is done, see its section above.)

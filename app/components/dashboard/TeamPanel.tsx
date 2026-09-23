@@ -1,10 +1,12 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-/* Team, V1 is one seat per workspace. Rather than a "coming soon" stub,
-   show the real membership and say plainly what does and doesn't exist. */
+/* Team, redesigned per docs/Dashboard Redesign/CHANGES.md, Section — Settings, S.3 Team.
+   V1 is one seat per workspace. "Everyone with access to this workspace" replaces the old
+   "...to dot-key": workspace.team returns only workspaceSlug, no display name, so the copy
+   is name-agnostic rather than promising a field the API doesn't have. */
 
 interface Member {
   userId: string;
@@ -15,7 +17,6 @@ interface Member {
 }
 
 interface TeamPayload {
-  workspaceSlug: string | null;
   plan: string;
   members: Member[];
   seatsUsed: number;
@@ -23,105 +24,114 @@ interface TeamPayload {
   invitesAvailable: boolean;
 }
 
+function shortDate(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function TeamPanel() {
   const [data, setData] = useState<TeamPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await apiFetch("/api/workspace/team");
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "Could not load team");
-        setData(json as TeamPayload);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load team");
-      } finally {
-        setLoading(false);
+  const load = useCallback(async () => {
+    setError(false);
+    try {
+      const res = await apiFetch("/api/workspace/team");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) {
+        setError(true);
+        return;
       }
-    })();
+      setData(json as TeamPayload);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void load();
+  }, [load, attempt]);
+
+  if (loading) {
+    return (
+      <section className="rd-s" aria-label="Members">
+        <div className="rd-sh"><div><h2>Members</h2></div></div>
+        <div className="rd-cd" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }} aria-busy="true">
+          <span className="rd-sk" style={{ width: "40%" }} />
+          <span className="rd-sk" style={{ width: "60%" }} />
+        </div>
+      </section>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <section className="rd-s" aria-label="Members">
+        <div className="rd-sh"><div><h2>Members</h2></div></div>
+        <div className="rd-cd rd-err">
+          <span>Team couldn&apos;t load.</span>
+          <button type="button" className="rd-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      </section>
+    );
+  }
+
+  const pct = data.seatLimit > 0 ? Math.min(100, (data.seatsUsed / data.seatLimit) * 100) : 0;
+  // A full meter here is not a warning: V1 is a hard 1-seat plan, so "1 of 1" is the
+  // permanent, expected state for every workspace, unlike a usage quota that can run out.
+
   return (
-    <div className="dash-prompts-page">
-      <header className="dash-page-header">
-        <h1 className="dash-page-title">Team</h1>
-        <p className="dash-page-sub">Who can see and act on this workspace.</p>
-      </header>
-
-      {error ? <p className="dash-prompts-error">{error}</p> : null}
-      {loading ? <p className="dash-page-sub">Loading…</p> : null}
-
-      {data ? (
-        <>
-          <div className="cb-verdict">
-            <div className="cb-verdict-main">
-              <span className="cb-verdict-rank">
-                {data.seatsUsed}
-                <span className="br-verdict-denom">/{data.seatLimit}</span>
-              </span>
-              <span className="cb-verdict-copy">
-                {data.seatsUsed === 1 ? "seat" : "seats"} in use
-                {data.seatsUsed >= data.seatLimit
-                  ? data.seatLimit === 1
-                    ? ", this workspace is single-seat on your plan. Studio and Agency plans add shared access."
-                    : ", every seat on your plan is taken."
-                  : " in this workspace."}
-              </span>
+    <>
+      <section className="rd-s" aria-label="Members">
+        <div className="rd-sh">
+          <div>
+            <h2>Members</h2>
+            <p>Everyone with access to this workspace</p>
+          </div>
+        </div>
+        <div className="rd-cd">
+          <div className="st-seat">
+            <div className="st-seat-head">
+              <span>{data.seatsUsed} of {data.seatLimit} {data.seatLimit === 1 ? "seat" : "seats"} in use</span>
+            </div>
+            <div className="rd-bar">
+              <i style={{ width: `${pct}%` }} />
             </div>
           </div>
-
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <div>
-                <div className="dash-card-title">Members</div>
-                <div className="dash-card-sub">
-                  Everyone with access to {data.workspaceSlug ?? "this workspace"}
-                </div>
+          {data.members.length === 0 ? (
+            <p className="rd-empty">No members recorded for this workspace yet.</p>
+          ) : (
+            data.members.map((member) => (
+              <div key={member.userId} className="st-mrow">
+                <span className="st-avatar" aria-hidden="true">{(member.email ?? "?").slice(0, 1).toUpperCase()}</span>
+                <span className="st-mmain">
+                  <span className="st-mname">
+                    {member.email ?? "Workspace member"}
+                    {member.isYou ? <span className="st-you">You</span> : null}
+                  </span>
+                  {member.joinedAt ? <span className="st-mmeta">Joined {shortDate(member.joinedAt)}</span> : null}
+                </span>
+                <span className="st-mrole">{member.role}</span>
               </div>
-            </div>
-            {data.members.length === 0 ? (
-              <p className="dash-page-sub">
-                No members recorded for this workspace yet.
-              </p>
-            ) : null}
-            <ul className="tm-list">
-              {data.members.map((member) => (
-                <li key={member.userId} className="tm-row">
-                  <span className="tm-avatar" aria-hidden="true">
-                    {(member.email ?? "?").slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="tm-main">
-                    <span className="tm-name">
-                      {member.email ?? "Workspace member"}
-                      {member.isYou ? <span className="tm-you">you</span> : null}
-                    </span>
-                    {member.joinedAt ? (
-                      <span className="tm-meta">
-                        Joined {new Date(member.joinedAt).toLocaleDateString()}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="tm-role">{member.role}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            ))
+          )}
+        </div>
+      </section>
 
-          {!data.invitesAvailable ? (
-            <div className="dash-card">
-              <div className="dash-card-title">Inviting teammates</div>
-              <p className="dash-page-sub">
-                Not available yet, invites need email delivery, which ships with
-                the Studio and Agency plans alongside roles (owner, editor,
-                viewer) and multi-brand workspaces. Until then, one login per
-                workspace.
-              </p>
-            </div>
-          ) : null}
-        </>
+      {!data.invitesAvailable ? (
+        <section className="rd-s" aria-label="Invite teammates">
+          <div className="rd-sh"><div><h2>Invite teammates</h2></div></div>
+          <div className="rd-cd st-invite">
+            <span>Not available on your plan yet, invites ship with the Studio and Agency plans.</span>
+            <button type="button" className="st-btn" disabled aria-disabled="true">+ Add teammate</button>
+          </div>
+        </section>
       ) : null}
-    </div>
+    </>
   );
 }

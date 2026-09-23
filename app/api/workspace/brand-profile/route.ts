@@ -72,6 +72,16 @@ function cleanList(input: unknown, cap: number): string[] {
   return out;
 }
 
+// Settings redesign S.5.4: a bare-domain shape check. Dot & Key's own
+// "Other domains" list holds ".in" (no label before the dot), which would
+// never match a citation, an alias never gets this check because it isn't a
+// domain.
+const DOMAIN_SHAPE_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i;
+
+function cleanDomainList(input: unknown, cap: number): string[] {
+  return cleanList(input, cap).filter((value) => DOMAIN_SHAPE_RE.test(value));
+}
+
 async function requireWorkspace(request: Request) {
   const user = await getRequestUser(request);
   if (!user) {
@@ -233,7 +243,7 @@ export async function PATCH(request: Request) {
           { status: 400 }
         );
       }
-      update.domain_variations = cleanList(body.domainVariations, MAX_VARIATIONS);
+      update.domain_variations = cleanDomainList(body.domainVariations, MAX_VARIATIONS);
     }
 
     let domainReset = false;

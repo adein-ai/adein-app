@@ -47,10 +47,10 @@ import type { DashboardPayload } from "@/lib/types";
 import {
   greetingName,
   isDashboardNavId,
-  launchSectionToNavId,
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
+import { OXYLABS_COUNTRY_NAMES } from "@/lib/visibility/v3/constants";
 import { engineFilterNoScoreMessage, onDemandCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -86,6 +86,11 @@ function platformLabel(filter: PlatformFilter): string {
 function listSentence(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Settings scope line: cadenceCopy() reads lowercase mid-sentence; capitalised here since it opens one. */
+function capitalize(value: string): string {
+  return value.length > 0 ? value[0].toUpperCase() + value.slice(1) : value;
 }
 
 function resolveTab(section: string | null, tab: string | null): string {
@@ -201,25 +206,18 @@ export default function DashboardPageInner() {
     router.replace(`/app?${params.toString()}`, { scroll: false });
   }, [router, searchParams]);
 
-  const openSectionFromLaunch = useCallback(
-    (sectionLabel: string) => {
-      const navId = launchSectionToNavId(sectionLabel);
-      if (navId === "agent") return; // reserved, not selectable
-      const tab = defaultTabFor(navId);
-      setActiveNav(navId);
-      setActiveTab(tab ?? "");
-      setAppScreen("leaving");
-      window.setTimeout(() => {
-        setAppScreen("dash");
-        updateNavInUrl(navId, tab);
-      }, 480);
-    },
-    [updateNavInUrl]
-  );
-
-  const backToOrbit = useCallback(() => {
-    setAppScreen("launch");
-    updateNavInUrl(null, null);
+  // Post-login transition only: the orbit no longer offers a category
+  // choice (the sidebar already lists every page), so it always opens on
+  // Overview once the mark has spun for a beat.
+  const enterDashboardFromLaunch = useCallback(() => {
+    const tab = defaultTabFor("overview");
+    setActiveNav("overview");
+    setActiveTab(tab ?? "");
+    setAppScreen("leaving");
+    window.setTimeout(() => {
+      setAppScreen("dash");
+      updateNavInUrl("overview", tab);
+    }, 480);
   }, [updateNavInUrl]);
 
   const handleNavChange = useCallback(
@@ -232,6 +230,12 @@ export default function DashboardPageInner() {
     },
     [appScreen, updateNavInUrl]
   );
+
+  // The sidebar brand mark used to return to the orbit; with the picker gone
+  // it's just a way home, same as clicking Overview.
+  const backToOrbit = useCallback(() => {
+    handleNavChange("overview");
+  }, [handleNavChange]);
 
   const handleTabChange = useCallback(
     (tabId: string) => {
@@ -979,21 +983,27 @@ export default function DashboardPageInner() {
     }
 
     if (activeNav === "workspace") {
+      const settingsBrand = brandName || data?.brandName || workspaceLabel;
+      const planLabel = plan === "pro" ? "Pro" : "Standard";
+      const scopeLine =
+        activeTab === "integrations" && data?.v3
+          ? `${settingsBrand} · ${planLabel} plan · ${OXYLABS_COUNTRY_NAMES[data.v3.market] ?? data.v3.market} (${data.v3.market}) · ${capitalize(data.v3.cadenceCopy)}`
+          : `${settingsBrand} · ${planLabel} plan`;
       return (
-        <>
+        <div className="rd">
+          <div className="rd-ttl st-head">
+            <div>
+              <h1>Settings</h1>
+              <p>{scopeLine}</p>
+            </div>
+          </div>
           <TabStrip tabs={HUB_TABS.workspace} active={activeTab} onChange={handleTabChange} />
-          {activeTab === "brand" ? <BrandPanel plan={plan} />
+          {activeTab === "brand" ? <BrandPanel />
             : activeTab === "team" ? <TeamPanel />
             : activeTab === "billing" ? <BillingPanel />
-            : activeTab === "integrations" ? (
-              <IntegrationsPanel
-                roster={data?.v3?.roster ?? null}
-                cadenceCopy={data?.v3?.cadenceCopy ?? null}
-                onOpenBilling={() => openHubTab("workspace", "billing")}
-              />
-            )
+            : activeTab === "integrations" ? <IntegrationsPanel roster={data?.v3?.roster ?? null} />
             : null}
-        </>
+        </div>
       );
     }
 
@@ -1002,13 +1012,7 @@ export default function DashboardPageInner() {
 
   return (
     <>
-      <LaunchScreen
-        state={launchState}
-        onSelect={openSectionFromLaunch}
-        greetingBrand={greetingBrand}
-        workspaceLabel={brandName || viewData?.brandName || workspaceLabel}
-        accountInitials={userLabel}
-      />
+      <LaunchScreen state={launchState} onEnter={enterDashboardFromLaunch} />
 
       <div className={`dash-screen${appScreen === "dash" ? " show" : ""}`}>
         <div className="dash-app">
