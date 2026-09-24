@@ -9,6 +9,7 @@ import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import {
   engineLogoId,
   formatScorePercent,
+  liveTileCopy,
   presenceTierCopy,
   tileStatusCopy,
 } from "@/lib/visibility/v3/ui-labels";
@@ -46,6 +47,10 @@ interface EngineCard {
   statusLabel: string | null;
   detail: string | null;
   addon: boolean;
+  /** Caption while a scan is running: this engine already updated, or is still updating. */
+  live: string | null;
+  /** The value shown is the previous scan's while this engine is still running. */
+  stale: boolean;
 }
 
 function timeAgo(iso: string): string {
@@ -96,6 +101,8 @@ function rosterCards(roster: V3EngineTile[]): EngineCard[] {
       statusLabel: hasValue ? null : copy.showsData ? "No data" : copy.label,
       detail: hasValue ? null : copy.detail,
       addon: tile.status === "addon",
+      live: liveTileCopy(tile.liveState),
+      stale: tile.liveState === "updating" || tile.liveState === "no_result",
     };
   });
 }
@@ -189,9 +196,19 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
     return Math.round((top3 / rows.length) * 100);
   }, [viewData]);
 
+  // A scan is running for these cards: every card reserves its caption line so the grid does not
+  // jump as engines finish, and one polite live region announces the count, not each card.
+  const scanLive = Boolean(viewData?.v3?.liveRoster);
+  const liveSummary = useMemo(() => {
+    const live = viewData?.v3?.liveRoster;
+    if (!live) return "";
+    const inScan = live.filter((t) => t.liveState != null).length;
+    const finished = live.filter((t) => t.liveState === "updated" || t.liveState === "no_result").length;
+    return `Scan in progress: ${finished} of ${inScan} engines finished`;
+  }, [viewData]);
   const engineCards: EngineCard[] = useMemo(() => {
     if (!viewData) return [];
-    if (viewData.v3) return rosterCards(viewData.v3.roster);
+    if (viewData.v3) return rosterCards(viewData.v3.liveRoster ?? viewData.v3.roster);
     const scores = viewData.platformScores ?? {};
     const active = viewData.activePlatforms ?? [];
     return ENGINE_IDS.filter(
@@ -206,6 +223,8 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       value: Math.round(scores[key].score as number),
       statusLabel: null,
       detail: null,
+      live: null,
+      stale: false,
       addon: false,
     }));
   }, [viewData]);
@@ -331,8 +350,13 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           </div>
         ) : (
           <div className="rd-eng">
+            {scanLive ? (
+              <p className="rd-live" aria-live="polite">
+                {liveSummary}
+              </p>
+            ) : null}
             {engineCards.map((e) => (
-              <div key={e.key} className="rd-cd rd-ec">
+              <div key={e.key} className={`rd-cd rd-ec${e.stale ? " is-stale" : ""}`}>
                 <div className="rd-en">
                   <EngineLogo id={engineLogoId(e.key)} size={16} tone="mono" />
                   {e.label}
@@ -355,6 +379,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                     </div>
                   </>
                 )}
+                {scanLive ? <p className="rd-note">{e.live ?? "\u00a0"}</p> : null}
               </div>
             ))}
           </div>

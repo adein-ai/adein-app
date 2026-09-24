@@ -355,12 +355,25 @@ test("perplexity is capped below the global generation concurrency", () => {
   process.env.VISIBILITY_GENERATION_CONCURRENCY = prev ?? "";
 });
 
+test("with no global setting, Claude and Gemini run at their measured default width", () => {
+  const prev = process.env.VISIBILITY_GENERATION_CONCURRENCY;
+  delete process.env.VISIBILITY_GENERATION_CONCURRENCY;
+  assert.equal(engineGenerationConcurrency("claude"), 16);
+  assert.equal(engineGenerationConcurrency("gemini"), 10);
+  // Rate-limited engines keep their caps; engines with no default keep the global 4.
+  assert.equal(engineGenerationConcurrency("perplexity"), 4);
+  assert.equal(engineGenerationConcurrency("chatgpt"), 4);
+  assert.equal(engineGenerationConcurrency("copilot"), 4);
+  if (prev !== undefined) process.env.VISIBILITY_GENERATION_CONCURRENCY = prev;
+});
+
 test("a lower global setting still wins over the engine cap", () => {
   const prev = process.env.VISIBILITY_GENERATION_CONCURRENCY;
   process.env.VISIBILITY_GENERATION_CONCURRENCY = "2";
   // A lower global setting still wins: the cap is a ceiling, not a floor.
   assert.equal(engineGenerationConcurrency("chatgpt"), 2);
   assert.equal(engineGenerationConcurrency("perplexity"), 2, "the cap is a ceiling, not a floor");
+  assert.equal(engineGenerationConcurrency("claude"), 2, "an explicit global throttle beats the engine default");
   process.env.VISIBILITY_GENERATION_CONCURRENCY = prev ?? "";
 });
 

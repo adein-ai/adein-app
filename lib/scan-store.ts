@@ -8,7 +8,7 @@ import { getActivePlatformLabels, getTrackedPlatforms } from "@/lib/platforms";
 import { aggregateVisibilityForEntity } from "@/lib/visibility/aggregator";
 import { promptResultToSample } from "@/lib/visibility/adapters";
 import { buildAliasList } from "@/lib/visibility/parser";
-import { buildFreshCheck, toObservations } from "@/lib/visibility/v3/headline";
+import { applyLiveEngineResults, buildFreshCheck, toObservations } from "@/lib/visibility/v3/headline";
 import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
 import {
@@ -1296,6 +1296,12 @@ async function loadV3DashboardPayload(
     onDemand: { used: Math.min(onDemandUsed, onDemandLimit), limit: onDemandLimit },
     now,
   });
+  // Tiles that follow the newest scan (dry-run) or have nothing reported yet (first scan) switch to
+  // each engine's new result the moment that engine finishes; the headline waits for the whole scan.
+  if (activeBatch && (scope.mode === "latest_scan" || activeBatch.kind === "onboarding")) {
+    const live = applyLiveEngineResults(v3.roster, activeBatch, loaded.rows);
+    v3.liveRoster = live === v3.roster ? null : live;
+  }
   v3.citationSummary = {
     totalCount: citationSummary.totalCount,
     sourceCount: citationSummary.sourceCount,

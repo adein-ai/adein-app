@@ -50,7 +50,7 @@ import {
 } from "@/lib/launchpad";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
-import { OXYLABS_COUNTRY_NAMES } from "@/lib/visibility/v3/constants";
+import { OPEN_RUN_STATUSES, OXYLABS_COUNTRY_NAMES } from "@/lib/visibility/v3/constants";
 import { engineFilterNoScoreMessage, onDemandCopy } from "@/lib/visibility/v3/ui-labels";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -321,7 +321,11 @@ export default function DashboardPageInner() {
     };
   }, [router]);
 
+  // Mid-scan refreshes can overlap; only the newest request may write the payload, so a slow
+  // earlier response never overwrites a newer one.
+  const loadSeq = useRef(0);
   async function loadDashboard(slug: string, options?: { quiet?: boolean }) {
+    const seq = ++loadSeq.current;
     if (!options?.quiet) setLoading(true);
     setError(null);
     try {
@@ -332,13 +336,14 @@ export default function DashboardPageInner() {
         : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}`;
       const res = await visibilityApiFetch(dashboardPath);
       const json = await res.json();
+      if (seq !== loadSeq.current) return;
       if (!res.ok) {
         if (res.status === 401) {
           redirectToAuth();
           return;
         }
         if (res.status === 404) {
-          setData(null);
+          if (!options?.quiet) setData(null);
           return;
         }
         throw new Error(json.error ?? "Failed to load dashboard");
@@ -347,11 +352,21 @@ export default function DashboardPageInner() {
       setWorkspaceLabel(String(json.brandName ?? workspaceSlug));
       if (json.brandName) setBrandName(String(json.brandName));
     } catch (err) {
+      if (seq !== loadSeq.current) return;
+      // A background refresh that fails keeps the dashboard on screen; the next one tries again.
+      if (options?.quiet) return;
       setError(err instanceof Error ? err.message : "Failed to load dashboard");
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
+
+  // The batch poll below is set up once per batch; it calls through this ref so a refresh always
+  // uses the current date range and filters, not the ones from when polling started.
+  const loadDashboardRef = useRef(loadDashboard);
+  useEffect(() => {
+    loadDashboardRef.current = loadDashboard;
+  });
 
   useEffect(() => {
     if (!workspaceSlug) return;
@@ -391,6 +406,10 @@ export default function DashboardPageInner() {
     const batchId = activeBatchId;
     let stopped = false;
     const startedAt = Date.now();
+    // Engines finish at different times. Each time another one finishes, refetch quietly so its
+    // tile shows the new result without waiting for the whole scan. Starting at -1 makes the first
+    // poll refresh once too, so the cards switch to "Updating" as soon as the scan is running.
+    let finishedRuns = -1;
     // `timer` is assigned below before the first poll runs; finish() only
     // fires from inside a poll, so it never reads it early.
     const finish = (refetch: boolean) => {
@@ -401,7 +420,7 @@ export default function DashboardPageInner() {
       setActiveBatchId(null);
       setScanning(false);
       if (refetch) {
-        void loadDashboard(workspaceSlug, { quiet: true });
+        void loadDashboardRef.current(workspaceSlug, { quiet: true });
       }
     };
     const poll = async () => {
@@ -423,7 +442,15 @@ export default function DashboardPageInner() {
         }
         if (!res.ok) return; // 5xx: transient, try again next tick
         const json = (await res.json()) as BatchProgressPayload & { settled?: boolean };
-        if (json.done || json.settled) finish(true);
+        if (json.done || json.settled) {
+          finish(true);
+          return;
+        }
+        const finished = (json.runs ?? []).filter((run) => !(OPEN_RUN_STATUSES as readonly string[]).includes(run.status)).length;
+        if (finished !== finishedRuns) {
+          finishedRuns = finished;
+          void loadDashboardRef.current(workspaceSlug, { quiet: true });
+        }
       } catch {
         // network blip: keep polling
       }

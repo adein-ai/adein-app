@@ -20,7 +20,7 @@ import { dayIndexFor, runScheduledBatches, sliceForDay } from "./scheduler.ts";
 import { FakeDb, fakeSupabase } from "./test-support/fake-supabase.ts";
 import { runTick } from "./tick.ts";
 import type { AnalysisResult, EngineAnswer, RunRow, SpendEvent } from "./types.ts";
-import { completeRun, executeRun } from "./worker.ts";
+import { completeRun, executeBatchRuns, executeRun } from "./worker.ts";
 
 type Row = Record<string, unknown>;
 
@@ -608,6 +608,50 @@ test("on-demand queues ChatGPT and collector-only engines to the collector, ever
   // Gemini is collector-capable on scheduled runs but must stay on its API for a fresh check.
   assert.deepEqual(methods, { chatgpt: "browser_collector", gemini: "api", perplexity: "api", claude: "api", ai_mode: "browser_collector" });
   assert.ok(runs.every((r) => r.status === "queued"));
+});
+
+test("a fresh check runs its engines side by side, not one after another", async () => {
+  const events: string[] = [];
+  const h = harness({
+    generateAnswer: async (request) => {
+      events.push(`start:${request.engine}`);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      events.push(`end:${request.engine}`);
+      return okAnswer(`Answer for ${request.promptText}`, new Date("2026-09-07T09:00:00.000Z"));
+    },
+  });
+  const ws = seedWorkspace(h.db);
+  const result = await enqueueOnDemandBatch({ workspaceId: ws, kind: "on_demand", requestedBy: "u1" }, h.deps);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const executed = await executeBatchRuns(result.batchId, h.deps);
+  const runs = await listBatchRuns(result.batchId, h.deps);
+  assert.equal(executed, runs.length);
+  // Every API engine starts before any engine finishes its first prompt.
+  const firstEnd = events.findIndex((e) => e.startsWith("end:"));
+  const startedBeforeFirstEnd = new Set(events.slice(0, firstEnd).map((e) => e.slice("start:".length)));
+  assert.deepEqual([...startedBeforeFirstEnd].sort(), ["claude", "gemini", "perplexity"]);
+  // The collector engine was submitted in the same batch, and every run left the queue.
+  assert.ok(h.calls.some((c) => c.startsWith("oxylabs:submit") || c.startsWith("trigger:")));
+  assert.ok(runs.every((r) => r.status !== "queued"));
+});
+
+test("one engine failing does not stop the rest of a parallel batch", async () => {
+  const h = harness({
+    generateAnswer: async (request) => {
+      if (request.engine === "gemini") throw new Error("boom");
+      return okAnswer(`Answer for ${request.promptText}`, new Date("2026-09-07T09:00:00.000Z"));
+    },
+  });
+  const ws = seedWorkspace(h.db);
+  const result = await enqueueOnDemandBatch({ workspaceId: ws, kind: "on_demand", requestedBy: "u1" }, h.deps);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  await executeBatchRuns(result.batchId, h.deps);
+  const byEngine = Object.fromEntries((await listBatchRuns(result.batchId, h.deps)).map((r) => [r.engine, r.status]));
+  assert.equal(byEngine.claude, "completed");
+  assert.equal(byEngine.perplexity, "completed");
+  assert.notEqual(byEngine.gemini, "queued");
 });
 
 // ---- tick ------------------------------------------------------------------------------------

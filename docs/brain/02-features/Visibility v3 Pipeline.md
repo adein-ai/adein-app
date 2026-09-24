@@ -27,6 +27,12 @@ The neutral two-stage scan that replaces the primed v2 scan. Stage 1 sends an en
 
 Plans (`lib/visibility/v3/plans.ts`): Standard 30 prompts / 6 branded / weekly cadence / 28-day window / 1 market / 4 on-demand runs / ChatGPT + Gemini + Perplexity, Claude grounded as add-on. Pro 80 / 12 / every 3 days / 14-day window / 5 markets / 8 on-demand / the four plus AI Overviews, AI Mode, Copilot as add-ons. Entitlements carry `addons` (jsonb).
 
+## Run Now timing (2026-09-24, branch `perf/parallel-engines`, not deployed)
+
+- A batch's engines run side by side (`executeBatchRuns`, `Promise.allSettled`). Before: one after another, 3m18s for 16 prompts on 4 engines. Expected after: the slowest engine alone.
+- Prompt concurrency per engine (`engineGenerationConcurrency`): Claude 16, Gemini 10 by default; Perplexity and ChatGPT API capped at 4 (rate limits); an explicit `VISIBILITY_GENERATION_CONCURRENCY` overrides the defaults; per-engine `VISIBILITY_GENERATION_CONCURRENCY_<ENGINE>` beats both. The Oxylabs collector still submits one prompt at a time.
+- Live engine cards: `applyLiveEngineResults` (headline.ts) builds `v3.liveRoster` for on_demand and onboarding batches on dry-run or first-scan workspaces; only the Overview engine cards read it. The headline never moves on a partial scan.
+
 ## Code map (`lib/visibility/v3/`)
 
 - Contracts: `constants.ts`, `types.ts`, `config.ts` (all env getters, dataset ids, kill switch `VISIBILITY_ENGINE_DISABLED`, flags `VISIBILITY_V3_ENABLED` / `VISIBILITY_V3_WORKSPACES`), `plans.ts`, `hash.ts`, `citations.ts`, `text-clean.ts`, `pricing.ts`, `spend.ts`.

@@ -390,3 +390,11 @@ export const FRESH_CHECK_BLURB =
 
 export const METHODOLOGY_BREAK_NOTE =
   "How this is measured changed here. Periods on either side of this point are not directly comparable.";
+
+/** Caption for an engine tile while a scan is running; null when no scan is running. */
+export function liveTileCopy(state: "updated" | "updating" | "no_result" | null | undefined): string | null {
+  if (state === "updated") return "Updated in this scan";
+  if (state === "updating") return "Updating";
+  if (state === "no_result") return "No usable answer this scan";
+  return null;
+}

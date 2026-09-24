@@ -255,12 +255,24 @@ const ENGINE_CONCURRENCY_CAP: Partial<Record<string, number>> = {
   // 10 concurrent twice, so neither is capped.
 };
 
+/**
+ * Per-engine default width for engines whose vendor limits sit far above the global knob. At the
+ * global 4, Claude spent 1m48s on 16 prompts (2026-09-24) and set the pace of every fresh check.
+ * Gemini's figure is its own measured clean ceiling (40/40 at 10 concurrent).
+ */
+const ENGINE_CONCURRENCY_DEFAULT: Partial<Record<string, number>> = {
+  claude: 16,
+  gemini: 10,
+};
+
 export function engineGenerationConcurrency(engine: string): number {
   const global = generationConcurrency();
   const cap = ENGINE_CONCURRENCY_CAP[engine];
   const override = parseNumber(`VISIBILITY_GENERATION_CONCURRENCY_${engine.toUpperCase()}`, 0, 0);
   if (override > 0) return Math.max(1, Math.floor(override));
-  return cap ? Math.min(global, cap) : global;
+  // An operator who sets the global knob explicitly (e.g. to throttle everything) is obeyed.
+  const width = trimmed("VISIBILITY_GENERATION_CONCURRENCY") ? global : Math.max(global, ENGINE_CONCURRENCY_DEFAULT[engine] ?? 0);
+  return cap ? Math.min(width, cap) : width;
 }
 export function analysisConcurrency(): number {
   return Math.max(1, Math.floor(parseNumber("VISIBILITY_ANALYSIS_CONCURRENCY", 6, 1)));

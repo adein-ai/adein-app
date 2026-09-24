@@ -275,6 +275,13 @@ export interface V3EngineTile {
   note: string | null;
   /** Why a tile is missing when the roster knows: "collector_opt_out" (collector-only engine, workspace opted out). */
   reason: string | null;
+  /**
+   * Set only while a scan is running on a workspace whose tiles follow the newest scan:
+   * "updated" = this engine already finished in the running scan and the tile shows that result;
+   * "updating" = this engine is still running and the tile still shows the previous scan;
+   * "no_result" = this engine finished without a usable answer, so the previous figure stays.
+   */
+  liveState?: "updated" | "updating" | "no_result" | null;
 }
 
 export interface V3Coverage {
@@ -341,6 +348,12 @@ export interface V3MentionEvidence {
 
 export interface V3DashboardExtras {
   pipeline: "v3";
+  /**
+   * Overview engine cards only, and only while a scan is running: the roster with each finished
+   * engine's result from that scan. Every other surface keeps reading `roster`, which stays on the
+   * same answers as the headline. Null when no scan is running.
+   */
+  liveRoster?: V3EngineTile[] | null;
   /** All configured prompts, including branded prompts and those without answers. */
   configuredPromptCount?: number;
   /** Totals before the displayed source list is capped. */

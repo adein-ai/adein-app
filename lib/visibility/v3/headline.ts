@@ -6,9 +6,9 @@
 //
 // What never enters it: fresh checks, onboarding runs, canary and shadow rows, branded
 // prompts, indeterminate answers, and secondary collection-method series.
-import { METHODOLOGY_VERSION, feedsPublishedHeadline } from "./constants";
+import { METHODOLOGY_VERSION, feedsPublishedHeadline, type EngineId } from "./constants";
 import { computeProminence, computeVisibility, smoothProminence, type AnswerObservation } from "./metrics";
-import type { V3PublishedPoint } from "@/lib/types";
+import type { V3ActiveBatch, V3EngineTile, V3PublishedPoint } from "@/lib/types";
 import type { CandidateHeadline } from "./publication";
 import { analysisIndeterminate, isObservedRow, isOpenRunStatus, splitSeries, type V3ReadRow } from "./read-model";
 
@@ -242,4 +242,45 @@ export function scanBatchRows(rows: V3ReadRow[], batchId: string): V3ReadRow[] {
 export function scanEngineVisibility(rows: V3ReadRow[], batchId: string, engine: string): number | null {
   const batchRows = rows.filter((row) => row.run.batch_id === batchId && row.raw.engine === engine && isObservedRow(row));
   return computeVisibility(toObservations(splitSeries(batchRows).primary)).visibility;
+}
+
+/**
+ * While a scan is still running, engines that already finished in it show their new result on the
+ * tile at once; engines still running keep the previous scan's figure and say they are updating.
+ * The headline cards are untouched: they only move when the whole scan is complete, so a partial
+ * scan can never be read as the brand's visibility. Callers apply this only where the tiles follow
+ * the newest scan anyway (dry-run workspaces) or where nothing has been reported yet (onboarding).
+ */
+export function applyLiveEngineResults(
+  tiles: V3EngineTile[],
+  batch: V3ActiveBatch | null,
+  rows: V3ReadRow[]
+): V3EngineTile[] {
+  // Only a scan somebody asked for (Run Now, first scan). A scheduled day-slice covers a few prompts
+  // and would put a thin figure on the card under "Updated in this scan".
+  if (!batch || batch.settled || (batch.kind !== "on_demand" && batch.kind !== "onboarding")) return tiles;
+  const runsByEngine = new Map<string, V3ActiveBatch["runs"]>();
+  for (const run of batch.runs) runsByEngine.set(run.engine, [...(runsByEngine.get(run.engine) ?? []), run]);
+  if (!tiles.some((tile) => runsByEngine.has(tile.engine))) return tiles;
+  return tiles.map((tile) => {
+    const runs = runsByEngine.get(tile.engine);
+    if (!runs) return tile;
+    if (runs.some((run) => isOpenRunStatus(run.status))) return { ...tile, liveState: "updating" };
+    const engineRows = rows.filter((row) => row.run.batch_id === batch.batchId && row.raw.engine === tile.engine && isObservedRow(row));
+    const result = computeVisibility(toObservations(splitSeries(engineRows).primary));
+    // Finished without a usable answer: keep the previous figure rather than print a new zero, and say so.
+    if (result.visibility === null) return { ...tile, liveState: "no_result" };
+    const method = splitSeries(engineRows).byEngine.get(tile.engine as EngineId)?.primaryMethod ?? null;
+    const latest = engineRows.reduce<string | null>((max, row) => (max === null || row.raw.generated_at > max ? row.raw.generated_at : max), null);
+    return {
+      ...tile,
+      status: "active",
+      method: method ?? tile.method,
+      score: result.visibility,
+      mentionRate: result.visibility / 100,
+      sampleCount: result.analysedAnswers,
+      lastObservedAt: latest ?? tile.lastObservedAt,
+      liveState: "updated",
+    };
+  });
 }

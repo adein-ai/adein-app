@@ -402,3 +402,14 @@ Sidebar and top bar on the redesign system, profile menu, My profile page (chang
 | 2026-09-22 | Shell restyle, sidebar simplification, profile menu, Workspace tab cleanup, engine status move, My profile page | ~5 h | $0 | $0: Supabase Auth is already in use; a confirmation email per email change is one auth email, no new service |
 
 **Feature 24 subtotal: ~5 h · $0 one-time · no new variable cost.**
+
+## Feature 25: Faster scans and live engine cards (2026-09-24)
+
+Engines in one scan run side by side; Claude and Gemini send more prompts at once; Overview engine cards update as each engine finishes. Branch `perf/parallel-engines`, local, not pushed.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-24 | Parallel engines, per-engine concurrency defaults, live engine cards, two review rounds | ~4 h | $0 | $0 per scan: same prompts, same engines, same calls. Two or three extra dashboard reads per Run Now (one per finished engine). Measured baseline fresh check on Dot & Key: $1.72 |
+
+**Feature 25 subtotal: ~4 h · $0 one-time · no new variable cost.**
+

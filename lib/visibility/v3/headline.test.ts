@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { METHODOLOGY_VERSION } from "./constants.ts";
-import { buildCandidateHeadline, buildFreshCheck, buildRunSeries, headlineEligibleRows, settledScheduledBatchRows, settledScheduledRows, toObservations } from "./headline.ts";
+import { applyLiveEngineResults, buildCandidateHeadline, buildFreshCheck, buildRunSeries, headlineEligibleRows, settledScheduledBatchRows, settledScheduledRows, toObservations } from "./headline.ts";
 import { baselineRows, cohortFromRows, coveringWindowDays } from "./reporting-scope.ts";
 import { loadCurrentHeadline, publishHeadline } from "./headline-store.ts";
 import type { PipelineDeps } from "./deps.ts";
 import type { PublishedHeadline } from "./publication.ts";
 import type { V3ReadRow } from "./read-model.ts";
+import type { V3ActiveBatch, V3EngineTile } from "@/lib/types";
 
 interface RowSpec {
   kind?: string;
@@ -362,4 +363,56 @@ test("coveringWindowDays reaches the oldest answer so builders never clip a coho
   const samples = [{ sampledAt: "2026-08-10T00:00:00Z" }, { sampledAt: "2026-09-13T00:00:00Z" }] as never[];
   assert.equal(coveringWindowDays(samples, now, 28), 37);
   assert.equal(coveringWindowDays([], now, 28), 28);
+});
+
+// --- live engine tiles while a scan runs ------------------------------------------------
+
+function tile(engine: string, score: number | null): V3EngineTile {
+  return {
+    engine, label: engine, status: "active", method: "api", methodLabel: "API, IN", locationLabel: "IN",
+    previewLabel: null, score, mentionRate: score === null ? null : score / 100, sampleCount: 16, expectedCount: 16,
+    lastObservedAt: "2026-09-16T06:00:00Z", modelLabel: null, note: null, reason: null,
+  };
+}
+
+function batch(runs: Array<[string, string]>, settled = false): V3ActiveBatch {
+  return {
+    batchId: "live-1", kind: "on_demand", createdAt: "2026-09-24T08:00:00Z", settled,
+    runs: runs.map(([engine, status]) => ({ engine, status, method: "api", okCount: 0, expectedCount: 4, deliveredCount: 0 })),
+  };
+}
+
+test("a finished engine shows its new result while the rest of the scan is still running", () => {
+  const rows = [
+    row({ engine: "gemini", batchId: "live-1", kind: "on_demand", mentioned: true, position: 1, at: "2026-09-24T08:00:40Z" }),
+    row({ engine: "gemini", batchId: "live-1", kind: "on_demand", mentioned: false, at: "2026-09-24T08:00:39Z" }),
+    row({ engine: "gemini", batchId: "old", mentioned: false }),
+  ];
+  const tiles = applyLiveEngineResults(
+    [tile("gemini", 20), tile("claude", 40), tile("perplexity", 40)],
+    batch([["gemini", "completed"], ["claude", "running"]]),
+    rows
+  );
+  const [gemini, claude, perplexity] = tiles;
+  assert.equal(gemini.score, 50, "only the running scan's rows count");
+  assert.equal(gemini.sampleCount, 2);
+  assert.equal(gemini.liveState, "updated");
+  assert.equal(gemini.lastObservedAt, "2026-09-24T08:00:40Z");
+  assert.equal(claude.score, 40, "a running engine keeps the previous figure");
+  assert.equal(claude.liveState, "updating");
+  assert.equal(perplexity.liveState, undefined, "an engine not in the scan is untouched");
+});
+
+test("a finished engine with no usable answer keeps its previous figure, never a new zero", () => {
+  const rows = [row({ engine: "gemini", batchId: "live-1", kind: "on_demand", noAnalysis: true })];
+  const [gemini] = applyLiveEngineResults([tile("gemini", 20)], batch([["gemini", "failed"], ["claude", "running"]]), rows);
+  assert.equal(gemini.score, 20);
+  assert.equal(gemini.liveState, "no_result");
+});
+
+test("no running scan, a settled one, or a scheduled one leaves the tiles exactly as they were", () => {
+  const tiles = [tile("gemini", 20)];
+  assert.equal(applyLiveEngineResults(tiles, { ...batch([["gemini", "running"]]), kind: "scheduled" }, []), tiles);
+  assert.equal(applyLiveEngineResults(tiles, null, []), tiles);
+  assert.equal(applyLiveEngineResults(tiles, batch([["gemini", "completed"]], true), []), tiles);
 });
