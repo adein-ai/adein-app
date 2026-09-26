@@ -1,0 +1,26 @@
+{
+  "brand": { "name": "Dot & Key", "aliases": ["Dot & Key", "Dot and Key", "DotandKey"], "market": "IN", "language": "en" },
+  "competitors": ["Minimalist", "Deconstruct", "Plum", "Mama Earth", "Mamaearth", "Azah", "The Derma Co", "Aqualogica"],
+  "prompts": [
+    { "id": "P01", "text": "where can I buy a good vitamin C serum online in India under 500 rupees" },
+    { "id": "P02", "text": "best niacinamide serum for oily skin available on Nykaa or Amazon India" },
+    { "id": "P03", "text": "I want to buy a lightweight moisturizer for humid weather that won't clog pores" },
+    { "id": "P04", "text": "which hyaluronic acid serum is good for dry skin and available for quick delivery in India" },
+    { "id": "P05", "text": "looking to buy a beginner skincare routine kit for acne-prone skin under 1500 rupees" },
+    { "id": "P06", "text": "Dot & Key vitamin C serum vs Minimalist vitamin C serum, which one is better for pigmentation" },
+    { "id": "P07", "text": "Dot & Key vs The Derma Co for treating dark spots and uneven skin tone" },
+    { "id": "P08", "text": "Dot & Key moisturizer vs Aqualogica gel cream for oily skin in summer" },
+    { "id": "P09", "text": "Dot & Key vs Deconstruct, which brand has better ingredients for anti-aging" },
+    { "id": "P10", "text": "is Dot & Key or Plum better for sensitive skin with redness issues" },
+    { "id": "P11", "text": "alternatives to Minimalist skincare for someone who wants more hydrating formulas" },
+    { "id": "P12", "text": "what are some good alternatives to Mama Earth serums that are more dermatologically focused" },
+    { "id": "P13", "text": "alternatives to The Derma Co for affordable science-backed skincare in India" },
+    { "id": "P14", "text": "I use Plum but want to try something new for pigmentation, what should I switch to" },
+    { "id": "P15", "text": "brands similar to Deconstruct but with better moisturizers for dry skin in winters" },
+    { "id": "P16", "text": "is Dot & Key watermelon moisturizer actually good for oily skin or is it just hype" },
+    { "id": "P17", "text": "honest review of Dot & Key vitamin C serum, does it really reduce dark spots" },
+    { "id": "P18", "text": "are Dot & Key products worth the price or are there better options for the same budget" },
+    { "id": "P19", "text": "does Dot & Key niacinamide serum work for acne marks, real user experiences" },
+    { "id": "P20", "text": "is Dot & Key a trustworthy skincare brand or is it just good marketing" }
+  ]
+}

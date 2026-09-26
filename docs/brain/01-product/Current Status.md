@@ -1,5 +1,25 @@
 # Current Status
 
+## 2026-09-27: seven-brand dry run agreed; Gemini moves to the Bright Data collector first
+
+**Start with `HANDOFF-2026-09-27.md` at the repo root.** Supersedes the 2026-09-19 six-brand entry below.
+
+**Production now:** `main` = `1d83c24` (parallel engines + onboarding allows 25 prompts), live and Ready on Vercel. The app is served at **`app.cleraeoai.com`**; `cleraeo-final.vercel.app` 307-redirects there; preview deployments sit behind Vercel SSO.
+
+**Dry run, as agreed with the founder (2026-09-26/27):**
+- **7 brands**, 25 prompts each, 4 engines (ChatGPT, Gemini, Perplexity, Claude), no plan limits.
+- **7 scans per brand:** the founder's own onboarding scan is Day 0, then Days 2, 4, 6, 8, 10, 12. All 7 brands onboarded the same day.
+- **Accounts:** `shuklatejanshu+dryrun01@gmail.com` to `+dryrun07`; Claude generates each password into `dry-run/accounts.local.csv` (git-ignored) and copies it to the clipboard one at a time, never printed. The founder signs up and onboards each brand personally, entering the 25 prompts. Branded cap at onboarding is 6 per brand.
+- **Screenshots after every scan**, one folder per brand with a subfolder per scan day (`dry-run/brands/<brand>/day-00/` ... `day-12/`). The capture script logs in, so the founder launches it. **One 2 to 3 page report per brand after Day 12**, from all screenshots and stored data.
+- **Cost:** about **$95** for 49 scans with Gemini on Bright Data (about $123 if Gemini stayed on the API). Caps: $20 per brand, $140 fleet. Oxylabs needs about 1,255 results; about 140 were used by the 2026-09-26 collector test.
+- **Cross-account isolation** must be re-checked (the Settings/Team section landed after the last review).
+
+**Order of work:** (1) fix the app URL settings after the domain move, (2) clean slate, (3) Gemini to Bright Data, (4) dry-run override, capture script, report generator, isolation check, (5) Day 0. Then the founder's parked changes in [[Latest Feature Changes]].
+
+**Open risks from the domain move (not yet checked):** `NEXT_PUBLIC_APP_URL` in Vercel Production still reads `https://cleraeo-final.vercel.app`, which now redirects; Oxylabs callbacks and auth email links may use it. Supabase Auth Site URL and redirect allow-list likely still list the old domain.
+
+**Clean slate (founder's action; Claude's delete was blocked by the safety classifier):** delete users `cleraeo.e2e.0719@gmail.com`, `shuklatejanshu+pilot01@gmail.com`, `dummy.cleraeo.test@example.com`, `shuklatejanshu+dummy01@gmail.com`, `shuklatejanshu+dummy02@gmail.com` and workspaces Minimalist, Avvatar Protein, Acme Corp. **Minimalist is unpaused and still spending on scheduled scans.** Keep Dot & Key (paused, grant reason renamed to `archived Dot & Key pilot ...` so the dry-run override skips it) and the admin `iamtejanshu@gmail.com`.
+
 ## 2026-09-19: six-brand dry run is the current founder plan; activation remains pending
 
 The final dry-run decision is recorded in [[Dry Run Cadence Decision]] and supersedes the earlier

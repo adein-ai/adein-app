@@ -173,7 +173,9 @@ feature's subtotal AND the grand total at the bottom.
 | Scan v3 reliability fixes | Not measured | $0 real scans; Codex usage unmeasured | Incremental storage/recovery cost pending measurement |
 | Dry-run command center | ~3.5 h | $0 | $0 (replacements are paid at on-demand rates, shown before confirm) |
 | Dashboard cleanup | ~3 h | $0 | $0 |
-| **TOTAL (historical estimates; excludes unmeasured scan v3 work)** | **161–171 h** | **~$0.05** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Collector test + onboarding cap (2026-09-26) | ~4.5 h | $0.92 | Gemini on Bright Data lowers variable cost |
+| Gemini to Bright Data + app URL move (2026-09-27) | ~1.5 h | ~$0.003 | Gemini now ~$0.0015/answer on every scan kind vs ~$0.029 on the API |
+| **TOTAL (historical estimates; excludes unmeasured scan v3 work and Features 18-25 not listed above)** | **~166–176 h** | **~$0.97** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
@@ -405,11 +407,23 @@ Sidebar and top bar on the redesign system, profile menu, My profile page (chang
 
 ## Feature 25: Faster scans and live engine cards (2026-09-24)
 
-Engines in one scan run side by side; Claude and Gemini send more prompts at once; Overview engine cards update as each engine finishes. Branch `perf/parallel-engines`, local, not pushed.
+Engines in one scan run side by side; Claude and Gemini send more prompts at once; Overview engine cards update as each engine finishes. **Live in production since 2026-09-26 (`main` = `1d83c24`, together with the onboarding prompt cap 20 -> 25).**
 
 | Date | Work item | Build effort | One-time cost | Running cost |
 |---|---|---|---|---|
 | 2026-09-24 | Parallel engines, per-engine concurrency defaults, live engine cards, two review rounds | ~4 h | $0 | $0 per scan: same prompts, same engines, same calls. Two or three extra dashboard reads per Run Now (one per finished engine). Measured baseline fresh check on Dot & Key: $1.72 |
 
 **Feature 25 subtotal: ~4 h · $0 one-time · no new variable cost.**
+
+## Feature 26: Collector test, Gemini and Perplexity (2026-09-26)
+
+Same 20 Dot & Key prompts through the API, Bright Data and Oxylabs; API 1 run, collectors up to 4 runs with a 5-minute cap. Results in `dry-run/cost-probe/2026-09-26-collector-vs-api/analysis.md`.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-09-26 | Test scripts, runs, two script fixes, analysis | ~4 h | **$0.92** paid scans (APIs ~$0.72, Bright Data and Oxylabs ~$0.20); ~140 Oxylabs results used | Decision saves money: Gemini via Bright Data ~$0.0015 per answer vs ~$0.029 on the API, about $3.57 less per Standard brand per month (30 prompts, weekly) |
+| 2026-09-26 | Onboarding prompt cap 20 -> 25 (all plans) | <0.5 h | $0 | First scan for a new brand can include up to 25% more prompts |
+
+**Feature 26 subtotal: ~4.5 h · $0.92 one-time · lowers variable cost once Gemini moves to Bright Data.**
+
 

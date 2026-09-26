@@ -1,5 +1,7 @@
 # Dry Run Cadence Decision
 
+> **Superseded in part on 2026-09-27:** the dry run is now **7 brands x 25 prompts**, onboarding scan = Day 0, Gemini on the Bright Data collector, caps $20 per brand and **$140** fleet, about $95 expected. The cadence rules below (every other day, all prompts, all four engines, grant reason `dry-run` override) still apply. See [[Current Status]] 2026-09-27.
+
 **Decision date:** 2026-09-18  
 **Status:** founder direction finalised; implementation and production activation still pending.
 
