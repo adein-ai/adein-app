@@ -99,7 +99,12 @@ export function applyPromptCaps(
   return [...branded, ...unbranded].slice(0, limits.prompts);
 }
 
-export async function loadWorkspacePrompts(workspaceId: string, plan: string, deps: PipelineDeps): Promise<PromptJob[]> {
+export async function loadWorkspacePrompts(
+  workspaceId: string,
+  plan: string,
+  deps: PipelineDeps,
+  options: { strictDryRun?: boolean } = {}
+): Promise<PromptJob[]> {
   if (!deps.supabase) throw new StorageUnavailableError();
   const { data } = await deps.supabase
     .from("kb_prompts")
@@ -121,9 +126,10 @@ export async function loadWorkspacePrompts(workspaceId: string, plan: string, de
   const jobs = applyPromptCaps((data ?? []) as PromptRow[], plan, brand);
   // Dry-run brands run exactly 20 prompts after the plan caps (founder call 2026-09-27), or refuse:
   // the scheduler skips the brand (the status email then reports the missing scan) and Run Now
-  // shows the count. Not strict: a transient entitlement read error must not block normal
-  // customers' Run Now; the scheduler's own dry-run branch reads strictly.
-  if (await isDryRunWorkspace(deps.supabase, workspaceId)) {
+  // shows the count. strictDryRun (the onboarding scan, which fixes Day 0) turns an unreadable grant
+  // into a refusal instead of a normal-plan run; elsewhere a transient read error must not block
+  // normal customers, and the scheduler's dry-run branch reads strictly on its own.
+  if (await isDryRunWorkspace(deps.supabase, workspaceId, { strict: options.strictDryRun })) {
     if (jobs.length !== DRY_RUN_PROMPT_CAP) throw new DryRunPromptCountError(jobs.length);
   }
   return jobs;

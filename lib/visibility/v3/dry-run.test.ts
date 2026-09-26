@@ -111,3 +111,20 @@ test("Run Now on a dry-run brand without exactly 20 prompts is refused with the 
   }
   assert.equal(h.db.rows("visibility_runs").length, 0);
 });
+
+test("the onboarding scan refuses when the grant cannot be read; a normal Run Now read error does not block", async () => {
+  const { loadWorkspacePrompts } = await import("./scheduler.ts");
+  const { h, ws } = setup("dry-run brand 06", null);
+  const real = h.deps.supabase!;
+  h.deps.supabase = {
+    ...real,
+    from(table: string) {
+      if (table !== "entitlements") return real.from(table);
+      const q: Record<string, unknown> = {};
+      Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null, error: { code: "57P01" } }) });
+      return q as unknown as ReturnType<typeof real.from>;
+    },
+  } as typeof real;
+  await assert.rejects(loadWorkspacePrompts(ws, "standard", h.deps, { strictDryRun: true }), /entitlement unreadable/);
+  assert.equal((await loadWorkspacePrompts(ws, "standard", h.deps)).length, 20);
+});

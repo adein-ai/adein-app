@@ -100,7 +100,7 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
   const scanned = brands.filter((b) => b.scanDay).length;
   const subject = allOk
     ? `Dry run ${day}: all good (${scanned} of ${brands.length} brands scanned today)`
-    : `Dry run ${day}: ATTENTION, ${bad.length || "fleet"}${bad.length ? ` brand${bad.length === 1 ? "" : "s"}` : ""} need a look`;
+    : `Dry run ${day}: ATTENTION, ${bad.length === 0 ? "the fleet needs" : bad.length === 1 ? "1 brand needs" : `${bad.length} brands need`} a look`;
   const lines: string[] = [];
   if (!allOk) {
     lines.push("NEEDS A LOOK");
@@ -168,7 +168,7 @@ export async function loadDryRunStatus(supabase: Db, now: Date): Promise<{ day: 
       for (let from = 0; ; from += SPEND_PAGE) {
         let spendQuery = supabase.from("llm_spend_events").select("id, cost_estimate").eq("workspace_id", id);
         if (since) spendQuery = spendQuery.gte("created_at", since);
-        const { data: spend, error: spendError } = await spendQuery.order("id", { ascending: true }).range(from, from + SPEND_PAGE - 1);
+        const { data: spend, error: spendError } = await spendQuery.order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, from + SPEND_PAGE - 1);
         if (spendError) { failed = true; break; }
         const rows = (spend ?? []) as Array<{ cost_estimate: unknown }>;
         total += rows.reduce((n, r) => n + (Number(r.cost_estimate) || 0), 0);

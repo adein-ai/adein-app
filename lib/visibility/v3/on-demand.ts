@@ -94,7 +94,7 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
       return { ok: false, reason: "spend_guard", message: "Scanning is paused for now. Please try again later." };
     }
 
-    const promptJobs = await loadWorkspacePrompts(input.workspaceId, roster.plan, deps);
+    const promptJobs = await loadWorkspacePrompts(input.workspaceId, roster.plan, deps, { strictDryRun: input.kind === "onboarding" });
     if (promptJobs.length === 0) {
       return { ok: false, reason: "no_prompts", message: "Add at least one prompt before running a scan." };
     }

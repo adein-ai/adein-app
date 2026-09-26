@@ -76,6 +76,7 @@ function runCapture(acct) {
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     const killer = setTimeout(() => child.kill("SIGKILL"), 100 * 60 * 1000);
+    child.on("error", (err) => { clearTimeout(killer); resolve({ acct, out, code: 1, tail: `could not start capture: ${err.message}` }); });
     child.on("close", (code) => { clearTimeout(killer); resolve({ acct, out, code, tail }); });
   });
 }

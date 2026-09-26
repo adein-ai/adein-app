@@ -40,7 +40,7 @@ test("subject says all good only when nothing needs a look", () => {
   assert.match(renderStatusEmail("2026-09-30", [good]).subject, /all good \(1 of 1 brands scanned today\)/);
   const bad = { ...good, name: "B", problems: ["claude failed"] };
   const email = renderStatusEmail("2026-09-30", [good, bad]);
-  assert.match(email.subject, /ATTENTION, 1 brand need/);
+  assert.match(email.subject, /ATTENTION, 1 brand needs a look/);
   assert.match(email.text, /^NEEDS A LOOK\n- B: claude failed/);
   assert.match(email.text, /Fleet spend: \$4\.00 of \$140/);
 });
@@ -154,7 +154,7 @@ test("spend is summed across pages, a Run Now or off-day scan is flagged", async
 test("brands on different Day 0s are flagged even when each brand looks fine", () => {
   const ok = (name: string, day: number) => ({ name, day, scanDay: false, engines: [], spendUsd: 1, problems: [] });
   const email = renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 1)]);
-  assert.match(email.subject, /ATTENTION, fleet need a look/);
+  assert.match(email.subject, /ATTENTION, the fleet needs a look/);
   assert.match(email.text, /started on different days/);
   assert.match(renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 2)]).subject, /all good/);
 });
