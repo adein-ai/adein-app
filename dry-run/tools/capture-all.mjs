@@ -2,7 +2,8 @@
 // dry-run/brands/<brand>/day-NN/{data,screens}. Runs on GitHub Actions (no laptop needed) or locally.
 //
 // Accounts come from DRYRUN_ACCOUNTS (JSON: [{"brand":"...","email":"...","password":"..."}]),
-// set as a GitHub secret, or locally from dry-run/accounts.local.csv (brand,email,password).
+// set as a GitHub secret, or locally from dry-run/accounts.local.csv (header row with brand, email,
+// password columns; only the +dryrun01..07 rows are used).
 // DRYRUN_DAY0 = YYYY-MM-DD (UTC) of the onboarding scans. DAY=NN overrides the computed day.
 // Passwords are never logged.
 import { spawnSync } from "node:child_process";
@@ -19,10 +20,13 @@ function loadAccounts() {
   if (process.env.DRYRUN_ACCOUNTS) return JSON.parse(process.env.DRYRUN_ACCOUNTS);
   const csv = join(root, "accounts.local.csv");
   if (!existsSync(csv)) throw new Error("no DRYRUN_ACCOUNTS and no dry-run/accounts.local.csv");
-  return readFileSync(csv, "utf8").trim().split(/\r?\n/).slice(1).filter(Boolean).map((line) => {
-    const [brand, email, password] = line.split(",").map((s) => s.trim());
-    return { brand, email, password };
-  });
+  const [header, ...rows] = readFileSync(csv, "utf8").trim().split(/\r?\n/);
+  const cols = header.split(",").map((c) => c.trim().toLowerCase());
+  return rows.filter(Boolean).map((line) => {
+    const cells = line.split(",").map((c) => c.trim());
+    const get = (name) => cells[cols.indexOf(name)] ?? "";
+    return { brand: get("brand") || get("alias"), email: get("email"), password: get("password") };
+  }).filter((a) => /\+dryrun0[1-7]@/.test(a.email));
 }
 
 function dayNumber() {
