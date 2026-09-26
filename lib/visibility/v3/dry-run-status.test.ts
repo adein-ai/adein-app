@@ -1,0 +1,86 @@
+// Daily dry-run status email: engine lines, problems and the rendered subject. No network.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { brandProblems, renderStatusEmail, sendStatusEmail, summariseEngines, type StatusRun } from "./dry-run-status.ts";
+
+const run = (p: Partial<StatusRun>): StatusRun => ({
+  engine: "gemini", kind: "scheduled", status: "completed", collection_method: "browser_collector",
+  expected_count: 20, ok_count: 20, fallback_of: null, ...p,
+});
+
+test("a failed collector run rescued by its API fallback reads as ok via fallback", () => {
+  const lines = summariseEngines([
+    run({ status: "failed", ok_count: 0 }),
+    run({ status: "completed", collection_method: "api_fallback", fallback_of: "x", ok_count: 20 }),
+  ]);
+  assert.deepEqual(lines, [{ engine: "gemini", ok: 20, expected: 20, state: "ok", viaFallback: true }]);
+});
+
+test("short, failed and still-running engines are each reported", () => {
+  const lines = summariseEngines([
+    run({ engine: "chatgpt", ok_count: 17 }),
+    run({ engine: "claude", status: "failed", ok_count: 0 }),
+    run({ engine: "perplexity", status: "submitted", ok_count: 0 }),
+  ]);
+  assert.deepEqual(lines.map((l) => l.state), ["short", "failed", "running"]);
+  const problems = brandProblems({ name: "A", day: 2, scanDay: true, engines: lines, spendUsd: 3 });
+  assert.deepEqual(problems, ["chatgpt 17/20 answers", "claude failed", "perplexity still running at report time"]);
+});
+
+test("a scan day with no runs, no onboarding yet, and spend near the cap are problems", () => {
+  assert.deepEqual(brandProblems({ name: "A", day: 4, scanDay: true, engines: [], spendUsd: 16.5 }), [
+    "scan day but no scan was created", "spend at 83% of cap",
+  ]);
+  assert.deepEqual(brandProblems({ name: "B", day: null, scanDay: false, engines: [], spendUsd: 0 }), ["no onboarding scan yet"]);
+  assert.deepEqual(brandProblems({ name: "C", day: 3, scanDay: false, engines: [], spendUsd: 20 }), ["spend cap reached ($20.00)"]);
+});
+
+test("subject says all good only when nothing needs a look", () => {
+  const good = { name: "A", day: 2, scanDay: true, engines: summariseEngines([run({})]), spendUsd: 2, problems: [] };
+  assert.match(renderStatusEmail("2026-09-30", [good]).subject, /all good \(1 of 1 brands scanned today\)/);
+  const bad = { ...good, name: "B", problems: ["claude failed"] };
+  const email = renderStatusEmail("2026-09-30", [good, bad]);
+  assert.match(email.subject, /ATTENTION, 1 brand need/);
+  assert.match(email.text, /^NEEDS A LOOK\n- B: claude failed/);
+  assert.match(email.text, /Fleet spend: \$4\.00 of \$140/);
+});
+
+test("send is skipped without configuration and never throws", async () => {
+  const saved = { k: process.env.RESEND_API_KEY, t: process.env.DRY_RUN_STATUS_EMAIL };
+  delete process.env.RESEND_API_KEY;
+  assert.equal(await sendStatusEmail({ subject: "s", text: "t" }), false);
+  process.env.RESEND_API_KEY = "k"; process.env.DRY_RUN_STATUS_EMAIL = "a@b.c";
+  assert.equal(await sendStatusEmail({ subject: "s", text: "t" }, (async () => { throw new Error("down"); }) as typeof fetch), false);
+  let body = "";
+  assert.equal(await sendStatusEmail({ subject: "s", text: "t" }, (async (_u: unknown, init?: RequestInit) => { body = String(init?.body); return new Response("{}", { status: 200 }); }) as typeof fetch), true);
+  assert.deepEqual(JSON.parse(body).to, ["a@b.c"]);
+  if (saved.k === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = saved.k;
+  if (saved.t === undefined) delete process.env.DRY_RUN_STATUS_EMAIL; else process.env.DRY_RUN_STATUS_EMAIL = saved.t;
+});
+
+test("loader reads only dry-run brands, today's runs and spend since the cap started", async () => {
+  const { makeHarness, seedWorkspace } = await import("./test-support/pipeline-harness.ts");
+  const { loadDryRunStatus } = await import("./dry-run-status.ts");
+  const h = makeHarness();
+  const dry = seedWorkspace(h.db);
+  const normal = seedWorkspace(h.db);
+  h.db.rows("entitlements").find((r) => r.workspace_id === dry)!.grant_reason = "dry-run 2026-09 a@b.c";
+  const bp = h.db.rows("brand_profiles").find((r) => r.workspace_id === dry)!;
+  bp.brand_name = "Brand A"; bp.spend_cap_since = "2026-09-28T00:00:00.000Z";
+  h.db.rows("visibility_runs").push(
+    { id: "o", workspace_id: dry, kind: "onboarding", engine: "gemini", status: "completed", collection_method: "browser_collector", expected_count: 20, ok_count: 20, fallback_of: null, created_at: "2026-09-28T14:00:00.000Z" },
+    { id: "s", workspace_id: dry, kind: "scheduled", engine: "gemini", status: "completed", collection_method: "browser_collector", expected_count: 20, ok_count: 19, fallback_of: null, created_at: "2026-09-30T06:01:00.000Z" },
+  );
+  h.db.rows("llm_spend_events").push(
+    { workspace_id: dry, cost_estimate: 1.5, created_at: "2026-09-29T00:00:00.000Z" },
+    { workspace_id: dry, cost_estimate: 9, created_at: "2026-09-01T00:00:00.000Z" },
+    { workspace_id: normal, cost_estimate: 5, created_at: "2026-09-29T00:00:00.000Z" },
+  );
+  const { brands } = await loadDryRunStatus(h.deps.supabase!, new Date("2026-09-30T09:00:00.000Z"));
+  assert.equal(brands.length, 1);
+  assert.equal(brands[0].name, "Brand A");
+  assert.equal(brands[0].day, 2);
+  assert.equal(brands[0].scanDay, true);
+  assert.equal(brands[0].spendUsd, 1.5);
+  assert.deepEqual(brands[0].problems, ["gemini 19/20 answers"]);
+});

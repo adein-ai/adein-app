@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/collect-samples",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/dry-run-status",
+      "schedule": "0 9 * * *"
     }
   ]
 }
