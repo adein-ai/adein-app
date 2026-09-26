@@ -17,6 +17,7 @@
 // (supabase/pending/20260915120000_visibility_headline_cohort.sql) is applied. Older published rows
 // are necessarily recomputed; a mismatch is detected, logged and printed in the scope label.
 import type { PipelineDeps } from "./deps";
+import { isDryRunWorkspace } from "./dry-run";
 import { buildRunSeries, scanBatchRows, settledScheduledBatchRows, toObservations } from "./headline";
 import { computeVisibility } from "./metrics";
 import { loadHeadlineSeries, type StoredHeadline } from "./headline-store";
@@ -156,15 +157,7 @@ function publishedCohort(loaded: V3SampleSet, headline: StoredHeadline, topics: 
     batchKey: headline.batchKey,
   });
 }
-
-/** Dry-run brands are the operator's manual grants whose reason starts with "dry-run". */
-export async function isDryRunWorkspace(
-  supabase: NonNullable<PipelineDeps["supabase"]>,
-  workspaceId: string
-): Promise<boolean> {
-  const { data } = await supabase.from("entitlements").select("grant_reason").eq("workspace_id", workspaceId).maybeSingle();
-  return /^dry-run\b/i.test(String((data as { grant_reason?: unknown } | null)?.grant_reason ?? ""));
-}
+export { isDryRunWorkspace };
 
 export interface LoadedReportingScope {
   scope: ReportingScope;

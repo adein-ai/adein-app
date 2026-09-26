@@ -4,6 +4,7 @@ import { isCampaignPaused, loadWorkspaceControls } from "./admin-controls";
 import { loadBrandContext } from "./brand-context";
 import { globalSpendGuard } from "./budgets";
 import { isV3EnabledForWorkspace } from "./config";
+import { dayOffset, dryRunStartDay, isDryRunScanDay, isDryRunWorkspace } from "./dry-run";
 import type { EngineId } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { promptHash, utcDay } from "./hash";
@@ -146,9 +147,22 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
       const prompts = await loadWorkspacePrompts(workspaceId, roster.plan, deps);
       if (prompts.length === 0) continue;
 
-      const dayIndex = dayIndexFor(workspaceId, day);
-      const dueIds = new Set(sliceForDay(prompts.map((p) => p.promptId ?? p.promptHash), limits.cadenceDays, dayIndex));
-      const promptJobs = prompts.filter((p) => dueIds.has(p.promptId ?? p.promptHash));
+      // Dry-run brands (founder call 2026-09-27): every prompt, only on Days 2-12 (even) after Day 0.
+      let promptJobs: PromptJob[];
+      let slice: number;
+      if (await isDryRunWorkspace(supabase, workspaceId)) {
+        const startDay = await dryRunStartDay(supabase, workspaceId);
+        if (!startDay) continue;
+        const offset = dayOffset(startDay, day);
+        if (!isDryRunScanDay(offset)) continue;
+        promptJobs = prompts;
+        slice = offset;
+      } else {
+        const dayIndex = dayIndexFor(workspaceId, day);
+        const dueIds = new Set(sliceForDay(prompts.map((p) => p.promptId ?? p.promptHash), limits.cadenceDays, dayIndex));
+        promptJobs = prompts.filter((p) => dueIds.has(p.promptId ?? p.promptHash));
+        slice = ((dayIndex % limits.cadenceDays) + limits.cadenceDays) % limits.cadenceDays;
+      }
       if (promptJobs.length === 0) continue;
 
       const engines: BatchEngine[] = roster.entitledEngines.map((engine: EngineId) => {
@@ -163,7 +177,7 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
           promptJobs,
           market,
           language: roster.language,
-          slice: ((dayIndex % limits.cadenceDays) + limits.cadenceDays) % limits.cadenceDays,
+          slice,
         });
       }
     } catch {
