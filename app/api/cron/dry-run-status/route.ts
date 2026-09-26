@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { cronSecrets } from "@/lib/visibility/v3/config";
 import { loadDryRunStatus, renderStatusEmail, sendStatusEmail } from "@/lib/visibility/v3/dry-run-status";
 
-// Daily dry-run status email (09:00 UTC, vercel.json). Read-only; sending is best-effort.
+// Daily dry-run status email (12:00 UTC, vercel.json: after Claude batch results normally land). Read-only; sending is best-effort.
 export const maxDuration = 60;
 
 function authorized(request: Request, secrets: string[]): boolean {

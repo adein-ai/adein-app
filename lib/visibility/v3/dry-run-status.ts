@@ -1,4 +1,4 @@
-// Daily dry-run status (founder request 2026-09-27): one email at 09:00 UTC saying, per brand,
+// Daily dry-run status (founder request 2026-09-27): one email at 12:00 UTC saying, per brand,
 // whether today's scan ran, answers per engine, fallbacks used and spend against the caps.
 // Reads only; the send is best-effort and never touches the scan pipeline.
 import { dayOffset, DRY_RUN_ENGINES, dryRunStartDay, isDryRunReason, isDryRunScanDay } from "./dry-run";
@@ -9,6 +9,7 @@ type Db = NonNullable<PipelineDeps["supabase"]>;
 export const DRY_RUN_BRAND_CAP_USD = 20;
 export const DRY_RUN_FLEET_CAP_USD = 140;
 const DONE = new Set(["completed", "partial"]);
+const SPEND_PAGE = 1000;
 const OPEN = new Set(["queued", "submitted", "running", "analysing"]);
 
 export interface StatusRun {
@@ -92,16 +93,20 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
   const fleetUnknown = brands.some((b) => b.spendUsd === null);
   const bad = brands.filter((b) => b.problems.length > 0);
   const fleetProblem = fleet >= DRY_RUN_FLEET_CAP_USD * 0.8;
-  const allOk = bad.length === 0 && !fleetProblem;
+  // All brands are meant to share one Day 0 (the capture job uses a single DRYRUN_DAY0 date).
+  const startDays = new Set(brands.filter((b) => b.day !== null).map((b) => b.day));
+  const staggered = startDays.size > 1;
+  const allOk = bad.length === 0 && !fleetProblem && !staggered;
   const scanned = brands.filter((b) => b.scanDay).length;
   const subject = allOk
     ? `Dry run ${day}: all good (${scanned} of ${brands.length} brands scanned today)`
-    : `Dry run ${day}: ATTENTION, ${bad.length} brand${bad.length === 1 ? "" : "s"} need a look`;
+    : `Dry run ${day}: ATTENTION, ${bad.length || "fleet"}${bad.length ? ` brand${bad.length === 1 ? "" : "s"}` : ""} need a look`;
   const lines: string[] = [];
   if (!allOk) {
     lines.push("NEEDS A LOOK");
     for (const b of bad) lines.push(`- ${b.name}: ${b.problems.join("; ")}`);
     if (fleetProblem) lines.push(`- Fleet spend $${fleet.toFixed(2)} of $${DRY_RUN_FLEET_CAP_USD}`);
+    if (staggered) lines.push("- Brands started on different days, so their scan days (and the capture) are out of step");
     lines.push("");
   }
   for (const b of brands) {
@@ -144,23 +149,37 @@ export async function loadDryRunStatus(supabase: Db, now: Date): Promise<{ day: 
       .from("visibility_runs")
       .select("engine, kind, status, collection_method, expected_count, ok_count, fallback_of")
       .eq("workspace_id", id)
-      .in("kind", ["scheduled", "onboarding"])
+      .in("kind", ["scheduled", "onboarding", "on_demand"])
       .gte("created_at", `${day}T00:00:00Z`);
     if (runsError) readErrors.push("today's scans");
+    const allRuns = (runs ?? []) as StatusRun[];
+    const planned = allRuns.filter((r) => r.kind === "scheduled" || r.kind === "onboarding");
+    const unexpected: string[] = [];
+    if (allRuns.some((r) => r.kind === "on_demand")) unexpected.push("a Run Now scan ran today");
+    if (!scanDay && planned.length > 0) unexpected.push("a scan ran on a non-scan day");
     let spendUsd: number | null = null;
     const since = (profile as { spend_cap_since?: string | null } | null)?.spend_cap_since;
     if (profileError) {
       readErrors.push("spend");
     } else {
-      let spendQuery = supabase.from("llm_spend_events").select("cost_estimate").eq("workspace_id", id);
-      if (since) spendQuery = spendQuery.gte("created_at", since);
-      const { data: spend, error: spendError } = await spendQuery;
-      if (spendError) readErrors.push("spend");
-      else spendUsd = ((spend ?? []) as Array<{ cost_estimate: unknown }>).reduce((n, r) => n + (Number(r.cost_estimate) || 0), 0);
+      // Paged: PostgREST returns at most 1,000 rows per request and a brand passes that by Day 12.
+      let total = 0;
+      let failed = false;
+      for (let from = 0; ; from += SPEND_PAGE) {
+        let spendQuery = supabase.from("llm_spend_events").select("id, cost_estimate").eq("workspace_id", id);
+        if (since) spendQuery = spendQuery.gte("created_at", since);
+        const { data: spend, error: spendError } = await spendQuery.order("id", { ascending: true }).range(from, from + SPEND_PAGE - 1);
+        if (spendError) { failed = true; break; }
+        const rows = (spend ?? []) as Array<{ cost_estimate: unknown }>;
+        total += rows.reduce((n, r) => n + (Number(r.cost_estimate) || 0), 0);
+        if (rows.length < SPEND_PAGE) break;
+      }
+      if (failed) readErrors.push("spend");
+      else spendUsd = total;
     }
     const name = String((profile as { brand_name?: string } | null)?.brand_name || (ws as { name?: string } | null)?.name || id);
-    const partial = { name, day: offset, scanDay, engines: summariseEngines((runs ?? []) as StatusRun[]), spendUsd, readErrors };
-    brands.push({ ...partial, problems: brandProblems(partial) });
+    const partial = { name, day: offset, scanDay, engines: summariseEngines(planned), spendUsd, readErrors };
+    brands.push({ ...partial, problems: [...brandProblems(partial), ...unexpected] });
   }
   brands.sort((a, b) => a.name.localeCompare(b.name));
   return { day, brands };

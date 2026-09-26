@@ -1,11 +1,12 @@
 name: Dry-run capture
 
 # Screenshots and dashboard data for the seven dry-run brands after each scan day.
-# Scheduled scans start 06:00 UTC and close within about 30 minutes, so 08:30 UTC is safe.
+# Scheduled scans start 06:00 UTC; Claude runs through the Anthropic batch API and can take hours,
+# so capture starts 10:00 UTC and each brand (in parallel) waits up to 90 minutes for its scan to finish.
 # The script exits early on non-scan days. Day 0 (onboarding) is captured with "Run workflow".
 on:
   schedule:
-    - cron: "30 8 * * *"
+    - cron: "0 10 * * *"
   workflow_dispatch:
     inputs:
       day:

@@ -121,8 +121,9 @@ export async function loadWorkspacePrompts(workspaceId: string, plan: string, de
   const jobs = applyPromptCaps((data ?? []) as PromptRow[], plan, brand);
   // Dry-run brands run exactly 20 prompts after the plan caps (founder call 2026-09-27), or refuse:
   // the scheduler skips the brand (the status email then reports the missing scan) and Run Now
-  // shows the count. Strict: an unreadable grant throws rather than running a normal plan's 30.
-  if (await isDryRunWorkspace(deps.supabase, workspaceId, { strict: true })) {
+  // shows the count. Not strict: a transient entitlement read error must not block normal
+  // customers' Run Now; the scheduler's own dry-run branch reads strictly.
+  if (await isDryRunWorkspace(deps.supabase, workspaceId)) {
     if (jobs.length !== DRY_RUN_PROMPT_CAP) throw new DryRunPromptCountError(jobs.length);
   }
   return jobs;

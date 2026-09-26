@@ -9,7 +9,7 @@
     },
     {
       "path": "/api/cron/dry-run-status",
-      "schedule": "0 9 * * *"
+      "schedule": "0 12 * * *"
     }
   ]
 }

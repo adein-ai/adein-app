@@ -6,7 +6,7 @@
 // password columns; only the +dryrun01..07 rows are used).
 // DRYRUN_DAY0 = YYYY-MM-DD (UTC) of the onboarding scans. DAY=NN overrides the computed day.
 // Passwords are never logged.
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,24 +62,36 @@ if (accountErrors.length) {
   console.error(`account list rejected:\n- ${accountErrors.join("\n- ")}`);
   process.exit(1);
 }
-const summary = [];
-for (const acct of accounts) {
+// All seven in parallel (review 2026-09-27): a slow scan on one brand must not eat the others'
+// time budget. Each waits up to WAIT_MINUTES for today's finished scan.
+function runCapture(acct) {
   const out = join(root, "brands", folderFor(acct.brand), `day-${String(day).padStart(2, "0")}`);
   mkdirSync(out, { recursive: true });
-  const res = spawnSync("node", [join(here, "capture.mjs")], {
-    env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out, REQUIRE_TODAY: "1", EXPECT_KIND: day === 0 ? "onboarding" : "scheduled", WAIT_MINUTES: process.env.WAIT_MINUTES || "45" },
-    encoding: "utf8",
-    timeout: 50 * 60 * 1000,
+  return new Promise((resolve) => {
+    const child = spawn("node", [join(here, "capture.mjs")], {
+      env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out, REQUIRE_TODAY: "1", EXPECT_KIND: day === 0 ? "onboarding" : "scheduled", WAIT_MINUTES: process.env.WAIT_MINUTES || "90" },
+    });
+    let tail = "";
+    const keep = (chunk) => { tail = (tail + chunk).split("\n").slice(-10).join("\n"); };
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    const killer = setTimeout(() => child.kill("SIGKILL"), 100 * 60 * 1000);
+    child.on("close", (code) => { clearTimeout(killer); resolve({ acct, out, code, tail }); });
   });
-  // capture.mjs only exits 0 once today's scan has finished (REQUIRE_TODAY), so ok means fresh.
-  const ok = res.status === 0;
+}
+
+const results = await Promise.all(accounts.map(runCapture));
+const summary = [];
+const today = new Date().toISOString().slice(0, 10);
+for (const { acct, out, code, tail } of results) {
+  // capture.mjs exits 0 only once today's scan of the expected kind has finished.
+  const ok = code === 0;
   let lastScanAt = null;
   try { lastScanAt = JSON.parse(readFileSync(join(out, "data", "dashboard.json"), "utf8")).json?.lastScanAt ?? null; } catch {}
-  const today = new Date().toISOString().slice(0, 10);
   const fresh = Boolean(lastScanAt && String(lastScanAt).slice(0, 10) === today);
   summary.push({ brand: acct.brand, ok: ok && fresh, lastScanAt, scannedToday: fresh });
   console.log(`${acct.brand}: capture ${ok && fresh ? "ok" : "FAILED"}; last scan ${lastScanAt ?? "none"}${fresh ? "" : " (not today)"}`);
-  if (!ok) console.log((res.stdout || "").split("\n").slice(-8).join("\n"), (res.stderr || "").split("\n").slice(-8).join("\n"));
+  if (!ok) console.log(tail);
 }
 writeFileSync(join(root, "brands", `capture-day-${String(day).padStart(2, "0")}.json`), JSON.stringify({ day, capturedAt: new Date().toISOString(), summary }, null, 2));
 if (summary.some((s) => !s.ok)) process.exit(1);

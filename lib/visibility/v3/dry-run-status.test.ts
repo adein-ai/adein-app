@@ -123,11 +123,38 @@ test("loader turns failed reads into read errors instead of zeros", async () => 
       if (!failing.has(table)) return real.from(table);
       const q: Record<string, unknown> = {};
       const fail = { data: null, error: { code: "57P01" } };
-      Object.assign(q, { select: () => q, eq: () => q, in: () => q, gte: () => q, order: () => q, limit: () => q, then: (r: (v: unknown) => unknown) => Promise.resolve(fail).then(r) });
+      Object.assign(q, { select: () => q, eq: () => q, in: () => q, gte: () => q, order: () => q, limit: () => q, range: () => q, then: (r: (v: unknown) => unknown) => Promise.resolve(fail).then(r) });
       return q as unknown as ReturnType<typeof real.from>;
     },
   } as typeof real;
   const { brands } = await loadDryRunStatus(db, new Date("2026-09-30T09:00:00.000Z"));
   assert.equal(brands[0].spendUsd, null);
   assert.deepEqual(brands[0].problems, ["could not read scan history", "could not read today's scans", "could not read spend"]);
+});
+
+test("spend is summed across pages, a Run Now or off-day scan is flagged", async () => {
+  const { makeHarness, seedWorkspace } = await import("./test-support/pipeline-harness.ts");
+  const { loadDryRunStatus } = await import("./dry-run-status.ts");
+  const h = makeHarness();
+  const dry = seedWorkspace(h.db);
+  h.db.rows("entitlements").find((r) => r.workspace_id === dry)!.grant_reason = "dry-run 2026-09 a@b.c";
+  for (let i = 0; i < 1500; i++) h.db.rows("llm_spend_events").push({ id: `e${String(i).padStart(5, "0")}`, workspace_id: dry, cost_estimate: 0.01, created_at: "2026-09-29T00:00:00.000Z" });
+  h.db.rows("visibility_runs").push(
+    { id: "o", workspace_id: dry, kind: "onboarding", engine: "gemini", status: "completed", collection_method: "api", expected_count: 20, ok_count: 20, fallback_of: null, created_at: "2026-09-28T14:00:00.000Z" },
+    { id: "r", workspace_id: dry, kind: "on_demand", engine: "gemini", status: "completed", collection_method: "api", expected_count: 20, ok_count: 20, fallback_of: null, created_at: "2026-09-29T08:00:00.000Z" },
+    { id: "s", workspace_id: dry, kind: "scheduled", engine: "gemini", status: "completed", collection_method: "api", expected_count: 20, ok_count: 20, fallback_of: null, created_at: "2026-09-29T06:01:00.000Z" },
+  );
+  const { brands } = await loadDryRunStatus(h.deps.supabase!, new Date("2026-09-29T12:00:00.000Z"));
+  assert.equal(Number(brands[0].spendUsd!.toFixed(2)), 15);
+  assert.equal(brands[0].scanDay, false);
+  assert.ok(brands[0].problems.includes("a Run Now scan ran today"));
+  assert.ok(brands[0].problems.includes("a scan ran on a non-scan day"));
+});
+
+test("brands on different Day 0s are flagged even when each brand looks fine", () => {
+  const ok = (name: string, day: number) => ({ name, day, scanDay: false, engines: [], spendUsd: 1, problems: [] });
+  const email = renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 1)]);
+  assert.match(email.subject, /ATTENTION, fleet need a look/);
+  assert.match(email.text, /started on different days/);
+  assert.match(renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 2)]).subject, /all good/);
 });
