@@ -5,6 +5,15 @@ import type { PipelineDeps } from "./deps";
 
 export const DRY_RUN_REASON = /^dry-run\b/i;
 export const DRY_RUN_PROMPT_CAP = 20;
+
+/** A dry-run brand must have exactly DRY_RUN_PROMPT_CAP scannable prompts, or it does not scan at all:
+    a brand on 18 or 23 would not be comparable with the others (review 2026-09-27). */
+export class DryRunPromptCountError extends Error {
+  constructor(readonly count: number) {
+    super(`This dry-run brand has ${count} scannable prompts; it needs exactly ${DRY_RUN_PROMPT_CAP} (at most 6 branded).`);
+    this.name = "DryRunPromptCountError";
+  }
+}
 /** The four engines every dry-run brand is granted (Standard + the Claude add-on). */
 export const DRY_RUN_ENGINES: readonly string[] = ["chatgpt", "claude", "gemini", "perplexity"];
 export const DRY_RUN_SCAN_DAYS: readonly number[] = [2, 4, 6, 8, 10, 12];

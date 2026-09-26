@@ -2,6 +2,7 @@
 // execution (after() in the route, or the tick picks the queued rows up within five minutes).
 import { randomUUID } from "node:crypto";
 import { isPurchasingPaused } from "./admin-controls";
+import { DryRunPromptCountError } from "./dry-run";
 import { canRunOnDemand, globalSpendGuard } from "./budgets";
 import { COLLECTOR_ONLY_ENGINES, MAX_RUN_ATTEMPTS } from "./constants";
 import type { PipelineDeps } from "./deps";
@@ -136,6 +137,7 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
     if (err instanceof StorageUnavailableError) {
       return { ok: false, reason: "unavailable", message: "Storage unavailable" };
     }
+    if (err instanceof DryRunPromptCountError) return { ok: false, reason: "no_prompts", message: err.message };
     return { ok: false, reason: "unavailable", message: "Could not queue the scan." };
   }
 }

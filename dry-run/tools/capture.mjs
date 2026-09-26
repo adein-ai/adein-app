@@ -54,10 +54,17 @@ try {
       const last = d.json?.lastScanAt ?? null;
       const open = Boolean(d.json?.v3?.activeBatch);
       const today = new Date().toISOString().slice(0, 10);
-      const ready = requireToday ? Boolean(last && String(last).slice(0, 10) === today && !open) : sc > 0 && Boolean(last);
-      log("waiting for scan… scanCount", sc, "lastScanAt", last, "open", open);
+      // EXPECT_KIND (dry run): today's answers must come from that kind of scan ("scheduled", or
+      // "onboarding" on Day 0), so a Run Now pressed on a scan day is never taken as proof.
+      const kind = process.env.EXPECT_KIND || "";
+      const verbatim = Array.isArray(d.json?.v3?.verbatim) ? d.json.v3.verbatim : [];
+      const kindToday = !kind || verbatim.some((a) => a?.runKind === kind && String(a?.generatedAt ?? "").slice(0, 10) === today);
+      const ready = requireToday
+        ? Boolean(last && String(last).slice(0, 10) === today && !open && kindToday)
+        : sc > 0 && Boolean(last);
+      log("waiting for scan… scanCount", sc, "lastScanAt", last, "open", open, kind ? `${kind} today ${kindToday}` : "");
       if (ready) break;
-      if (Date.now() > deadline) throw new Error(requireToday ? "no finished scan from today" : "timed out waiting for scan");
+      if (Date.now() > deadline) throw new Error(requireToday ? `no finished ${process.env.EXPECT_KIND || ""} scan from today`.replace("  ", " ") : "timed out waiting for scan");
       await sleep(20000);
     }
   }

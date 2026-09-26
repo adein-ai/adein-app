@@ -26,8 +26,11 @@ set spend_cap_usd = 20, spend_cap_since = now(), visibility_paused = false
 from public.workspace_members m join auth.users u on u.id = m.user_id
 where b.workspace_id = m.workspace_id and u.email ~ '^shuklatejanshu\+dryrun0[1-7]@gmail\.com$';
 
--- Verify: expect 7 rows, each active, claude, cap 20.
-select u.email, w.name, e.access_state, e.addons, left(e.grant_reason, 30) reason, b.spend_cap_usd
+-- Verify: expect 7 rows, each active, claude, cap 20, prompts = 20 and branded <= 6.
+-- Any other prompt count: fix it in the app before pressing Run Now (Run Now refuses it anyway).
+select u.email, w.name, e.access_state, e.addons, left(e.grant_reason, 30) reason, b.spend_cap_usd,
+       (select count(*) from public.kb_prompts p where p.workspace_id = w.id) prompts,
+       (select count(*) from public.kb_prompts p where p.workspace_id = w.id and p.is_branded) branded
 from auth.users u
 join public.workspace_members m on m.user_id = u.id
 join public.workspaces w on w.id = m.workspace_id

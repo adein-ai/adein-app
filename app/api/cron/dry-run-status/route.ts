@@ -27,7 +27,14 @@ export async function POST(request: Request) {
     const sent = await sendStatusEmail(message);
     return NextResponse.json({ ok: true, day, brands: brands.length, sent, subject: message.subject });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Status failed" }, { status: 500 });
+    // A report that cannot be built must still reach the founder: silence would read as "all fine".
+    const message = error instanceof Error ? error.message : "Status failed";
+    const day = new Date().toISOString().slice(0, 10);
+    const sent = await sendStatusEmail({
+      subject: `Dry run ${day}: ATTENTION, the status report could not be built`,
+      text: `The daily dry-run check failed before it could read the scans.\n\nError: ${message}\n\nCheck the admin panel or ask Claude to look at it.`,
+    });
+    return NextResponse.json({ error: message, sent }, { status: 500 });
   }
 }
 

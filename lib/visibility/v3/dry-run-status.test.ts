@@ -98,3 +98,36 @@ test("an expected engine that never started is reported as did not run", () => {
 test("no runs at all gives no engine lines (the scan-day check reports it instead)", () => {
   assert.deepEqual(summariseEngines([]), []);
 });
+
+test("unreadable spend shows as unknown and forces ATTENTION, never $0 or all good", () => {
+  const partial = { name: "A", day: 2, scanDay: true, engines: summariseEngines([run({ engine: "chatgpt" }), run({ engine: "claude" }), run({}), run({ engine: "perplexity" })]), spendUsd: null, readErrors: ["spend"] };
+  const problems = brandProblems(partial);
+  assert.deepEqual(problems, ["could not read spend"]);
+  const email = renderStatusEmail("2026-09-30", [{ ...partial, problems }]);
+  assert.match(email.subject, /ATTENTION/);
+  assert.match(email.text, /spend unknown \(unreadable\)/);
+  assert.match(email.text, /Fleet spend: at least \$0\.00/);
+});
+
+test("loader turns failed reads into read errors instead of zeros", async () => {
+  const { makeHarness, seedWorkspace } = await import("./test-support/pipeline-harness.ts");
+  const { loadDryRunStatus } = await import("./dry-run-status.ts");
+  const h = makeHarness();
+  const dry = seedWorkspace(h.db);
+  h.db.rows("entitlements").find((r) => r.workspace_id === dry)!.grant_reason = "dry-run 2026-09 a@b.c";
+  const real = h.deps.supabase!;
+  const failing = new Set(["llm_spend_events", "visibility_runs"]);
+  const db = {
+    ...real,
+    from(table: string) {
+      if (!failing.has(table)) return real.from(table);
+      const q: Record<string, unknown> = {};
+      const fail = { data: null, error: { code: "57P01" } };
+      Object.assign(q, { select: () => q, eq: () => q, in: () => q, gte: () => q, order: () => q, limit: () => q, then: (r: (v: unknown) => unknown) => Promise.resolve(fail).then(r) });
+      return q as unknown as ReturnType<typeof real.from>;
+    },
+  } as typeof real;
+  const { brands } = await loadDryRunStatus(db, new Date("2026-09-30T09:00:00.000Z"));
+  assert.equal(brands[0].spendUsd, null);
+  assert.deepEqual(brands[0].problems, ["could not read scan history", "could not read today's scans", "could not read spend"]);
+});

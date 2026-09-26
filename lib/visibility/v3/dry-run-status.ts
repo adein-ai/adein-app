@@ -34,7 +34,10 @@ export interface BrandStatus {
   day: number | null;
   scanDay: boolean;
   engines: EngineLine[];
-  spendUsd: number;
+  /** Null when the spend ledger could not be read: unknown, never $0. */
+  spendUsd: number | null;
+  /** Reads that failed for this brand; any entry makes the report ATTENTION. */
+  readErrors?: string[];
   problems: string[];
 }
 
@@ -68,7 +71,8 @@ export function summariseEngines(runs: StatusRun[], expectedEngines: readonly st
 
 export function brandProblems(b: Omit<BrandStatus, "problems">, capUsd = DRY_RUN_BRAND_CAP_USD): string[] {
   const problems: string[] = [];
-  if (b.day === null) problems.push("no onboarding scan yet");
+  for (const what of b.readErrors ?? []) problems.push(`could not read ${what}`);
+  if (b.day === null && !(b.readErrors ?? []).includes("scan history")) problems.push("no onboarding scan yet");
   if (b.scanDay && b.engines.length === 0) problems.push("scan day but no scan was created");
   for (const e of b.engines) {
     if (e.state === "missing") problems.push(`${e.engine} did not run`);
@@ -76,13 +80,16 @@ export function brandProblems(b: Omit<BrandStatus, "problems">, capUsd = DRY_RUN
     if (e.state === "running") problems.push(`${e.engine} still running at report time`);
     if (e.state === "short") problems.push(`${e.engine} ${e.ok}/${e.expected} answers`);
   }
-  if (b.spendUsd >= capUsd) problems.push(`spend cap reached ($${b.spendUsd.toFixed(2)})`);
-  else if (b.spendUsd >= capUsd * 0.8) problems.push(`spend at ${Math.round((b.spendUsd / capUsd) * 100)}% of cap`);
+  if (b.spendUsd !== null) {
+    if (b.spendUsd >= capUsd) problems.push(`spend cap reached ($${b.spendUsd.toFixed(2)})`);
+    else if (b.spendUsd >= capUsd * 0.8) problems.push(`spend at ${Math.round((b.spendUsd / capUsd) * 100)}% of cap`);
+  }
   return problems;
 }
 
 export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject: string; text: string } {
-  const fleet = brands.reduce((n, b) => n + b.spendUsd, 0);
+  const fleet = brands.reduce((n, b) => n + (b.spendUsd ?? 0), 0);
+  const fleetUnknown = brands.some((b) => b.spendUsd === null);
   const bad = brands.filter((b) => b.problems.length > 0);
   const fleetProblem = fleet >= DRY_RUN_FLEET_CAP_USD * 0.8;
   const allOk = bad.length === 0 && !fleetProblem;
@@ -99,13 +106,14 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
   }
   for (const b of brands) {
     const dayLabel = b.day === null ? "not started" : `Day ${b.day}${b.scanDay ? "" : " (no scan today)"}`;
-    lines.push(`${b.name}: ${dayLabel}, spend $${b.spendUsd.toFixed(2)} of $${DRY_RUN_BRAND_CAP_USD}`);
+    const spend = b.spendUsd === null ? "unknown (unreadable)" : `$${b.spendUsd.toFixed(2)}`;
+    lines.push(`${b.name}: ${dayLabel}, spend ${spend} of $${DRY_RUN_BRAND_CAP_USD}`);
     for (const e of b.engines) {
       const note = e.state === "ok" || e.state === "short" ? `${e.ok}/${e.expected}` : e.state === "missing" ? "did not run" : e.state;
       lines.push(`  ${e.engine}: ${note}${e.viaFallback ? " (via fallback)" : ""}`);
     }
   }
-  lines.push("", `Fleet spend: $${fleet.toFixed(2)} of $${DRY_RUN_FLEET_CAP_USD}`);
+  lines.push("", `Fleet spend: ${fleetUnknown ? "at least " : ""}$${fleet.toFixed(2)} of $${DRY_RUN_FLEET_CAP_USD}`);
   return { subject, text: lines.join("\n") };
 }
 
@@ -118,26 +126,40 @@ export async function loadDryRunStatus(supabase: Db, now: Date): Promise<{ day: 
     .map((g) => String(g.workspace_id));
   const brands: BrandStatus[] = [];
   for (const id of ids) {
-    const [{ data: ws }, { data: profile }] = await Promise.all([
+    const readErrors: string[] = [];
+    const [{ data: ws, error: wsError }, { data: profile, error: profileError }] = await Promise.all([
       supabase.from("workspaces").select("name").eq("id", id).maybeSingle(),
       supabase.from("brand_profiles").select("brand_name, spend_cap_since").eq("workspace_id", id).maybeSingle(),
     ]);
-    const start = await dryRunStartDay(supabase, id);
+    if (wsError || profileError) readErrors.push("brand profile");
+    let start: string | null = null;
+    try {
+      start = await dryRunStartDay(supabase, id);
+    } catch {
+      readErrors.push("scan history");
+    }
     const offset = start ? dayOffset(start, day) : null;
     const scanDay = offset !== null && (offset === 0 || isDryRunScanDay(offset));
-    const { data: runs } = await supabase
+    const { data: runs, error: runsError } = await supabase
       .from("visibility_runs")
       .select("engine, kind, status, collection_method, expected_count, ok_count, fallback_of")
       .eq("workspace_id", id)
       .in("kind", ["scheduled", "onboarding"])
       .gte("created_at", `${day}T00:00:00Z`);
-    let spendQuery = supabase.from("llm_spend_events").select("cost_estimate").eq("workspace_id", id);
+    if (runsError) readErrors.push("today's scans");
+    let spendUsd: number | null = null;
     const since = (profile as { spend_cap_since?: string | null } | null)?.spend_cap_since;
-    if (since) spendQuery = spendQuery.gte("created_at", since);
-    const { data: spend } = await spendQuery;
-    const spendUsd = ((spend ?? []) as Array<{ cost_estimate: unknown }>).reduce((n, r) => n + (Number(r.cost_estimate) || 0), 0);
+    if (profileError) {
+      readErrors.push("spend");
+    } else {
+      let spendQuery = supabase.from("llm_spend_events").select("cost_estimate").eq("workspace_id", id);
+      if (since) spendQuery = spendQuery.gte("created_at", since);
+      const { data: spend, error: spendError } = await spendQuery;
+      if (spendError) readErrors.push("spend");
+      else spendUsd = ((spend ?? []) as Array<{ cost_estimate: unknown }>).reduce((n, r) => n + (Number(r.cost_estimate) || 0), 0);
+    }
     const name = String((profile as { brand_name?: string } | null)?.brand_name || (ws as { name?: string } | null)?.name || id);
-    const partial = { name, day: offset, scanDay, engines: summariseEngines((runs ?? []) as StatusRun[]), spendUsd };
+    const partial = { name, day: offset, scanDay, engines: summariseEngines((runs ?? []) as StatusRun[]), spendUsd, readErrors };
     brands.push({ ...partial, problems: brandProblems(partial) });
   }
   brands.sort((a, b) => a.name.localeCompare(b.name));

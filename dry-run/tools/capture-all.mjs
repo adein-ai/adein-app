@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { folderFor, parseAccountsJson, validateAccounts } from "./accounts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -17,7 +18,7 @@ const BASE = process.env.BASE_URL || "https://app.cleraeoai.com";
 const SCAN_DAYS = [0, 2, 4, 6, 8, 10, 12];
 
 function loadAccounts() {
-  if (process.env.DRYRUN_ACCOUNTS) return JSON.parse(process.env.DRYRUN_ACCOUNTS);
+  if (process.env.DRYRUN_ACCOUNTS) return parseAccountsJson(process.env.DRYRUN_ACCOUNTS);
   const csv = join(root, "accounts.local.csv");
   if (!existsSync(csv)) throw new Error("no DRYRUN_ACCOUNTS and no dry-run/accounts.local.csv");
   const [header, ...rows] = readFileSync(csv, "utf8").trim().split(/\r?\n/);
@@ -30,27 +31,43 @@ function loadAccounts() {
 }
 
 function dayNumber() {
-  if (process.env.DAY) return Number(process.env.DAY);
+  if (process.env.DAY) {
+    const n = Number(process.env.DAY);
+    if (!Number.isInteger(n) || n < 0 || n > 30) throw new Error("DAY must be a whole number from 0 to 30");
+    return n;
+  }
   const day0 = process.env.DRYRUN_DAY0;
-  if (!day0) throw new Error("DRYRUN_DAY0 (YYYY-MM-DD) or DAY is required");
+  if (!day0 || !/^\d{4}-\d{2}-\d{2}$/.test(day0) || Number.isNaN(Date.parse(`${day0}T00:00:00Z`))) {
+    throw new Error("DRYRUN_DAY0 (YYYY-MM-DD) or DAY is required");
+  }
   const today = new Date().toISOString().slice(0, 10);
   return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day0}T00:00:00Z`)) / 86_400_000);
 }
 
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const day = dayNumber();
 if (!SCAN_DAYS.includes(day) && process.env.FORCE !== "1") {
   console.log(`day ${day} is not a scan day; nothing to capture (FORCE=1 to capture anyway)`);
   process.exit(0);
 }
 
-const accounts = loadAccounts();
+let accounts;
+try {
+  accounts = loadAccounts();
+} catch (err) {
+  console.error(err instanceof Error ? err.message : "account list unreadable");
+  process.exit(1);
+}
+const accountErrors = validateAccounts(accounts);
+if (accountErrors.length) {
+  console.error(`account list rejected:\n- ${accountErrors.join("\n- ")}`);
+  process.exit(1);
+}
 const summary = [];
 for (const acct of accounts) {
-  const out = join(root, "brands", slug(acct.brand), `day-${String(day).padStart(2, "0")}`);
+  const out = join(root, "brands", folderFor(acct.brand), `day-${String(day).padStart(2, "0")}`);
   mkdirSync(out, { recursive: true });
   const res = spawnSync("node", [join(here, "capture.mjs")], {
-    env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out, REQUIRE_TODAY: "1", WAIT_MINUTES: process.env.WAIT_MINUTES || "45" },
+    env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out, REQUIRE_TODAY: "1", EXPECT_KIND: day === 0 ? "onboarding" : "scheduled", WAIT_MINUTES: process.env.WAIT_MINUTES || "45" },
     encoding: "utf8",
     timeout: 50 * 60 * 1000,
   });

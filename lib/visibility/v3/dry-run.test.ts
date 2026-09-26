@@ -8,10 +8,11 @@ import { planScheduledBatches } from "./scheduler.ts";
 import { makeHarness, seedWorkspace } from "./test-support/pipeline-harness.ts";
 
 const SIX_PROMPTS = ["p one", "p two", "p three", "p four", "p five", "p six"];
+const TWENTY_PROMPTS = Array.from({ length: 20 }, (_, i) => `distinct dry run prompt ${i + 1}`);
 
-function setup(reason: string | null, onboardingDay: string | null) {
+function setup(reason: string | null, onboardingDay: string | null, prompts: string[] = reason?.startsWith("dry-run") ? TWENTY_PROMPTS : SIX_PROMPTS) {
   const h = makeHarness({ overrides: { getWorkspacePlan: async () => "standard" } });
-  const ws = seedWorkspace(h.db, { prompts: SIX_PROMPTS });
+  const ws = seedWorkspace(h.db, { prompts });
   const ent = h.db.rows("entitlements").find((r) => r.workspace_id === ws)!;
   ent.plan = "standard";
   ent.grant_reason = reason;
@@ -44,7 +45,7 @@ test("a dry-run brand gets every prompt on even days 2-12 and nothing on the oth
   ] as const) {
     const plans = await planFor(h, ws, `${day}T06:05:00.000Z`);
     assert.equal(plans.length, due ? 1 : 0, day);
-    if (due) assert.equal(plans[0].promptJobs.length, SIX_PROMPTS.length, `${day} carries all prompts`);
+    if (due) assert.equal(plans[0].promptJobs.length, 20, `${day} carries all 20 prompts`);
   }
 });
 
@@ -82,13 +83,31 @@ test("an unreadable grant skips the brand for the tick instead of scheduling a n
   assert.equal((await planFor(h, ws, "2026-09-29T06:05:00.000Z")).length, 0);
 });
 
-test("a dry-run brand runs at most 20 prompts; a normal Standard workspace keeps its 30", async () => {
+test("a dry-run brand scans exactly 20 prompts; 19 or 25 are refused, a normal workspace keeps its caps", async () => {
   const { loadWorkspacePrompts } = await import("./scheduler.ts");
-  const texts = Array.from({ length: 25 }, (_, i) => `distinct prompt number ${i + 1}`);
+  const { DryRunPromptCountError } = await import("./dry-run.ts");
+  const texts = (n: number) => Array.from({ length: n }, (_, i) => `distinct prompt number ${i + 1}`);
   const h = makeHarness({ overrides: { getWorkspacePlan: async () => "standard" } });
-  const dry = seedWorkspace(h.db, { prompts: texts });
-  const normal = seedWorkspace(h.db, { prompts: texts });
-  h.db.rows("entitlements").find((r) => r.workspace_id === dry)!.grant_reason = "dry-run brand 04";
-  assert.equal((await loadWorkspacePrompts(dry, "standard", h.deps)).length, 20);
-  assert.equal((await loadWorkspacePrompts(normal, "standard", h.deps)).length, 25);
+  const make = (n: number, dryRun: boolean) => {
+    const ws = seedWorkspace(h.db, { prompts: texts(n) });
+    if (dryRun) h.db.rows("entitlements").find((r) => r.workspace_id === ws)!.grant_reason = "dry-run brand 04";
+    return ws;
+  };
+  assert.equal((await loadWorkspacePrompts(make(20, true), "standard", h.deps)).length, 20);
+  for (const n of [19, 25]) {
+    await assert.rejects(loadWorkspacePrompts(make(n, true), "standard", h.deps), (err: unknown) => err instanceof DryRunPromptCountError && err.count === n);
+  }
+  assert.equal((await loadWorkspacePrompts(make(25, false), "standard", h.deps)).length, 25);
+});
+
+test("Run Now on a dry-run brand without exactly 20 prompts is refused with the count", async () => {
+  const { enqueueOnDemandBatch } = await import("./on-demand.ts");
+  const { h, ws } = setup("dry-run brand 05", null, SIX_PROMPTS);
+  const result = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.reason, "no_prompts");
+    assert.match(result.message, /has 6 scannable prompts; it needs exactly 20/);
+  }
+  assert.equal(h.db.rows("visibility_runs").length, 0);
 });
