@@ -175,6 +175,7 @@ feature's subtotal AND the grand total at the bottom.
 | Dashboard cleanup | ~3 h | $0 | $0 |
 | Collector test + onboarding cap (2026-09-26) | ~4.5 h | $0.92 | Gemini on Bright Data lowers variable cost |
 | Gemini to Bright Data + app URL move (2026-09-27) | ~1.5 h | ~$0.003 | Gemini now ~$0.0015/answer on every scan kind vs ~$0.029 on the API |
+| Dry-run schedule, status email, capture/report tools (2026-09-27) | ~3 h | $0 | Resend free tier; GitHub Actions capture ~150 min of the free 2,000/month |
 | **TOTAL (historical estimates; excludes unmeasured scan v3 work and Features 18-25 not listed above)** | **~166–176 h** | **~$0.97** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
