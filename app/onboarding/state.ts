@@ -1,4 +1,4 @@
-export const ONBOARDING_PROMPT_QUOTA = 20;
+export const ONBOARDING_PROMPT_QUOTA = 25;
 
 export const STORAGE_KEY = "cleraeo.onboarding.v1";
 
