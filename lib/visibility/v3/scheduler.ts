@@ -150,7 +150,7 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
       // Dry-run brands (founder call 2026-09-27): every prompt, only on Days 2-12 (even) after Day 0.
       let promptJobs: PromptJob[];
       let slice: number;
-      if (await isDryRunWorkspace(supabase, workspaceId)) {
+      if (await isDryRunWorkspace(supabase, workspaceId, { strict: true })) {
         const startDay = await dryRunStartDay(supabase, workspaceId);
         if (!startDay) continue;
         const offset = dayOffset(startDay, day);

@@ -21,8 +21,11 @@ export function isDryRunScanDay(offset: number): boolean {
   return DRY_RUN_SCAN_DAYS.includes(offset);
 }
 
-export async function isDryRunWorkspace(supabase: Db, workspaceId: string): Promise<boolean> {
-  const { data } = await supabase.from("entitlements").select("grant_reason").eq("workspace_id", workspaceId).maybeSingle();
+/** Reporting reads treat an unreadable grant as "not dry-run". The scheduler passes strict so a read
+    fault skips the brand for this tick instead of scanning a dry-run brand on the normal slice. */
+export async function isDryRunWorkspace(supabase: Db, workspaceId: string, options: { strict?: boolean } = {}): Promise<boolean> {
+  const { data, error } = await supabase.from("entitlements").select("grant_reason").eq("workspace_id", workspaceId).maybeSingle();
+  if (error && options.strict) throw new Error(`entitlement unreadable: ${error.code ?? "unknown"}`);
   return isDryRunReason((data as { grant_reason?: unknown } | null)?.grant_reason);
 }
 

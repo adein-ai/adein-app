@@ -1,0 +1,44 @@
+name: Dry-run capture
+
+# Screenshots and dashboard data for the seven dry-run brands after each scan day.
+# Scheduled scans start 06:00 UTC and close within about 30 minutes, so 08:30 UTC is safe.
+# The script exits early on non-scan days. Day 0 (onboarding) is captured with "Run workflow".
+on:
+  schedule:
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day number to file under (blank = computed from DRYRUN_DAY0)"
+        required: false
+
+concurrency:
+  group: dry-run-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock puppeteer-core@23
+      - name: Capture all brands
+        env:
+          DRYRUN_ACCOUNTS: ${{ secrets.DRYRUN_ACCOUNTS }}
+          DRYRUN_DAY0: ${{ vars.DRYRUN_DAY0 }}
+          DAY: ${{ inputs.day }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          CHROME: /usr/bin/google-chrome
+          WAIT_FOR_SCAN: "1"
+        run: node dry-run/tools/capture-all.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dry-run-${{ github.run_id }}
+          path: dry-run/brands/
+          if-no-files-found: ignore
+          retention-days: 90

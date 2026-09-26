@@ -66,3 +66,18 @@ test("a normal workspace keeps its rolling slice, and the archived pilot is not 
     assert.equal(total, SIX_PROMPTS.length, "each prompt once across the 7-day cadence");
   }
 });
+
+test("an unreadable grant skips the brand for the tick instead of scheduling a normal slice", async () => {
+  const { h, ws } = setup("dry-run brand 03", "2026-09-28");
+  const real = h.deps.supabase!;
+  h.deps.supabase = {
+    ...real,
+    from(table: string) {
+      if (table !== "entitlements") return real.from(table);
+      const q: Record<string, unknown> = {};
+      Object.assign(q, { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null, error: { code: "57P01" } }) });
+      return q as unknown as ReturnType<typeof real.from>;
+    },
+  } as typeof real;
+  assert.equal((await planFor(h, ws, "2026-09-29T06:05:00.000Z")).length, 0);
+});
