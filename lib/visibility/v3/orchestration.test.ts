@@ -250,6 +250,11 @@ test("methodFor keeps collector-only engines on the collector and API engines on
   assert.equal(methodFor("chatgpt", "on_demand", roster, true), "browser_collector");
   assert.equal(methodFor("chatgpt", "onboarding", roster, true), "browser_collector");
   assert.equal(methodFor("chatgpt", "shadow", roster, true), "api");
+  assert.equal(methodFor("gemini", "on_demand", roster, true), "browser_collector");
+  assert.equal(methodFor("gemini", "onboarding", roster, true), "browser_collector");
+  assert.equal(methodFor("gemini", "shadow", roster, true), "api");
+  assert.equal(methodFor("gemini", "on_demand", { collectorOptOut: true }, true), "api");
+  assert.equal(methodFor("perplexity", "onboarding", roster, true), "api");
   assert.equal(methodFor("chatgpt", "scheduled", roster, true), "browser_collector");
   assert.equal(methodFor("chatgpt", "scheduled", { collectorOptOut: true }, true), "api");
   assert.equal(methodFor("chatgpt", "scheduled", roster, false), "api");
@@ -605,8 +610,8 @@ test("on-demand queues ChatGPT and collector-only engines to the collector, ever
   if (!result.ok) return;
   const runs = await listBatchRuns(result.batchId, h.deps);
   const methods = Object.fromEntries(runs.map((r) => [r.engine, r.collection_method]));
-  // Gemini is collector-capable on scheduled runs but must stay on its API for a fresh check.
-  assert.deepEqual(methods, { chatgpt: "browser_collector", gemini: "api", perplexity: "api", claude: "api", ai_mode: "browser_collector" });
+  // Gemini is collector-first on a fresh check too (founder call 2026-09-27); its API is the fallback.
+  assert.deepEqual(methods, { chatgpt: "browser_collector", gemini: "browser_collector", perplexity: "api", claude: "api", ai_mode: "browser_collector" });
   assert.ok(runs.every((r) => r.status === "queued"));
 });
 
@@ -630,7 +635,7 @@ test("a fresh check runs its engines side by side, not one after another", async
   // Every API engine starts before any engine finishes its first prompt.
   const firstEnd = events.findIndex((e) => e.startsWith("end:"));
   const startedBeforeFirstEnd = new Set(events.slice(0, firstEnd).map((e) => e.slice("start:".length)));
-  assert.deepEqual([...startedBeforeFirstEnd].sort(), ["claude", "gemini", "perplexity"]);
+  assert.deepEqual([...startedBeforeFirstEnd].sort(), ["claude", "perplexity"]);
   // The collector engine was submitted in the same batch, and every run left the queue.
   assert.ok(h.calls.some((c) => c.startsWith("oxylabs:submit") || c.startsWith("trigger:")));
   assert.ok(runs.every((r) => r.status !== "queued"));

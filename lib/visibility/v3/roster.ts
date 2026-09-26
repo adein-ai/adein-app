@@ -113,12 +113,13 @@ export function methodFor(
 ): CollectionMethod {
   if (COLLECTOR_ONLY_ENGINES.includes(engine)) return "browser_collector";
   // Founder call 2026-09-12: ChatGPT is collector-first (Oxylabs) for fresh checks and first scans
-  // too, with the OpenAI API only as the fallback. That rule is ChatGPT's alone: every other engine
+  // too, with the OpenAI API only as the fallback. Every other engine
   // keeps its API outside scheduled runs, and canary / shadow runs keep the API because they exist
-  // to compare against it.
+  // to compare against it. Founder call 2026-09-27: Gemini follows the same rule (Bright Data
+  // first, Gemini API as the fallback).
   if (kind !== "scheduled") {
-    const chatgptFreshCheck = engine === "chatgpt" && (kind === "on_demand" || kind === "onboarding");
-    if (!chatgptFreshCheck) return "api";
+    const collectorFreshCheck = (engine === "chatgpt" || engine === "gemini") && (kind === "on_demand" || kind === "onboarding");
+    if (!collectorFreshCheck) return "api";
   }
   if (COLLECTOR_SCHEDULED_ENGINES.includes(engine) && collectorEnabled && !roster.collectorOptOut) {
     // A vendor must actually be able to serve this engine. Routing to the collector when none can
