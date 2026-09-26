@@ -81,3 +81,14 @@ test("an unreadable grant skips the brand for the tick instead of scheduling a n
   } as typeof real;
   assert.equal((await planFor(h, ws, "2026-09-29T06:05:00.000Z")).length, 0);
 });
+
+test("a dry-run brand runs at most 20 prompts; a normal Standard workspace keeps its 30", async () => {
+  const { loadWorkspacePrompts } = await import("./scheduler.ts");
+  const texts = Array.from({ length: 25 }, (_, i) => `distinct prompt number ${i + 1}`);
+  const h = makeHarness({ overrides: { getWorkspacePlan: async () => "standard" } });
+  const dry = seedWorkspace(h.db, { prompts: texts });
+  const normal = seedWorkspace(h.db, { prompts: texts });
+  h.db.rows("entitlements").find((r) => r.workspace_id === dry)!.grant_reason = "dry-run brand 04";
+  assert.equal((await loadWorkspacePrompts(dry, "standard", h.deps)).length, 20);
+  assert.equal((await loadWorkspacePrompts(normal, "standard", h.deps)).length, 25);
+});

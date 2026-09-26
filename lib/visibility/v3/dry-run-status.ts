@@ -1,7 +1,7 @@
 // Daily dry-run status (founder request 2026-09-27): one email at 09:00 UTC saying, per brand,
 // whether today's scan ran, answers per engine, fallbacks used and spend against the caps.
 // Reads only; the send is best-effort and never touches the scan pipeline.
-import { dayOffset, dryRunStartDay, isDryRunReason, isDryRunScanDay } from "./dry-run";
+import { dayOffset, DRY_RUN_ENGINES, dryRunStartDay, isDryRunReason, isDryRunScanDay } from "./dry-run";
 import type { PipelineDeps } from "./deps";
 
 type Db = NonNullable<PipelineDeps["supabase"]>;
@@ -25,7 +25,7 @@ export interface EngineLine {
   engine: string;
   ok: number;
   expected: number;
-  state: "ok" | "short" | "failed" | "running";
+  state: "ok" | "short" | "failed" | "running" | "missing";
   viaFallback: boolean;
 }
 
@@ -38,16 +38,23 @@ export interface BrandStatus {
   problems: string[];
 }
 
-/** One line per engine from today's runs. A failed collector run rescued by its API fallback counts as the fallback's result. */
-export function summariseEngines(runs: StatusRun[]): EngineLine[] {
+/**
+ * One line per engine from today's runs. A failed collector run rescued by its API fallback counts as
+ * the fallback's result. When a scan ran today, every expected engine gets a line, so an engine that
+ * never started shows as "missing" instead of silently dropping out of the report.
+ */
+export function summariseEngines(runs: StatusRun[], expectedEngines: readonly string[] = DRY_RUN_ENGINES): EngineLine[] {
   const byEngine = new Map<string, StatusRun[]>();
+  if (runs.length > 0) for (const e of expectedEngines) byEngine.set(e, []);
   for (const r of runs) byEngine.set(r.engine, [...(byEngine.get(r.engine) ?? []), r]);
   const lines: EngineLine[] = [];
   for (const [engine, list] of [...byEngine.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const done = list.filter((r) => DONE.has(r.status));
     const best = done.sort((a, b) => (b.ok_count ?? 0) - (a.ok_count ?? 0))[0];
     const expected = Math.max(0, ...list.filter((r) => !r.fallback_of).map((r) => r.expected_count ?? 0));
-    if (best) {
+    if (list.length === 0) {
+      lines.push({ engine, ok: 0, expected: 0, state: "missing", viaFallback: false });
+    } else if (best) {
       const ok = best.ok_count ?? 0;
       lines.push({ engine, ok, expected, state: ok >= expected ? "ok" : "short", viaFallback: best.collection_method === "api_fallback" });
     } else if (list.some((r) => OPEN.has(r.status))) {
@@ -64,6 +71,7 @@ export function brandProblems(b: Omit<BrandStatus, "problems">, capUsd = DRY_RUN
   if (b.day === null) problems.push("no onboarding scan yet");
   if (b.scanDay && b.engines.length === 0) problems.push("scan day but no scan was created");
   for (const e of b.engines) {
+    if (e.state === "missing") problems.push(`${e.engine} did not run`);
     if (e.state === "failed") problems.push(`${e.engine} failed`);
     if (e.state === "running") problems.push(`${e.engine} still running at report time`);
     if (e.state === "short") problems.push(`${e.engine} ${e.ok}/${e.expected} answers`);
@@ -93,7 +101,7 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
     const dayLabel = b.day === null ? "not started" : `Day ${b.day}${b.scanDay ? "" : " (no scan today)"}`;
     lines.push(`${b.name}: ${dayLabel}, spend $${b.spendUsd.toFixed(2)} of $${DRY_RUN_BRAND_CAP_USD}`);
     for (const e of b.engines) {
-      const note = e.state === "ok" || e.state === "short" ? `${e.ok}/${e.expected}` : e.state;
+      const note = e.state === "ok" || e.state === "short" ? `${e.ok}/${e.expected}` : e.state === "missing" ? "did not run" : e.state;
       lines.push(`  ${e.engine}: ${note}${e.viaFallback ? " (via fallback)" : ""}`);
     }
   }

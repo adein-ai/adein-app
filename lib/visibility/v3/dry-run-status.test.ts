@@ -12,7 +12,7 @@ test("a failed collector run rescued by its API fallback reads as ok via fallbac
   const lines = summariseEngines([
     run({ status: "failed", ok_count: 0 }),
     run({ status: "completed", collection_method: "api_fallback", fallback_of: "x", ok_count: 20 }),
-  ]);
+  ], ["gemini"]);
   assert.deepEqual(lines, [{ engine: "gemini", ok: 20, expected: 20, state: "ok", viaFallback: true }]);
 });
 
@@ -21,7 +21,7 @@ test("short, failed and still-running engines are each reported", () => {
     run({ engine: "chatgpt", ok_count: 17 }),
     run({ engine: "claude", status: "failed", ok_count: 0 }),
     run({ engine: "perplexity", status: "submitted", ok_count: 0 }),
-  ]);
+  ], ["chatgpt", "claude", "perplexity"]);
   assert.deepEqual(lines.map((l) => l.state), ["short", "failed", "running"]);
   const problems = brandProblems({ name: "A", day: 2, scanDay: true, engines: lines, spendUsd: 3 });
   assert.deepEqual(problems, ["chatgpt 17/20 answers", "claude failed", "perplexity still running at report time"]);
@@ -36,7 +36,7 @@ test("a scan day with no runs, no onboarding yet, and spend near the cap are pro
 });
 
 test("subject says all good only when nothing needs a look", () => {
-  const good = { name: "A", day: 2, scanDay: true, engines: summariseEngines([run({})]), spendUsd: 2, problems: [] };
+  const good = { name: "A", day: 2, scanDay: true, engines: summariseEngines([run({})], ["gemini"]), spendUsd: 2, problems: [] };
   assert.match(renderStatusEmail("2026-09-30", [good]).subject, /all good \(1 of 1 brands scanned today\)/);
   const bad = { ...good, name: "B", problems: ["claude failed"] };
   const email = renderStatusEmail("2026-09-30", [good, bad]);
@@ -82,5 +82,19 @@ test("loader reads only dry-run brands, today's runs and spend since the cap sta
   assert.equal(brands[0].day, 2);
   assert.equal(brands[0].scanDay, true);
   assert.equal(brands[0].spendUsd, 1.5);
-  assert.deepEqual(brands[0].problems, ["gemini 19/20 answers"]);
+  assert.deepEqual(brands[0].problems, ["chatgpt did not run", "claude did not run", "gemini 19/20 answers", "perplexity did not run"]);
+});
+
+test("an expected engine that never started is reported as did not run", () => {
+  const lines = summariseEngines([run({ engine: "chatgpt" }), run({ engine: "gemini" }), run({ engine: "perplexity" })]);
+  assert.deepEqual(lines.map((l) => [l.engine, l.state]), [["chatgpt", "ok"], ["claude", "missing"], ["gemini", "ok"], ["perplexity", "ok"]]);
+  const problems = brandProblems({ name: "A", day: 2, scanDay: true, engines: lines, spendUsd: 1 });
+  assert.deepEqual(problems, ["claude did not run"]);
+  const email = renderStatusEmail("2026-09-30", [{ name: "A", day: 2, scanDay: true, engines: lines, spendUsd: 1, problems }]);
+  assert.match(email.subject, /ATTENTION/);
+  assert.match(email.text, /claude: did not run/);
+});
+
+test("no runs at all gives no engine lines (the scan-day check reports it instead)", () => {
+  assert.deepEqual(summariseEngines([]), []);
 });

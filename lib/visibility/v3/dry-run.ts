@@ -4,6 +4,9 @@
 import type { PipelineDeps } from "./deps";
 
 export const DRY_RUN_REASON = /^dry-run\b/i;
+export const DRY_RUN_PROMPT_CAP = 20;
+/** The four engines every dry-run brand is granted (Standard + the Claude add-on). */
+export const DRY_RUN_ENGINES: readonly string[] = ["chatgpt", "claude", "gemini", "perplexity"];
 export const DRY_RUN_SCAN_DAYS: readonly number[] = [2, 4, 6, 8, 10, 12];
 
 type Db = NonNullable<PipelineDeps["supabase"]>;

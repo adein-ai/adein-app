@@ -42,16 +42,23 @@ try {
   log("workspace", slug, "onboardingCompleted", me.json?.onboardingCompleted);
   if (!slug) throw new Error("no workspace slug; onboarding not complete");
 
-  if (process.env.WAIT_FOR_SCAN === "1") {
-    const deadline = Date.now() + 15 * 60 * 1000;
+  // WAIT_FOR_SCAN=1: wait until a scan exists. REQUIRE_TODAY=1 (dry run): wait until an answer from
+  // today (UTC) exists AND no scan is still open, so a late or half-finished scan is never captured
+  // as if it were today's. Times out (non-zero exit) rather than saving stale screenshots.
+  if (process.env.WAIT_FOR_SCAN === "1" || process.env.REQUIRE_TODAY === "1") {
+    const requireToday = process.env.REQUIRE_TODAY === "1";
+    const deadline = Date.now() + Number(process.env.WAIT_MINUTES || 15) * 60 * 1000;
     for (;;) {
       const d = await getJson(`/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`);
       const sc = d.json?.scanCount ?? 0;
-      const score = d.json?.score;
-      log("waiting for scan… scanCount", sc, "score", score);
-      if (sc > 0 && d.json?.lastScanAt) break;
-      if (Date.now() > deadline) throw new Error("timed out waiting for scan");
-      await sleep(10000);
+      const last = d.json?.lastScanAt ?? null;
+      const open = Boolean(d.json?.v3?.activeBatch);
+      const today = new Date().toISOString().slice(0, 10);
+      const ready = requireToday ? Boolean(last && String(last).slice(0, 10) === today && !open) : sc > 0 && Boolean(last);
+      log("waiting for scan… scanCount", sc, "lastScanAt", last, "open", open);
+      if (ready) break;
+      if (Date.now() > deadline) throw new Error(requireToday ? "no finished scan from today" : "timed out waiting for scan");
+      await sleep(20000);
     }
   }
 

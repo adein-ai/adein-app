@@ -4,7 +4,7 @@ import { isCampaignPaused, loadWorkspaceControls } from "./admin-controls";
 import { loadBrandContext } from "./brand-context";
 import { globalSpendGuard } from "./budgets";
 import { isV3EnabledForWorkspace } from "./config";
-import { dayOffset, dryRunStartDay, isDryRunScanDay, isDryRunWorkspace } from "./dry-run";
+import { dayOffset, DRY_RUN_PROMPT_CAP, dryRunStartDay, isDryRunScanDay, isDryRunWorkspace } from "./dry-run";
 import type { EngineId } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { promptHash, utcDay } from "./hash";
@@ -118,7 +118,11 @@ export async function loadWorkspacePrompts(workspaceId: string, plan: string, de
     if (isStorageError(err)) throw err;
     brand = null;
   }
-  return applyPromptCaps((data ?? []) as PromptRow[], plan, brand);
+  const jobs = applyPromptCaps((data ?? []) as PromptRow[], plan, brand);
+  // Dry-run brands run at most 20 prompts (founder call 2026-09-27), branded ones first as above.
+  // Strict: an unreadable grant throws, so the caller skips or refuses instead of running 30.
+  if (await isDryRunWorkspace(deps.supabase, workspaceId, { strict: true })) return jobs.slice(0, DRY_RUN_PROMPT_CAP);
+  return jobs;
 }
 
 export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promise<ScheduledBatchPlan[]> {

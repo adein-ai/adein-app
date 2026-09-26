@@ -50,17 +50,18 @@ for (const acct of accounts) {
   const out = join(root, "brands", slug(acct.brand), `day-${String(day).padStart(2, "0")}`);
   mkdirSync(out, { recursive: true });
   const res = spawnSync("node", [join(here, "capture.mjs")], {
-    env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out },
+    env: { ...process.env, BASE_URL: BASE, EMAIL: acct.email, PASSWORD: acct.password, OUT_DIR: out, REQUIRE_TODAY: "1", WAIT_MINUTES: process.env.WAIT_MINUTES || "45" },
     encoding: "utf8",
-    timeout: 10 * 60 * 1000,
+    timeout: 50 * 60 * 1000,
   });
+  // capture.mjs only exits 0 once today's scan has finished (REQUIRE_TODAY), so ok means fresh.
   const ok = res.status === 0;
   let lastScanAt = null;
   try { lastScanAt = JSON.parse(readFileSync(join(out, "data", "dashboard.json"), "utf8")).json?.lastScanAt ?? null; } catch {}
   const today = new Date().toISOString().slice(0, 10);
   const fresh = Boolean(lastScanAt && String(lastScanAt).slice(0, 10) === today);
-  summary.push({ brand: acct.brand, ok, lastScanAt, scannedToday: fresh });
-  console.log(`${acct.brand}: capture ${ok ? "ok" : "FAILED"}; last scan ${lastScanAt ?? "none"}${fresh ? "" : " (not today)"}`);
+  summary.push({ brand: acct.brand, ok: ok && fresh, lastScanAt, scannedToday: fresh });
+  console.log(`${acct.brand}: capture ${ok && fresh ? "ok" : "FAILED"}; last scan ${lastScanAt ?? "none"}${fresh ? "" : " (not today)"}`);
   if (!ok) console.log((res.stdout || "").split("\n").slice(-8).join("\n"), (res.stderr || "").split("\n").slice(-8).join("\n"));
 }
 writeFileSync(join(root, "brands", `capture-day-${String(day).padStart(2, "0")}.json`), JSON.stringify({ day, capturedAt: new Date().toISOString(), summary }, null, 2));
