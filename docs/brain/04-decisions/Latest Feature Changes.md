@@ -103,4 +103,28 @@ No competitor documents free, repeatable re-runs of existing prompts. Rankscale 
 7. Fallback vendor for Bright Data-only engines.
 8. Collector tests for AI Overviews, AI Mode, Copilot.
 
+## 8. AI-cost scenarios for decision (recorded 2026-09-28, undecided)
+
+AI (LLM + collector) cost only per brand per month: no Stripe, hosting or briefs. Per-answer costs measured in production over the 30 days to 2026-09-27 (`llm_spend_events`): Claude direct $0.063, Gemini API $0.026, Perplexity $0.0054, ChatGPT via Oxylabs $0.0015, Haiku analysis $0.00095 per answer; Gemini via Bright Data $0.0015 (2026-09-26 test). Claude on batch ~$0.036 is derived (50% off tokens, web search at full price) and not yet observed in production. The three non-Claude engines plus analysis cost ~$0.0113 per prompt. Stalest-first Run Now (section 2) moves scans earlier rather than adding them: ~$0 extra without Claude; with Claude, each pulled-forward prompt costs ~$0.027 more (direct instead of batch).
+
+**Standard, 20 prompts, weekly, no Claude, $29:** no Run Now ~$0.95 (~97%); 4 Run Nows as full re-scans ~$1.85 (~94%); 4 Run Nows stalest first ~$0.95 (~97%).
+
+**Pro, 60 prompts, no Claude, $59:**
+
+| | 3-day refresh | 6-day refresh |
+|---|---:|---:|
+| No Run Now | $6.75 (89%) | $3.40 (94%) |
+| 4 Run Nows, full re-scan | $9.45 (84%) | $6.10 (90%) |
+| 4 Run Nows, stalest first | ~$6.75 (~89%) | ~$3.40 (~94%) |
+
+**Pro, 60 prompts, with Claude, stalest-first Run Now:**
+
+| | 3-day cost | 6-day cost | $59 margin, 3-day / 6-day | $89 margin, 3-day / 6-day |
+|---|---:|---:|---:|---:|
+| No Run Now | $29.30 | $14.70 | 50% / 75% | 67% / 83% |
+| 4 Run Nows, typical (~30 prompts pulled forward each) | $32.50 | $17.85 | 45% / 70% | 63% / 80% |
+| 4 Run Nows, worst (~60 each) | $35.70 | $21.05 | 39% / 64% | 60% / 76% |
+
+Claude is ~75% of Pro-with-Claude cost. For comparison, current code limits (Pro 80 prompts, 3-day, 8 full Run Nows) cost ~$47 to $88 a month with Claude. Decision deferred to after the dry run.
+
 Related: [[Pricing Discussion]], [[Decision Log]], [[Dry Run Cadence Decision]], [[Visibility v3 Pipeline]].
