@@ -429,3 +429,53 @@ test("all uncertain submissions remain recoverable without repeating a POST", as
   for (const job of jobs) assert.equal((await h.deps.paidJournal.read(`${run.id}:submission:${job.promptHash}`))?.ready, false);
   assert.equal(h.db.rows("visibility_runs").some(row => row.fallback_of === run.id), false);
 });
+
+// --- straggler cutoff (founder call 2026-09-29) --------------------------------------------
+
+async function stragglerRun(h: ReturnType<typeof makeHarness>, prompts: string[]) {
+  const ws = seedWorkspace(h.db, { prompts });
+  const jobs = h.db.rows("kb_prompts").filter((r) => r.workspace_id === ws).map((row) => ({ promptId: String(row.id), promptText: String(row.prompt_text), promptHash: promptHash(String(row.prompt_text)), isBranded: false }));
+  const batch = await createBatch({ workspaceId: ws, kind: "on_demand", engines: [{ engine: "chatgpt", collectionMethod: "browser_collector", vendor: vendorFor("chatgpt", "browser_collector", "IN") }], market: "IN", language: "en", scheduledFor: "2026-09-29", promptJobs: jobs, runKeyPrefix: "straggler" }, h.deps);
+  return batch.runs[0];
+}
+
+test("3 minutes after submission an Oxylabs run scores what arrived; no API rebuy for the straggler", async () => {
+  const h = makeHarness();
+  const prompts = Array.from({ length: 10 }, (_, i) => `straggler prompt number ${i + 1}`);
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `9${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  const partialCalls: boolean[] = [];
+  // 7 of 10 done; three stragglers never finish.
+  h.deps.fetchOxylabsRecords = async (ids, _m, options) => {
+    partialCalls.push(Boolean(options?.allowPartial));
+    if (!options?.allowPartial) return null;
+    return ids.slice(0, 7).map((id, i) => ({ index: i + 1, raw: { oxylabs_job_id: id, answer_text: `answer ${i}`, citations: [], web_search_triggered: true, country: "IN" } }));
+  };
+  const run = await stragglerRun(h, prompts);
+  await executeRun(run.id, h.deps);
+  // Under 3 minutes: poll again, nothing closed.
+  h.clock.now = new Date(h.clock.now.getTime() + 60_000);
+  await completeRun(run.id, h.deps);
+  assert.equal(partialCalls.at(-1), false);
+  assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
+  // Past 3 minutes: take the 7, mark 3 missing, buy nothing on the API.
+  h.clock.now = new Date(h.clock.now.getTime() + 150_000);
+  await completeRun(run.id, h.deps);
+  assert.equal(partialCalls.at(-1), true);
+  const closed = await getRun(run.id, h.deps);
+  assert.notEqual(closed?.status, "submitted");
+  assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id).length, 10);
+  assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id && r.status !== "error").length, 7);
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
+});
+
+test("at the cutoff with nothing back yet the run keeps waiting instead of closing empty", async () => {
+  const h = makeHarness();
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `8${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  h.deps.fetchOxylabsRecords = async (_ids, _m, options) => (options?.allowPartial ? [] : null);
+  const run = await stragglerRun(h, ["only prompt one", "only prompt two"]);
+  await executeRun(run.id, h.deps);
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
+  await completeRun(run.id, h.deps);
+  assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
+});

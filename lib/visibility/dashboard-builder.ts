@@ -16,9 +16,9 @@ import { formatDeltaDisplay } from "./confidence";
 import {
   competitorDaysOfData,
   competitorMentionedInSample,
+  competitorPositionInSample,
   isCompetitorColdStart,
 } from "./parser";
-import { normalizeName } from "./strings";
 import type {
   VisibilityAggregateResult,
   VisibilitySampleInput,
@@ -168,15 +168,8 @@ export function buildRankingFromSamples(input: {
     const insufficient = dataDays < COMPETITOR_COLD_START_DAYS;
 
     const competitorPositions = input.samples
-      .filter((s) => !s.indeterminate)
-      .map((s) => {
-        const index = (s.competitorNames ?? []).findIndex(
-          (name) =>
-            normalizeName(name).toLowerCase() ===
-            normalizeName(item.name).toLowerCase()
-        );
-        return index >= 0 ? index + 1 : null;
-      })
+      .filter((s) => !s.indeterminate && competitorMentionedInSample(s, item.name))
+      .map((s) => competitorPositionInSample(s, item.name))
       .filter((p): p is number => p !== null);
 
     return {

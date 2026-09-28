@@ -6,6 +6,7 @@ import { COMPETITOR_COLD_START_DAYS } from "@/lib/visibility/constants";
 import {
   competitorDaysOfData,
   competitorMentionedInSample,
+  competitorPositionInSample,
 } from "@/lib/visibility/parser";
 import {
   canonicalBrandKey,
@@ -114,10 +115,8 @@ function entityAvgPosition(
         positions.push(s.position);
       }
     } else if (competitorMentionedInSample(s, name)) {
-      const index = (s.competitorNames ?? []).findIndex(
-        (n) => normalizeName(n).toLowerCase() === normalizeName(name).toLowerCase()
-      );
-      positions.push(index >= 0 ? index + 1 : 1);
+      const position = competitorPositionInSample(s, name);
+      if (position !== null) positions.push(position);
     }
   }
   if (positions.length === 0) return null;

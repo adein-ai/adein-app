@@ -1,8 +1,11 @@
 import { getRequestUser } from "@/lib/auth-server";
-import { queueOnboardingRun } from "@/lib/discovery/runner";
+import { queueOnboardingRun, runQueuedDiscoveryForWorkspace } from "@/lib/discovery/runner";
 import { persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+
+// Discovery now runs right after the response (after()), so the function needs headroom.
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
@@ -62,6 +65,14 @@ export async function POST(request: Request) {
     // Prompt discovery: queue a run row — the next cron executes it (durable,
     // unlike fire-and-forget in serverless).
     await queueOnboardingRun(saved.workspaceId);
+    // Run it now instead of waiting for the daily cron; the queued row is the fallback.
+    after(async () => {
+      try {
+        await runQueuedDiscoveryForWorkspace(saved.workspaceId);
+      } catch {
+        // stays queued; the daily cron retries
+      }
+    });
 
     return NextResponse.json({ ok: true, ...saved });
   } catch (err) {

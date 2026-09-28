@@ -1,3 +1,4 @@
+import { filterGenericAliases } from "@/lib/visibility/alias-guard";
 import { ANTHROPIC_MODEL } from "@/lib/config";
 import { isLikelyGenericTerm, nameDomainCoherent } from "@/lib/brand-sanity";
 import { completeJson } from "@/lib/llm/complete";
@@ -136,7 +137,8 @@ Respond with ONLY a JSON object:
   return {
     description: String(raw.description ?? "").trim().slice(0, 500),
     industry: normalizeIndustry(raw.industry),
-    aliases: stringArray(raw.aliases, 5),
+    // The model sometimes proposes category phrases ("market research") as aliases; they are not names.
+    aliases: filterGenericAliases(stringArray(raw.aliases, 5), brandName),
     domainVariations: stringArray(raw.domainVariations, 3),
     includeSubdomains: raw.includeSubdomains !== false,
     sourcedFrom,

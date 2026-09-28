@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
 
 /* Prompt Portfolio, grades every tracked prompt against the last 3 completed
    scans and pairs dead-weight prompts with the strongest Discover candidate.
@@ -74,6 +75,88 @@ function promptScore(mentioned: boolean, position: number | null): number {
   return Math.min(100, Math.round(45 + posPart + 10));
 }
 
+
+type Db = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
+
+async function loadLegacyScanResults(supabase: Db, workspaceId: string): Promise<{ scanIds: string[]; results: ScanResultRow[] }> {
+  const { data: scans } = await supabase
+    .from("scans")
+    .select("id, created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "completed")
+    .order("created_at", { ascending: false })
+    .limit(PORTFOLIO_SCAN_WINDOW);
+  const scanIds = (scans ?? []).map((s) => String(s.id));
+  if (scanIds.length === 0) return { scanIds, results: [] };
+  const { data: rows } = await supabase
+    .from("scan_prompt_results")
+    .select("scan_id, prompt, platform, mentioned, position")
+    .in("scan_id", scanIds);
+  const results = (rows ?? []).map((r) => ({
+    scanId: String(r.scan_id),
+    prompt: String(r.prompt),
+    platform: String(r.platform ?? "chatgpt"),
+    mentioned: Boolean(r.mentioned),
+    position:
+      r.position === null || r.position === undefined || Number(r.position) <= 0 ? null : Number(r.position),
+  }));
+  return { scanIds, results };
+}
+
+/**
+ * v3: a "scan" is a batch (one Run Now, onboarding or scheduled day). The latest
+ * PORTFOLIO_SCAN_WINDOW batches with at least one finished run, newest first; one result per
+ * analysed answer (latest analysis). Indeterminate answers are left out, as everywhere else.
+ */
+async function loadV3ScanResults(supabase: Db, workspaceId: string): Promise<{ scanIds: string[]; results: ScanResultRow[] }> {
+  const { data: runs } = await supabase
+    .from("visibility_runs")
+    .select("id, batch_id, created_at")
+    .eq("workspace_id", workspaceId)
+    .in("kind", ["scheduled", "on_demand", "onboarding"])
+    .in("status", ["completed", "partial"])
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const batchIds: string[] = [];
+  for (const r of (runs ?? []) as Array<{ batch_id: string }>) {
+    if (!batchIds.includes(String(r.batch_id))) batchIds.push(String(r.batch_id));
+    if (batchIds.length === PORTFOLIO_SCAN_WINDOW) break;
+  }
+  const runBatch = new Map<string, string>();
+  for (const r of (runs ?? []) as Array<{ id: string; batch_id: string }>) {
+    if (batchIds.includes(String(r.batch_id))) runBatch.set(String(r.id), String(r.batch_id));
+  }
+  if (runBatch.size === 0) return { scanIds: [], results: [] };
+  const { data: answers } = await supabase
+    .from("visibility_raw_answers")
+    .select("id, run_id, prompt_text, engine")
+    .in("run_id", [...runBatch.keys()]);
+  const answerRows = (answers ?? []) as Array<{ id: string; run_id: string; prompt_text: string; engine: string }>;
+  if (answerRows.length === 0) return { scanIds: batchIds, results: [] };
+  const { data: analyses } = await supabase
+    .from("visibility_analyses")
+    .select("raw_answer_id, brand_mentioned, brand_position, indeterminate, created_at")
+    .in("raw_answer_id", answerRows.map((a) => a.id))
+    .order("created_at", { ascending: false });
+  const latest = new Map<string, { brand_mentioned: boolean; brand_position: number | null; indeterminate: boolean }>();
+  for (const a of (analyses ?? []) as Array<{ raw_answer_id: string; brand_mentioned: boolean; brand_position: number | null; indeterminate: boolean }>) {
+    if (!latest.has(String(a.raw_answer_id))) latest.set(String(a.raw_answer_id), a);
+  }
+  const results: ScanResultRow[] = [];
+  for (const answer of answerRows) {
+    const analysis = latest.get(String(answer.id));
+    if (!analysis || analysis.indeterminate) continue;
+    results.push({
+      scanId: runBatch.get(String(answer.run_id)) as string,
+      prompt: String(answer.prompt_text),
+      platform: String(answer.engine),
+      mentioned: Boolean(analysis.brand_mentioned),
+      position: analysis.brand_mentioned && analysis.brand_position && analysis.brand_position > 0 ? analysis.brand_position : null,
+    });
+  }
+  return { scanIds: batchIds, results };
+}
+
 export async function buildPromptPortfolio(
   workspaceId: string
 ): Promise<PromptPortfolio | null> {
@@ -86,34 +169,12 @@ export async function buildPromptPortfolio(
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: true });
 
-  const { data: scans } = await supabase
-    .from("scans")
-    .select("id, created_at")
-    .eq("workspace_id", workspaceId)
-    .eq("status", "completed")
-    .order("created_at", { ascending: false })
-    .limit(PORTFOLIO_SCAN_WINDOW);
-
-  const scanIds = (scans ?? []).map((s) => String(s.id));
+  // v3 workspaces store scans as run batches, not in the legacy `scans` table (Day 0 finding
+  // 2026-09-29: the page said "No completed scan yet" for every v3 brand).
+  const { scanIds, results } = isV3EnabledForWorkspace(workspaceId)
+    ? await loadV3ScanResults(supabase, workspaceId)
+    : await loadLegacyScanResults(supabase, workspaceId);
   const scansCount = scanIds.length;
-
-  let results: ScanResultRow[] = [];
-  if (scanIds.length > 0) {
-    const { data: rows } = await supabase
-      .from("scan_prompt_results")
-      .select("scan_id, prompt, platform, mentioned, position")
-      .in("scan_id", scanIds);
-    results = (rows ?? []).map((r) => ({
-      scanId: String(r.scan_id),
-      prompt: String(r.prompt),
-      platform: String(r.platform ?? "chatgpt"),
-      mentioned: Boolean(r.mentioned),
-      position:
-        r.position === null || r.position === undefined || Number(r.position) <= 0
-          ? null
-          : Number(r.position),
-    }));
-  }
 
   // scanIds[0] is the latest; spark wants oldest→latest.
   const orderedScanIds = [...scanIds].reverse();

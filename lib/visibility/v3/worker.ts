@@ -650,9 +650,21 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // already bought and re-buying the whole run on the API. The delivery ratio below still decides
   // whether what arrived is enough.
   const pastDeadline = isPastDeadline(run, deps.now());
+  // Straggler rule (founder call 2026-09-29): 3 minutes after submission an Oxylabs run stops
+  // waiting for its last few jobs and scores what has arrived; the rest are missing for this run.
+  // One job hanging inside Oxylabs had held a whole Run Now at 0/20 for 6.5 minutes. Bright Data
+  // is excluded: its snapshot is all-or-nothing and routinely takes about 3 minutes.
+  const pastStragglerCutoff = oxylabs && isPastStragglerCutoff(run, deps.now());
   const records = oxylabs
-    ? await deps.fetchOxylabsRecords(jobIds, run.market, { allowPartial: pastDeadline })
+    ? await deps.fetchOxylabsRecords(jobIds, run.market, { allowPartial: pastDeadline || pastStragglerCutoff })
     : await deps.fetchCollectorSnapshot(vendorJobId);
+  // At the cutoff with nothing back yet there is nothing to score: keep polling until the deadline
+  // rather than closing an empty run (which would rebuy all of it on the API).
+  const stragglerClose = pastStragglerCutoff && !pastDeadline;
+  if (stragglerClose && records !== null && records.length === 0) {
+    await releaseRun(run.id, {}, deps);
+    return current(run, deps);
+  }
   if (records === null) {
     // The vendor answers 202 while the snapshot is still being written (L3): poll again, this is not
     // a missing delivery. Only the deadline turns a slow snapshot into a fallback.
@@ -700,7 +712,8 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // Delivery is judged against the prompts that still exist (R2-L3), not the creation-time count.
   const expected = Math.max(1, kept.length);
   const delivered = inputs.filter((i) => i.answer.status !== "error").length;
-  if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO) {
+  // Straggler close: the founder's rule is to score what arrived, not to rebuy the run on the API.
+  if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO && !(stragglerClose && delivered > 0)) {
     if (oxylabs && jobIds.some((id) => !id)) {
       // An empty slot may be a paid POST with a lost response. Never buy a replacement for
       // those unresolved purchases; their individual journal holds remain available to operators.
@@ -711,6 +724,14 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     return (await triggerFallback(run, "low_delivery", deps)).original;
   }
   return finishRun(run, brand, deps);
+}
+
+export const OXYLABS_STRAGGLER_CUTOFF_MS = 3 * 60_000;
+
+/** Measured from the run's start (its submission), falling back to creation for older rows. */
+export function isPastStragglerCutoff(run: Pick<RunRow, "started_at" | "created_at">, now: Date): boolean {
+  const from = Date.parse(String(run.started_at ?? run.created_at ?? ""));
+  return Number.isFinite(from) && now.getTime() - from >= OXYLABS_STRAGGLER_CUTOFF_MS;
 }
 
 // ---- Claude batch submit + complete ------------------------------------------------------------

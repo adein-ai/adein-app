@@ -5,7 +5,8 @@ export const SCORE_VERSION_V3 = "v3_neutral_two_stage";
 export const GENERATION_VERSION = "gen-v3-2026-09-07";
 // Bumped 2026-09-08 for the brand-evidence gate. Rows analysed under the previous version are
 // kept verbatim and simply stop being read, so a corrected result never destroys the original.
-export const ANALYSIS_VERSION = "analysis-v3-2026-09-08-evidence";
+// 2026-09-29: generic category aliases ("market research") no longer count as the brand.
+export const ANALYSIS_VERSION = "analysis-v3-2026-09-29-alias-guard";
 export const PREVIOUS_ANALYSIS_VERSIONS = ["analysis-v3-2026-09-07"] as const;
 
 /**

@@ -207,6 +207,11 @@ export function rowToSample(row: V3ReadRow, topic: string): VisibilitySampleInpu
     sampledAt: raw.generated_at,
     citedUrls: (raw.citations ?? []).map((c) => c.url),
     competitorNames: analysis?.competitor_names ?? [],
+    // Text positions from the stored analysis, so competitor positions are measured the same way
+    // as the brand's (review 2026-09-29: list order had made competitors look first).
+    competitorPositions: (analysis?.brands ?? [])
+      .filter((b) => !b.isTarget && typeof b.position === "number" && b.position > 0)
+      .map((b) => ({ name: b.name, position: b.position as number })),
     collectionMethod: raw.collection_method,
     sourceId: raw.id,
     sentiment: analysis?.brand_sentiment ?? null,

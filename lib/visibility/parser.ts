@@ -200,6 +200,25 @@ export function competitorMentionedInSample(
   );
 }
 
+/**
+ * A competitor's position in one answer. v3 samples carry the text position of every detected
+ * brand, on the same 1-based scale as the brand's own position. Legacy samples only have a name
+ * list, so they keep the old list-order fallback. Null = named but not locatable in the text.
+ */
+export function competitorPositionInSample(
+  sample: { competitorNames?: string[]; competitorPositions?: Array<{ name: string; position: number }> },
+  competitorName: string
+): number | null {
+  if (sample.competitorPositions) {
+    const hits = sample.competitorPositions
+      .filter((c) => matchesTrackedName(c.name, competitorName) && c.position > 0)
+      .map((c) => c.position);
+    return hits.length > 0 ? Math.min(...hits) : null;
+  }
+  const index = (sample.competitorNames ?? []).findIndex((name) => matchesTrackedName(name, competitorName));
+  return index >= 0 ? index + 1 : null;
+}
+
 export function competitorDaysOfData(
   samples: VisibilitySampleInput[],
   competitorName: string

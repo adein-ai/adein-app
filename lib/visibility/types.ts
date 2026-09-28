@@ -12,6 +12,11 @@ export interface VisibilitySampleInput {
   sampledAt: string;
   citedUrls?: string[];
   competitorNames?: string[];
+  /**
+   * v3 only: each detected competitor's position in the answer text (1 = first brand named, the
+   * same scale as `position`). Absent on legacy samples, whose position falls back to list order.
+   */
+  competitorPositions?: Array<{ name: string; position: number }>;
   /** v3 only: api | browser_collector | api_fallback. Series with different methods never mix. */
   collectionMethod?: string;
   /** v3 only: visibility_raw_answers.id, so a sample can be traced to its verbatim answer. */

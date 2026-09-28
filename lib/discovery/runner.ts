@@ -589,6 +589,32 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
 }
 
 /** Cron entry: execute queued (onboarding) runs + weekly-due workspaces. */
+/**
+ * Runs this workspace's queued discovery straight away (Day 0 finding 2026-09-29): the onboarding
+ * run used to wait for the once-a-day 06:00 UTC cron, up to 24 hours. If this fails the row stays
+ * queued and the daily cron still picks it up.
+ */
+export async function runQueuedDiscoveryForWorkspace(workspaceId: string, now: Date = new Date()): Promise<number> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return 0;
+  const { data: queued } = await supabase
+    .from("prompt_discovery_runs")
+    .select("id, trigger")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "queued")
+    .limit(5);
+  let runs = 0;
+  for (const row of queued ?? []) {
+    try {
+      const outcome = await runDiscovery(workspaceId, String(row.trigger) as "onboarding", now, String(row.id));
+      if (outcome.ok) runs++;
+    } catch {
+      // stays queued for the daily cron
+    }
+  }
+  return runs;
+}
+
 export async function runScheduledDiscovery(now: Date = new Date()): Promise<number> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return 0;

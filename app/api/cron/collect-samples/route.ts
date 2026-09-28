@@ -1,11 +1,16 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
+import { refreshAllPageChecks } from "@/lib/page-check-job";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { runScheduledDiscovery } from "@/lib/discovery/runner";
 import { measureDueTasks } from "@/lib/tasks/attribution";
 import { sweepLifecycle } from "@/lib/tasks/store";
 import { cronSecret } from "@/lib/visibility/config";
+
+// Opportunities, discovery and page checks run back to back; page checks alone can take ~16 s per
+// workspace (8 fetches, 4 at a time, 8 s timeout), so the default function limit is too short.
+export const maxDuration = 300;
 
 async function refreshAllOpportunities(): Promise<number> {
   // Best-effort: opportunity detection piggybacks the sampling cron so
@@ -76,11 +81,19 @@ export async function POST(request: Request) {
     } catch {
       // best-effort only
     }
+    // "Pages that mention you": fill the cache the Sources page reads (it never fetches itself).
+    let pageChecksRefreshed = 0;
+    try {
+      pageChecksRefreshed = await refreshAllPageChecks();
+    } catch {
+      // best-effort only
+    }
     return NextResponse.json({
       ok: true,
       opportunitiesRefreshed,
       tasksMeasured,
       discoveryRuns,
+      pageChecksRefreshed,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Cron failed";

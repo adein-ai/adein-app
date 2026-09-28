@@ -1,4 +1,5 @@
 // Brand context for the analysis stage ONLY. Nothing here may be passed to request-builder or an engine.
+import { filterGenericAliases } from "@/lib/visibility/alias-guard";
 import { domainOf } from "./citations";
 import { MARKETPLACE_DOMAINS } from "./constants";
 import type { PipelineDeps } from "./deps";
@@ -44,11 +45,16 @@ export async function loadBrandContext(workspaceId: string, deps: PipelineDeps):
   if (!brand) throw new Error("brand profile not found");
 
   const brandName = String(brand.brand_name ?? "").trim();
-  const aliases = unique(asStringArray(brand.brand_aliases).filter((a) => a.toLowerCase() !== brandName.toLowerCase()));
   const domains = unique(
     [String(brand.website_url ?? ""), ...asStringArray(brand.domain_variations)]
       .map(normaliseDomain)
       .filter((d): d is string => Boolean(d))
+  );
+  // A category phrase ("market research") is not a name: it would count every answer that uses it.
+  const aliases = unique(
+    filterGenericAliases(asStringArray(brand.brand_aliases), brandName).filter(
+      (a) => a.toLowerCase() !== brandName.toLowerCase()
+    )
   );
 
   const { data: competitorRows, error: competitorError } = await supabase

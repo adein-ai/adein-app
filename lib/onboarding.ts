@@ -1,3 +1,4 @@
+import { filterGenericAliases } from "@/lib/visibility/alias-guard";
 import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { DEFAULT_PLAN, PLAN_BRANDED_QUOTA, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
@@ -331,7 +332,7 @@ export async function persistOnboarding(
       primary_industry: primaryIndustry,
       subdomain_url: input.subdomainUrl?.trim() || null,
       description: input.description?.trim() || null,
-      brand_aliases: uniqByLower(input.brandAliases ?? []),
+      brand_aliases: filterGenericAliases(uniqByLower(input.brandAliases ?? []), brandName),
       include_subdomains: input.includeSubdomains !== false,
       domain_variations: uniqByLower(input.domainVariations ?? []),
       metadata: {

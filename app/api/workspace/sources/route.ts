@@ -9,6 +9,7 @@ import {
 } from "@/lib/citation-analysis";
 import { getWorkspaceIdForUser } from "@/lib/onboarding";
 import { runPageChecks } from "@/lib/page-check";
+import { filterGenericAliases } from "@/lib/visibility/alias-guard";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
 import { NextResponse } from "next/server";
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
         .slice(0, PAGE_CHECK_TOP_ROWS)
         .map((row) => ({ url: row.url, domain: row.domain, owned: row.owned })),
       brandName,
-      aliases,
+      aliases: filterGenericAliases(aliases, brandName),
       maxFetches: 0,
     });
 
