@@ -27,13 +27,26 @@ export async function refreshPageChecksForWorkspace(workspaceId: string, now: Da
   return checks.size;
 }
 
-/** Every active workspace, one at a time; one failing workspace never stops the rest. */
+/** Time left for this job inside the cron's 300 s limit (it runs after opportunities and discovery). */
+const JOB_BUDGET_MS = 150_000;
+
+/**
+ * Active workspaces one at a time, within a time budget. The starting point rotates by day so a
+ * large fleet that cannot finish in one run is not always cut off at the same workspaces
+ * (review 2026-09-29). One failing workspace never stops the rest.
+ */
 export async function refreshAllPageChecks(now: Date = new Date()): Promise<number> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return 0;
-  const { data } = await supabase.from("workspaces").select("id").eq("status", "active");
+  const { data } = await supabase.from("workspaces").select("id").eq("status", "active").order("id", { ascending: true });
+  const ids = (data ?? []).map((row) => String(row.id));
+  const start = ids.length > 0 ? Math.floor(now.getTime() / 86_400_000) % ids.length : 0;
+  const ordered = [...ids.slice(start), ...ids.slice(0, start)];
+  const began = Date.now();
   let refreshed = 0;
-  for (const row of data ?? []) {
+  for (const id of ordered) {
+    if (Date.now() - began > JOB_BUDGET_MS) break;
+    const row = { id };
     try {
       await refreshPageChecksForWorkspace(String(row.id), now);
       refreshed += 1;

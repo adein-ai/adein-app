@@ -588,7 +588,6 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
   return { ok: true, status, surfaced: rows.length };
 }
 
-/** Cron entry: execute queued (onboarding) runs + weekly-due workspaces. */
 /**
  * Runs this workspace's queued discovery straight away (Day 0 finding 2026-09-29): the onboarding
  * run used to wait for the once-a-day 06:00 UTC cron, up to 24 hours. If this fails the row stays
@@ -615,6 +614,7 @@ export async function runQueuedDiscoveryForWorkspace(workspaceId: string, now: D
   return runs;
 }
 
+/** Cron entry: execute queued (onboarding) runs + weekly-due workspaces. */
 export async function runScheduledDiscovery(now: Date = new Date()): Promise<number> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return 0;

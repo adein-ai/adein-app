@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
+import { ANALYSIS_VERSION } from "@/lib/visibility/v3/constants";
+import { fetchAllByIdKeyset } from "@/lib/visibility/v3/runs-store";
 
 /* Prompt Portfolio, grades every tracked prompt against the last 3 completed
    scans and pairs dead-weight prompts with the strongest Discover candidate.
@@ -106,10 +108,13 @@ async function loadLegacyScanResults(supabase: Db, workspaceId: string): Promise
 /**
  * v3: a "scan" is a batch (one Run Now, onboarding or scheduled day). The latest
  * PORTFOLIO_SCAN_WINDOW batches with at least one finished run, newest first; one result per
- * analysed answer (latest analysis). Indeterminate answers are left out, as everywhere else.
+ * (batch, prompt, engine) from the CURRENT analysis version. Indeterminate answers are left out,
+ * as everywhere else. Reads are chunked at 100 ids and keyset-paged (review 2026-09-29: an
+ * unchunked .in() over hundreds of ids and the 1,000-row cap had silently dropped results), and
+ * a failed read throws rather than showing every prompt as unscanned.
  */
 async function loadV3ScanResults(supabase: Db, workspaceId: string): Promise<{ scanIds: string[]; results: ScanResultRow[] }> {
-  const { data: runs } = await supabase
+  const { data: runs, error: runsError } = await supabase
     .from("visibility_runs")
     .select("id, batch_id, created_at")
     .eq("workspace_id", workspaceId)
@@ -117,6 +122,7 @@ async function loadV3ScanResults(supabase: Db, workspaceId: string): Promise<{ s
     .in("status", ["completed", "partial"])
     .order("created_at", { ascending: false })
     .limit(200);
+  if (runsError) throw new Error(`visibility_runs unreadable: ${runsError.code ?? "unknown"}`);
   const batchIds: string[] = [];
   for (const r of (runs ?? []) as Array<{ batch_id: string }>) {
     if (!batchIds.includes(String(r.batch_id))) batchIds.push(String(r.batch_id));
@@ -127,27 +133,43 @@ async function loadV3ScanResults(supabase: Db, workspaceId: string): Promise<{ s
     if (batchIds.includes(String(r.batch_id))) runBatch.set(String(r.id), String(r.batch_id));
   }
   if (runBatch.size === 0) return { scanIds: [], results: [] };
-  const { data: answers } = await supabase
-    .from("visibility_raw_answers")
-    .select("id, run_id, prompt_text, engine")
-    .in("run_id", [...runBatch.keys()]);
-  const answerRows = (answers ?? []) as Array<{ id: string; run_id: string; prompt_text: string; engine: string }>;
-  if (answerRows.length === 0) return { scanIds: batchIds, results: [] };
-  const { data: analyses } = await supabase
-    .from("visibility_analyses")
-    .select("raw_answer_id, brand_mentioned, brand_position, indeterminate, created_at")
-    .in("raw_answer_id", answerRows.map((a) => a.id))
-    .order("created_at", { ascending: false });
-  const latest = new Map<string, { brand_mentioned: boolean; brand_position: number | null; indeterminate: boolean }>();
-  for (const a of (analyses ?? []) as Array<{ raw_answer_id: string; brand_mentioned: boolean; brand_position: number | null; indeterminate: boolean }>) {
-    if (!latest.has(String(a.raw_answer_id))) latest.set(String(a.raw_answer_id), a);
+
+  const runIds = [...runBatch.keys()];
+  const answerRows: Array<{ id: string; run_id: string; prompt_text: string; engine: string }> = [];
+  for (let i = 0; i < runIds.length; i += 100) {
+    answerRows.push(
+      ...(await fetchAllByIdKeyset<{ id: string; run_id: string; prompt_text: string; engine: string }>(() =>
+        supabase.from("visibility_raw_answers").select("id, run_id, prompt_text, engine").in("run_id", runIds.slice(i, i + 100))
+      ))
+    );
   }
+  if (answerRows.length === 0) return { scanIds: batchIds, results: [] };
+
+  type AnalysisLite = { id: string; raw_answer_id: string; brand_mentioned: boolean; brand_position: number | null; indeterminate: boolean };
+  const analysisByAnswer = new Map<string, AnalysisLite>();
+  for (let i = 0; i < answerRows.length; i += 100) {
+    const rows = await fetchAllByIdKeyset<AnalysisLite>(() =>
+      supabase
+        .from("visibility_analyses")
+        .select("id, raw_answer_id, brand_mentioned, brand_position, indeterminate")
+        .eq("analysis_version", ANALYSIS_VERSION)
+        .in("raw_answer_id", answerRows.slice(i, i + 100).map((a) => a.id))
+    );
+    for (const a of rows) analysisByAnswer.set(String(a.raw_answer_id), a);
+  }
+
   const results: ScanResultRow[] = [];
+  const seen = new Set<string>();
   for (const answer of answerRows) {
-    const analysis = latest.get(String(answer.id));
+    const analysis = analysisByAnswer.get(String(answer.id));
     if (!analysis || analysis.indeterminate) continue;
+    const scanId = runBatch.get(String(answer.run_id)) as string;
+    // A collector run and its API fallback in one batch must not give an engine two cells.
+    const key = `${scanId}|${answer.prompt_text.trim().toLowerCase()}|${answer.engine}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     results.push({
-      scanId: runBatch.get(String(answer.run_id)) as string,
+      scanId,
       prompt: String(answer.prompt_text),
       platform: String(answer.engine),
       mentioned: Boolean(analysis.brand_mentioned),

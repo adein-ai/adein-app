@@ -654,17 +654,13 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // waiting for its last few jobs and scores what has arrived; the rest are missing for this run.
   // One job hanging inside Oxylabs had held a whole Run Now at 0/20 for 6.5 minutes. Bright Data
   // is excluded: its snapshot is all-or-nothing and routinely takes about 3 minutes.
-  const pastStragglerCutoff = oxylabs && isPastStragglerCutoff(run, deps.now());
+  // Fresh checks only (review 2026-09-29): a scheduled run has no one waiting and a 30-minute
+  // window, so closing it at 3 minutes would only throw away answers that are still coming.
+  const pastStragglerCutoff = oxylabs && run.kind !== "scheduled" && isPastStragglerCutoff(run, deps.now());
   const records = oxylabs
     ? await deps.fetchOxylabsRecords(jobIds, run.market, { allowPartial: pastDeadline || pastStragglerCutoff })
     : await deps.fetchCollectorSnapshot(vendorJobId);
-  // At the cutoff with nothing back yet there is nothing to score: keep polling until the deadline
-  // rather than closing an empty run (which would rebuy all of it on the API).
   const stragglerClose = pastStragglerCutoff && !pastDeadline;
-  if (stragglerClose && records !== null && records.length === 0) {
-    await releaseRun(run.id, {}, deps);
-    return current(run, deps);
-  }
   if (records === null) {
     // The vendor answers 202 while the snapshot is still being written (L3): poll again, this is not
     // a missing delivery. Only the deadline turns a slow snapshot into a fallback.
@@ -678,6 +674,13 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
     .filter(({ job }) => keptKeys.has(job.promptHash))
     .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
+  // At the cutoff with no usable answer yet there is nothing to score: keep polling until the
+  // deadline rather than closing the run (which would rebuy all of it on the API). A job that came
+  // back failed is not a usable answer (review 2026-09-29).
+  if (stragglerClose && !mapped.some(({ answer }) => answer && answer.status !== "error")) {
+    await releaseRun(run.id, {}, deps);
+    return current(run, deps);
+  }
 
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.

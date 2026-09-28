@@ -479,3 +479,34 @@ test("at the cutoff with nothing back yet the run keeps waiting instead of closi
   assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
   assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
 });
+
+test("at the cutoff a job that came back failed is not a usable answer: keep waiting, buy nothing", async () => {
+  const h = makeHarness();
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `7${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  h.deps.fetchOxylabsRecords = async (ids, _m, options) =>
+    options?.allowPartial ? [{ index: 1, raw: { oxylabs_job_id: ids[0], error: "faulted" } }] : null;
+  // The harness maps every record to a good answer; use the real ingest so a failed job reads as one.
+  const { mapSnapshotToJobs } = await import("./ingest.ts");
+  h.deps.mapSnapshotToJobs = mapSnapshotToJobs;
+  const run = await stragglerRun(h, ["failed prompt one", "pending prompt two", "pending prompt three"]);
+  await executeRun(run.id, h.deps);
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
+  await completeRun(run.id, h.deps);
+  assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
+  assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id).length, 0);
+});
+
+test("scheduled Oxylabs runs are not cut off at 3 minutes", async () => {
+  const { isPastStragglerCutoff } = await import("../worker.ts");
+  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:03:01.000Z")), true);
+  const h = makeHarness();
+  let partial = false;
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `6${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  h.deps.fetchOxylabsRecords = async (_ids, _m, options) => { partial = partial || Boolean(options?.allowPartial); return null; };
+  const { run } = await auditRun(h);
+  await executeRun(run.id, h.deps);
+  h.clock.now = new Date(h.clock.now.getTime() + 5 * 60_000);
+  await completeRun(run.id, h.deps);
+  assert.equal(partial, false);
+});

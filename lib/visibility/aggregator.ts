@@ -1,8 +1,7 @@
-import { normalizeName } from "./strings";
 import { SCORE_VERSION_V2 } from "./constants";
 import { countDistinctDays, computeConfidence } from "./confidence";
 import { activeScoreVersion, resolveTrackedPlatforms } from "./config";
-import { competitorMentionedInSample } from "./parser";
+import { competitorMentionedInSample, competitorPositionInSample } from "./parser";
 import { computeMentionRate } from "./scoring";
 import type {
   VisibilityAggregateFilters,
@@ -133,19 +132,11 @@ export function aggregateVisibilityForEntity(
 
   const adapted = samples.map((sample) => {
     const mentioned = competitorMentionedInSample(sample, entityName);
-    const competitorIndex = (sample.competitorNames ?? []).findIndex(
-      (name) =>
-        normalizeName(name).toLowerCase() ===
-        normalizeName(entityName).toLowerCase()
-    );
+    // Text position on the brand's scale (review 2026-09-29), not list order.
     return {
       ...sample,
       brandMentioned: mentioned,
-      position: mentioned
-        ? competitorIndex >= 0
-          ? competitorIndex + 1
-          : 1
-        : null,
+      position: mentioned ? competitorPositionInSample(sample, entityName) : null,
     };
   });
 
