@@ -127,4 +127,18 @@ AI (LLM + collector) cost only per brand per month: no Stripe, hosting or briefs
 
 Claude is ~75% of Pro-with-Claude cost. For comparison, current code limits (Pro 80 prompts, 3-day, 8 full Run Nows) cost ~$47 to $88 a month with Claude. Decision deferred to after the dry run.
 
+## 9. Collector straggler rule (founder call 2026-09-29, not built)
+
+**Rule:** a collector run (ChatGPT on Oxylabs, Gemini and other engines on Bright Data) waits at most **3 minutes**. Whatever answers have arrived at the 3-minute mark are stored and scored; prompts still pending are recorded as missing for that run. No waiting on stragglers.
+
+**Why (evidence, 2026-09-29 02:05 IST, Onlinesurvey.ai Run Now):** Oxylabs returned 16 of 20 ChatGPT answers within 60 s and 19 of 20 within ~2.5 min; one job hung inside Oxylabs and was marked `faulted` at 6.5 min with no reason given (the same prompt had succeeded 5 min earlier in the Day 0 scan). Because `fetchOxylabsRecords` stores nothing until every job is finished, the run showed 0/20 until the last job ended; it was cancelled at 5 min. Today a Run Now collector run may stay open for **4 hours** (deadline 06:06 IST for a 02:06 run), so a hung job can hold results for hours.
+
+**Built 2026-09-29 (commit ddabbda), Oxylabs only:** Bright Data snapshots are all-or-nothing and routinely take ~3 min, so a cutoff there would discard every Gemini answer. With nothing back at 3 min the run keeps waiting; with something back it scores that and does not rebuy on the API.
+
+**Original build note:** 3-minute cutoff from submission for collector runs (partial results stored, pending prompts = missing, the Oxylabs/Bright Data jobs left to expire); shorten the on-demand collector deadline accordingly; tests. Open question for the founder at build time: whether missing prompts should also get the OpenAI/Gemini API fallback, which was proposed but not chosen.
+
 Related: [[Pricing Discussion]], [[Decision Log]], [[Dry Run Cadence Decision]], [[Visibility v3 Pipeline]].
+
+## 10. Day 0 fixes shipped together (2026-09-29, commit ddabbda)
+
+1. Straggler cutoff (section 9, Oxylabs only). 2. Prompts page reads v3 batches (it read the legacy `scans` table, so every v3 brand showed "No completed scan yet"). 3. Competitor average position uses where the competitor appears in the answer (it used competitor-list order, putting the first tracked competitor at 1.0). 4. Category-word aliases ("market research") are ignored unless they spell the full brand; analysis version bumped so stored answers are re-read with no new AI spend. 5. Daily job fills the "Pages that mention you" cache (nothing ever did). 6. Prompt discovery runs right after onboarding (it waited for the 06:00 UTC daily job).
