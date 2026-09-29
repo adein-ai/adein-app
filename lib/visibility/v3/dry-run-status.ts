@@ -93,10 +93,9 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
   const fleetUnknown = brands.some((b) => b.spendUsd === null);
   const bad = brands.filter((b) => b.problems.length > 0);
   const fleetProblem = fleet >= DRY_RUN_FLEET_CAP_USD * 0.8;
-  // All brands are meant to share one Day 0 (the capture job uses a single DRYRUN_DAY0 date).
-  const startDays = new Set(brands.filter((b) => b.day !== null).map((b) => b.day));
-  const staggered = startDays.size > 1;
-  const allOk = bad.length === 0 && !fleetProblem && !staggered;
+  // Brands may start on different days: the scheduler and the capture job both count each brand's
+  // days from its own first scan (2026-09-29), so staggered starts are not a problem.
+  const allOk = bad.length === 0 && !fleetProblem;
   const scanned = brands.filter((b) => b.scanDay).length;
   const subject = allOk
     ? `Dry run ${day}: all good (${scanned} of ${brands.length} brands scanned today)`
@@ -106,7 +105,6 @@ export function renderStatusEmail(day: string, brands: BrandStatus[]): { subject
     lines.push("NEEDS A LOOK");
     for (const b of bad) lines.push(`- ${b.name}: ${b.problems.join("; ")}`);
     if (fleetProblem) lines.push(`- Fleet spend $${fleet.toFixed(2)} of $${DRY_RUN_FLEET_CAP_USD}`);
-    if (staggered) lines.push("- Brands started on different days, so their scan days (and the capture) are out of step");
     lines.push("");
   }
   for (const b of brands) {

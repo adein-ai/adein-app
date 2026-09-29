@@ -151,10 +151,9 @@ test("spend is summed across pages, a Run Now or off-day scan is flagged", async
   assert.ok(brands[0].problems.includes("a scan ran on a non-scan day"));
 });
 
-test("brands on different Day 0s are flagged even when each brand looks fine", () => {
+test("brands on different Day 0s are not a problem: each counts from its own first scan", () => {
   const ok = (name: string, day: number) => ({ name, day, scanDay: false, engines: [], spendUsd: 1, problems: [] });
   const email = renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 1)]);
-  assert.match(email.subject, /ATTENTION, the fleet needs a look/);
-  assert.match(email.text, /started on different days/);
-  assert.match(renderStatusEmail("2026-09-30", [ok("A", 2), ok("B", 2)]).subject, /all good/);
+  assert.match(email.subject, /all good/);
+  assert.doesNotMatch(email.text, /started on different days/);
 });

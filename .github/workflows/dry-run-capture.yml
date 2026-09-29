@@ -3,14 +3,16 @@ name: Dry-run capture
 # Screenshots and dashboard data for the seven dry-run brands after each scan day.
 # Scheduled scans start 06:00 UTC; Claude runs through the Anthropic batch API and can take hours,
 # so capture starts 10:00 UTC and each brand (in parallel) waits up to 90 minutes for its scan to finish.
-# The script exits early on non-scan days. Day 0 (onboarding) is captured with "Run workflow".
+# Each brand counts its days from its own first scan (they were onboarded on different dates) and is
+# captured only on its own scan days (0, 2, 4 ... 12); other brands are skipped, not failed.
+# "Run workflow" with a day number forces that day for every brand.
 on:
   schedule:
     - cron: "0 10 * * *"
   workflow_dispatch:
     inputs:
       day:
-        description: "Day number to file under (blank = computed from DRYRUN_DAY0)"
+        description: "Day number for every brand (blank = each brand's own day)"
         required: false
 
 concurrency:
@@ -30,7 +32,6 @@ jobs:
       - name: Capture all brands
         env:
           DRYRUN_ACCOUNTS: ${{ secrets.DRYRUN_ACCOUNTS }}
-          DRYRUN_DAY0: ${{ vars.DRYRUN_DAY0 }}
           DAY: ${{ inputs.day }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           CHROME: /usr/bin/google-chrome
