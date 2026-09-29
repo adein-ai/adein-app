@@ -102,12 +102,12 @@ test("a row with no analysis yet is not counted as an absence", () => {
   assert.equal(observations.length, 1);
 });
 
-test("branded answers are carried through but marked, so visibility excludes them", () => {
+test("branded answers are carried through, marked, and counted in visibility like any prompt", () => {
   const observations = toObservations([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]);
   assert.equal(observations.filter((o) => o.branded).length, 1);
   const build = buildCandidateHeadline(candidateInput([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]));
-  assert.equal(build.candidate?.analysedAnswers, 1);
-  assert.equal(build.candidate?.visibility, 0);
+  assert.equal(build.candidate?.analysedAnswers, 2);
+  assert.equal(build.candidate?.visibility, 50);
 });
 
 // --- candidate --------------------------------------------------------------------------
@@ -352,7 +352,7 @@ test("a reporting cohort's samples are exactly the answers the headline counts",
   ];
   const cohort = cohortFromRows(rows, new Map(), { start: null, end: null, batchKey: "b1" });
   const eligible = cohort.samples.filter((s) => !s.indeterminate);
-  const headline = toObservations(headlineEligibleRows(rows)).filter((o) => !o.branded);
+  const headline = toObservations(headlineEligibleRows(rows));
   assert.equal(eligible.length, headline.length);
   assert.equal(eligible.filter((s) => s.brandMentioned).length, headline.filter((o) => o.mentioned).length);
   assert.equal(cohort.brandBattle.length, 1);

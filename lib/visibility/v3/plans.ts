@@ -4,7 +4,6 @@ import type { EngineId } from "./constants";
 
 export interface V3PlanLimits {
   prompts: number;
-  brandedPrompts: number;
   /** Every prompt refreshed once per this many days (rolling daily slices). */
   cadenceDays: number;
   /** Rolling window the dashboard reads. */
@@ -18,7 +17,6 @@ export interface V3PlanLimits {
 export const V3_PLAN_LIMITS: Record<WorkspacePlan, V3PlanLimits> = {
   standard: {
     prompts: 30,
-    brandedPrompts: 6,
     cadenceDays: 7,
     windowDays: 28,
     markets: 1,
@@ -28,7 +26,6 @@ export const V3_PLAN_LIMITS: Record<WorkspacePlan, V3PlanLimits> = {
   },
   pro: {
     prompts: 80,
-    brandedPrompts: 12,
     cadenceDays: 3,
     windowDays: 14,
     markets: 5,

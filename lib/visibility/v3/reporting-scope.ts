@@ -45,9 +45,9 @@ export interface ReportingCohort {
   rows: V3ReadRow[];
   /** Observed rows split one collection method per engine; `primary` is what the metrics read. */
   series: SeriesSplit;
-  /** Unbranded primary-series samples: the visibility denominator (indeterminate ones are dropped downstream). */
+  /** Every primary-series sample, branded included: the visibility denominator (indeterminate ones are dropped downstream). */
   samples: VisibilitySampleInput[];
-  /** Branded primary-series samples, for Brand Battle only. */
+  /** Branded primary-series samples, also shown on Brand Battle. */
   brandBattle: VisibilitySampleInput[];
   start: string | null;
   end: string | null;
@@ -84,7 +84,9 @@ export function cohortFromRows(
   const brandBattle: VisibilitySampleInput[] = [];
   for (const row of series.primary) {
     const topic = (row.raw.prompt_id ? topicByPromptId.get(row.raw.prompt_id) : undefined) ?? "General";
-    (row.raw.is_branded ? brandBattle : samples).push(rowToSample(row, topic));
+    const sample = rowToSample(row, topic);
+    samples.push(sample);
+    if (row.raw.is_branded) brandBattle.push(sample);
   }
   return { rows, series, samples, brandBattle, ...meta };
 }
@@ -139,7 +141,9 @@ function publishedCohort(loaded: V3SampleSet, headline: StoredHeadline, topics: 
     const brandBattle: VisibilitySampleInput[] = [];
     for (const row of primary) {
       const topic = (row.raw.prompt_id ? topics.get(row.raw.prompt_id) : undefined) ?? "General";
-      (row.raw.is_branded ? brandBattle : samples).push(rowToSample(row, topic));
+      const sample = rowToSample(row, topic);
+      samples.push(sample);
+      if (row.raw.is_branded) brandBattle.push(sample);
     }
     return {
       rows: batchRows,

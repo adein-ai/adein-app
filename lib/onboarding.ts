@@ -1,7 +1,7 @@
 import { filterGenericAliases } from "@/lib/visibility/alias-guard";
 import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
-import { DEFAULT_PLAN, PLAN_BRANDED_QUOTA, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
+import { DEFAULT_PLAN, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import {
   isBrandedPrompt,
@@ -387,20 +387,14 @@ export async function persistOnboarding(
     throw new Error(`Prompt limit is ${quota} on your current plan`);
   }
 
-  // Branded prompts never enter Discovery Visibility; decide once here and store it.
+  // Branded prompts count in Visibility like any other prompt (founder call 2026-09-29, no separate
+  // cap). The flag is still stored: the neutrality gate lets only a flagged prompt name the brand.
   const brandedContext = {
     brandName,
     aliases: uniqByLower(input.brandAliases ?? []),
     competitorNames: competitors.map((item) => item.companyName),
   };
   const brandedFlags = prompts.map((prompt) => isBrandedPrompt(prompt.text, brandedContext));
-  const brandedCount = brandedFlags.filter(Boolean).length;
-  const brandedQuota = PLAN_BRANDED_QUOTA[plan];
-  if (brandedCount > brandedQuota) {
-    throw new Error(
-      `Branded prompt limit is ${brandedQuota} on your current plan (${brandedCount} prompts name your brand or compare competitors)`
-    );
-  }
 
   await supabase.from("social_profiles").delete().eq("workspace_id", workspaceId);
   if (socials.length > 0) {

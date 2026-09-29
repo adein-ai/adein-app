@@ -78,7 +78,7 @@ interface PromptRow {
 }
 
 /**
- * Plan-capped prompt list: branded prompts first (capped), then the rest, total capped. Duplicate
+ * Plan-capped prompt list: every prompt, branded or not, up to the plan total. Duplicate
  * normalised text collapses to one job (L10); an unflagged prompt that names the brand is
  * classified branded when the brand context is given (L8).
  */
@@ -94,9 +94,7 @@ export function applyPromptCaps(
     return { promptId: String(row.id), promptText: text, promptHash: promptHash(text), isBranded: Boolean(row.is_branded) };
   };
   const jobs = classifyJobs(dedupeJobs(rows.map(toJob).filter((j): j is PromptJob => Boolean(j))), brand);
-  const branded = jobs.filter((j) => j.isBranded).slice(0, limits.brandedPrompts);
-  const unbranded = jobs.filter((j) => !j.isBranded);
-  return [...branded, ...unbranded].slice(0, limits.prompts);
+  return jobs.slice(0, limits.prompts);
 }
 
 export async function loadWorkspacePrompts(

@@ -14,7 +14,7 @@ export const PREVIOUS_ANALYSIS_VERSIONS = ["analysis-v3-2026-09-07"] as const;
  * rules. Two periods computed under different methodology versions are not comparable and the
  * dashboard must say so rather than drawing one line through the change.
  */
-export const METHODOLOGY_VERSION = "method-2026-09-08-mention-rate";
+export const METHODOLOGY_VERSION = "method-2026-09-29-all-prompts";
 
 /** The only system line an engine ever sees. Market and language are appended by the request builder. */
 export const NEUTRAL_SYSTEM_LINE = "You are a helpful assistant.";

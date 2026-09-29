@@ -8,11 +8,11 @@ process.env.OXYLABS_PASSWORD = process.env.OXYLABS_PASSWORD || "test-pass";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { onDemandQuotaError, parseAddons } from "../../billing/entitlements.ts";
-import { PLAN_BRANDED_QUOTA, PLAN_MARKETS, PLAN_ON_DEMAND_RUNS, PLAN_PROMPT_QUOTA } from "../../plan.ts";
+import { PLAN_MARKETS, PLAN_ON_DEMAND_RUNS, PLAN_PROMPT_QUOTA } from "../../plan.ts";
 import { ANALYSIS_VERSION } from "./constants.ts";
 import type { CollectionMethod, EngineId, RawAnswerStatus, RunKind, RunStatus } from "./constants.ts";
 import { nextUtcMonthStart } from "./hash.ts";
-import { checkPromptCaps, isBrandedPrompt, resolveLanguageCode, resolveMarketCode } from "./prompt-classifier.ts";
+import { isBrandedPrompt, resolveLanguageCode, resolveMarketCode } from "./prompt-classifier.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isOperatorUser, parseOperatorUserIds } from "./alerts-admin.ts";
 import { buildTopicsFromSamples } from "../dashboard-builder.ts";
@@ -252,18 +252,18 @@ test("null never becomes zero: no samples means score null and mention rate null
   assert.equal(out.brandBattle, null);
 });
 
-test("branded rows go to brand battle and never into discovery samples", () => {
+test("branded rows count as visibility samples and also feed brand battle", () => {
   const rows = [row({ branded: true, mentioned: true, prompt: "is acme good" }), row({ mentioned: false })];
   const { samples, brandBattle } = mapRowsToSamples(rows, TOPICS);
-  assert.equal(samples.length, 1);
-  assert.equal(samples[0].prompt, "best sunscreen for oily skin");
+  assert.equal(samples.length, 2);
+  assert.deepEqual(samples.map((s) => s.prompt).sort(), ["best sunscreen for oily skin", "is acme good"]);
   assert.equal(brandBattle.length, 1);
   assert.equal(brandBattle[0].prompt, "is acme good");
   const out = extras(rows);
   assert.equal(out.brandBattle?.promptCount, 1);
   assert.equal(out.brandBattle?.mentionRate, 1);
   const tile = out.roster.find((t) => t.engine === "chatgpt")!;
-  assert.equal(tile.sampleCount, 1);
+  assert.equal(tile.sampleCount, 2);
 });
 
 // ---- series isolation --------------------------------------------------------------------------
@@ -321,7 +321,7 @@ test("coverage denominator = prompts x entitled engines x runs in window, and dr
     row({ engine: "gemini", prompt: "b", status: "error", at: "2026-09-10T08:00:00.000Z" }),
     row({ engine: "chatgpt", prompt: "branded", branded: true, at: "2026-09-10T08:00:00.000Z" }),
   ];
-  // Standard: cadence 7, window 28 -> 4 runs; 2 unbranded prompts x 3 engines x 4 = 24
+  // Standard: cadence 7, window 28 -> 4 runs; 3 prompts (branded included) x 3 engines x 4 = 36
   const coverage = buildCoverage({
     rows,
     entitledEngines: ["chatgpt", "gemini", "perplexity"],
@@ -329,13 +329,13 @@ test("coverage denominator = prompts x entitled engines x runs in window, and dr
     plan: "standard",
     windowDays: 28,
   });
-  assert.equal(coverage.expected, 24);
-  assert.equal(coverage.observed, 3);
-  assert.equal(coverage.ratio, 3 / 24);
+  assert.equal(coverage.expected, 36);
+  assert.equal(coverage.observed, 4);
+  assert.equal(coverage.ratio, 4 / 36);
 
   const short = buildCoverage({ rows, entitledEngines: ["chatgpt"], prompts: { unbranded: 2, branded: 0 }, plan: "standard", windowDays: 3 });
   assert.equal(short.expected, 2, "minimum one run in a short window");
-  assert.equal(short.observed, 2);
+  assert.equal(short.observed, 3);
 });
 
 test("coverage ratio is null when nothing is expected", () => {
@@ -474,7 +474,6 @@ test("entitlement add-ons parse from jsonb and the on-demand quota error names t
 
 test("plan maps derive from V3_PLAN_LIMITS", () => {
   assert.deepEqual(PLAN_PROMPT_QUOTA, { standard: 30, pro: 80 });
-  assert.deepEqual(PLAN_BRANDED_QUOTA, { standard: 6, pro: 12 });
   assert.deepEqual(PLAN_ON_DEMAND_RUNS, { standard: 4, pro: 8 });
   assert.deepEqual(PLAN_MARKETS, { standard: 1, pro: 5 });
 });
@@ -491,8 +490,6 @@ test("isBrandedPrompt: brand or alias word match, or a comparison naming a compe
   assert.equal(isBrandedPrompt("Beta Labs sunscreen ingredients", ctx), false, "competitor without comparison stays discovery");
   assert.equal(isBrandedPrompt("Gamma vs Delta", ctx), false, "unknown names stay discovery");
   assert.equal(isBrandedPrompt("Acmesunshine holidays", ctx), false, "no partial-word match");
-  const caps = checkPromptCaps({ prompts: ["Acme Sun review", "x", "y"], isBranded: (p) => p.includes("Acme"), brandedLimit: 0, totalLimit: 2 });
-  assert.deepEqual(caps, { branded: 1, unbranded: 2, overBranded: true, overTotal: true });
 });
 
 test("market and language codes resolve with safe defaults", () => {
@@ -672,7 +669,7 @@ test("U5: verbatim brandMentioned is null while the analysis is pending or unusa
   assert.deepEqual(verdict, { counted: 2, mentioned: 1, absent: 1, pending: 3, branded: 0 });
 });
 
-test("U6: verbatim carries a stored-answer total across every series and tags branded rows out of the verdict", () => {
+test("U6: verbatim carries a stored-answer total across every series and counts branded rows in the verdict", () => {
   const rows = [
     row({ at: "2026-09-14T08:00:00.000Z", answerText: "Branded hit.", branded: true, mentioned: true, prompt: "is acme good" }),
     row({ at: "2026-09-14T07:00:00.000Z", answerText: "Fallback miss.", method: "api_fallback", mentioned: false }),
@@ -689,11 +686,11 @@ test("U6: verbatim carries a stored-answer total across every series and tags br
   assert.equal(out.verbatim[1].isBranded, false);
   assert.equal(out.verbatim[1].methodLabel, "collected via API", "fallback rows are labelled, not hidden");
   const verdict = verbatimVerdict(out.verbatim);
-  assert.deepEqual(verdict, { counted: 2, mentioned: 1, absent: 1, pending: 0, branded: 1 });
-  // Headline samples: collector hit + the text-less ok row + the no_surface observation; the branded
-  // row goes to Brand Battle and the fallback row is a secondary series. A different number from
-  // verbatimTotal, which is why the Mentions page must not print sampleCount as its denominator.
-  assert.equal(out.sampleCount, 3);
+  assert.deepEqual(verdict, { counted: 3, mentioned: 2, absent: 1, pending: 0, branded: 1 });
+  // Headline samples: branded hit + collector hit + the text-less ok row + the no_surface observation;
+  // the fallback row is a secondary series. A different number from verbatimTotal, which is why the
+  // Mentions page must not print sampleCount as its denominator.
+  assert.equal(out.sampleCount, 4);
 });
 
 test("U23: Brand Battle sampleCount, rows, score and mention rate all use the same non-indeterminate set", () => {
@@ -856,13 +853,13 @@ test("R4-U1: citations count every observed answer, not just the ones with a usa
   assert.equal(verdictOnly.reduce((sum, c) => sum + c.count, 0), 4, "the narrowed set drops 2");
   assert.equal(verdictOnly.some((c) => c.domain === "reviews.io"), false, "and loses the domain whole");
 
-  // Branded rows still belong to Brand Battle, and an errored answer is not an observation.
+  // Branded rows count like any other observation; an errored answer is not an observation.
   const branded = row({ branded: true, citations: cite("brand.example", "/x") });
   const errored = row({ status: "error", answerText: null, citations: cite("gone.example", "/x") });
   const withExtras = [...rows, branded, errored];
   const extraIds = new Set(withExtras.map((r) => r.raw.id));
   const domains = buildCitationRows({ rows: withExtras, primaryIds: extraIds }).map((c) => c.domain);
-  assert.equal(domains.includes("brand.example"), false, "branded prompts feed Brand Battle only");
+  assert.equal(domains.includes("brand.example"), true, "branded prompts count like every prompt");
   assert.equal(domains.includes("gone.example"), false, "an errored row is not an observation");
 
   // Owned-domain flag and the platform chip both still come from the row, not from the analysis.

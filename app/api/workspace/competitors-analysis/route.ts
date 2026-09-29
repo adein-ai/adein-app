@@ -43,7 +43,7 @@ type CitationCountRow = {
  */
 type PanelState = "measured" | "no_data_yet";
 
-/** Discovery rows on v3: primary series, unbranded, and carrying an actual verdict. */
+/** Rows on v3: primary series, branded included, carrying an actual verdict. */
 function v3BattleRows(
   rows: V3ReadRow[],
   primaryIds: ReadonlySet<string>,
@@ -51,7 +51,7 @@ function v3BattleRows(
 ): BattlePromptRow[] {
   return rows
     .filter(
-      (row) => primaryIds.has(row.raw.id) && !row.raw.is_branded && isVerdictRow(row)
+      (row) => primaryIds.has(row.raw.id) && isVerdictRow(row)
     )
     .map((row) => ({
       platform: row.raw.engine,
@@ -76,7 +76,7 @@ function v3BattleRows(
 
 /**
  * Citation counts on v3, aggregated per domain from the stored canonical citations. The source set
- * is every OBSERVED unbranded primary row (not only verdict rows): a citation is a fact about the
+ * is every OBSERVED primary row, branded included (not only verdict rows): a citation is a fact about the
  * answer, not about the analysis, so a parse_error answer still cited what it cited. Same rule as
  * lib/visibility/v3/read-model.ts buildCitationSummary, so the two surfaces cannot disagree.
  */
@@ -88,7 +88,7 @@ function v3CitationRows(
   const totals = new Map<string, number>();
   let observedRows = 0;
   for (const row of rows) {
-    if (!primaryIds.has(row.raw.id) || row.raw.is_branded || !isObservedRow(row)) {
+    if (!primaryIds.has(row.raw.id) || !isObservedRow(row)) {
       continue;
     }
     observedRows += 1;

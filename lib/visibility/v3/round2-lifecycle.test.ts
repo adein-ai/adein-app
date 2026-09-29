@@ -853,11 +853,12 @@ test("R4-L5: a competitors read fault in the scheduler is a storage fault, not a
     const h = makeHarness();
     const ws = seedWorkspace(h.db, { prompts });
 
-    // Healthy: the unflagged prompt that names the brand is classified branded and ordered first (L8).
+    // Healthy: the unflagged prompt that names the brand is classified branded (L8), and keeps its
+    // place: branded prompts are no longer capped or reordered (2026-09-29).
     const healthy = await loadWorkspacePrompts(ws, "pro", h.deps);
     assert.equal(healthy.length, 4);
-    assert.equal(healthy[0].promptText, "is Acme good for small teams");
-    assert.deepEqual(healthy.map((j) => j.isBranded), [true, false, false, false]);
+    assert.deepEqual(healthy.map((j) => j.promptText), prompts);
+    assert.deepEqual(healthy.map((j) => j.isBranded), [false, true, false, false]);
 
     const restoreRead = failingRead(h, "competitors", 1);
     await assert.rejects(() => loadWorkspacePrompts(ws, "pro", h.deps), /competitors write failed/, "the fault surfaces instead of degrading to brand = null");

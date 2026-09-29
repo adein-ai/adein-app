@@ -31,7 +31,7 @@ function rate(mentioned: number, analysed: number): number | null {
 }
 
 function isCounted(row: V3ReadRow): boolean {
-  return row.raw.status === "ok" && row.analysis?.status === "ok" && !row.analysis.indeterminate && !row.raw.is_branded;
+  return row.raw.status === "ok" && row.analysis?.status === "ok" && !row.analysis.indeterminate;
 }
 
 export async function buildBrandReport(supabase: SupabaseClient, workspaceId: string, windowDays = 28, now = new Date()): Promise<BrandReport | null> {

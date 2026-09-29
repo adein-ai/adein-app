@@ -67,7 +67,7 @@ function row(spec: RowSpec = {}): V3ReadRow {
   } as unknown as V3ReadRow;
 }
 
-// A cohort with a known answer: 3 of 8 eligible unbranded answers mention Acme = 37.5%.
+// A cohort with a known answer: 4 of 9 eligible answers (branded included) mention Acme = 44.44%.
 function cohort() {
   const rows = [
     row({ mentioned: true, position: 1, competitors: ["Rival"] }),
@@ -79,7 +79,7 @@ function cohort() {
     row({ status: "no_surface", engine: "claude" }),
     row({ mentioned: false, engine: "perplexity" }),
     row({ indeterminate: true }), // dropped from the denominator
-    row({ branded: true, mentioned: true, position: 1 }), // Brand Battle only
+    row({ branded: true, mentioned: true, position: 1 }), // counts, and also on Brand Battle
   ];
   return cohortFromRows(rows, new Map(), { start: null, end: null, batchKey: "batch-1" });
 }
@@ -94,8 +94,8 @@ test("every comparable surface reports the same numerator, denominator and perce
 
   // Source of truth: the headline, computed exactly as publication computes it.
   const headline = computeVisibility(toObservations(headlineEligibleRows(c.rows)));
-  assert.equal(headline.mentionedAnswers, 3, "fixture sanity: 3 mentions");
-  assert.equal(headline.analysedAnswers, 8, "fixture sanity: 8 eligible");
+  assert.equal(headline.mentionedAnswers, 4, "fixture sanity: 4 mentions");
+  assert.equal(headline.analysedAnswers, 9, "fixture sanity: 9 eligible");
   const NUM = headline.mentionedAnswers;
   const DEN = headline.analysedAnswers;
   const PCT = pct(NUM, DEN);

@@ -1,5 +1,6 @@
 import { PLAN_MARKETS, PLAN_PROMPT_QUOTA, SCORECARD_WEEKLY_OPENS, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isDryRunReason } from "@/lib/visibility/v3/dry-run";
 import { canRunOnDemand } from "@/lib/visibility/v3/budgets";
 import { nextUtcMonthStart } from "@/lib/visibility/v3/hash";
 import { AUDIT_RUNS_PER_MONTH, BRIEFS_PER_MONTH } from "@/lib/visibility/v3/plans";
@@ -57,6 +58,9 @@ export interface WorkspaceAccess {
   stripeCustomerId: string | null;
   /** Purchased engine add-ons (entitlements.addons jsonb string[]); [] when none or pre-migration. */
   addons: string[];
+  /** entitlements.grant_reason starts with "dry-run": the subscription layer does not apply
+      to this workspace (founder call 2026-09-29) and it never expires into a paywall. */
+  isDryRun: boolean;
 }
 
 /** entitlements.addons is jsonb; anything but a list of non-empty strings reads as no add-ons. */
@@ -114,7 +118,11 @@ export function deriveAccessState(row: {
   grace_ends_at: string | null;
   source: string;
   trial_ends_at: string | null;
+  grant_reason?: unknown;
 }, now: Date = new Date()): AccessState {
+  // A dry-run brand is not a customer: it stays active whatever trial_ends_at says, so the
+  // pilot never drops into "Subscribe to activate" mid-run.
+  if (isDryRunReason(row.grant_reason)) return "active";
   if (row.source === "manual") {
     return row.trial_ends_at && new Date(row.trial_ends_at) > now ? "active" : "locked";
   }
@@ -157,6 +165,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     enforcementAvailable: false,
     stripeCustomerId: null,
     addons: [],
+    isDryRun: false,
   };
   const supabase = getSupabaseAdmin();
   if (!supabase) return unavailable;
@@ -193,6 +202,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     enforcementAvailable: true,
     stripeCustomerId: data.stripe_customer_id ? String(data.stripe_customer_id) : null,
     addons: parseAddons(data.addons),
+    isDryRun: isDryRunReason(data.grant_reason),
   };
 }
 

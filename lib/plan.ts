@@ -10,12 +10,6 @@ export const PLAN_PROMPT_QUOTA: Record<WorkspacePlan, number> = {
   pro: V3_PLAN_LIMITS.pro.prompts,
 };
 
-/** Branded prompts ("is X good", "X vs Y") never enter Discovery Visibility; capped separately. */
-export const PLAN_BRANDED_QUOTA: Record<WorkspacePlan, number> = {
-  standard: V3_PLAN_LIMITS.standard.brandedPrompts,
-  pro: V3_PLAN_LIMITS.pro.brandedPrompts,
-};
-
 /** Run Now batches per UTC month. */
 export const PLAN_ON_DEMAND_RUNS: Record<WorkspacePlan, number> = {
   standard: V3_PLAN_LIMITS.standard.onDemandRunsPerMonth,

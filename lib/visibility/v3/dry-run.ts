@@ -10,7 +10,7 @@ export const DRY_RUN_PROMPT_CAP = 20;
     a brand on 18 or 23 would not be comparable with the others (review 2026-09-27). */
 export class DryRunPromptCountError extends Error {
   constructor(readonly count: number) {
-    super(`This dry-run brand has ${count} scannable prompts; it needs exactly ${DRY_RUN_PROMPT_CAP} (at most 6 branded).`);
+    super(`This dry-run brand has ${count} scannable prompts; it needs exactly ${DRY_RUN_PROMPT_CAP}.`);
     this.name = "DryRunPromptCountError";
   }
 }

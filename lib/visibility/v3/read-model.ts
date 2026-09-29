@@ -8,7 +8,8 @@
 //     carries no position and so never enters a position average.
 //   - status = 'error' rows and ok rows without an analysis are NOT samples. Missing stays
 //     missing; a gap is never rendered as a zero.
-//   - Branded prompts (is_branded) feed Brand Battle only. Discovery Visibility is unbranded.
+//   - Every prompt feeds Visibility, branded included (founder call 2026-09-29). Branded rows
+//     also feed Brand Battle.
 //   - Series never mix: see splitSeries.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildCitationUrl, isOwnedDomain } from "@/lib/citations";
@@ -257,7 +258,7 @@ export function splitSeries(rows: V3ReadRow[]): SeriesSplit {
   return { byEngine, primary, secondary };
 }
 
-/** Observed rows split into discovery samples (unbranded, primary series) and brand-battle samples. */
+/** Observed primary-series rows: every one is a visibility sample; branded ones also feed Brand Battle. */
 export function mapRowsToSamples(
   rows: V3ReadRow[],
   topicByPromptId: Map<string, string>
@@ -268,7 +269,9 @@ export function mapRowsToSamples(
   const samples: VisibilitySampleInput[] = [];
   const brandBattle: VisibilitySampleInput[] = [];
   for (const row of series.primary) {
-    (row.raw.is_branded ? brandBattle : samples).push(rowToSample(row, topicOf(row)));
+    const sample = rowToSample(row, topicOf(row));
+    samples.push(sample);
+    if (row.raw.is_branded) brandBattle.push(sample);
   }
   return { samples, brandBattle, series };
 }
@@ -281,7 +284,7 @@ export function scheduledRunsInWindow(windowDays: number, cadenceDays: number): 
 /** Plan-capped prompt counts, mirroring the scheduler's applyPromptCaps. */
 export function cappedPromptCounts(prompts: V3PromptCounts, plan: string): V3PromptCounts {
   const limits = v3LimitsForPlan(plan);
-  const branded = Math.min(Math.max(0, prompts.branded), limits.brandedPrompts);
+  const branded = Math.min(Math.max(0, prompts.branded), limits.prompts);
   const unbranded = Math.min(Math.max(0, prompts.unbranded), Math.max(0, limits.prompts - branded));
   return { branded, unbranded };
 }
@@ -296,13 +299,13 @@ export function buildCoverage(input: {
   const limits = v3LimitsForPlan(input.plan);
   const counts = cappedPromptCounts(input.prompts, input.plan);
   const runs = scheduledRunsInWindow(input.windowDays, limits.cadenceDays);
-  const expected = counts.unbranded * input.entitledEngines.length * runs;
+  const expected = (counts.unbranded + counts.branded) * input.entitledEngines.length * runs;
   const entitled = new Set<string>(input.entitledEngines);
   // One observation per engine x prompt x UTC day, so a collector row and its same-day fallback
   // never count twice.
   const seen = new Set<string>();
   for (const row of input.rows) {
-    if (!isObservedRow(row) || row.raw.is_branded || !entitled.has(row.raw.engine)) continue;
+    if (!isObservedRow(row) || !entitled.has(row.raw.engine)) continue;
     seen.add(`${row.raw.engine}|${row.raw.prompt_hash}|${utcDay(new Date(row.raw.generated_at))}`);
   }
   const observed = seen.size;
@@ -405,7 +408,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
   const { roster } = input;
   const limits = v3LimitsForPlan(roster.plan);
   const counts = cappedPromptCounts(input.prompts, roster.plan);
-  const expectedPerEngine = counts.unbranded * scheduledRunsInWindow(input.windowDays, limits.cadenceDays);
+  const expectedPerEngine = (counts.unbranded + counts.branded) * scheduledRunsInWindow(input.windowDays, limits.cadenceDays);
   const collectable = new Set<EngineId>(coverageEngines(roster));
   // Engines the roster dropped from entitlement for a stated reason (collector opt-out) still get
   // a tile, shown as missing with that reason; the tile is the explanation.
@@ -485,7 +488,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
       previewLabel,
       score: headlineRate,
       mentionRate,
-      sampleCount: primaryRows.filter((row) => !row.raw.is_branded).length,
+      sampleCount: primaryRows.length,
       expectedCount: collectable.has(engine) ? expectedPerEngine : 0,
       lastObservedAt: latest?.raw.generated_at ?? null,
       modelLabel,
@@ -563,7 +566,7 @@ export const CITATION_ROWS_LIMIT = 8;
 /**
  * Citation rows straight from the stored canonical URLs; no invented sources.
  *
- * The source set is every OBSERVED unbranded row in the primary series, NOT the verdict rows the
+ * The source set is every OBSERVED row in the primary series, branded included, NOT the verdict rows the
  * prompt tables use. A citation is a fact about the answer, not about the analysis: an answer whose
  * analysis came back parse_error still cited the domains it cited. Counting only verdict rows
  * silently undercounted the Citations KPI and could drop whole domains with nothing on the card to
@@ -582,7 +585,7 @@ export function buildCitationSummary(input: {
   const citationMap = new Map<string, DashboardCitationRow>();
 
   for (const row of input.rows) {
-    if (!input.primaryIds.has(row.raw.id) || row.raw.is_branded || !isObservedRow(row)) continue;
+    if (!input.primaryIds.has(row.raw.id) || !isObservedRow(row)) continue;
     for (const citation of row.raw.citations ?? []) {
       const domain = String(citation.domain ?? "").trim();
       if (!domain) continue;

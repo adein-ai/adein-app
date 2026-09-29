@@ -324,7 +324,7 @@ export interface V3VerbatimAnswer {
   cardPresence: boolean | null;
   citationPresence: boolean | null;
   sentiment: string | null;
-  /** Branded prompt: shown for reading, excluded from the Mentions verdict (Brand Battle owns it). */
+  /** Branded prompt: counted in the Mentions verdict like every prompt, also shown on Brand Battle. */
   isBranded: boolean;
   generatedAt: string;
   /** Why each mention in this answer was counted, so the verdict can be inspected rather than trusted. */

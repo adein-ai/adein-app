@@ -153,9 +153,8 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       <div className="dash-card mt-card">
         <div className="dash-card-title">Branded prompts and causation</div>
         <p className="mt-p">
-          Prompts that already name your brand or compare it with a competitor are measured in Branded query checks, a
-          separate series. They are never mixed into visibility, because a mention there is expected rather
-          than earned.
+          Every tracked prompt counts toward visibility, including prompts that already name your brand or compare it
+          with a competitor. Those are also shown in Branded query checks.
         </p>
         <p className="mt-p">
           Every change on the timeline is observed movement, not proven causation. Visibility moving after a content

@@ -265,7 +265,7 @@ export function flagCopy(value: boolean | null | undefined, yes: string, no: str
   return pending;
 }
 
-/** Verbatim verdict: analysed discovery rows only; branded rows belong to Brand Battle, pending rows to nobody yet. */
+/** Verbatim verdict: every analysed row counts, branded included; `branded` is informational. Pending rows count nowhere yet. */
 export function verbatimVerdict(
   rows: ReadonlyArray<{ brandMentioned: boolean | null; isBranded: boolean }>
 ): { counted: number; mentioned: number; absent: number; pending: number; branded: number } {
@@ -274,10 +274,7 @@ export function verbatimVerdict(
   let pending = 0;
   let branded = 0;
   for (const row of rows) {
-    if (row.isBranded) {
-      branded += 1;
-      continue;
-    }
+    if (row.isBranded) branded += 1;
     if (row.brandMentioned === true) mentioned += 1;
     else if (row.brandMentioned === false) absent += 1;
     else pending += 1;

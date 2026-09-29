@@ -20,7 +20,7 @@ export interface AnswerObservation {
    * be determined, which is NOT the same as absence and must never be silently scored as one.
    */
   position: number | null;
-  /** Branded prompts are measured separately and never enter discovery visibility. */
+  /** Informational only: branded prompts count in visibility like every other prompt (2026-09-29). */
   branded: boolean;
 }
 
@@ -46,9 +46,9 @@ export interface ProminenceResult {
   complete: boolean;
 }
 
-/** Discovery answers only. Branded prompts are reported separately. */
+/** Every tracked prompt counts, branded included (founder call 2026-09-29, matches Peec / Profound). */
 export function discoveryAnswers(answers: AnswerObservation[]): AnswerObservation[] {
-  return answers.filter((a) => !a.branded);
+  return answers;
 }
 
 export function computeVisibility(answers: AnswerObservation[]): VisibilityResult {

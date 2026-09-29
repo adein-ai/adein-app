@@ -36,11 +36,11 @@ test("visibility is mentioned over analysed, discovery answers only", () => {
   assert.equal(result.analysedAnswers, 4);
 });
 
-test("branded prompts never enter discovery visibility", () => {
+test("branded prompts count in visibility like every other prompt", () => {
   const answers = [answer(true, 1), answer(false), answer(true, 1, true), answer(true, 1, true)];
   const result = computeVisibility(answers);
-  assert.equal(result.analysedAnswers, 2, "the two branded answers are out of the denominator");
-  assert.equal(result.visibility, 50);
+  assert.equal(result.analysedAnswers, 4, "branded answers are in the denominator");
+  assert.equal(result.visibility, 75);
 });
 
 test("nothing analysed reports null, never zero", () => {

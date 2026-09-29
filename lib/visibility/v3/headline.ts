@@ -4,8 +4,8 @@
 // Pro), recomputed when a scheduled batch completes. The completing batch supplies the
 // identity, so one completed batch produces at most one publication.
 //
-// What never enters it: fresh checks, onboarding runs, canary and shadow rows, branded
-// prompts, indeterminate answers, and secondary collection-method series.
+// What never enters it: fresh checks, onboarding runs, canary and shadow rows, indeterminate
+// answers, and secondary collection-method series. Branded prompts count (2026-09-29).
 import { METHODOLOGY_VERSION, feedsPublishedHeadline, type EngineId } from "./constants";
 import { computeProminence, computeVisibility, smoothProminence, type AnswerObservation } from "./metrics";
 import type { V3ActiveBatch, V3EngineTile, V3PublishedPoint } from "@/lib/types";
@@ -191,7 +191,7 @@ function scanBatches(rows: V3ReadRow[]): Map<string, V3ReadRow[]> {
 }
 
 /**
- * One point per scan, oldest first. A scan with no analysed unbranded answer has no point. When
+ * One point per scan, oldest first. A scan with no analysed answer has no point. When
  * the run inventory is passed, a scan with any run still open is left out: only completed scans
  * are reported, so a half-landed batch never becomes "the latest scan".
  */

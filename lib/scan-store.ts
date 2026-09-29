@@ -1172,12 +1172,12 @@ async function loadV3DashboardPayload(
   const platformScores = buildPlatformScoresFromSamples(samples, previousPlatformMap, cohortWindowDays, tracked, now);
   const matrixBuilt = buildMatrixValues({ brandName, samples, competitors, windowDays: cohortWindowDays, platforms: tracked, now });
 
-  // Discovery rows only (unbranded, primary series, with a verdict) drive the legacy prompt tables.
+  // Every prompt (primary series, with a verdict), branded included, drives the prompt tables.
   // An indeterminate analysis is observed for coverage but carries no verdict, so it stays out here
   // exactly as the hero leaves it out of the sample (R3-U2).
   const primaryIds = new Set(series.primary.map((row) => row.raw.id));
   const discoveryRows: V3ReadRow[] = rows.filter(
-    (row) => primaryIds.has(row.raw.id) && !row.raw.is_branded && isVerdictRow(row)
+    (row) => primaryIds.has(row.raw.id) && isVerdictRow(row)
   );
   const promptResultOf = (row: V3ReadRow): PromptResult => ({
     prompt: row.raw.prompt_text,

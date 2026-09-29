@@ -1,6 +1,7 @@
 // Branded vs unbranded prompt classification. Branded prompts ("is Acme good", "Acme vs Beta")
-// feed Brand Battle only; Discovery Visibility is unbranded by definition, so this decision is
-// made once at write time and stored on kb_prompts.is_branded.
+// count in Visibility like every other prompt (2026-09-29) and are also shown on Brand Battle. The
+// flag is decided once at write time and stored on kb_prompts.is_branded; the neutrality gate
+// relies on it, since only a flagged prompt may name the brand.
 
 /** Comparison phrasing that turns a competitor mention into a branded prompt. */
 export const COMPARISON_PATTERN = /\bvs\.?\b|\bversus\b|\bcompared? to\b|review of\b/i;
@@ -38,32 +39,6 @@ export function isBrandedPrompt(text: string, context: BrandedPromptContext): bo
   if (brandNames.some((name) => containsName(prompt, name))) return true;
   if (!COMPARISON_PATTERN.test(prompt)) return false;
   return (context.competitorNames ?? []).some((name) => containsName(prompt, name));
-}
-
-export interface PromptCapInput<T> {
-  prompts: T[];
-  isBranded: (prompt: T) => boolean;
-  brandedLimit: number;
-  totalLimit: number;
-}
-
-export interface PromptCapResult {
-  branded: number;
-  unbranded: number;
-  overBranded: boolean;
-  overTotal: boolean;
-}
-
-/** Counts against the plan caps; callers decide whether to reject or trim. */
-export function checkPromptCaps<T>(input: PromptCapInput<T>): PromptCapResult {
-  const branded = input.prompts.filter(input.isBranded).length;
-  const unbranded = input.prompts.length - branded;
-  return {
-    branded,
-    unbranded,
-    overBranded: branded > input.brandedLimit,
-    overTotal: input.prompts.length > input.totalLimit,
-  };
 }
 
 /** Free-text market names the onboarding wizard already sends, mapped to a primary country. */

@@ -27,6 +27,7 @@ async function getWorkspaceAccessSummary(workspaceId: string) {
     trialEndsAt: access.trialEndsAt,
     graceEndsAt: access.graceEndsAt,
     enforcementAvailable: access.enforcementAvailable,
+    isDryRun: access.isDryRun,
   };
 }
 

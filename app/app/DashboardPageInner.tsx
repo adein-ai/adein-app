@@ -68,6 +68,7 @@ interface WorkspaceAccessSummary {
   trialEndsAt: string | null;
   graceEndsAt: string | null;
   enforcementAvailable: boolean;
+  isDryRun?: boolean;
 }
 
 /** The goal is stored as free text on the brand profile, so an older or
@@ -838,6 +839,8 @@ export default function DashboardPageInner() {
     workspaceAccess &&
     workspaceAccess.enforcementAvailable &&
     workspaceAccess.accessState !== "active" &&
+    // Dry-run brands have no subscription layer: no paywall, no trial banner.
+    !workspaceAccess.isDryRun &&
     !billingActive;
 
   const visibilityBlock =
