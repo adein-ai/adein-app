@@ -650,10 +650,10 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // already bought and re-buying the whole run on the API. The delivery ratio below still decides
   // whether what arrived is enough.
   const pastDeadline = isPastDeadline(run, deps.now());
-  // Straggler rule (founder call 2026-09-29, raised from 3 to 5 minutes the same day): 5 minutes after
-  // submission an Oxylabs run stops waiting for its last few jobs and scores what has arrived; the
-  // rest are missing for this run. At 3 minutes it dropped 7, 9 and 11 of 20 ChatGPT answers on the
-  // Dermalist, d'you and AMINU first scans, jobs Oxylabs was still finishing.
+  // Straggler rule (founder call 2026-09-29, final form): 4 minutes after submission an Oxylabs run
+  // stops waiting. If at least 60% of its answers have arrived they are the result, scored and shown
+  // as is; under 60% the run is re-bought on the API at once. At a flat 3 minutes with no API step the
+  // Dermalist, d'you and AMINU first scans lost 7, 9 and 11 of 20 ChatGPT answers.
   // One job hanging inside Oxylabs had held a whole Run Now at 0/20 for 6.5 minutes. Bright Data
   // is excluded: its snapshot is all-or-nothing and routinely takes about 3 minutes.
   // Fresh checks only (review 2026-09-29): a scheduled run has no one waiting and a 30-minute
@@ -676,14 +676,6 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
     .mapSnapshotToJobs(records, submitted, { engine: run.engine, market: run.market, language: run.language, vendorJobId })
     .filter(({ job }) => keptKeys.has(job.promptHash))
     .map(({ job, answer }) => ({ job: kept.find((k) => k.promptHash === job.promptHash) ?? job, answer }));
-  // At the cutoff with no usable answer yet there is nothing to score: keep polling until the
-  // deadline rather than closing the run (which would rebuy all of it on the API). A job that came
-  // back failed is not a usable answer (review 2026-09-29).
-  if (stragglerClose && !mapped.some(({ answer }) => answer && answer.status !== "error")) {
-    await releaseRun(run.id, {}, deps);
-    return current(run, deps);
-  }
-
   const now = deps.now();
   // Missing prompts become error rows on THIS run; they are never filled from the API.
   // Oxylabs buys one job per prompt, so each answer carries its OWN vendor job id. Without this
@@ -717,8 +709,11 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // Delivery is judged against the prompts that still exist (R2-L3), not the creation-time count.
   const expected = Math.max(1, kept.length);
   const delivered = inputs.filter((i) => i.answer.status !== "error").length;
-  // Straggler close: the founder's rule is to score what arrived, not to rebuy the run on the API.
-  if (delivered / expected < COLLECTOR_MIN_DELIVERY_RATIO && !(stragglerClose && delivered > 0)) {
+  // At the straggler cutoff 60% is enough (founder call 2026-09-29); otherwise the usual 90%.
+  // Under the bar the run is re-bought on the API. The collector rows stored above are never analysed,
+  // so they are not observations: the API series becomes this engine's reading.
+  const minimumRatio = stragglerClose ? STRAGGLER_MIN_DELIVERY_RATIO : COLLECTOR_MIN_DELIVERY_RATIO;
+  if (delivered / expected < minimumRatio) {
     if (oxylabs && jobIds.some((id) => !id)) {
       // An empty slot may be a paid POST with a lost response. Never buy a replacement for
       // those unresolved purchases; their individual journal holds remain available to operators.
@@ -731,7 +726,9 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   return finishRun(run, brand, deps);
 }
 
-export const OXYLABS_STRAGGLER_CUTOFF_MS = 5 * 60_000;
+export const OXYLABS_STRAGGLER_CUTOFF_MS = 4 * 60_000;
+/** Share of answers that must have arrived by the straggler cutoff for the collector run to stand. */
+export const STRAGGLER_MIN_DELIVERY_RATIO = 0.6;
 
 /** Measured from the run's start (its submission), falling back to creation for older rows. */
 export function isPastStragglerCutoff(run: Pick<RunRow, "started_at" | "created_at">, now: Date): boolean {

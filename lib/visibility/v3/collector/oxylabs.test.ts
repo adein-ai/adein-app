@@ -439,7 +439,7 @@ async function stragglerRun(h: ReturnType<typeof makeHarness>, prompts: string[]
   return batch.runs[0];
 }
 
-test("5 minutes after submission an Oxylabs run scores what arrived; no API rebuy for the straggler", async () => {
+test("4 minutes after submission, 60% or more arrived: the collector answers stand, no API rebuy", async () => {
   const h = makeHarness();
   const prompts = Array.from({ length: 10 }, (_, i) => `straggler prompt number ${i + 1}`);
   h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `9${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
@@ -452,12 +452,12 @@ test("5 minutes after submission an Oxylabs run scores what arrived; no API rebu
   };
   const run = await stragglerRun(h, prompts);
   await executeRun(run.id, h.deps);
-  // Under 5 minutes (4 in): poll again, nothing closed.
-  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
+  // Under 4 minutes (3 in): poll again, nothing closed.
+  h.clock.now = new Date(h.clock.now.getTime() + 3 * 60_000);
   await completeRun(run.id, h.deps);
   assert.equal(partialCalls.at(-1), false);
   assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
-  // Past 5 minutes: take the 7, mark 3 missing, buy nothing on the API.
+  // Past 4 minutes with 7 of 10 (70%, over the 60% bar): take the 7, mark 3 missing, buy nothing on the API.
   h.clock.now = new Date(h.clock.now.getTime() + 90_000);
   await completeRun(run.id, h.deps);
   assert.equal(partialCalls.at(-1), true);
@@ -468,39 +468,52 @@ test("5 minutes after submission an Oxylabs run scores what arrived; no API rebu
   assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
 });
 
-test("at the cutoff with nothing back yet the run keeps waiting instead of closing empty", async () => {
+test("4 minutes after submission with nothing back, the run is re-bought on the API at once", async () => {
   const h = makeHarness();
   h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `8${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
   h.deps.fetchOxylabsRecords = async (_ids, _m, options) => (options?.allowPartial ? [] : null);
   const run = await stragglerRun(h, ["only prompt one", "only prompt two"]);
   await executeRun(run.id, h.deps);
-  h.clock.now = new Date(h.clock.now.getTime() + 6 * 60_000);
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000 + 1_000);
   await completeRun(run.id, h.deps);
-  assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
-  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), true);
 });
 
-test("at the cutoff a job that came back failed is not a usable answer: keep waiting, buy nothing", async () => {
+test("4 minutes after submission under 60% arrived (5 of 10): the API fires at once", async () => {
   const h = makeHarness();
-  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `7${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  const prompts = Array.from({ length: 10 }, (_, i) => `under bar prompt ${i + 1}`);
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `5${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
   h.deps.fetchOxylabsRecords = async (ids, _m, options) =>
-    options?.allowPartial ? [{ index: 1, raw: { oxylabs_job_id: ids[0], error: "faulted" } }] : null;
-  // The harness maps every record to a good answer; use the real ingest so a failed job reads as one.
-  const { mapSnapshotToJobs } = await import("./ingest.ts");
-  h.deps.mapSnapshotToJobs = mapSnapshotToJobs;
-  const run = await stragglerRun(h, ["failed prompt one", "pending prompt two", "pending prompt three"]);
+    options?.allowPartial
+      ? ids.slice(0, 5).map((id, i) => ({ index: i + 1, raw: { oxylabs_job_id: id, answer_text: `answer ${i}`, citations: [], web_search_triggered: true, country: "IN" } }))
+      : null;
+  const run = await stragglerRun(h, prompts);
   await executeRun(run.id, h.deps);
-  h.clock.now = new Date(h.clock.now.getTime() + 6 * 60_000);
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000 + 1_000);
   await completeRun(run.id, h.deps);
-  assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
-  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
-  assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id).length, 0);
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), true);
 });
 
-test("scheduled Oxylabs runs are not cut off at 5 minutes", async () => {
+test("4 minutes after submission exactly 60% arrived (6 of 10): the collector answers stand", async () => {
+  const h = makeHarness();
+  const prompts = Array.from({ length: 10 }, (_, i) => `at bar prompt ${i + 1}`);
+  h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `4${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
+  h.deps.fetchOxylabsRecords = async (ids, _m, options) =>
+    options?.allowPartial
+      ? ids.slice(0, 6).map((id, i) => ({ index: i + 1, raw: { oxylabs_job_id: id, answer_text: `answer ${i}`, citations: [], web_search_triggered: true, country: "IN" } }))
+      : null;
+  const run = await stragglerRun(h, prompts);
+  await executeRun(run.id, h.deps);
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000 + 1_000);
+  await completeRun(run.id, h.deps);
+  assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
+  assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id && r.status !== "error").length, 6);
+});
+
+test("scheduled Oxylabs runs are not cut off at 4 minutes", async () => {
   const { isPastStragglerCutoff } = await import("../worker.ts");
-  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:05:01.000Z")), true);
-  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:04:59.000Z")), false);
+  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:04:01.000Z")), true);
+  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:03:59.000Z")), false);
   const h = makeHarness();
   let partial = false;
   h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `6${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
