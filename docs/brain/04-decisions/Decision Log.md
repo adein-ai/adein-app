@@ -1,6 +1,36 @@
 # Decision Log
 
-## 2026-09-29: every prompt counts in Visibility; branded prompt cap removed (founder ruling)
+## 2026-09-29 (evening): Market Visibility, 80 / 10 / 10 (founder rulings)
+
+Supersedes the morning entry below on how branded prompts count.
+
+- **Three prompt types.** Discovery (does not name the brand), Comparison (brands head to head:
+  "vs", "versus", "compared to"), Branded (names the brand without comparing, e.g. "is Dermalist
+  good", "review of Dermalist"). Read from the stored `is_branded` flag plus the phrasing; no new column.
+- **Prompt mix limits.** At least 50% Discovery, at most 25% Branded, at most 25% Comparison
+  (13 / 6 / 6 for 25 prompts). Enforced at onboarding (the whole set must comply) and on add,
+  Discover approve, swap and delete (refused only when the edit moves the set further past a limit,
+  so a set that drifts over can still be fixed).
+- **Visibility = Discovery x 80% + Comparison x 10% + Branded x 10%**, on every surface: headline,
+  engine cards, ranking, leaderboard, trend, admin report. A type with no prompts drops out and the
+  other weights rescale. First chosen at 70 / 15 / 15, changed to 80 / 10 / 10 the same evening because
+  Branded and Comparison answers name the brand almost every time, so their combined weight is a floor
+  (about 30 points at 70 / 15 / 15, about 20 at 80 / 10 / 10). Dermalist Day 0: 21.60% (Discovery 2%).
+- **View details** under the Visibility figure and on each Overview engine card shows only the
+  Discovery / Comparison / Branded percentages. No counts, weights or explanations.
+- **First mention replaces Avg position** in the Overview ranking table: share of all analysed answers
+  naming the brand first, blended 80 / 10 / 10. Reason: average position is taken only over answers
+  that mention the brand, so one lucky answer reads as a perfect 1.0 (Dermalist 1.1 while ranking last
+  on open questions). Prominence was rejected as confusing for customers.
+- Average position, Top 3 share and Position strength (quadrant) are blended 80 / 10 / 10 as well.
+  Prominence is unchanged.
+- Quadrant labels sit in brand-coloured pills with no overlaps; the Visibility trend shows a horizon
+  band for a lone reading, a dashed line to the next scheduled readings and a pulse on the newest point.
+- `METHODOLOGY_VERSION` is `method-2026-09-29-market-80-10-10`. Shipped in `f4a863c`.
+- Open: First mention inherits the same floor (Dermalist 17% from Branded and Comparison answers);
+  average position still used for Position strength and the Competitors battle view.
+
+## 2026-09-29 (morning, superseded that evening): every prompt counts in Visibility; branded prompt cap removed
 
 - **Visibility counts every tracked prompt, branded included.** `Visibility = mentioned answers /
   analysed answers x 100`, where analysed excludes only indeterminate answers. Replaces the
@@ -28,7 +58,7 @@
 
 **Visibility headline formula is locked:** `Visibility = mentioned answers / analysed answers × 100`.
 Peec-style pure mention rate. The 50/30/20 composite stops being the headline. `analysed` excludes
-indeterminate answers (branded prompts count since 2026-09-29), and returns **null, never 0**, on an empty set. That
+indeterminate answers (since 2026-09-29 all prompt types count, blended 80 / 10 / 10), and returns **null, never 0**, on an empty set. That
 definition is already implemented correctly at `lib/visibility/v3/read-model.ts:492`; the work is to
 demote the composite, which is currently returned alongside it at line 460.
 

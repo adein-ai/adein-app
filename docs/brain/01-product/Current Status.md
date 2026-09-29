@@ -9,7 +9,7 @@
 **Dry run, as agreed with the founder (2026-09-26/27):**
 - **7 brands**, 25 prompts each, 4 engines (ChatGPT, Gemini, Perplexity, Claude), no plan limits.
 - **7 scans per brand:** the founder's own onboarding scan is Day 0, then Days 2, 4, 6, 8, 10, 12. All 7 brands onboarded the same day.
-- **Accounts:** `shuklatejanshu+dryrun01@gmail.com` to `+dryrun07`; Claude generates each password into `dry-run/accounts.local.csv` (git-ignored) and copies it to the clipboard one at a time, never printed. The founder signs up and onboards each brand personally, entering the 25 prompts. No branded prompt cap (removed 2026-09-29).
+- **Accounts:** `shuklatejanshu+dryrun01@gmail.com` to `+dryrun07`; Claude generates each password into `dry-run/accounts.local.csv` (git-ignored) and copies it to the clipboard one at a time, never printed. The founder signs up and onboards each brand personally, entering the 25 prompts. Prompt mix limit (2026-09-29): at least 13 Discovery, at most 6 Branded, at most 6 Comparison per 25 prompts.
 - **Screenshots after every scan**, one folder per brand with a subfolder per scan day (`dry-run/brands/<brand>/day-00/` ... `day-12/`). The capture script logs in, so the founder launches it. **One 2 to 3 page report per brand after Day 12**, from all screenshots and stored data.
 - **Cost:** about **$95** for 49 scans with Gemini on Bright Data (about $123 if Gemini stayed on the API). Caps: $20 per brand, $140 fleet. Oxylabs needs about 1,255 results; about 140 were used by the 2026-09-26 collector test.
 - **Cross-account isolation** must be re-checked (the Settings/Team section landed after the last review).

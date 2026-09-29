@@ -52,7 +52,7 @@ Noise floor: the same configuration agrees with itself on brand sets only about 
 | Pro | OPEN on engine count and Claude | $99, every 3 days, daily rolling monitoring, multi-country, 7 engines proposed (ChatGPT, Gemini, Perplexity, Claude, AI Mode, AI Overviews, Copilot); alternative 4 base engines plus optional engines at $19 each |
 | Cadence copy | LOCKED | "monitored daily, every prompt refreshed weekly / every 3 days"; never "daily scan"; never a score without its sample count |
 | Dry run | LOCKED | 10 Indian and 10 US brands, market-specific collection, after the rebuild |
-| Brand Battle | superseded 2026-09-29 | branded prompts count in Visibility; no branded cap |
+| Brand Battle | superseded 2026-09-29 | prompts are Discovery / Comparison / Branded, blended 80 / 10 / 10 into Visibility; mix limits 50% / 25% / 25% |
 
 ## 3. COGS, all engines on the collector where possible
 

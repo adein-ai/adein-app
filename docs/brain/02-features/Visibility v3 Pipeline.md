@@ -25,7 +25,7 @@ The neutral two-stage scan that replaces the primed v2 scan. Stage 1 sends an en
 | Google AI Mode | queued to collector | collector `gd_mcswdt6z2elth3zqr2` | mark missing |
 | Copilot | queued to collector | collector `gd_m7di5jy6s9geokz8w` (returns no country) | mark missing |
 
-Plans (`lib/visibility/v3/plans.ts`): Standard 30 prompts (no branded cap) / weekly cadence / 28-day window / 1 market / 4 on-demand runs / ChatGPT + Gemini + Perplexity, Claude grounded as add-on. Pro 80 / every 3 days / 14-day window / 5 markets / 8 on-demand / the four plus AI Overviews, AI Mode, Copilot as add-ons. Entitlements carry `addons` (jsonb).
+Plans (`lib/visibility/v3/plans.ts`): Standard 30 prompts (mix: at least 50% Discovery, at most 25% each Comparison / Branded) / weekly cadence / 28-day window / 1 market / 4 on-demand runs / ChatGPT + Gemini + Perplexity, Claude grounded as add-on. Pro 80 / every 3 days / 14-day window / 5 markets / 8 on-demand / the four plus AI Overviews, AI Mode, Copilot as add-ons. Entitlements carry `addons` (jsonb).
 
 ## Run Now timing (2026-09-24, branch `perf/parallel-engines`, not deployed)
 
@@ -51,7 +51,7 @@ Plans (`lib/visibility/v3/plans.ts`): Standard 30 prompts (no branded cap) / wee
 
 ## Rules encoded
 
-Store before analyse; request neutrality asserted before every paid call and pinned by `calibration.test.ts`; `no_surface` = surface absent, observed, never a fallback trigger; coverage denominator = prompts x entitled engines x scheduled runs in the window; missing stays null; branded prompts count like every prompt; canary and shadow never reach dashboards; fallback only for API engines, never chained, budget-capped ($20 workspace / $300 global per month), all-or-nothing per engine; UTC everywhere; full page HTML never stored; secrets only via `config.ts`.
+Store before analyse; request neutrality asserted before every paid call and pinned by `calibration.test.ts`; `no_surface` = surface absent, observed, never a fallback trigger; coverage denominator = prompts x entitled engines x scheduled runs in the window; missing stays null; every prompt type counts, blended 80 / 10 / 10 (Discovery / Comparison / Branded); canary and shadow never reach dashboards; fallback only for API engines, never chained, budget-capped ($20 workspace / $300 global per month), all-or-nothing per engine; UTC everywhere; full page HTML never stored; secrets only via `config.ts`.
 
 ## Verification status
 

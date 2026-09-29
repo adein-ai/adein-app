@@ -8,7 +8,8 @@ The core metric. Everything else in the product is downstream of it.
 visibility = mentioned answers ÷ analysed answers × 100
 ```
 
-Pure mention rate, the same method Peec uses. Every tracked prompt counts, branded included
+Market Visibility (2026-09-29): the mention rate of each prompt type, blended Discovery 80% /
+Comparison 10% / Branded 10%; a type with no prompts drops out. Every tracked prompt counts, branded included
 (2026-09-29); analysed answers exclude only indeterminate answers. An empty set is null ("not measured yet"), never 0.
 Share of voice is separate: `your mentions ÷ (your mentions + tracked competitors' mentions) × 100`.
 Position is reported on its own (prominence, average rank) and never blended in.
