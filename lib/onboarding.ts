@@ -3,6 +3,7 @@ import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { DEFAULT_PLAN, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { applyDryRunAllowlistGrant } from "@/lib/dry-run-allowlist";
 import { countByClass, promptMixError } from "@/lib/visibility/prompt-class";
 import {
   isBrandedPrompt,
@@ -505,6 +506,14 @@ export async function persistOnboarding(
 
   if (onboardingError) {
     throw new Error("Failed to save onboarding state");
+  }
+
+  // Dry-run accounts on the allow-list get their grant here, so they never see the paywall.
+  // Best effort: a failure leaves a normal account, which the manual grant script can still fix.
+  try {
+    await applyDryRunAllowlistGrant(supabase, workspaceId, userId);
+  } catch (err) {
+    console.error("dry-run allowlist grant failed", err instanceof Error ? err.message : "unknown");
   }
 
   return {
