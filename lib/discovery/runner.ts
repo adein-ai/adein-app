@@ -2,7 +2,7 @@ import { embedTexts } from "@/lib/llm/embeddings";
 import { getWorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
-import { classifyCandidates } from "./classify";
+import { classifyCandidatesDetailed } from "./classify";
 import { citationReverseLookup, type GapCandidate } from "./mining";
 import {
   canonicalPromptForm,
@@ -353,7 +353,7 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
   );
 
   // ── Classification (one batched Haiku call) + relevance gate ─────
-  const classifications = await classifyCandidates(
+  const { classifications, fallbackCount } = await classifyCandidatesDetailed(
     fresh.map((r) => r.promptText),
     {
       brandName: context.brandName,
@@ -365,6 +365,9 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
       audience: kit.targetAudience ?? "",
     }
   );
+  // A prompt scored by the keyword fallback is judged on words alone; the run says so instead of
+  // passing for a complete one.
+  if (fallbackCount > 0) sourcesUnavailable.push("llm_classification");
   const validated = fresh.filter((r) => {
     const c = classifications.get(r.promptText);
     return c !== undefined && c.brandRelevance >= RELEVANCE_REJECT_BELOW;
@@ -553,10 +556,26 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
     });
   }
 
-  if (rows.length > 0) {
+  // Plain insert, checked. The only unique rule on (workspace_id, canonical_prompt) is a partial index
+  // (pending and approved rows), which ON CONFLICT cannot target: the old upsert failed with 42P10 on
+  // every run and nothing was ever saved, while the run still reported candidates as surfaced.
+  const saved = await insertCandidates(supabase, rows);
+  if (saved.error) {
     await supabase
-      .from("prompt_candidates")
-      .upsert(rows, { onConflict: "workspace_id,canonical_prompt", ignoreDuplicates: true });
+      .from("prompt_discovery_runs")
+      .update({
+        status: "failed",
+        failure_reason: `candidates not saved: ${saved.error}`,
+        raw_count: rawCount,
+        dedup_count: deduped.length,
+        validated_count: validated.length,
+        surfaced_count: saved.count,
+        completed_at: new Date().toISOString(),
+        locked_at: null,
+        locked_by: null,
+      })
+      .eq("id", runId);
+    return { ok: false, status: "failed", surfaced: saved.count, error: "Candidates could not be saved" };
   }
 
   // Expire pending candidates not rediscovered for 30 days.
@@ -575,7 +594,7 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
       raw_count: rawCount,
       dedup_count: deduped.length,
       validated_count: validated.length,
-      surfaced_count: rows.length,
+      surfaced_count: saved.count,
       sources_available: sourcesAvailable,
       sources_unavailable: sourcesUnavailable,
       sources_with_no_signal: [],
@@ -585,7 +604,31 @@ async function executeRun(workspaceId: string, runId: string, now: Date): Promis
     })
     .eq("id", runId);
 
-  return { ok: true, status, surfaced: rows.length };
+  return { ok: true, status, surfaced: saved.count };
+}
+
+type InsertClient = { from: (table: string) => { insert: (rows: Array<Record<string, unknown>>) => PromiseLike<{ error: { code?: string; message?: string } | null }> } };
+
+/**
+ * Inserts candidate rows and reports how many were saved. A unique clash (another run saved the same
+ * pending prompt a moment earlier) retries row by row and skips only the clashing rows; any other
+ * error is returned so the run is marked failed rather than reported as surfaced.
+ */
+export async function insertCandidates(
+  supabase: InsertClient,
+  rows: Array<Record<string, unknown>>
+): Promise<{ count: number; error: string | null }> {
+  if (rows.length === 0) return { count: 0, error: null };
+  const { error } = await supabase.from("prompt_candidates").insert(rows);
+  if (!error) return { count: rows.length, error: null };
+  if (error.code !== "23505") return { count: 0, error: error.code ?? error.message ?? "insert failed" };
+  let count = 0;
+  for (const row of rows) {
+    const single = await supabase.from("prompt_candidates").insert([row]);
+    if (!single.error) count += 1;
+    else if (single.error.code !== "23505") return { count, error: single.error.code ?? single.error.message ?? "insert failed" };
+  }
+  return { count, error: null };
 }
 
 /**

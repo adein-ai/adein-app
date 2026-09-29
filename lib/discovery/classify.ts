@@ -50,10 +50,55 @@ const CATEGORIES: Category[] = [
   "Community Questions", "Content Opportunities", "AI-Brainstormed Ideas",
 ];
 
+/**
+ * Prompts per model call. One call for 45+ candidates ran past the output token cap, the JSON came
+ * back cut off, and every prompt fell to the keyword fallback, which rejects anything without a brand
+ * or product word (d'you, 2026-09-29: 45 collected, 1 kept). Small batches keep each answer whole.
+ */
+export const CLASSIFY_BATCH_SIZE = 15;
+
+export interface ClassificationResult {
+  classifications: Map<string, Classification>;
+  /** Prompts scored by the keyword fallback because their model call failed. */
+  fallbackCount: number;
+}
+
+/** Classifies in batches; a failed batch falls back to heuristics on its own, the rest keep the model's scores. */
+export async function classifyCandidatesDetailed(
+  prompts: string[],
+  brand: BrandContext,
+  classifyBatch: (batch: string[], brand: BrandContext) => Promise<Map<string, Classification> | null> = classifyBatchWithModel
+): Promise<ClassificationResult> {
+  const classifications = new Map<string, Classification>();
+  let fallbackCount = 0;
+  for (let i = 0; i < prompts.length; i += CLASSIFY_BATCH_SIZE) {
+    const batch = prompts.slice(i, i + CLASSIFY_BATCH_SIZE);
+    const result = await classifyBatch(batch, brand);
+    for (const prompt of batch) {
+      const modelled = result?.get(prompt);
+      if (modelled) {
+        classifications.set(prompt, modelled);
+      } else {
+        classifications.set(prompt, heuristicClassification(prompt, brand));
+        fallbackCount += 1;
+      }
+    }
+  }
+  return { classifications, fallbackCount };
+}
+
 export async function classifyCandidates(
   prompts: string[],
   brand: BrandContext
 ): Promise<Map<string, Classification>> {
+  return (await classifyCandidatesDetailed(prompts, brand)).classifications;
+}
+
+/** One model call; null when it fails, so the caller falls back for this batch only. */
+async function classifyBatchWithModel(
+  prompts: string[],
+  brand: BrandContext
+): Promise<Map<string, Classification> | null> {
   if (prompts.length === 0) return new Map();
   try {
     const response = await completeJson<{
@@ -112,13 +157,10 @@ export async function classifyCandidates(
         modifiers: Array.isArray(item.modifiers) ? item.modifiers.map(String).slice(0, 6) : [],
       });
     }
-    // Any prompt the model skipped falls back to heuristics.
-    for (const prompt of prompts) {
-      if (!map.has(prompt)) map.set(prompt, heuristicClassification(prompt, brand));
-    }
+    // A prompt the model skipped is left out, so the caller falls back for it and counts it.
     return map;
   } catch {
-    return new Map(prompts.map((p) => [p, heuristicClassification(p, brand)]));
+    return null;
   }
 }
 
