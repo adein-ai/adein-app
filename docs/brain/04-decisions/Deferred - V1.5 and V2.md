@@ -4,6 +4,25 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-09-29): Prompt Discovery limits and pricing by plan
+
+**Founder decision 2026-09-29: Prompt Discovery will be limited and charged differently per plan.
+Recorded now, nothing to build yet.**
+
+- **Cost today:** about 2 to 3 cents per run (Claude Haiku brainstorm plus relevance check in
+  batches of 15, embeddings; Google Autocomplete, Trends and Reddit are free). Competitor scrape in
+  Discover is about 2 to 5 cents each.
+- **Limits today:** one manual run per brand per day (entitlement-gated), one at onboarding, one
+  scheduled weekly; competitor scrape once per competitor per day. Worst case about $0.70 to $1 per
+  brand per month, normal use about 10 to 15 cents.
+- **Options discussed:** (1) plan feature, e.g. Standard weekly automatic plus a few manual runs a
+  month, Pro daily (recommended: the cost is too small to bill per use, daily freshness is an upgrade
+  reason); (2) a paid Prompt Intelligence add-on like the Claude engine add-on; (3) credits, only
+  worth it once more expensive AI features exist.
+- **Mechanism when built:** a per-plan monthly cap on manual runs, the same pattern as the Run Now quota.
+- **Undecided:** the exact per-plan numbers, and which option. Raise with the founder before any
+  V1.5 pricing or packaging work.
+
 ## Deferred (added 2026-09-09) — a dedicated Product Mentions tab
 
 **Founder decision 2026-09-09: build this as its own tab, not as a field inside Mentions.** A
