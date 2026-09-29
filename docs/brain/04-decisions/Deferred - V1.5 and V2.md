@@ -4,6 +4,25 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-09-30): recommendation counts follow the evidence, after the dry run
+
+**Founder decision 2026-09-30: change after the dry run ends, not during it** (so Day 0 and later
+recommendations for the dry-run brands follow one set of rules).
+
+- **Today:** each detector in `lib/opportunities/detectors.ts` has a fixed cap. `MAX_PER_COMPETITOR = 5`
+  actually means at most 5 competitor cards; every dry-run brand tracks at least 5 competitors and is
+  nearly invisible on Discovery, so all 5 always appear. With the single "new brands" card that makes
+  **6 quick wins for every brand**. Only content-gap cards vary (9 to 13), so totals land at 16 to 19.
+  Other caps: citation sites 8, weak topics 4, decay 4, win-backs 5, overall 25 by impact.
+- **Change:** a competitor card only when the gap is real (starting point: the competitor wins at least 3
+  prompts and at least 20% of prompts where the brand is absent, with a show-at-3 / hide-below-2 buffer so
+  cards do not flicker between scans); drop per-detector caps except as sanity limits and let the top 25 by
+  impact decide; rename the cap so it says what it does.
+- **Why:** counts that differ by brand carry meaning in the product and in demos; identical counts read as
+  templated.
+- **Risks noted:** some brands may see 0 to 2 quick wins (honest, but can feel empty); thresholds are a
+  judgement call, so set them from dry-run data rather than guessing.
+
 ## Deferred (added 2026-09-29): Prompt Discovery limits and pricing by plan
 
 **Founder decision 2026-09-29: Prompt Discovery will be limited and charged differently per plan.
