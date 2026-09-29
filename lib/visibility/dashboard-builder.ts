@@ -19,6 +19,7 @@ import {
   competitorPositionInSample,
   isCompetitorColdStart,
 } from "./parser";
+import { meanOf as meanPosition, rateOf, weightedByClass } from "./prompt-class";
 import type {
   VisibilityAggregateResult,
   VisibilitySampleInput,
@@ -52,6 +53,8 @@ export interface BuiltRankingRow {
   change: number;
   /** null when the row has no scoreable data — never render it as a zero. */
   visibility: number | null;
+  /** Share of analysed answers naming this brand first, 0..100, blended by prompt class. */
+  firstMentionShare: number | null;
   sov?: number | null;
   isYou?: boolean;
   /** True until requiredDays of data exist, value shown, flagged as early. */
@@ -107,12 +110,24 @@ export function buildRankingFromSamples(input: {
   trackedPlatforms?: PlatformList;
   now?: Date;
 }): BuiltRankingRow[] {
-  // Visibility here is the share of analysed answers that name the entity: the same quantity as the
-  // headline. The retired 0.5/0.3/0.2 composite made this table read 45.8 beside a 40% headline
-  // (founder call 2026-09-14).
-  const eligibleCount = input.samples.filter((s) => !s.indeterminate).length;
-  const rateOf = (mentions: number): number | null =>
-    eligibleCount > 0 ? Math.round((mentions / eligibleCount) * 10000) / 100 : null;
+  // Visibility here is the same quantity as the headline: each prompt class's share of analysed
+  // answers that name the entity, blended 80 / 10 / 10 (2026-09-29). Average position is blended
+  // the same way.
+  const eligible = input.samples.filter((s) => !s.indeterminate);
+  const visibilityOf = (named: (s: VisibilitySampleInput) => boolean): number | null => {
+    const value = weightedByClass(eligible, (s) => s.promptClass, (group) => rateOf(group, named)).value;
+    return value === null ? null : Math.round(value * 100) / 100;
+  };
+  const positionOf = (positionIn: (s: VisibilitySampleInput) => number | null): number => {
+    const value = weightedByClass(eligible, (s) => s.promptClass, (group) => meanPosition(group.map(positionIn))).value;
+    return value === null ? 0 : Math.round(value * 10) / 10;
+  };
+  // First mention: named first in the answer, over every analysed answer (absences count), blended
+  // by prompt class like Visibility. Replaces average position in the ranking table (2026-09-29).
+  const firstMentionOf = (positionIn: (s: VisibilitySampleInput) => number | null): number | null => {
+    const value = weightedByClass(eligible, (s) => s.promptClass, (group) => rateOf(group, (s) => positionIn(s) === 1)).value;
+    return value === null ? null : Math.round(value * 100) / 100;
+  };
 
   const brandMentions = input.samples.filter(
     (s) => s.brandMentioned && !s.indeterminate
@@ -134,16 +149,6 @@ export function buildRankingFromSamples(input: {
   const sovOf = (mentions: number): number | null =>
     sovPct(mentions, totalMentions);
 
-  const brandPositions = input.samples
-    .filter((s) => s.brandMentioned && !s.indeterminate)
-    .map((s) => s.position)
-    .filter((p): p is number => p !== null && p > 0);
-  const meanOf = (positions: number[]): number =>
-    positions.length > 0
-      ? Math.round(
-          (positions.reduce((sum, p) => sum + p, 0) / positions.length) * 10
-        ) / 10
-      : 0;
 
   // Palette slot 0 is always the brand, competitors take 1..n in list order,
   // so this surface and the stored ranking rows agree on colour.
@@ -154,9 +159,10 @@ export function buildRankingFromSamples(input: {
     color: "#138A7E",
     colorIndex: 0,
     mentions: brandMentions,
-    position: meanOf(brandPositions),
+    position: positionOf((s) => (s.brandMentioned ? s.position : null)),
     change: 0,
-    visibility: rateOf(brandMentions),
+    visibility: visibilityOf((s) => s.brandMentioned),
+    firstMentionShare: firstMentionOf((s) => (s.brandMentioned ? s.position : null)),
     sov: sovOf(brandMentions),
     isYou: true,
   };
@@ -167,10 +173,6 @@ export function buildRankingFromSamples(input: {
     const dataDays = competitorDaysOfData(input.samples, item.name);
     const insufficient = dataDays < COMPETITOR_COLD_START_DAYS;
 
-    const competitorPositions = input.samples
-      .filter((s) => !s.indeterminate && competitorMentionedInSample(s, item.name))
-      .map((s) => competitorPositionInSample(s, item.name))
-      .filter((p): p is number => p !== null);
 
     return {
       rank: 0,
@@ -179,11 +181,16 @@ export function buildRankingFromSamples(input: {
       color: "#79BBB2",
       colorIndex: index + 1,
       mentions: competitorMentionCounts[index],
-      position: meanOf(competitorPositions),
+      position: positionOf((s) =>
+        competitorMentionedInSample(s, item.name) ? competitorPositionInSample(s, item.name) : null
+      ),
       change: 0,
       // A competitor we could not score is unknown, not a zero — a fabricated
       // 0.0% drags it into the quadrant's Laggers corner it never earned.
-      visibility: rateOf(competitorMentionCounts[index]),
+      visibility: visibilityOf((s) => competitorMentionedInSample(s, item.name)),
+      firstMentionShare: firstMentionOf((s) =>
+        competitorMentionedInSample(s, item.name) ? competitorPositionInSample(s, item.name) : null
+      ),
       sov: sovOf(competitorMentionCounts[index]),
       insufficientData: insufficient,
       dataDays,
@@ -345,14 +352,10 @@ export function buildPlatformScoresFromSamples(
     }
 
     const aggregate = aggregateByPlatform(samples, platform, slice);
-    const mentioned = platformSamples.filter((s) => s.brandMentioned);
-    const positions = mentioned
-      .map((s) => s.position)
-      .filter((p): p is number => p !== null);
-    const avgPosition =
-      positions.length > 0
-        ? positions.reduce((a, b) => a + b, 0) / positions.length
-        : null;
+    // Blended 80 / 10 / 10 by prompt class, like the headline.
+    const avgPosition = weightedByClass(platformSamples, (s) => s.promptClass, (group) =>
+      meanPosition(group.map((s) => (s.brandMentioned ? s.position : null)))
+    ).value;
     // The engine ran, but its slice can still be unscoreable — keep that null
     // rather than reporting a zero it never earned.
     //

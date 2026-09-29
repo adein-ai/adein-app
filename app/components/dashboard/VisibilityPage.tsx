@@ -1,5 +1,7 @@
 "use client";
 
+import { ClassBreakdownDetails } from "@/app/components/dashboard/ClassBreakdownDetails";
+import { layoutQuadrantLabels } from "@/lib/visibility/quadrant-labels";
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { classifySourceType, SOURCE_TYPE_LABELS } from "@/lib/source-types";
 import type { PlatformFilter } from "@/lib/dashboard-ui";
@@ -305,6 +307,10 @@ function HeadlineBand({ viewData, dateRangeLabel }: { viewData: DashboardPayload
         : `${viewData.deltaDisplay.label === "up" ? "▲" : "▼"} ${Math.abs(delta).toFixed(1)} pts vs previous`
     );
   }
+  // The parts behind the figure shown: the selected engine's when an engine is filtered.
+  const byClass = v3?.engineFilter
+    ? v3.roster.find((tile) => tile.engine === v3.engineFilter?.engine)?.byClass ?? null
+    : v3?.visibilityByClass ?? null;
   const scopeLabel = v3?.reportingScope?.label ?? dateRangeLabel;
   const missing = v3 && !v3.engineFilter && v3.coverage.ratio !== null && v3.coverage.ratio < 1 ? missingEnginesCopy(v3.roster) : null;
 
@@ -325,6 +331,11 @@ function HeadlineBand({ viewData, dateRangeLabel }: { viewData: DashboardPayload
       <div className="rd-bar vz-prog" role="img" aria-label={score === null ? "No data" : `Visibility ${Math.round(score)} percent`}>
         {score !== null ? <i style={{ width: `${Math.min(100, Math.max(0, score))}%` }} /> : null}
       </div>
+      {score !== null && byClass ? (
+        <div style={{ marginTop: 10 }}>
+          <ClassBreakdownDetails byClass={byClass} />
+        </div>
+      ) : null}
       {score === null && viewData.confidence.message ? (
         <p className="vz-note" style={{ marginTop: 12 }}>{viewData.confidence.message}</p>
       ) : null}
@@ -355,6 +366,11 @@ const T_T = 20;
 const T_B = 32;
 
 /** A step that gives 3 to 6 evenly spaced tick labels for a value span. */
+/** "2026-10-01" as "Oct 1", read in UTC like the trend's own labels. */
+function shortDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 function niceStep(span: number): number {
   for (const step of [1, 2, 5, 10, 20, 25, 50]) {
     if (span / step <= 5) return step;
@@ -389,10 +405,20 @@ function TrendBlock({ viewData }: { viewData: DashboardPayload }) {
 
   const plotW = T_W - T_L - T_R;
   const plotH = T_H - T_T - T_B;
-  const xAt = (i: number) => T_L + (trend.length === 1 ? plotW / 2 : (i / (trend.length - 1)) * plotW);
+  // Dates the next readings are due, after the newest one plotted. A lone reading gets one empty slot
+  // to its left so its horizon band has room to fade in.
+  const lastDate = trend[trend.length - 1].date;
+  const upcoming = (viewData.v3?.upcomingReadings ?? []).filter((day) => day > lastDate).slice(0, 4);
+  const lead = trend.length === 1 && upcoming.length > 0 ? 1 : 0;
+  const slots = lead + trend.length + upcoming.length;
+  const xAt = (i: number) => T_L + (slots === 1 ? plotW / 2 : (i / (slots - 1)) * plotW);
   const yAt = (v: number) => T_T + plotH - ((v - lo) / (hi - lo)) * plotH;
-  const pts = trend.map((p, i) => ({ ...p, x: xAt(i), y: yAt(p.score) }));
+  const pts = trend.map((p, i) => ({ ...p, x: xAt(lead + i), y: yAt(p.score) }));
   const last = pts[pts.length - 1];
+  const next = upcoming.map((day, i) => ({ day, label: shortDay(day), x: xAt(lead + trend.length + i) }));
+  const horizon = pts.length === 1 && lead === 1;
+  // The value chip sits above the newest point, clear of the line carried forward to the next readings.
+  const chipY = last.y - 36 < T_T - 12 ? last.y + 12 : last.y - 36;
   const hasLine = pts.length > 1;
   const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const area = `${line} L${last.x.toFixed(1)},${T_T + plotH} L${pts[0].x.toFixed(1)},${T_T + plotH} Z`;
@@ -413,6 +439,14 @@ function TrendBlock({ viewData }: { viewData: DashboardPayload }) {
             <stop offset="0%" style={{ stopColor: "var(--rd-vis)", stopOpacity: 0.22 }} />
             <stop offset="100%" style={{ stopColor: "var(--rd-vis)", stopOpacity: 0 }} />
           </linearGradient>
+          {/* Mask ramp: white is fully shown, so the band and line fade in from the left edge. */}
+          <linearGradient id="vz-fadein" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#fff" stopOpacity={0} />
+            <stop offset="100%" stopColor="#fff" stopOpacity={1} />
+          </linearGradient>
+          <mask id="vz-fademask">
+            <rect x={T_L} y={T_T} width={Math.max(0, last.x - T_L)} height={plotH + 2} fill="url(#vz-fadein)" />
+          </mask>
         </defs>
         {ticks.map((t) => (
           <g key={t}>
@@ -426,6 +460,22 @@ function TrendBlock({ viewData }: { viewData: DashboardPayload }) {
             <path d={line} className="vz-line" />
           </>
         ) : null}
+        {horizon ? (
+          <g mask="url(#vz-fademask)">
+            <rect x={T_L} y={last.y} width={last.x - T_L} height={T_T + plotH - last.y} fill="url(#vz-area)" />
+            <line x1={T_L} x2={last.x} y1={last.y} y2={last.y} className="vz-line" />
+          </g>
+        ) : null}
+        {next.length > 0 ? (
+          <g>
+            <line x1={last.x} x2={next[next.length - 1].x} y1={last.y} y2={last.y} className="vz-ahead" />
+            {next.map((n) => (
+              <circle key={n.day} cx={n.x} cy={last.y} r={4} className="vz-next">
+                <title>{`Next reading due ${n.label}`}</title>
+              </circle>
+            ))}
+          </g>
+        ) : null}
         {markers.map((m) => (
           <g key={`${m.date}-${m.title}`} className="vz-marker">
             <title>{m.title}</title>
@@ -438,12 +488,13 @@ function TrendBlock({ viewData }: { viewData: DashboardPayload }) {
             <title>{`${p.label}: ${p.score}%`}</title>
           </circle>
         ))}
+        <circle cx={last.x} cy={last.y} r={5} className="vz-pulse" aria-hidden="true" />
         <circle cx={last.x} cy={last.y} r={4.5} className="vz-end">
           <title>{`${last.label}: ${last.score}%`}</title>
         </circle>
         <g>
-          <rect x={last.x + 10} y={last.y - 12} width={chipW} height={24} rx={6} className="vz-chip" />
-          <text x={last.x + 10 + chipW / 2} y={last.y + 4} textAnchor="middle" className="vz-chiptx">
+          <rect x={last.x - chipW / 2} y={chipY} width={chipW} height={24} rx={12} className="vz-chip" />
+          <text x={last.x} y={chipY + 16} textAnchor="middle" className="vz-chiptx">
             {formatScorePercent(last.score, last.score % 1 === 0 ? 0 : 1)}
           </text>
         </g>
@@ -454,9 +505,20 @@ function TrendBlock({ viewData }: { viewData: DashboardPayload }) {
             </text>
           ) : null
         )}
+        {next.map((n) => (
+          <text key={`${n.day}-x`} x={n.x} y={T_H - 8} textAnchor="middle" className="vz-tick vz-tick-next">
+            {n.label}
+          </text>
+        ))}
       </svg>
       {!hasLine ? (
-        <p className="vz-note vz-chartnote">One reading so far. The line appears once there is a second.</p>
+        <p className="vz-note vz-chartnote">
+          {next.length > 0
+            ? `One reading so far. Next reading ${next[0].label}.`
+            : "One reading so far. The line appears once there is a second."}
+        </p>
+      ) : next.length > 0 ? (
+        <p className="vz-note vz-chartnote">Next reading {next[0].label}.</p>
       ) : null}
       {markers.length > 0 ? (
         <p className="vz-note vz-chartnote">
@@ -842,7 +904,20 @@ const Q_Y1 = Q_H - 52;
 const Q_PW = Q_X1 - Q_X0;
 const Q_PH = Q_Y1 - Q_Y0;
 const Q_TICKS = [0, 25, 50, 75, 100];
-const Q_FLIP = 0.62;
+/** Competitor colours, tokens only; the brand always draws in the accent. Same slots as the payload's colorIndex. */
+const Q_SERIES = ["--dv-rank", "--dv-cit", "--dv-sov", "--dv-blue", "--dv-vis"];
+/** Corner captions, kept clear of name pills. */
+const Q_CORNER_BOXES = [
+  { x: Q_X0 + 8, y: Q_Y0 + 6, w: 100, h: 22 },
+  { x: Q_X1 - 76, y: Q_Y0 + 6, w: 68, h: 22 },
+  { x: Q_X0 + 8, y: Q_Y1 - 28, w: 70, h: 22 },
+  { x: Q_X1 - 96, y: Q_Y1 - 28, w: 88, h: 22 },
+];
+
+function quadrantColor(row: DashboardQuadrantRow): string {
+  if (row.isBrand) return "var(--rd-acc)";
+  return `var(${Q_SERIES[Math.max(0, row.colorIndex - 1) % Q_SERIES.length]})`;
+}
 
 const clamp100 = (v: number) => Math.max(0, Math.min(100, v));
 const qx = (v: number) => Q_X0 + (clamp100(v) / 100) * Q_PW;
@@ -871,6 +946,21 @@ function Quadrant({ quadrant }: { quadrant: DashboardQuadrantRow[] }) {
     return counts.size === 1 ? [...counts][0] : null;
   }, [quadrant]);
   const you = plotted.find((r) => r.isBrand) ?? null;
+  // Every name in its own pill, placed so no two pills, points or corner captions overlap.
+  const labels = useMemo(
+    () =>
+      layoutQuadrantLabels(
+        plotted.map((p) => ({
+          key: p.name,
+          text: p.name,
+          px: qx(p.visibility),
+          py: qy(p.positionStrength),
+          priority: p.isBrand,
+        })),
+        { bounds: { x: Q_X0 + 4, y: Q_Y0 + 4, w: Q_PW - 8, h: Q_PH - 8 }, obstacles: Q_CORNER_BOXES }
+      ),
+    [plotted]
+  );
 
   if (quadrant.length === 0) {
     return <div className="rd-cd rd-empty">Run a scan to plot the quadrant.</div>;
@@ -918,19 +1008,51 @@ function Quadrant({ quadrant }: { quadrant: DashboardQuadrantRow[] }) {
           Position strength
         </text>
 
+        {plotted.map((p, i) => {
+          const label = labels[i];
+          if (!label?.leader) return null;
+          return (
+            <line
+              key={`leader-${p.name}`}
+              x1={qx(p.visibility)}
+              y1={qy(p.positionStrength)}
+              x2={label.lx}
+              y2={label.ly}
+              className="vz-leader"
+              style={{ stroke: quadrantColor(p) }}
+            />
+          );
+        })}
         {plotted.map((p) => {
           const x = qx(p.visibility);
           const y = qy(p.positionStrength);
-          const flip = x > Q_X0 + Q_PW * Q_FLIP;
           return (
-            <g key={p.name}>
+            <g key={`pt-${p.name}`}>
               <title>{`${p.name}: ${p.visibility}% visibility, position strength ${p.positionStrength}, ${cornerFor(p.visibility, p.positionStrength)}`}</title>
               {p.isBrand ? <circle cx={x} cy={y} r={15} className="vz-halo" /> : null}
-              <circle cx={x} cy={y} r={p.isBrand ? 8 : 6} className={p.isBrand ? "vz-pt you" : "vz-pt"} />
+              <circle cx={x} cy={y} r={p.isBrand ? 8 : 6} className={p.isBrand ? "vz-pt you" : "vz-pt"} style={{ fill: quadrantColor(p) }} />
+            </g>
+          );
+        })}
+        {plotted.map((p, i) => {
+          const label = labels[i];
+          if (!label) return null;
+          const color = quadrantColor(p);
+          return (
+            <g key={`label-${p.name}`} aria-hidden="true">
+              <rect
+                x={label.x}
+                y={label.y}
+                width={label.w}
+                height={label.h}
+                rx={label.h / 2}
+                className="vz-pill"
+                style={{ fill: `color-mix(in srgb, ${color} 22%, var(--rd-card))`, stroke: color }}
+              />
               <text
-                x={flip ? x - 14 : x + 14}
-                y={y + 4}
-                textAnchor={flip ? "end" : "start"}
+                x={label.x + label.w / 2}
+                y={label.y + label.h / 2 + 4}
+                textAnchor="middle"
                 className={p.isBrand ? "vz-plab you" : "vz-plab"}
               >
                 {p.name}

@@ -11,6 +11,7 @@
 // Both are reported to two decimal places. That is a presentation choice for a stable-looking
 // number, not a claim of precision: at ~360 answers the smallest possible move is 0.28 points,
 // so the second decimal cannot change on its own. Sample counts travel with every figure.
+import { rateOf, weightedByClass, type ClassBreakdown, type PromptClass } from "../prompt-class";
 
 /** One analysed answer, already filtered to the reporting window and the selected prompts. */
 export interface AnswerObservation {
@@ -22,13 +23,17 @@ export interface AnswerObservation {
   position: number | null;
   /** Informational only: branded prompts count in visibility like every other prompt (2026-09-29). */
   branded: boolean;
+  /** Market Visibility class; absent reads as Discovery. */
+  promptClass?: PromptClass;
 }
 
 export interface VisibilityResult {
-  /** mentionedAnswers / analysedAnswers x 100, or null when nothing was analysed. */
+  /** Market Visibility: each class's mention rate blended 80 / 10 / 10; null when nothing was analysed. */
   visibility: number | null;
   mentionedAnswers: number;
   analysedAnswers: number;
+  /** Mention rate per prompt class, 0..100. */
+  byClass: ClassBreakdown;
 }
 
 export interface ProminenceResult {
@@ -55,13 +60,15 @@ export function computeVisibility(answers: AnswerObservation[]): VisibilityResul
   const scope = discoveryAnswers(answers);
   const analysedAnswers = scope.length;
   const mentionedAnswers = scope.filter((a) => a.mentioned).length;
+  const weighted = weightedByClass(scope, (a) => a.promptClass, (group) => rateOf(group, (a) => a.mentioned));
   if (analysedAnswers === 0) {
-    return { visibility: null, mentionedAnswers: 0, analysedAnswers: 0 };
+    return { visibility: null, mentionedAnswers: 0, analysedAnswers: 0, byClass: weighted.byClass };
   }
   return {
-    visibility: (mentionedAnswers / analysedAnswers) * 100,
+    visibility: weighted.value,
     mentionedAnswers,
     analysedAnswers,
+    byClass: weighted.byClass,
   };
 }
 

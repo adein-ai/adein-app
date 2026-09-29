@@ -2,7 +2,7 @@ import { SCORE_VERSION_V2 } from "./constants";
 import { countDistinctDays, computeConfidence } from "./confidence";
 import { activeScoreVersion, resolveTrackedPlatforms } from "./config";
 import { competitorMentionedInSample, competitorPositionInSample } from "./parser";
-import { computeMentionRate } from "./scoring";
+import { emptyBreakdown, rateOf, weightedByClass } from "./prompt-class";
 import type {
   VisibilityAggregateFilters,
   VisibilityAggregateOptions,
@@ -77,6 +77,7 @@ export function aggregateVisibility(
       message: confidenceResult.message,
       trackedLlmCount: trackedPlatforms.length,
       llmsWithMention: 0,
+      byClass: emptyBreakdown(),
     };
   }
 
@@ -98,15 +99,16 @@ export function aggregateVisibility(
     }
   }
 
+  // Market Visibility (2026-09-29): the mention rate of each prompt class, blended 80 / 10 / 10.
+  const weighted = weightedByClass(eligible, (s) => s.promptClass, (group) => rateOf(group, (s) => s.brandMentioned));
   const components = {
-    mentionRate: computeMentionRate(mentioned.length, eligible.length),
+    mentionRate: weighted.value ?? 0,
   };
 
   return {
-    // Visibility = mentioned answers / analysed answers x 100 (founder ruling 2026-09-08). Every
+    // Visibility = the 80 / 10 / 10 blend of each prompt class's mention rate (2026-09-29). Every
     // surface that reads `score` (topics, matrix, competitors, insights, opportunities, task
-    // attribution) therefore shows the same quantity as the headline. The 0.5/0.3/0.2 composite
-    // that used to live here was removed on 2026-09-14.
+    // attribution) therefore shows the same quantity as the headline.
     score: Number(components.mentionRate.toFixed(2)),
     scoreVersion: activeScoreVersion(),
     components,
@@ -117,6 +119,7 @@ export function aggregateVisibility(
     message: confidenceResult.message,
     trackedLlmCount,
     llmsWithMention,
+    byClass: weighted.byClass,
   };
 }
 

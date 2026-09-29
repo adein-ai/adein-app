@@ -67,7 +67,8 @@ function row(spec: RowSpec = {}): V3ReadRow {
   } as unknown as V3ReadRow;
 }
 
-// A cohort with a known answer: 4 of 9 eligible answers (branded included) mention Acme = 44.44%.
+// A cohort with a known answer: 4 of 9 eligible answers mention Acme. Discovery 3 of 8 = 37.5%,
+// Branded 1 of 1 = 100%, no Comparison prompt, so Visibility = (0.8 x 37.5 + 0.1 x 100) / 0.9 = 44.44%.
 function cohort() {
   const rows = [
     row({ mentioned: true, position: 1, competitors: ["Rival"] }),
@@ -84,10 +85,6 @@ function cohort() {
   return cohortFromRows(rows, new Map(), { start: null, end: null, batchKey: "batch-1" });
 }
 
-function pct(mentioned: number, analysed: number): number {
-  return Number(((mentioned / analysed) * 100).toFixed(2));
-}
-
 test("every comparable surface reports the same numerator, denominator and percentage", () => {
   const c = cohort();
   const win = coveringWindowDays(c.samples, NOW);
@@ -98,13 +95,15 @@ test("every comparable surface reports the same numerator, denominator and perce
   assert.equal(headline.analysedAnswers, 9, "fixture sanity: 9 eligible");
   const NUM = headline.mentionedAnswers;
   const DEN = headline.analysedAnswers;
-  const PCT = pct(NUM, DEN);
+  const PCT = Number(headline.visibility!.toFixed(2));
+  assert.equal(PCT, 44.44, "fixture sanity: 80 / 10 / 10 blend");
+  assert.deepEqual(headline.byClass, { discovery: 37.5, comparison: null, branded: 100 });
 
   // Visibility-page headline aggregate.
   const agg = aggregateVisibility(c.samples, { windowDays: win, now: NOW });
   assert.equal(agg.eligibleCount, DEN, "aggregate denominator");
-  assert.equal(Math.round((agg.score! / 100) * agg.eligibleCount), NUM, "aggregate numerator");
   assert.equal(agg.score, PCT, "aggregate percentage");
+  assert.deepEqual(agg.byClass, headline.byClass, "aggregate class breakdown");
 
   // Overview ranking row.
   const ranking = buildRankingFromSamples({

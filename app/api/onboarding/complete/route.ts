@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     const message =
       err instanceof Error ? err.message : "Failed to complete onboarding";
     const status =
-      /prompt limit/i.test(message) || message.includes("required")
+      /prompt (mix )?limit/i.test(message) || message.includes("required")
         ? 400
         : 500;
     return NextResponse.json({ error: message }, { status });

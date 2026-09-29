@@ -26,6 +26,8 @@ import type {
 } from "@/lib/types";
 import { aggregateByPlatform, aggregateVisibility } from "../aggregator";
 import type { VisibilitySampleInput } from "../types";
+import { promptClassFromFlag } from "./prompt-classifier";
+import { rateOf, weightedByClass } from "../prompt-class";
 import {
   ANALYSIS_VERSION,
   COLLECTION_METHOD_LABELS,
@@ -216,6 +218,7 @@ export function rowToSample(row: V3ReadRow, topic: string): VisibilitySampleInpu
     collectionMethod: raw.collection_method,
     sourceId: raw.id,
     sentiment: analysis?.brand_sentiment ?? null,
+    promptClass: promptClassFromFlag(raw.is_branded, raw.prompt_text),
   };
 }
 
@@ -456,8 +459,9 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
             now: input.now,
           })
         : null;
-    const mentionRate =
-      eligible.length > 0 ? eligible.filter((s) => s.brandMentioned).length / eligible.length : null;
+    // Market Visibility: each prompt class's mention rate, blended 80 / 10 / 10 (2026-09-29).
+    const weighted = weightedByClass(eligible, (s) => s.promptClass, (group) => rateOf(group, (s) => s.brandMentioned));
+    const mentionRate = eligible.length > 0 && weighted.value !== null ? weighted.value / 100 : null;
 
     // Founder ruling: the customer-visible visibility number IS the mention rate. The tile used to
     // print the retired composite (0.5*mentionRate + 0.3*positionQuality + 0.2*llmCoverage) as its
@@ -488,6 +492,7 @@ export function buildEngineTiles(input: TileInput): V3EngineTile[] {
       previewLabel,
       score: headlineRate,
       mentionRate,
+      byClass: weighted.byClass,
       sampleCount: primaryRows.length,
       expectedCount: collectable.has(engine) ? expectedPerEngine : 0,
       lastObservedAt: latest?.raw.generated_at ?? null,

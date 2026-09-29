@@ -3,8 +3,10 @@ import { domainOf } from "@/lib/domain-verification";
 import { isSafePublicUrl, normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { DEFAULT_PLAN, promptQuotaForPlan, type WorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { countByClass, promptMixError } from "@/lib/visibility/prompt-class";
 import {
   isBrandedPrompt,
+  promptClassFromFlag,
   resolveLanguageCode,
   resolveMarketCode,
 } from "@/lib/visibility/v3/prompt-classifier";
@@ -395,6 +397,13 @@ export async function persistOnboarding(
     competitorNames: competitors.map((item) => item.companyName),
   };
   const brandedFlags = prompts.map((prompt) => isBrandedPrompt(prompt.text, brandedContext));
+  // Prompt mix (2026-09-29): at least 50% Discovery, at most 25% Branded, at most 25% Comparison.
+  const mixError = promptMixError(
+    countByClass(prompts.map((prompt, index) => promptClassFromFlag(brandedFlags[index], prompt.text)))
+  );
+  if (mixError) {
+    throw new Error(mixError);
+  }
 
   await supabase.from("social_profiles").delete().eq("workspace_id", workspaceId);
   if (socials.length > 0) {

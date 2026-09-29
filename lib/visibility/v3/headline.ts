@@ -11,6 +11,7 @@ import { computeProminence, computeVisibility, smoothProminence, type AnswerObse
 import type { V3ActiveBatch, V3EngineTile, V3PublishedPoint } from "@/lib/types";
 import type { CandidateHeadline } from "./publication";
 import { analysisIndeterminate, isObservedRow, isOpenRunStatus, splitSeries, type V3ReadRow } from "./read-model";
+import { promptClassFromFlag } from "./prompt-classifier";
 
 /**
  * Every stored row (any status) of the settled scheduled batches, the batches a published
@@ -63,6 +64,7 @@ export function toObservations(rows: V3ReadRow[]): AnswerObservation[] {
       mentioned,
       position: mentioned ? row.analysis?.brand_position ?? null : null,
       branded: Boolean(row.raw.is_branded),
+      promptClass: promptClassFromFlag(row.raw.is_branded, row.raw.prompt_text),
     });
   }
   return observations;
@@ -221,6 +223,7 @@ export function buildRunSeries(
       methodologyVersion: METHODOLOGY_VERSION,
       batchKey: batchId,
       verifiedAt: end,
+      byClass: visibility.byClass,
     });
   }
   points.sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
@@ -278,6 +281,7 @@ export function applyLiveEngineResults(
       method: method ?? tile.method,
       score: result.visibility,
       mentionRate: result.visibility / 100,
+      byClass: result.byClass,
       sampleCount: result.analysedAnswers,
       lastObservedAt: latest ?? tile.lastObservedAt,
       liveState: "updated",

@@ -11,6 +11,10 @@ import { buildAliasList } from "@/lib/visibility/parser";
 import { applyLiveEngineResults, buildFreshCheck, toObservations } from "@/lib/visibility/v3/headline";
 import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import { computeVisibility } from "@/lib/visibility/v3/metrics";
+import { meanOf, weightedByClass, type PromptClass } from "@/lib/visibility/prompt-class";
+import { promptClassFromFlag } from "@/lib/visibility/v3/prompt-classifier";
+import { isPurchasingPaused } from "@/lib/visibility/v3/admin-controls";
+import { DRY_RUN_SCAN_DAYS, dryRunStartDay } from "@/lib/visibility/v3/dry-run";
 import {
   loadOpenVerification,
 } from "@/lib/visibility/v3/headline-store";
@@ -303,7 +307,7 @@ type CompetitorDetail = {
 };
 
 function competitorDetailsFor(
-  promptRows: Array<{ competitorDetails?: CompetitorDetail[] }>,
+  promptRows: Array<{ competitorDetails?: CompetitorDetail[]; promptClass?: PromptClass }>,
   name: string
 ): CompetitorDetail[] {
   return promptRows.flatMap((row) =>
@@ -313,18 +317,33 @@ function competitorDetailsFor(
   );
 }
 
-/** 0-100 rank quality from answer-level ranks: average of 100 ÷ rank.
+/** 0-100 rank quality from answer-level ranks: average of 100 ÷ rank, unrounded.
  *  null — never 0 — when no answer placed the competitor. */
-function positionStrengthFromDetails(
-  details: CompetitorDetail[]
-): number | null {
+function rankQuality(details: CompetitorDetail[]): number | null {
   const positions = details
     .map((d) => d.position)
     .filter((p): p is number => typeof p === "number" && p > 0);
   if (positions.length === 0) return null;
-  return Math.round(
-    positions.reduce((sum, p) => sum + 100 / p, 0) / positions.length
-  );
+  return positions.reduce((sum, p) => sum + 100 / p, 0) / positions.length;
+}
+
+/** Rank quality, rounded. */
+function positionStrengthFromDetails(
+  details: CompetitorDetail[]
+): number | null {
+  const quality = rankQuality(details);
+  return quality === null ? null : Math.round(quality);
+}
+
+/** Rank quality per prompt class, blended 80 / 10 / 10 (2026-09-29). Unclassed rows read as Discovery. */
+function weightedPositionStrength(
+  promptRows: Array<{ competitorDetails?: CompetitorDetail[]; promptClass?: PromptClass }>,
+  name: string
+): number | null {
+  const value = weightedByClass(promptRows, (row) => row.promptClass, (group) =>
+    rankQuality(competitorDetailsFor(group, name))
+  ).value;
+  return value === null ? null : Math.round(value);
 }
 
 function pct(part: number, total: number): number {
@@ -462,6 +481,37 @@ function buildCompetitorRadar(params: {
   };
 }
 
+function addUtcDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * When the trend will next move, for the chart's upcoming markers. Dry-run brands scan on fixed days
+ * after their first scan; every other workspace is monitored daily, so the next three days. Nothing
+ * is promised for a workspace that is paused or has no engine to scan, or when the schedule cannot
+ * be read.
+ */
+async function upcomingReadings(input: {
+  workspaceId: string;
+  dryRun: boolean;
+  scanning: boolean;
+  now: Date;
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>> | null;
+}): Promise<string[]> {
+  if (!input.scanning || !input.supabase) return [];
+  const today = input.now.toISOString().slice(0, 10);
+  try {
+    if (await isPurchasingPaused(input.workspaceId, input.supabase)) return [];
+    if (!input.dryRun) return [1, 2, 3].map((days) => addUtcDays(today, days));
+    const start = await dryRunStartDay(input.supabase, input.workspaceId);
+    if (!start) return [];
+    // Today stays in the list until its scan has a reading; the chart drops dates it already plots.
+    return DRY_RUN_SCAN_DAYS.map((days) => addUtcDays(start, days)).filter((day) => day >= today).slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
 /** D2 quadrant scatter: Visibility (x) x position strength (y). Every tracked
  *  competitor plus the brand — uncapped, unlike the radar's top-3 slice. Both
  *  axes stay null when unknown so a point is dropped rather than parked at the
@@ -486,7 +536,7 @@ function buildQuadrantRows(params: {
   promptCount: number;
   competitors: { name: string }[];
   samples: VisibilitySampleInput[];
-  promptRows: Array<{ competitorDetails?: CompetitorDetail[] }>;
+  promptRows: Array<{ competitorDetails?: CompetitorDetail[]; promptClass?: PromptClass }>;
   windowDays: number;
 }): DashboardQuadrantRow[] {
   const brandRow: DashboardQuadrantRow = {
@@ -521,9 +571,7 @@ function buildQuadrantRows(params: {
           aggregate.score === null
             ? null
             : Math.round(aggregate.components.mentionRate),
-        positionStrength: positionStrengthFromDetails(
-          competitorDetailsFor(params.promptRows, name)
-        ),
+        positionStrength: weightedPositionStrength(params.promptRows, name),
         promptCount: params.promptCount,
         isBrand: false,
         colorIndex: competitorColorIndex(index),
@@ -1193,9 +1241,13 @@ async function loadV3DashboardPayload(
     evidence: evidenceExcerpt(row),
     citedUrls: (row.raw.citations ?? []).map((c) => c.url),
   });
-  const promptResults = discoveryRows.map((row) => ({ row, result: promptResultOf(row) }));
+  const promptResults = discoveryRows.map((row) => ({
+    row,
+    result: promptResultOf(row),
+    promptClass: promptClassFromFlag(row.raw.is_branded, row.raw.prompt_text),
+  }));
 
-  const promptAnalysis: DashboardPromptAnalysisRow[] = promptResults.map(({ row, result }) => ({
+  const promptAnalysis: DashboardPromptAnalysisRow[] = promptResults.map(({ row, result, promptClass }) => ({
     id: row.raw.id,
     platform: row.raw.engine,
     prompt: result.prompt,
@@ -1208,23 +1260,23 @@ async function loadV3DashboardPayload(
     evidence: result.evidence,
     ...promptRowTextState(row),
     competitors: result.competitors,
+    promptClass,
   }));
 
-  const mentionedPositions = samples
-    .filter((s) => s.brandMentioned && !s.indeterminate)
-    .map((s) => s.position)
-    .filter((p): p is number => p !== null && p > 0);
-  const avgPosition =
-    mentionedPositions.length > 0
-      ? mentionedPositions.reduce((a, b) => a + b, 0) / mentionedPositions.length
-      : null;
+  // Average position when named, blended 80 / 10 / 10 by prompt class (2026-09-29).
+  const avgPosition = weightedByClass(
+    samples.filter((s) => !s.indeterminate),
+    (s) => s.promptClass,
+    (group) => meanOf(group.map((s) => (s.brandMentioned ? s.position : null)))
+  ).value;
 
-  const radarPromptRows = promptResults.map(({ result }) => ({
+  const radarPromptRows = promptResults.map(({ result, promptClass }) => ({
     topic: result.topic,
     mentioned: result.mentioned,
     sentiment: result.sentiment,
     competitors: result.competitors,
     competitorDetails: result.competitorDetails ?? [],
+    promptClass,
   }));
   const radar = buildCompetitorRadar({
     brandName,
@@ -1246,7 +1298,7 @@ async function loadV3DashboardPayload(
     promptCount: new Set(discoveryRows.map((row) => row.raw.prompt_hash)).size,
     competitors,
     samples,
-    promptRows: radarPromptRows.map((row) => ({ competitorDetails: row.competitorDetails })),
+    promptRows: radarPromptRows.map((row) => ({ competitorDetails: row.competitorDetails, promptClass: row.promptClass })),
     windowDays: cohortWindowDays,
   });
 
@@ -1378,6 +1430,16 @@ async function loadV3DashboardPayload(
     scoreDisplay = latestScan.visibility;
     score = latestScan.visibility;
   }
+  // The parts behind the headline, from the same answers: the newest scan on dry-run workspaces,
+  // otherwise the reporting cohort the headline is computed from.
+  v3.visibilityByClass = latestScan?.byClass ?? windowVisibility.byClass;
+  v3.upcomingReadings = await upcomingReadings({
+    workspaceId,
+    dryRun: scope.mode === "latest_scan",
+    scanning: roster.entitledEngines.length > 0,
+    now,
+    supabase: deps.supabase ?? null,
+  });
 
   return {
     workspaceSlug,

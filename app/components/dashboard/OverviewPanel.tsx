@@ -1,10 +1,12 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { ClassBreakdownDetails } from "@/app/components/dashboard/ClassBreakdownDetails";
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { FreshCheckPanel } from "@/app/components/dashboard/FreshCheckPanel";
 import { isPlatformConnected, type PlatformFilter } from "@/lib/dashboard-ui";
 import type { DashboardPayload, DashboardRankingRow, V3EngineTile } from "@/lib/types";
+import { rateOf, weightedByClass, type ClassBreakdown } from "@/lib/visibility/prompt-class";
 import { ENGINE_IDS, ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import {
   engineLogoId,
@@ -51,6 +53,8 @@ interface EngineCard {
   live: string | null;
   /** The value shown is the previous scan's while this engine is still running. */
   stale: boolean;
+  /** v3: Discovery / Comparison / Branded mention rates behind `value`. */
+  byClass: ClassBreakdown | null;
 }
 
 function timeAgo(iso: string): string {
@@ -103,6 +107,7 @@ function rosterCards(roster: V3EngineTile[]): EngineCard[] {
       addon: tile.status === "addon",
       live: liveTileCopy(tile.liveState),
       stale: tile.liveState === "updating" || tile.liveState === "no_result",
+      byClass: hasValue ? tile.byClass ?? null : null,
     };
   });
 }
@@ -189,11 +194,15 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
   const citationSources = viewData?.v3?.citationSummary?.sourceCount ?? viewData?.citations.length ?? 0;
   const ownedCitationShare = citationsTotal > 0 ? Math.round((ownedCitationCount / citationsTotal) * 1000) / 10 : null;
 
+  // Share of answers placing the brand in the top 3, blended 70 / 15 / 15 by prompt class like
+  // Visibility (2026-09-29). Legacy rows carry no class and read as Discovery.
   const top3Share = useMemo(() => {
     const rows = viewData?.promptAnalysis ?? [];
     if (rows.length === 0) return null;
-    const top3 = rows.filter((r) => r.mentioned && r.position !== null && r.position <= 3).length;
-    return Math.round((top3 / rows.length) * 100);
+    const share = weightedByClass(rows, (r) => r.promptClass, (group) =>
+      rateOf(group, (r) => r.mentioned && r.position !== null && r.position <= 3)
+    ).value;
+    return share === null ? null : Math.round(share);
   }, [viewData]);
 
   // A scan is running for these cards: every card reserves its caption line so the grid does not
@@ -226,6 +235,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
       live: null,
       stale: false,
       addon: false,
+      byClass: null,
     }));
   }, [viewData]);
 
@@ -377,6 +387,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                     <div className="rd-bar" aria-hidden="true">
                       <i style={{ width: `${Math.min(100, Math.max(0, e.value))}%` }} />
                     </div>
+                    {e.byClass ? <ClassBreakdownDetails byClass={e.byClass} /> : null}
                   </>
                 )}
                 {scanLive ? <p className="rd-note">{e.live ?? "\u00a0"}</p> : null}
@@ -409,7 +420,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
                   <th>#</th>
                   <th>Brand</th>
                   <th className="num">Mentions</th>
-                  <th className="num">Avg position</th>
+                  <th className="num">First mention</th>
                   <th className="num">Change</th>
                   <th className="num">Visibility</th>
                 </tr>
@@ -488,7 +499,7 @@ function RankingRow({ row, hasPrevious }: { row: DashboardRankingRow; hasPreviou
         {row.isYou ? <span className="rd-you">You</span> : null}
       </td>
       <td className="num">{row.mentions}</td>
-      <td className="num">{row.position > 0 ? row.position.toFixed(1) : "–"}</td>
+      <td className="num">{typeof row.firstMentionShare === "number" ? `${Math.round(row.firstMentionShare)}%` : "–"}</td>
       <td className="num">{change}</td>
       <td className="num">
         {visibility === null ? (

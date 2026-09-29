@@ -285,6 +285,9 @@ export async function POST(request: Request) {
             .eq("id", body.candidateId);
           return NextResponse.json({ ok: true, linkedExisting: true });
         }
+        if (message.startsWith("Prompt mix limit")) {
+          return NextResponse.json({ error: message }, { status: 409 });
+        }
         if (message.toLowerCase().includes("limit")) {
           return NextResponse.json(
             { error: `${message} Archive a tracked prompt or upgrade to add more.` },

@@ -102,12 +102,15 @@ test("a row with no analysis yet is not counted as an absence", () => {
   assert.equal(observations.length, 1);
 });
 
-test("branded answers are carried through, marked, and counted in visibility like any prompt", () => {
+test("branded answers are carried through, classed, and blended into visibility 80 / 10 / 10", () => {
   const observations = toObservations([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]);
   assert.equal(observations.filter((o) => o.branded).length, 1);
+  assert.deepEqual(observations.map((o) => o.promptClass), ["branded", "discovery"]);
   const build = buildCandidateHeadline(candidateInput([row({ branded: true, mentioned: true, position: 1 }), row({ mentioned: false })]));
   assert.equal(build.candidate?.analysedAnswers, 2);
-  assert.equal(build.candidate?.visibility, 50);
+  assert.equal(build.candidate?.mentionedAnswers, 1);
+  // Discovery 0%, Branded 100%, no Comparison: (0.8 x 0 + 0.1 x 100) / 0.9.
+  assert.equal(Number(build.candidate?.visibility?.toFixed(2)), 11.11);
 });
 
 // --- candidate --------------------------------------------------------------------------

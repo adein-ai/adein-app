@@ -2,6 +2,7 @@
 // count in Visibility like every other prompt (2026-09-29) and are also shown on Brand Battle. The
 // flag is decided once at write time and stored on kb_prompts.is_branded; the neutrality gate
 // relies on it, since only a flagged prompt may name the brand.
+import type { PromptClass } from "../prompt-class";
 
 /** Comparison phrasing that turns a competitor mention into a branded prompt. */
 export const COMPARISON_PATTERN = /\bvs\.?\b|\bversus\b|\bcompared? to\b|review of\b/i;
@@ -39,6 +40,25 @@ export function isBrandedPrompt(text: string, context: BrandedPromptContext): bo
   if (brandNames.some((name) => containsName(prompt, name))) return true;
   if (!COMPARISON_PATTERN.test(prompt)) return false;
   return (context.competitorNames ?? []).some((name) => containsName(prompt, name));
+}
+
+/** Head-to-head phrasing. Narrower than COMPARISON_PATTERN: "review of Acme" is a branded question. */
+const HEAD_TO_HEAD_PATTERN = /\bvs\.?\b|\bversus\b|\bcompared? to\b/i;
+
+/**
+ * Market Visibility class from the stored branded flag and the prompt text (2026-09-29). A branded
+ * prompt is Comparison when it puts brands head to head ("Acme vs Beta", "Beta compared to Acme")
+ * and Branded otherwise ("is Acme good"). An unbranded prompt is Discovery. Answers carry the flag
+ * they were collected with, so reading the class this way needs no stored column.
+ */
+export function promptClassFromFlag(isBranded: boolean | null | undefined, text: string): PromptClass {
+  if (!isBranded) return "discovery";
+  return HEAD_TO_HEAD_PATTERN.test(text) ? "comparison" : "branded";
+}
+
+/** The class a prompt gets when it is saved: the branded classifier, then the phrasing. */
+export function classifyPrompt(text: string, context: BrandedPromptContext, storedFlag = false): PromptClass {
+  return promptClassFromFlag(storedFlag || isBrandedPrompt(text, context), text);
 }
 
 /** Free-text market names the onboarding wizard already sends, mapped to a primary country. */

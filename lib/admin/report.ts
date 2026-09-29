@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENGINE_LABELS, type EngineId } from "@/lib/visibility/v3/constants";
 import { loadHeadlineSeries } from "@/lib/visibility/v3/headline-store";
 import { loadV3Samples, type V3ReadRow } from "@/lib/visibility/v3/read-model";
+import { meanOf, rateOf, weightedByClass } from "@/lib/visibility/prompt-class";
+import { promptClassFromFlag } from "@/lib/visibility/v3/prompt-classifier";
 
 export interface ReportRate { label: string; mentioned: number; analysed: number; rate: number | null }
 export interface BrandReport {
@@ -30,6 +32,14 @@ function rate(mentioned: number, analysed: number): number | null {
   return analysed > 0 ? Math.round((mentioned / analysed) * 10000) / 100 : null;
 }
 
+const classOfRow = (row: V3ReadRow) => promptClassFromFlag(row.raw.is_branded, row.raw.prompt_text);
+
+/** Market Visibility over these rows: each prompt class's mention rate, blended 80 / 10 / 10. */
+function marketRate(rows: V3ReadRow[]): number | null {
+  const value = weightedByClass(rows, classOfRow, (group) => rateOf(group, (r) => Boolean(r.analysis?.brand_mentioned))).value;
+  return value === null ? null : Math.round(value * 100) / 100;
+}
+
 function isCounted(row: V3ReadRow): boolean {
   return row.raw.status === "ok" && row.analysis?.status === "ok" && !row.analysis.indeterminate;
 }
@@ -42,18 +52,20 @@ export async function buildBrandReport(supabase: SupabaseClient, workspaceId: st
   const rows = set.rows.filter(isCounted);
 
   const overallMentioned = rows.filter((r) => r.analysis?.brand_mentioned).length;
-  const positions = rows.map((r) => r.analysis?.brand_position).filter((p): p is number => typeof p === "number" && p > 0);
-  // Prominence here is the plain average position among mentioned answers with a position; the
-  // published index is smoothed and lives in the headline series below.
-  const avgPosition = positions.length ? positions.reduce((a, b) => a + b, 0) / positions.length : null;
+  // Prominence here is the average position among mentioned answers with a position, blended
+  // 80 / 10 / 10 by prompt class; the published index is smoothed and lives in the headline series below.
+  const avgPosition = weightedByClass(rows, classOfRow, (group) =>
+    meanOf(group.map((r) => (r.analysis?.brand_mentioned ? r.analysis.brand_position : null)))
+  ).value;
 
-  const byEngineMap = new Map<string, { m: number; a: number }>();
+  const byEngineMap = new Map<string, { m: number; a: number; rows: V3ReadRow[] }>();
   const byPrompt = new Map<string, { m: number; a: number }>();
   const competitorCounts = new Map<string, number>();
   const domainCounts = new Map<string, number>();
   for (const row of rows) {
-    const e = byEngineMap.get(row.raw.engine) ?? { m: 0, a: 0 };
+    const e = byEngineMap.get(row.raw.engine) ?? { m: 0, a: 0, rows: [] };
     e.a += 1; if (row.analysis?.brand_mentioned) e.m += 1;
+    e.rows.push(row);
     byEngineMap.set(row.raw.engine, e);
     const p = byPrompt.get(row.raw.prompt_text) ?? { m: 0, a: 0 };
     p.a += 1; if (row.analysis?.brand_mentioned) p.m += 1;
@@ -63,7 +75,7 @@ export async function buildBrandReport(supabase: SupabaseClient, workspaceId: st
   }
 
   const byEngine: ReportRate[] = [...byEngineMap.entries()]
-    .map(([engine, v]) => ({ label: ENGINE_LABELS[engine as EngineId] ?? engine, mentioned: v.m, analysed: v.a, rate: rate(v.m, v.a) }))
+    .map(([engine, v]) => ({ label: ENGINE_LABELS[engine as EngineId] ?? engine, mentioned: v.m, analysed: v.a, rate: marketRate(v.rows) }))
     .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1));
 
   const prompts = [...byPrompt.entries()].filter(([, v]) => v.a >= 2).map(([prompt, v]) => ({ prompt, rate: rate(v.m, v.a) ?? 0, answers: v.a }));
@@ -86,7 +98,7 @@ export async function buildBrandReport(supabase: SupabaseClient, workspaceId: st
     generatedAt: now.toISOString(),
     periodStart: dates[0] ?? null,
     periodEnd: dates[dates.length - 1] ?? null,
-    overall: { label: "All engines", mentioned: overallMentioned, analysed: rows.length, rate: rate(overallMentioned, rows.length) },
+    overall: { label: "All engines", mentioned: overallMentioned, analysed: rows.length, rate: marketRate(rows) },
     prominence: avgPosition === null ? null : Math.round(avgPosition * 10) / 10,
     byEngine,
     trend,

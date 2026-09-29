@@ -20,6 +20,7 @@ export { canonicalBrandKey, matchesTrackedName };
 import { isLikelyGenericTerm } from "@/lib/brand-sanity";
 import { getTrackedPlatforms } from "@/lib/platforms";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
+import { meanOf, weightedByClass } from "@/lib/visibility/prompt-class";
 
 // Locked metric rules (Metrics_DeepDive): 1 mention per response, position =
 // mentions-only mean of order-of-first-mention, W/W needs 14 distinct data
@@ -103,25 +104,18 @@ function entityMentions(
   return eligible.filter((s) => competitorMentionedInSample(s, name)).length;
 }
 
+/** Average position when named, blended 80 / 10 / 10 by prompt class like Visibility (2026-09-29). */
 function entityAvgPosition(
   eligible: VisibilitySampleInput[],
   name: string,
   isBrand: boolean
 ): number | null {
-  const positions: number[] = [];
-  for (const s of eligible) {
-    if (isBrand) {
-      if (s.brandMentioned && s.position !== null && s.position > 0) {
-        positions.push(s.position);
-      }
-    } else if (competitorMentionedInSample(s, name)) {
-      const position = competitorPositionInSample(s, name);
-      if (position !== null) positions.push(position);
-    }
-  }
-  if (positions.length === 0) return null;
-  const mean = positions.reduce((sum, p) => sum + p, 0) / positions.length;
-  return Math.round(mean * 10) / 10;
+  const positionIn = (s: VisibilitySampleInput): number | null => {
+    if (isBrand) return s.brandMentioned ? s.position : null;
+    return competitorMentionedInSample(s, name) ? competitorPositionInSample(s, name) : null;
+  };
+  const mean = weightedByClass(eligible, (s) => s.promptClass, (group) => meanOf(group.map(positionIn))).value;
+  return mean === null ? null : Math.round(mean * 10) / 10;
 }
 
 function shiftDays(now: Date, days: number): Date {

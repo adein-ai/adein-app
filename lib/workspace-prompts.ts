@@ -1,5 +1,9 @@
 import { getWorkspacePromptQuota } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { countByClass, promptMixChangeError, type PromptClass } from "@/lib/visibility/prompt-class";
+import { loadBrandContext } from "@/lib/visibility/v3/brand-context";
+import { defaultDeps } from "@/lib/visibility/v3/deps";
+import { classifyPrompt, type BrandedPromptContext } from "@/lib/visibility/v3/prompt-classifier";
 
 export interface WorkspacePromptRow {
   id: string;
@@ -75,6 +79,57 @@ async function getPrimaryKbNodeId(workspaceId: string): Promise<string> {
   return String(created.id);
 }
 
+/** The brand context prompts are classified against; brand name only when the profile has none. */
+async function promptClassContext(workspaceId: string): Promise<BrandedPromptContext> {
+  try {
+    const brand = await loadBrandContext(workspaceId, defaultDeps());
+    return {
+      brandName: brand.brandName,
+      aliases: brand.aliases,
+      competitorNames: brand.competitors.map((c) => c.name),
+    };
+  } catch (err) {
+    // Only a workspace with no brand profile at all falls back to the stored flags; a storage
+    // fault must not let an edit skip the prompt-mix check.
+    if (err instanceof Error && err.message === "brand profile not found") return { brandName: "" };
+    throw err;
+  }
+}
+
+/**
+ * Prompt mix (2026-09-29): at least 50% Discovery, at most 25% Branded, at most 25% Comparison.
+ * Throws when adding `addText` or removing `removeId` moves the workspace's prompts further past a
+ * limit. Classification matches the scan: the stored branded flag or the classifier.
+ */
+async function assertPromptMixChange(
+  workspaceId: string,
+  change: { addText?: string; removeId?: string }
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    throw new Error("Supabase service is not configured");
+  }
+  const { data, error } = await supabase
+    .from("kb_prompts")
+    .select("id, prompt_text, is_branded")
+    .eq("workspace_id", workspaceId);
+  if (error) {
+    throw new Error("Failed to check the prompt mix");
+  }
+  const context = await promptClassContext(workspaceId);
+  const rows = (data ?? []) as Array<{ id: string; prompt_text: string; is_branded: boolean | null }>;
+  const classOf = (text: string, stored: boolean | null) => classifyPrompt(String(text ?? ""), context, Boolean(stored));
+  const before: PromptClass[] = rows.map((row) => classOf(row.prompt_text, row.is_branded));
+  const after: PromptClass[] = rows
+    .filter((row) => String(row.id) !== change.removeId)
+    .map((row) => classOf(row.prompt_text, row.is_branded));
+  if (change.addText !== undefined) after.push(classOf(change.addText, false));
+  const mixError = promptMixChangeError(countByClass(before), countByClass(after));
+  if (mixError) {
+    throw new Error(mixError);
+  }
+}
+
 export async function listWorkspacePrompts(
   workspaceId: string,
   userId: string
@@ -143,6 +198,8 @@ export async function addWorkspacePrompt(
   if (duplicate) {
     throw new Error("This prompt already exists");
   }
+
+  await assertPromptMixChange(workspaceId, { addText: text });
 
   const kbNodeId = await getPrimaryKbNodeId(workspaceId);
 
@@ -283,6 +340,8 @@ export async function deleteWorkspacePrompt(
   if ((count ?? 0) <= 1) {
     throw new Error("At least one prompt is required");
   }
+
+  await assertPromptMixChange(workspaceId, { removeId: promptId });
 
   const { error } = await supabase
     .from("kb_prompts")

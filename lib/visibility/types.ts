@@ -1,4 +1,5 @@
 import type { TrackedPlatformId } from "./constants";
+import type { ClassBreakdown, PromptClass } from "./prompt-class";
 
 export type ConfidenceTier = "low" | "medium" | "high";
 
@@ -23,6 +24,8 @@ export interface VisibilitySampleInput {
   sourceId?: string;
   /** v3 only: analysis sentiment when the brand was mentioned. */
   sentiment?: string | null;
+  /** v3 only: Market Visibility class of the prompt. Absent (legacy) reads as Discovery. */
+  promptClass?: PromptClass;
 }
 
 /** Visibility is the mention rate and nothing else (founder ruling 2026-09-08). */
@@ -41,6 +44,8 @@ export interface VisibilityAggregateResult {
   message: string | null;
   trackedLlmCount: number;
   llmsWithMention: number;
+  /** Mention rate per prompt class, 0..100; `score` is their 80 / 10 / 10 blend. */
+  byClass: ClassBreakdown;
 }
 
 export interface VisibilityAggregateFilters {

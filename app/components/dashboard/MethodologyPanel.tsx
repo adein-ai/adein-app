@@ -93,9 +93,11 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       <div className="dash-card mt-card mt-diagnostic-internal">
         <div className="dash-card-title">Visibility and position diagnostics</div>
         <p className="mt-p">
-          <b>Visibility</b> is the share of analysed answers that mention you:{" "}
-          <code>mentioned answers ÷ analysed answers × 100</code>, over discovery prompts only, inside the reporting
-          window. It says how often you appear at all.
+          <b>Visibility</b> is how often analysed answers mention you, inside the reporting window. Each prompt is
+          Discovery, Comparison or Branded, and the share of answers mentioning you in each is blended:{" "}
+          <code>Discovery × 80% + Comparison × 10% + Branded × 10%</code>. A type with no prompts is left out and the
+          other weights are scaled up. First mention (the share of answers naming you first), average position, top 3
+          share and position strength are blended the same way.
         </p>
         <p className="mt-p">
           <b>Prominence</b> is a separate index:{" "}

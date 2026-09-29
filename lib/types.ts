@@ -1,3 +1,4 @@
+import type { ClassBreakdown, PromptClass } from "@/lib/visibility/prompt-class";
 export type Sentiment = "positive" | "neutral" | "mixed" | "negative";
 
 export interface CompetitorDetail {
@@ -104,6 +105,8 @@ export interface DashboardRankingRow {
   change: number;
   /** null when the row has no scoreable data — never render it as a zero. */
   visibility: number | null;
+  /** Share of analysed answers naming this brand first, 0..100, blended by prompt class. Absent on stored legacy rows. */
+  firstMentionShare?: number | null;
   sov?: number | null;
   isYou?: boolean;
   /** True until requiredDays of data exist, value shown, flagged as early. */
@@ -150,6 +153,8 @@ export interface DashboardPromptAnalysisRow {
    *  answer and not a mention miss inside an answer. Absent on legacy rows. */
   noSurface?: boolean;
   competitors: string[];
+  /** v3: Market Visibility class of the prompt. Absent on legacy rows (read as Discovery). */
+  promptClass?: PromptClass;
 }
 
 export interface DashboardPlatformScore {
@@ -282,6 +287,8 @@ export interface V3EngineTile {
    * "no_result" = this engine finished without a usable answer, so the previous figure stays.
    */
   liveState?: "updated" | "updating" | "no_result" | null;
+  /** Mention rate per prompt class, 0..100; `score` is their 80 / 10 / 10 blend. Null parts: nothing to measure. */
+  byClass?: ClassBreakdown;
 }
 
 export interface V3Coverage {
@@ -392,6 +399,10 @@ export interface V3DashboardExtras {
   /** Set client-side when the dashboard is filtered to one engine: the sample line beneath a
    *  per-engine headline must name that engine's own sample, never the all-engine total. */
   engineFilter?: { engine: string; label: string; sampleCount: number };
+  /** Discovery / Comparison / Branded mention rates behind the headline Visibility, 0..100. */
+  visibilityByClass?: ClassBreakdown;
+  /** Next dates (YYYY-MM-DD, UTC) a new trend reading is due, soonest first; empty when none is scheduled. */
+  upcomingReadings?: string[];
   roster: V3EngineTile[];
   brandBattle: V3BrandBattle | null;
   activeBatch: V3ActiveBatch | null;
@@ -433,6 +444,8 @@ export interface V3PublishedPoint {
   methodologyVersion: string;
   batchKey: string;
   verifiedAt: string;
+  /** Per-class mention rates behind `visibility`. Set on scan points built from stored answers; absent on stored publications. */
+  byClass?: ClassBreakdown;
 }
 
 export interface V3PublishedChange {
