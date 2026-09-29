@@ -52,7 +52,7 @@ Noise floor: the same configuration agrees with itself on brand sets only about 
 | Pro | OPEN on engine count and Claude | $99, every 3 days, daily rolling monitoring, multi-country, 7 engines proposed (ChatGPT, Gemini, Perplexity, Claude, AI Mode, AI Overviews, Copilot); alternative 4 base engines plus optional engines at $19 each |
 | Cadence copy | LOCKED | "monitored daily, every prompt refreshed weekly / every 3 days"; never "daily scan"; never a score without its sample count |
 | Dry run | LOCKED | 10 Indian and 10 US brands, market-specific collection, after the rebuild |
-| Brand Battle | proposed | branded comparison prompts as a separate score, 6 of 30 on Standard, 12 of 80 on Pro |
+| Brand Battle | superseded 2026-09-29 | branded prompts count in Visibility; no branded cap |
 
 ## 3. COGS, all engines on the collector where possible
 
@@ -137,8 +137,8 @@ Adopted into the build: ChatGPT (and pending pilot, Gemini) on the collector; du
 
 | Plan | Price | Prompts | Refresh | Engines | Extras | COGS | Margin |
 |---|---|---|---|---|---|---|---|
-| Standard | $29 | 30 | weekly, daily rolling monitoring, 1 country | ChatGPT, Gemini, Perplexity | Claude model-only at +$9 (labelled "no search"); at least 4 on-demand runs/month; 6 branded prompts as Brand Battle | $4.21 (+$1.10 with Claude) | 85% (86% with Claude) |
-| Pro | $99 | 80 | every 3 days, daily rolling monitoring, multi-country | ChatGPT, Gemini, Perplexity, Claude grounded (one-search cap, Batch API) plus AI Overviews, AI Mode, Copilot | 8 to 10 on-demand runs/month; 12 branded prompts as Brand Battle | $32.94 all seven; $25.14 four engines | 67% / 75% |
+| Standard | $29 | 30 | weekly, daily rolling monitoring, 1 country | ChatGPT, Gemini, Perplexity | Claude model-only at +$9 (labelled "no search"); at least 4 on-demand runs/month | $4.21 (+$1.10 with Claude) | 85% (86% with Claude) |
+| Pro | $99 | 80 | every 3 days, daily rolling monitoring, multi-country | ChatGPT, Gemini, Perplexity, Claude grounded (one-search cap, Batch API) plus AI Overviews, AI Mode, Copilot | 8 to 10 on-demand runs/month | $32.94 all seven; $25.14 four engines | 67% / 75% |
 
 Fixed part: $2.33 infrastructure share at 20 customers plus briefs and database. Grounded Claude and the Gemini collector are ESTIMATES until the two pilots run; Gemini on the API instead costs about 15 points.
 

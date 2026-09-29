@@ -6,10 +6,9 @@ import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { engineLogoId, formatSampleCount } from "@/lib/visibility/v3/ui-labels";
 import { useState } from "react";
 
-/* Brand Battle: branded and comparison prompts ("is X better than Y"). These
-   prompts name the brand, so a mention is expected and would inflate the
-   headline. They are measured in their own series and never mixed into the
-   visibility score above. */
+/* Brand Battle: branded and comparison prompts ("is X better than Y"). They
+   count in the visibility score like every prompt (2026-09-29); this card
+   shows them on their own as well. */
 
 interface BrandBattleCardProps {
   battle: V3BrandBattle | null;
@@ -51,8 +50,8 @@ export function BrandBattleCard({ battle, brandName, initialRows = MAX_ROWS_DEFA
             Branded comparisons
           </div>
           <div className="ov8-card-hint bb-hint">
-            Branded and comparison prompts, where the question already names {brandName}. Measured separately and never
-            counted in visibility.
+            Branded and comparison prompts, where the question already names {brandName}. They count in visibility
+            like every other prompt.
           </div>
         </div>
         {battle && battle.promptCount > 0 ? (

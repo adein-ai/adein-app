@@ -11,7 +11,6 @@ Real customer path works end to end (verified signup, onboarding, ~70 s first sc
 ## Decisions (2026-09-04)
 - Two-stage pipeline: brand-blind generation, verbatim raw answer + real citations stored first, separate analysis; score version bumped, legacy rows excluded; additive migrations only.
 - Shared neutral answer bank across brands, which requires a canonical prompt library per vertical (custom prompts never cached). Batch multi-brand analysis; deterministic parser before any classifier.
-- Discovery Visibility (unbranded) is the score; Brand Battle (branded) is separate.
 - Grounded ChatGPT, Perplexity, Gemini; Claude model-only and labelled. Verified vs model-only vs estimated must be visible.
 - Standard $30, 30 prompts, weekly full scan. Pro $60, 60 prompts, full scan every 3 days + daily 5-prompt watchlist pulse + implementation mode + recommendations. Position as "daily monitoring, full scan every 3 days", never "daily scan".
 - Cold-start COGS estimates (list prices): Standard ~$4.50, Pro ~$27 to $32; mature ~$4 / ~$10. Lock after the pilot logs real tokens.

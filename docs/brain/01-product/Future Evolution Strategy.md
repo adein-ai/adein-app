@@ -16,8 +16,8 @@ receive the customer’s brand, aliases, domain, competitors, or visibility-anal
 ClerAEO stores the complete raw answer and actual citations before a separate analysis step checks
 whether a brand appeared, where it appeared, sentiment, competitors, and sources.
 
-Branded comparison prompts are allowed but must be shown separately as **Brand Battle** and must
-never affect the main **Discovery Visibility** score.
+Branded comparison prompts count in the Visibility score like every prompt, and are also shown
+on their own as **Brand Battle** (2026-09-29).
 
 All results must be labelled clearly:
 

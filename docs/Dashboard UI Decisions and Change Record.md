@@ -12,7 +12,7 @@ they are not screenshots of the live app and do not imply that the pictured UI h
 - Customer-facing metric is **AI Visibility**, not Score. It is the mention rate: eligible answers
   that mention the brand divided by eligible analysed answers.
 - Comparable surfaces use the same reporting cohort, numerator, denominator, and percentage.
-- Branded/comparison prompts are measured separately and excluded from AI Visibility.
+- Branded/comparison prompts count in AI Visibility like every prompt (2026-09-29).
 - Fresh Check is an unpublished diagnostic with its own timestamp and evidence. It must not move the
   published headline.
 - Missing, indeterminate, or unanalysed data is never rendered as a fabricated zero.
@@ -27,7 +27,7 @@ they are not screenshots of the live app and do not imply that the pictured UI h
 - Added invariant coverage for comparable surfaces.
 - Updated Overview, Visibility, Competitors, Insights, prompts, and task attribution to use the
   mention-rate visibility model.
-- Separated branded answers into Brand Battle and kept them out of the headline metric.
+- Separated branded answers into Brand Battle (since 2026-09-29 they also count in the headline).
 - Added the published-period/cohort database columns and applied the additive migration to the
   production Supabase database.
 - Added V3 rollout configuration to the preview branch only; production remains on `main`.
@@ -76,8 +76,8 @@ These are uncommitted local edits and have not been pushed or deployed:
 
 ### Competitors
 
-- Keep Branded comparisons in Prompts as supporting evidence, explicitly labelled as excluded from
-  AI Visibility. Do not duplicate it in Competitors.
+- Keep Branded comparisons in Prompts as supporting evidence, labelled as counting in AI
+  Visibility like every prompt. Do not duplicate it in Competitors.
 - Use a clear horizontal-bar leaderboard with exact values and a highlighted YOU row.
 - Represent prominence as interpretable answer placement/average position in the competitor context,
   not as a mysterious homepage score.

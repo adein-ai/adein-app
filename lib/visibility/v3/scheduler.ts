@@ -115,8 +115,8 @@ export async function loadWorkspacePrompts(
   } catch (err) {
     // Only a genuine "profile not found" is a workspace with no brand context (R4-L5). A storage fault
     // (brand_profiles or competitors) must not silently degrade the classifier: applyPromptCaps would
-    // then see the stored is_branded flag alone, count an unflagged branded prompt as unbranded, slip it
-    // past the plan's branded cap and reorder the slice. Rethrow so the workspace is skipped this tick
+    // then see the stored is_branded flag alone and send an unflagged branded prompt as unbranded, which
+    // the neutrality gate stores as an error row. Rethrow so the workspace is skipped this tick
     // and picked up by the next one instead.
     if (isStorageError(err)) throw err;
     brand = null;

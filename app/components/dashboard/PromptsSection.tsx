@@ -52,8 +52,8 @@ function BrandedComparisons({ battle, brandName }: { battle: V3BrandBattle; bran
         <div>
           <h2>Branded comparisons</h2>
           <p>
-            Branded and comparison prompts, where the question already names {brandName}. Measured
-            separately and never counted in visibility.
+            Branded and comparison prompts, where the question already names {brandName}. They
+            count in visibility like every other prompt.
           </p>
         </div>
         {battle.promptCount > 0 ? (

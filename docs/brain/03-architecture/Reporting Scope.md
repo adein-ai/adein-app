@@ -19,7 +19,7 @@ explicit recompute/mismatch warning described below.
 | Real customer, nothing published yet | Rolling plan window (28 days Standard, 14 Pro) ending now | Onboarding plus settled scheduled runs; fresh checks and open batches excluded |
 
 Inside every scope: one collection method per engine (collector, then API, then API fallback);
-branded prompts go to Brand Battle only; indeterminate or unanalysed answers are dropped; a
+branded prompts count like every prompt; indeterminate or unanalysed answers are dropped; a
 "no answer surface" row counts as analysed and not mentioned. Market is **not** a filter anywhere.
 The comparison cohort is the previous completed scan, the previous published period, or the prior
 window.

@@ -10,7 +10,7 @@ made during the visibility cleanup. Conversation mockups are concepts only, not 
 
 - Customer-facing metric is **AI Visibility**, not Score: eligible answers mentioning the brand ÷ eligible analysed answers.
 - Comparable surfaces use the same reporting cohort, numerator, denominator, and percentage.
-- Branded/comparison prompts are measured separately and excluded from AI Visibility.
+- Branded/comparison prompts count in AI Visibility like every prompt (2026-09-29).
 - Fresh Check is an unpublished diagnostic with its own timestamp and evidence; it cannot move the published headline.
 - Missing, indeterminate, or unanalysed data is never rendered as a fabricated zero.
 - Comparison uses the previous equal completed period.
@@ -20,7 +20,7 @@ made during the visibility cleanup. Conversation mockups are concepts only, not 
 
 - Unified dashboard reporting through the shared visibility aggregator and added invariant coverage.
 - Updated Overview, Visibility, Competitors, Insights, prompts, and task attribution to use mention-rate visibility.
-- Separated branded answers into Brand Battle and kept them out of the headline metric.
+- Separated branded answers into Brand Battle (since 2026-09-29 they also count in the headline).
 - Added and applied the additive publication-cohort migration to production Supabase.
 - Added preview-only V3 rollout configuration, fixed the preview dashboard loading failure, and added route-error logging.
 - Previous gates passed: TypeScript, lint, 411 tests, Go API tests, and production build.
@@ -57,8 +57,8 @@ These edits are uncommitted, unpushed, and undeployed:
 
 ### Competitors
 
-- Keep Branded comparisons in Prompts as supporting evidence, explicitly labelled as excluded from
-  AI Visibility. Do not duplicate it in Competitors.
+- Keep Branded comparisons in Prompts as supporting evidence, labelled as counting in AI
+  Visibility like every prompt. Do not duplicate it in Competitors.
 - Use a clear horizontal-bar leaderboard with exact values and a highlighted YOU row.
 - Represent prominence as interpretable answer placement/average position in competitor context, not as a mysterious homepage score.
 

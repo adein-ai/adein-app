@@ -1,5 +1,18 @@
 # Decision Log
 
+## 2026-09-29: every prompt counts in Visibility; branded prompt cap removed (founder ruling)
+
+- **Visibility counts every tracked prompt, branded included.** `Visibility = mentioned answers /
+  analysed answers x 100`, where analysed excludes only indeterminate answers. Replaces the
+  2026-09-04 and 2026-09-08 rule that kept branded prompts out of the score. Reason: the dashboard
+  showed engines mentioning a brand next to a 0% score (Dermalist Day 0), and Peec, Profound,
+  Otterly and Semrush all score over every tracked prompt. Dermalist Day 0 went from about 2% to 32.88%.
+- **No branded prompt cap.** The 6 (Standard) / 12 (Pro) limits are gone; only the total prompt
+  limit applies (30 / 80). The `is_branded` flag is still stored because the neutrality gate needs it.
+- Brand Battle still shows branded prompts on their own; it is no longer a separate series.
+- `METHODOLOGY_VERSION` is `method-2026-09-29-all-prompts`, so trend arrows do not cross the change.
+- Shipped in `0e77ce7`.
+
 ## 2026-09-11: per-brand spend cap, admin panel, tick cadence under review
 
 - **Per-brand cap: $10**, holding until the founder resets it from an admin panel. Replaces
@@ -15,7 +28,7 @@
 
 **Visibility headline formula is locked:** `Visibility = mentioned answers / analysed answers × 100`.
 Peec-style pure mention rate. The 50/30/20 composite stops being the headline. `analysed` excludes
-branded prompts and indeterminate answers, and returns **null, never 0**, on an empty set. That
+indeterminate answers (branded prompts count since 2026-09-29), and returns **null, never 0**, on an empty set. That
 definition is already implemented correctly at `lib/visibility/v3/read-model.ts:492`; the work is to
 demote the composite, which is currently returned alongside it at line 460.
 
@@ -186,7 +199,6 @@ now captured in this vault:
 ## 2026-09-04 · Scan methodology, cadence and pricing (from dry run 1)
 - **Scan becomes two-stage**: brand-blind generation, verbatim raw answer stored first, separate analysis. Old scan rows get a legacy score version and leave active dashboards. Rationale: calibration showed the primed prompt inflated ChatGPT mention rate 9/10 vs 2/10. ([[Dry Run 1 and Scan Redesign]])
 - **Shared neutral answer bank + canonical prompt library per vertical** is the primary cost mechanism; custom prompts never enter the bank.
-- **Discovery Visibility vs Brand Battle** are separate metrics; branded prompts never feed the main score.
 - **Cadence**: Standard weekly full scan; Pro every 3 days + daily watchlist pulse + implementation mode. Marketing copy must say "daily monitoring, full scan every 3 days".
 - **Plans**: Standard $30 / 30 prompts, Pro $60 / 60 prompts, 4 engines both, Pro = recommendations + actionability. Prices locked only after the pilot measures real token usage.
 - **Grounding**: ChatGPT, Perplexity, Gemini grounded; Claude model-only, labelled. Invented URLs are never shown as citations.
