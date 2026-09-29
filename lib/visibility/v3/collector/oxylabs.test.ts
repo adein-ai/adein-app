@@ -439,7 +439,7 @@ async function stragglerRun(h: ReturnType<typeof makeHarness>, prompts: string[]
   return batch.runs[0];
 }
 
-test("3 minutes after submission an Oxylabs run scores what arrived; no API rebuy for the straggler", async () => {
+test("5 minutes after submission an Oxylabs run scores what arrived; no API rebuy for the straggler", async () => {
   const h = makeHarness();
   const prompts = Array.from({ length: 10 }, (_, i) => `straggler prompt number ${i + 1}`);
   h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `9${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
@@ -452,13 +452,13 @@ test("3 minutes after submission an Oxylabs run scores what arrived; no API rebu
   };
   const run = await stragglerRun(h, prompts);
   await executeRun(run.id, h.deps);
-  // Under 3 minutes: poll again, nothing closed.
-  h.clock.now = new Date(h.clock.now.getTime() + 60_000);
+  // Under 5 minutes (4 in): poll again, nothing closed.
+  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
   await completeRun(run.id, h.deps);
   assert.equal(partialCalls.at(-1), false);
   assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
-  // Past 3 minutes: take the 7, mark 3 missing, buy nothing on the API.
-  h.clock.now = new Date(h.clock.now.getTime() + 150_000);
+  // Past 5 minutes: take the 7, mark 3 missing, buy nothing on the API.
+  h.clock.now = new Date(h.clock.now.getTime() + 90_000);
   await completeRun(run.id, h.deps);
   assert.equal(partialCalls.at(-1), true);
   const closed = await getRun(run.id, h.deps);
@@ -474,7 +474,7 @@ test("at the cutoff with nothing back yet the run keeps waiting instead of closi
   h.deps.fetchOxylabsRecords = async (_ids, _m, options) => (options?.allowPartial ? [] : null);
   const run = await stragglerRun(h, ["only prompt one", "only prompt two"]);
   await executeRun(run.id, h.deps);
-  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
+  h.clock.now = new Date(h.clock.now.getTime() + 6 * 60_000);
   await completeRun(run.id, h.deps);
   assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
   assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
@@ -490,23 +490,24 @@ test("at the cutoff a job that came back failed is not a usable answer: keep wai
   h.deps.mapSnapshotToJobs = mapSnapshotToJobs;
   const run = await stragglerRun(h, ["failed prompt one", "pending prompt two", "pending prompt three"]);
   await executeRun(run.id, h.deps);
-  h.clock.now = new Date(h.clock.now.getTime() + 4 * 60_000);
+  h.clock.now = new Date(h.clock.now.getTime() + 6 * 60_000);
   await completeRun(run.id, h.deps);
   assert.ok(["submitted", "running"].includes(String((await getRun(run.id, h.deps))?.status)));
   assert.equal(h.db.rows("visibility_runs").some((r) => r.fallback_of === run.id), false);
   assert.equal(h.db.rows("visibility_raw_answers").filter((r) => r.run_id === run.id).length, 0);
 });
 
-test("scheduled Oxylabs runs are not cut off at 3 minutes", async () => {
+test("scheduled Oxylabs runs are not cut off at 5 minutes", async () => {
   const { isPastStragglerCutoff } = await import("../worker.ts");
-  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:03:01.000Z")), true);
+  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:05:01.000Z")), true);
+  assert.equal(isPastStragglerCutoff({ started_at: "2026-09-29T06:00:00.000Z", created_at: "2026-09-29T06:00:00.000Z" }, new Date("2026-09-29T06:04:59.000Z")), false);
   const h = makeHarness();
   let partial = false;
   h.deps.submitOxylabsJobs = async (jobs) => ({ jobIds: jobs.map((_, i) => `6${String(i).padStart(6, "0")}`), submittedAt: h.clock.now.toISOString() });
   h.deps.fetchOxylabsRecords = async (_ids, _m, options) => { partial = partial || Boolean(options?.allowPartial); return null; };
   const { run } = await auditRun(h);
   await executeRun(run.id, h.deps);
-  h.clock.now = new Date(h.clock.now.getTime() + 5 * 60_000);
+  h.clock.now = new Date(h.clock.now.getTime() + 6 * 60_000);
   await completeRun(run.id, h.deps);
   assert.equal(partial, false);
 });

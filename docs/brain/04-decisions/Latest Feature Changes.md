@@ -127,7 +127,12 @@ AI (LLM + collector) cost only per brand per month: no Stripe, hosting or briefs
 
 Claude is ~75% of Pro-with-Claude cost. For comparison, current code limits (Pro 80 prompts, 3-day, 8 full Run Nows) cost ~$47 to $88 a month with Claude. Decision deferred to after the dry run.
 
-## 9. Collector straggler rule (founder call 2026-09-29, not built)
+## 9. Collector straggler rule (founder call 2026-09-29; built for Oxylabs; raised to 5 minutes the same evening)
+
+**Update 2026-09-29 evening (founder call):** the cutoff is **5 minutes**, not 3. At 3 minutes the
+Dermalist, d'you and AMINU first scans lost 7, 9 and 11 of 20 ChatGPT answers that Oxylabs was still
+finishing. Built for Oxylabs (ChatGPT) on Run Now and first scans only; scheduled scans keep their
+30-minute window.
 
 **Rule:** a collector run (ChatGPT on Oxylabs, Gemini and other engines on Bright Data) waits at most **3 minutes**. Whatever answers have arrived at the 3-minute mark are stored and scored; prompts still pending are recorded as missing for that run. No waiting on stragglers.
 

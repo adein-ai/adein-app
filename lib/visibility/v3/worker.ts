@@ -650,8 +650,10 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   // already bought and re-buying the whole run on the API. The delivery ratio below still decides
   // whether what arrived is enough.
   const pastDeadline = isPastDeadline(run, deps.now());
-  // Straggler rule (founder call 2026-09-29): 3 minutes after submission an Oxylabs run stops
-  // waiting for its last few jobs and scores what has arrived; the rest are missing for this run.
+  // Straggler rule (founder call 2026-09-29, raised from 3 to 5 minutes the same day): 5 minutes after
+  // submission an Oxylabs run stops waiting for its last few jobs and scores what has arrived; the
+  // rest are missing for this run. At 3 minutes it dropped 7, 9 and 11 of 20 ChatGPT answers on the
+  // Dermalist, d'you and AMINU first scans, jobs Oxylabs was still finishing.
   // One job hanging inside Oxylabs had held a whole Run Now at 0/20 for 6.5 minutes. Bright Data
   // is excluded: its snapshot is all-or-nothing and routinely takes about 3 minutes.
   // Fresh checks only (review 2026-09-29): a scheduled run has no one waiting and a 30-minute
@@ -729,7 +731,7 @@ async function completeCollector(run: RunRow, deps: PipelineDeps): Promise<RunRo
   return finishRun(run, brand, deps);
 }
 
-export const OXYLABS_STRAGGLER_CUTOFF_MS = 3 * 60_000;
+export const OXYLABS_STRAGGLER_CUTOFF_MS = 5 * 60_000;
 
 /** Measured from the run's start (its submission), falling back to creation for older rows. */
 export function isPastStragglerCutoff(run: Pick<RunRow, "started_at" | "created_at">, now: Date): boolean {
