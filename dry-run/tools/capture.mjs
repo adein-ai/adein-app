@@ -3,12 +3,13 @@
 // Env: BASE_URL, EMAIL, PASSWORD, and either OUT_DIR (fixed folder) or BRAND_ROOT (dry run: the
 // folder is BRAND_ROOT/day-NN, NN counted from this brand's own first scan, the same start the
 // scheduler uses). WAIT_FOR_SCAN=1 and CHROME optional. With BRAND_ROOT: DAY=NN overrides the day and
-// FORCE=1 captures on a non-scan day. Exit code 3 = skipped (not onboarded, no scan yet, or not a scan
-// day). Prints "DAY=NN" once the day is known.
+// FORCE=1 captures on a non-scan day. RESCUE=1 captures the brand's latest scan when today is not a
+// scan day (a missed capture recovered before the next scan). Exit code 3 = skipped (not onboarded,
+// no scan yet, or nothing to capture). Prints "DAY=NN" and "DATE=YYYY-MM-DD" once they are known.
 import puppeteer from "puppeteer-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { brandDay, isScanDay } from "./scan-days.mjs";
+import { brandDay, firstScanDay, isScanDay, latestScanDay } from "./scan-days.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const EMAIL = process.env.EMAIL;
@@ -51,6 +52,8 @@ try {
   // Where this capture goes, and whether today is this brand's scan day.
   let OUT = process.env.OUT_DIR;
   let skipReason = null;
+  // The scan this capture is for: today's, or in rescue mode the brand's latest.
+  let targetDate = new Date().toISOString().slice(0, 10);
   if (BRAND_ROOT) {
     if (!slug) {
       skipReason = "not onboarded yet";
@@ -58,11 +61,21 @@ try {
       const first = await getJson(`/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}`);
       const today = new Date().toISOString().slice(0, 10);
       const forced = process.env.DAY !== undefined && process.env.DAY !== "";
-      const day = forced ? Number(process.env.DAY) : brandDay(first.json, today);
+      let day = forced ? Number(process.env.DAY) : brandDay(first.json, today);
+      if (!forced && day !== null && !isScanDay(day) && process.env.RESCUE === "1") {
+        const latest = latestScanDay(first.json);
+        const start = firstScanDay(first.json);
+        if (latest && start) {
+          targetDate = latest;
+          day = Math.round((Date.parse(`${latest}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
+          log(`rescue: capturing the latest scan, ${latest} (day ${day})`);
+        }
+      }
       if (day === null || !Number.isInteger(day) || day < 0) {
         skipReason = "no scan yet";
       } else {
         console.log(`DAY=${day}`);
+        console.log(`DATE=${targetDate}`);
         if (!isScanDay(day) && process.env.FORCE !== "1") {
           skipReason = `day ${day} is not a scan day`;
         } else {
@@ -94,8 +107,8 @@ try {
         const sc = d.json?.scanCount ?? 0;
         const last = d.json?.lastScanAt ?? null;
         const open = Boolean(d.json?.v3?.activeBatch);
-        const today = new Date().toISOString().slice(0, 10);
-        // EXPECT_KIND (dry run): today's answers must come from that kind of scan ("scheduled", or
+        const today = targetDate;
+        // EXPECT_KIND (dry run): the target day's answers must come from that kind of scan ("scheduled", or
         // "onboarding" on Day 0), so a Run Now pressed on a scan day is never taken as proof.
         const kind = process.env.EXPECT_KIND || "";
         const verbatim = Array.isArray(d.json?.v3?.verbatim) ? d.json.v3.verbatim : [];

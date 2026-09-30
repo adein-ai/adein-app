@@ -24,3 +24,14 @@ export function brandDay(dashboard, today) {
   if (!start) return null;
   return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
 }
+
+/** UTC date of this brand's newest finished scan, from the dashboard payload; null when it has none. */
+export function latestScanDay(dashboard) {
+  const series = dashboard?.v3?.publishedSeries;
+  if (!Array.isArray(series)) return null;
+  const days = series
+    .map((point) => String(point?.periodEnd ?? point?.periodStart ?? "").slice(0, 10))
+    .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))
+    .sort();
+  return days.at(-1) ?? null;
+}

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cronSecrets } from "@/lib/visibility/v3/config";
 import { defaultDeps } from "@/lib/visibility/v3/deps";
 import { runTick } from "@/lib/visibility/v3/tick";
+import { recordDryRunSnapshots } from "@/lib/visibility/v3/dry-run-snapshots";
 
 // The tick is bounded to ~40 s of new work but a long inline run may overrun; keep headroom.
 export const maxDuration = 300;
@@ -26,7 +27,14 @@ export async function POST(request: Request) {
   }
   try {
     const report = await runTick(new Date(), defaultDeps());
-    return NextResponse.json({ ok: true, ...report });
+    // Dry-run scan record: separate from the tick and never allowed to fail it.
+    let dryRunSnapshots: number | string = 0;
+    try {
+      dryRunSnapshots = await recordDryRunSnapshots();
+    } catch (error) {
+      dryRunSnapshots = error instanceof Error ? error.message : "snapshot failed";
+    }
+    return NextResponse.json({ ok: true, ...report, dryRunSnapshots });
   } catch (error) {
     const message = error instanceof Error ? error.name : "Tick failed";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -52,17 +52,20 @@ function runCapture(acct) {
     });
     let tail = "";
     let day = null;
+    let date = null;
     const keep = (chunk) => {
       const text = String(chunk);
       const match = text.match(/^DAY=(\d+)$/m);
       if (match) day = Number(match[1]);
+      const dateMatch = text.match(/^DATE=(\d{4}-\d{2}-\d{2})$/m);
+      if (dateMatch) date = dateMatch[1];
       tail = (tail + text).split("\n").slice(-10).join("\n");
     };
     child.stdout.on("data", keep);
     child.stderr.on("data", keep);
     const killer = setTimeout(() => child.kill("SIGKILL"), 100 * 60 * 1000);
-    child.on("error", (err) => { clearTimeout(killer); resolve({ acct, brandRoot, day, code: 1, tail: `could not start capture: ${err.message}` }); });
-    child.on("close", (code) => { clearTimeout(killer); resolve({ acct, brandRoot, day, code, tail }); });
+    child.on("error", (err) => { clearTimeout(killer); resolve({ acct, brandRoot, day, date, code: 1, tail: `could not start capture: ${err.message}` }); });
+    child.on("close", (code) => { clearTimeout(killer); resolve({ acct, brandRoot, day, date, code, tail }); });
   });
 }
 
@@ -70,7 +73,7 @@ const SKIPPED = 3;
 const results = await Promise.all(accounts.map(runCapture));
 const summary = [];
 const today = new Date().toISOString().slice(0, 10);
-for (const { acct, brandRoot, day, code, tail } of results) {
+for (const { acct, brandRoot, day, date, code, tail } of results) {
   if (code === SKIPPED) {
     summary.push({ brand: acct.brand, day, status: "skipped" });
     console.log(`${acct.brand}: skipped${day === null ? "" : ` (day ${day})`}; ${tail.split("\n").filter((l) => l.includes("skip:")).pop()?.replace(/^.*skip: /, "") ?? ""}`);
@@ -81,10 +84,11 @@ for (const { acct, brandRoot, day, code, tail } of results) {
   if (day !== null) {
     try { lastScanAt = JSON.parse(readFileSync(join(brandRoot, `day-${String(day).padStart(2, "0")}`, "data", "dashboard.json"), "utf8")).json?.lastScanAt ?? null; } catch {}
   }
-  const fresh = Boolean(lastScanAt && String(lastScanAt).slice(0, 10) === today);
+  // Fresh = the capture shows the scan it was for (today's, or in rescue mode the brand's latest).
+  const fresh = Boolean(lastScanAt && String(lastScanAt).slice(0, 10) === (date ?? today));
   const ok = code === 0 && fresh;
-  summary.push({ brand: acct.brand, day, status: ok ? "captured" : "failed", lastScanAt, scannedToday: fresh });
-  console.log(`${acct.brand}: day ${day ?? "?"} capture ${ok ? "ok" : "FAILED"}; last scan ${lastScanAt ?? "none"}${fresh ? "" : " (not today)"}`);
+  summary.push({ brand: acct.brand, day, scanDate: date, status: ok ? "captured" : "failed", lastScanAt, scanMatches: fresh });
+  console.log(`${acct.brand}: day ${day ?? "?"} capture ${ok ? "ok" : "FAILED"}; last scan ${lastScanAt ?? "none"}${fresh ? "" : " (not the expected scan)"}`);
   if (!ok) console.log(tail);
 }
 mkdirSync(join(root, "brands"), { recursive: true });

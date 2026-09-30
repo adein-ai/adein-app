@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { brandDay, firstScanDay, isScanDay } from "./scan-days.mjs";
+import { brandDay, firstScanDay, isScanDay, latestScanDay } from "./scan-days.mjs";
 
 const dash = (...starts) => ({ v3: { publishedSeries: starts.map((periodStart) => ({ periodStart })) } });
 
@@ -22,4 +22,13 @@ test("a brand with no scan has no day", () => {
 
 test("scan days are 0, 2, 4 ... 12", () => {
   assert.deepEqual([0, 1, 2, 3, 12, 13].map(isScanDay), [true, false, true, false, true, false]);
+});
+
+test("rescue mode finds the newest finished scan", () => {
+  const series = { v3: { publishedSeries: [
+    { periodStart: "2026-09-28T20:30:30Z", periodEnd: "2026-09-28T20:35:00Z" },
+    { periodStart: "2026-09-30T06:00:13Z", periodEnd: "2026-09-30T08:07:19Z" },
+  ] } };
+  assert.equal(latestScanDay(series), "2026-09-30");
+  assert.equal(latestScanDay({}), null);
 });

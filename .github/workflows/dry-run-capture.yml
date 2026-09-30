@@ -1,44 +1,75 @@
 name: Dry-run capture
 
 # Screenshots and dashboard data for the seven dry-run brands after each scan day.
-# Scheduled scans start 06:00 UTC; Claude runs through the Anthropic batch API and can take hours,
-# so capture starts 10:00 UTC and each brand (in parallel) waits up to 90 minutes for its scan to finish.
-# Each brand counts its days from its own first scan (they were onboarded on different dates) and is
-# captured only on its own scan days (0, 2, 4 ... 12); other brands are skipped, not failed.
-# "Run workflow" with a day number forces that day for every brand.
+# Scheduled scans start 06:00 UTC; Claude runs through the Anthropic batch API and can take ~2 hours,
+# so capture first tries at 10:00 UTC and each brand (in parallel) waits up to 90 minutes for its scan.
+# GitHub's scheduler is unreliable (runs have started 6 to 13 hours late or not at all), so it also
+# tries at 14:00, 18:00 and 22:00 UTC; a run is skipped when an earlier run succeeded the same day.
+# Each brand counts its days from its own first scan and is captured only on its own scan days.
+# The scan data itself is recorded server-side regardless (public.dry_run_scan_snapshots).
 on:
   schedule:
     - cron: "0 10 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 18 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
     inputs:
+      rescue:
+        description: "Capture each brand's latest scan even off its scan day (recover a missed capture)"
+        type: boolean
+        default: false
       day:
         description: "Day number for every brand (blank = each brand's own day)"
         required: false
+      force:
+        description: "Capture every brand even off its scan day"
+        type: boolean
+        default: false
 
 concurrency:
   group: dry-run-capture
   cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   capture:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
+      - name: Skip if today's capture already succeeded
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          today=$(date -u +%Y-%m-%d)
+          done=$(gh api "repos/${{ github.repository }}/actions/workflows/dry-run-capture.yml/runs?status=success&created=>=${today}" --jq '.total_count')
+          echo "successful runs today: ${done}"
+          if [ "${done:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != '1'
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != '1'
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock puppeteer-core@23
+        if: steps.gate.outputs.skip != '1'
       - name: Capture all brands
+        if: steps.gate.outputs.skip != '1'
         env:
           DRYRUN_ACCOUNTS: ${{ secrets.DRYRUN_ACCOUNTS }}
           DAY: ${{ inputs.day }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+          RESCUE: ${{ inputs.rescue && '1' || '' }}
           CHROME: /usr/bin/google-chrome
           WAIT_FOR_SCAN: "1"
         run: node dry-run/tools/capture-all.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.gate.outputs.skip != '1'
         with:
           name: dry-run-${{ github.run_id }}
           path: dry-run/brands/
