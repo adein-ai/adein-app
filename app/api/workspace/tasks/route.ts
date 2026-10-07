@@ -105,7 +105,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "opportunityId required" }, { status: 422 });
       }
       const opportunity = await getOpportunity(workspace.workspaceId, body.opportunityId);
-      if (!opportunity) {
+      if (!opportunity || opportunity.status === "held" || opportunity.status === "archived") {
         return NextResponse.json({ error: "Opportunity not found" }, { status: 404 });
       }
       // "Create task" makes a pending task; scorecard Fixed ships directly.

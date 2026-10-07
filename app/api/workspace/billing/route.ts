@@ -56,6 +56,7 @@ async function usageSnapshot(workspaceId: string) {
         .select("id", { count: "exact", head: true })
         .eq("workspace_id", workspaceId)
         .eq("viewed_counted", true)
+        .neq("status", "held") // same rule as the scorecard quota
         .gte("viewed_at", weekStart.toISOString())
     ),
     count(() =>

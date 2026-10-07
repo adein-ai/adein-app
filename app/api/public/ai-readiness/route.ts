@@ -3,6 +3,7 @@ import { scoreFreshness, scoreSchema, scoreStructure } from "@/lib/geo-audit/dim
 import { detectLlmsTxt } from "@/lib/geo-audit/llms-txt";
 import { checkAiBots } from "@/lib/geo-audit/robots";
 import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
+import { getSiteAccess, siteFetchPolicy } from "@/lib/net/site-access";
 import { rateLimitShared, rateLimitResponseInit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { NextResponse } from "next/server";
@@ -69,9 +70,17 @@ export async function POST(request: Request) {
     }
 
     const origin = new URL(websiteUrl).origin;
+    const access = await getSiteAccess(websiteUrl);
+    if (!access.allowed) {
+      return NextResponse.json(
+        { error: "This site does not currently allow ClerAEOBot to read its public pages." },
+        { status: access.reason === "robots_blocked" ? 403 : 503 }
+      );
+    }
+    const policy = siteFetchPolicy(websiteUrl, access);
 
     // Home page first — everything else derives from it.
-    const home = await crawlPage(websiteUrl);
+    const home = await crawlPage(websiteUrl, policy);
     if (home.error || !home.html) {
       return NextResponse.json(
         { error: "We couldn't reach that site — check the URL and try again." },
@@ -80,8 +89,8 @@ export async function POST(request: Request) {
     }
 
     const [llms, robotsRes] = await Promise.all([
-      detectLlmsTxt(websiteUrl),
-      fetchRaw(`${origin}/robots.txt`),
+      detectLlmsTxt(websiteUrl, access),
+      fetchRaw(`${origin}/robots.txt`, siteFetchPolicy(websiteUrl)),
     ]);
     const robotsTxt =
       !("error" in robotsRes) && robotsRes.status === 200 ? robotsRes.body : null;
@@ -89,7 +98,9 @@ export async function POST(request: Request) {
     const blockedBots = botRows.filter((b) => b.status === "blocked");
 
     const extraUrls = extractInternalLinks(home.html, origin).slice(0, MAX_PAGES - 1);
-    const extraPages = await Promise.all(extraUrls.map((u) => crawlPage(u)));
+    const extraPages = await Promise.all(
+      extraUrls.filter((u) => access.allowsPath(u)).map((u) => crawlPage(u, policy))
+    );
     const pages = [home, ...extraPages.filter((p) => !p.error && p.html)];
 
     // Static dimensions only — no entity/LLM checks in the public version.

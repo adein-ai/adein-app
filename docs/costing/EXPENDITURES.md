@@ -428,3 +428,14 @@ Same 20 Dot & Key prompts through the API, Bright Data and Oxylabs; API 1 run, c
 **Feature 26 subtotal: ~4.5 h · $0.92 one-time · lowers variable cost once Gemini moves to Bright Data.**
 
 
+
+## Feature 27: Recommendation Grounding V1 (2026-10-07)
+
+Recommendations are checked against the customer's own site, product pages and scan data before they ship (plan: `docs/Feature Plans/2026-10-07 Recommendation Grounding V1.pdf`, note: `docs/brain/02-features/Recommendation Grounding.md`). Branch `feature/rec-grounding-v1`, **not merged, not deployed, migration not applied**.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-10-07 | Site inventory, matching, page checks, metric, validator, held status, product facts, brief claim check, admin view, preview script, 35 tests, two adversarial rounds | ~14 h | **~$0.20** test spend (Haiku fact extractions ~$0.01 each x ~8, three Sonnet briefs ~$0.02 each, embeddings < $0.01) | Inventory + page checks: $0 (plain fetch, 7-day cache; measured 8 to 17 s per brand on a cold build). Product facts: ~$0.01 per extraction, only when /features or /pricing changes, so ~$0.01 to $0.04 per brand per month. Briefs: about +$0.002 each (fact list in the prompt) and retries now counted against the existing $2/workspace/month cap. Overlap embeddings: < $0.001 per refresh |
+| 2026-10-08 | Public-crawler release hardening: same-host/robots policy on every redirect and discovery request, 429 pause, all crawler callers migrated, regression tests | ~1 h | $0 | $0; policy checks are local and do not add requests |
+
+**Feature 27 subtotal: ~15 h · ~$0.20 one-time · under $0.10 per brand per month.** No new vendors or keys.

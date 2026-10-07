@@ -1,5 +1,20 @@
 # Change History
 
+## 2026-10-08: domain verification removed as a gate for public pages (branch, not deployed)
+
+- Founder decision after a competitor check (Ahrefs and Semrush crawl unverified sites politely; Otterly, ClayHog, Searchable, Peec need no verification). Grounding, product facts and the Site Health audit now read public pages under robots.txt rules for an identified ClerAEOBot (`lib/net/site-access.ts`); verification is optional. Onboarding's verify step removed. Reverses the 2026-07-19 rule (commit `a76c977`).
+- Found and fixed on the way: the Site Health AI-bot matrix read wildcard rules like `Disallow: /*.pdf$` as a full block (existing bug), and a regex matcher that a hostile robots.txt could stall. Also on the branch: the citation-card fix ("Earned media" label, outreach steps, competitor-own-site rule).
+- Gates: tsc, 540/540 tests, lint 0 errors, build; adversarial rounds 5 to 9, round 9 zero confirmed.
+
+## 2026-10-07: Recommendation Grounding V1 built (branch, not deployed)
+
+- **Security re-review via Codex:** fact refresh now fails closed on partial database writes and records its page-hash commit marker last; briefs retry and then reject unknown tags, malformed tags and untagged product assertions; failed competitor-URL reads hold editorial citation cards instead of suggesting impossible outreach; generated recommendation previews are git-ignored. Verification: TypeScript clean, 535/535 tests, lint 0 errors (58 existing warnings), production build and diff check passed. No migration, deploy, commit or push performed.
+- Built on `feature/rec-grounding-v1` after the Onlinesurvey.ai report advised 5 new comparison pages for a site with 47. Recs now check the site first (create / improve / consolidate), get page findings, a metric with a real baseline, a control label and review windows, and are validated; failures are `held` (admin-only). Briefs may only cite verified product facts. Details: `02-features/Recommendation Grounding.md`.
+- Found in passing: production's `opportunities_rec_type_check` rejects `citation_win`, `prompt_winback`, `offsite_action`, and the store ignored insert errors, so those three rec types never reached any customer since July. The migration fixes the check; the store now counts failed writes.
+- Found: no active brand has a verified domain, so in production grounding would hold every content rec until domains are verified. Founder decision pending.
+- Read-only preview on all 8 brands (`scripts/preview-recs.ts`, writes nothing). Onlinesurvey.ai: every tracked rival now points at its existing /blog page. D2C brands: no rival pages exist, so "create" is correct; their ingredient "X vs Y" articles are not mistaken for comparison pages.
+- Gates: tsc, 519/519 tests, lint 0 errors, build. Two adversarial rounds (round 1: 22 confirmed, all fixed).
+
 ## 2026-09-27: app URL moved everywhere; Gemini to Bright Data live
 
 - **App URL:** Vercel Production `NEXT_PUBLIC_APP_URL` changed from `https://cleraeo-final.vercel.app` to `https://app.cleraeoai.com` (feeds Oxylabs and Bright Data callbacks, signup email links, Stripe return links); production redeployed. Supabase Auth Site URL changed to `https://app.cleraeoai.com` and `https://app.cleraeoai.com/auth/callback` added to the redirect allow-list (it had not been done).
@@ -1014,6 +1029,10 @@ the master engineering spec, and pricing/unit-economics work. → [[Competitive 
 
 ---
 *Sources: `docs/UI_Fixes.md`, git log, `docs/costing/EXPENDITURES.md`, session transcripts.*
+
+## 2026-10-08 — via Codex: public crawler policy hardened before deploy
+
+Closed the release-audit gaps introduced when domain verification stopped gating public-page reads. The shared crawler now applies a brand-host and robots-path policy to the initial URL and every redirect hop; sitemap, child-sitemap and fallback discovery check the policy before fetching; Site Health, grounding, facts, competitor discovery, llms.txt and the public readiness checker pass the policy through; and robots.txt `429` pauses crawling instead of being treated as a missing file. Added regression coverage for foreign-host/disallowed redirects, 429 handling and disallowed discovery paths. No migration or deployment was performed.
 
 
 ## 2026-09-09 — via Codex: final LLM audit

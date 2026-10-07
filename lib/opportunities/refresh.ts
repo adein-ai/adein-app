@@ -4,8 +4,70 @@ import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
 import { defaultDeps as v3DefaultDeps } from "@/lib/visibility/v3/deps";
 import { coveringWindowDays, loadReportingScope } from "@/lib/visibility/v3/reporting-scope";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
-import { runDetectors, type OpportunityCandidate } from "./detectors";
+import { getSiteAccess } from "@/lib/net/site-access";
+import { detectContentOverlap } from "@/lib/geo-audit/cannibalization";
+import { crawlWithConcurrency } from "@/lib/geo-audit/crawl";
+import { discoverSiteUrls } from "@/lib/geo-audit/sitemap";
+import { runDetectors } from "./detectors";
+import {
+  groundCandidates,
+  type GroundedCandidate,
+  type GroundingDeps,
+  type StoredInventory,
+} from "./grounding";
 import { upsertCandidates } from "./store";
+
+/** Storage + network adapters for grounding. persist=false never writes (preview). */
+export function groundingDeps(
+  workspaceId: string,
+  now: Date,
+  persist: boolean,
+  websiteUrl: string
+): GroundingDeps {
+  const supabase = getSupabaseAdmin();
+  return {
+    now,
+    // Public pages are read without domain verification (robots.txt decides),
+    // the same policy as Semrush, Ahrefs and the AI-visibility tools.
+    siteAccess: () => getSiteAccess(websiteUrl),
+    loadInventory: async () => {
+      if (!supabase) return null;
+      const { data, error } = await supabase
+        .from("site_inventories")
+        .select("inventory")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle();
+      if (error || !data?.inventory) return null;
+      return data.inventory as StoredInventory;
+    },
+    saveInventory: async (inventory) => {
+      if (!persist || !supabase) return;
+      const { error } = await supabase.from("site_inventories").upsert(
+        {
+          workspace_id: workspaceId,
+          inventory,
+          matched_urls: inventory.matched,
+          built_at: inventory.builtAt,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "workspace_id" }
+      );
+      if (error) throw new Error(error.message);
+    },
+    loadDismissedPairs: async () => {
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("geo_cannibalization_dismissals")
+        .select("url_a, url_b")
+        .eq("workspace_id", workspaceId);
+      if (error) return [];
+      return (data ?? []).map((row) => ({ urlA: String(row.url_a), urlB: String(row.url_b) }));
+    },
+    discover: discoverSiteUrls,
+    crawl: crawlWithConcurrency,
+    overlap: detectContentOverlap,
+  };
+}
 
 async function loadStoredGeo(
   workspaceId: string
@@ -58,12 +120,17 @@ async function loadStoredGeo(
   }
 }
 
-export async function refreshOpportunities(workspaceId: string): Promise<{
+export async function refreshOpportunities(
+  workspaceId: string,
+  options: { persist?: boolean; now?: Date; networkDeadline?: number } = {}
+): Promise<{
   storageAvailable: boolean;
-  candidates: OpportunityCandidate[];
+  candidates: GroundedCandidate[];
   inserted: number;
   refreshed: number;
+  failed?: number;
   notes: string[];
+  adminNotes?: string[];
 }> {
   const useV3 = isV3EnabledForWorkspace(workspaceId);
   const context = await loadWorkspaceContext(workspaceId, {
@@ -81,7 +148,8 @@ export async function refreshOpportunities(workspaceId: string): Promise<{
     };
   }
 
-  const now = new Date();
+  const persist = options.persist !== false;
+  const now = options.now ?? new Date();
   const reporting = useV3
     ? await loadReportingScope(workspaceId, { deps: v3DefaultDeps({ now: () => now }), now })
     : null;
@@ -92,7 +160,7 @@ export async function refreshOpportunities(workspaceId: string): Promise<{
     samples.map((s) => s.prompt.trim().toLowerCase())
   ).size;
 
-  const { candidates, notes } = runDetectors({
+  const detected = runDetectors({
     samples,
     brandName: context.brandName,
     brandWebsiteUrl: context.brandWebsiteUrl,
@@ -103,6 +171,45 @@ export async function refreshOpportunities(workspaceId: string): Promise<{
     geo,
   });
 
+  // Saved competitor websites, for the "competitor's own site" citation rule.
+  let competitorUrls: string[] | null = null;
+  let competitorNote: string | null = null;
+  const admin = getSupabaseAdmin();
+  if (admin) {
+    const { data: competitorRows, error: competitorError } = await admin
+      .from("competitors")
+      .select("website_url")
+      .eq("workspace_id", workspaceId);
+    if (competitorError) {
+      competitorNote = "Competitor websites could not be read; editorial citation recommendations were held this refresh.";
+    } else {
+      competitorUrls = (competitorRows ?? []).map((r) => String(r.website_url ?? "")).filter(Boolean);
+    }
+  }
+
+  const grounded = await groundCandidates(
+    {
+      competitorUrls,
+      networkDeadline: options.networkDeadline,
+      brandName: context.brandName,
+      aliases: context.aliases,
+      websiteUrl: context.brandWebsiteUrl,
+      candidates: detected.candidates,
+      samples,
+      windowDays,
+      trackedCompetitors: context.trackedCompetitors,
+    },
+    groundingDeps(workspaceId, now, persist, context.brandWebsiteUrl)
+  );
+  const candidates = grounded.candidates;
+  // Grounding notes mention held recs, which are admin-only; customers see detector notes only.
+  const notes = detected.notes;
+  const adminNotes = competitorNote ? [competitorNote, ...grounded.notes] : grounded.notes;
+
+  if (!persist) {
+    return { storageAvailable: true, candidates, inserted: 0, refreshed: 0, notes, adminNotes };
+  }
   const result = await upsertCandidates(workspaceId, candidates);
-  return { ...result, candidates, notes };
+  if (result.failed > 0) adminNotes.push(`${result.failed} recommendation${result.failed === 1 ? "" : "s"} could not be saved.`);
+  return { ...result, candidates, notes, adminNotes };
 }

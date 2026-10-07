@@ -266,7 +266,7 @@ export function BrandPanel() {
       if (!res.ok || !json.verified) {
         throw new Error(json.error ?? "Could not find the record yet, DNS changes can take a few minutes");
       }
-      setVerifyMsg("Verified, site audits are unlocked");
+      setVerifyMsg("Verified");
       await loadVerification();
     } catch (err) {
       setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
@@ -436,6 +436,7 @@ export function BrandPanel() {
 
       <section className="rd-s" aria-label="Domain ownership">
         <div className="rd-sh"><div><h2>Domain ownership</h2></div></div>
+        <p className="st-note">Optional. ClerAEO reads your public pages without it; verification is kept for future features that use private data.</p>
         {verificationError || !verification ? (
           <div className="rd-cd rd-err">
             <span>Domain ownership couldn&apos;t load.</span>

@@ -70,15 +70,6 @@ export default function OnboardingPage() {
     aliases: number;
     workspaceSlug: string;
   } | null>(null);
-  const [postPhase, setPostPhase] = useState<"summary" | "verify">("summary");
-  const [verification, setVerification] = useState<{
-    domain: string;
-    dnsRecord: string;
-    metaTag: string;
-    verified: boolean;
-  } | null>(null);
-  const [verifying, setVerifying] = useState(false);
-  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const promptsRequested = useRef(false);
   // Bumped whenever the brand identity changes; in-flight suggestion
   // responses carrying an older generation are discarded on arrival.
@@ -443,24 +434,6 @@ export default function OnboardingPage() {
         aliases: state.profile.aliases.length,
         workspaceSlug,
       });
-      // Fetch verification instructions in the background, the workspace
-      // exists now, so the optional step 4 can show real records.
-      void (async () => {
-        try {
-          const vres = await apiFetch("/api/workspace/domain-verification");
-          const vjson = await vres.json();
-          if (vres.ok) {
-            setVerification({
-              domain: String(vjson.domain ?? ""),
-              dnsRecord: String(vjson.dnsRecord ?? ""),
-              metaTag: String(vjson.metaTag ?? ""),
-              verified: Boolean(vjson.verified),
-            });
-          }
-        } catch {
-          // optional step degrades to the skip path
-        }
-      })();
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : "Failed to complete onboarding"
@@ -492,101 +465,6 @@ export default function OnboardingPage() {
     );
     router.refresh();
   };
-
-  async function verifyNow() {
-    setVerifying(true);
-    setVerifyMsg(null);
-    try {
-      const res = await apiFetch("/api/workspace/domain-verification", {
-        method: "POST",
-      });
-      const json = await res.json();
-      if (!res.ok || !json.verified) {
-        throw new Error(
-          json.error ?? "Couldn't find the record yet, DNS can take a few minutes."
-        );
-      }
-      setVerifyMsg("Verified, your site audit is unlocked!");
-      window.setTimeout(goToDashboard, 1600);
-    } catch (err) {
-      setVerifyMsg(err instanceof Error ? err.message : "Verification failed");
-    } finally {
-      setVerifying(false);
-    }
-  }
-
-  if (successSummary && postPhase === "verify") {
-    return (
-      <main className={styles.page}>
-        <BrandMark thinking={verifying} />
-        <section className={styles.card}>
-          <header className={styles.header}>
-            <h1>
-              One more minute unlocks your site audit{" "}
-              <span className={styles.optionalTag}>Optional</span>
-            </h1>
-            {/* The audit is unlocked here, not run here: it starts from
-                Workspace → Brand once the domain is verified. */}
-            <p>
-              Step 4 of 4 · Prove {verification?.domain || "your domain"} is
-              yours and your site audit unlocks, AI readiness score, blocked
-              crawlers, broken cited pages, run it from Workspace → Brand.
-            </p>
-          </header>
-          <div className={styles.verifyWhy}>
-            <span aria-hidden>🔒</span>
-            <p>
-              <b>Why we ask:</b> we only crawl a site whose owner proved
-              it&apos;s theirs. Add either record, press Verify, or skip and do
-              it any time from Workspace → Brand.
-            </p>
-          </div>
-          {verification ? (
-            <>
-              <div className={styles.verifyRecord}>
-                <span>Option 1 · DNS TXT record on {verification.domain}</span>
-                <code>{verification.dnsRecord}</code>
-              </div>
-              <div className={styles.verifyRecord}>
-                <span>Option 2 · meta tag in your homepage &lt;head&gt;</span>
-                <code>{verification.metaTag}</code>
-              </div>
-            </>
-          ) : (
-            <p className={styles.note}>Loading your verification records…</p>
-          )}
-          {verifyMsg ? (
-            <p className={styles.note} role="status">
-              {verifyMsg}
-            </p>
-          ) : null}
-          {scanKickoffError ? (
-            <p className={styles.error} role="alert">
-              {scanKickoffError}
-            </p>
-          ) : null}
-          <div className={styles.footer}>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={goToDashboard}
-              disabled={verifying}
-            >
-              Skip for now, I&apos;ll do it later
-            </button>
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={() => void verifyNow()}
-              disabled={verifying || !verification}
-            >
-              {verifying ? "Checking…" : "Verify domain"}
-            </button>
-          </div>
-        </section>
-      </main>
-    );
-  }
 
   if (successSummary) {
     return (
@@ -642,17 +520,9 @@ export default function OnboardingPage() {
               </p>
             ) : null}
             <div className={styles.footer}>
-              {!verification?.verified ? (
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() => setPostPhase("verify")}
-                >
-                  Unlock site audit first (1 min)
-                </button>
-              ) : (
-                <span />
-              )}
+              {/* No verification step: the site audit reads public pages
+                  without it (lib/net/site-access.ts). */}
+              <span />
               <button
                 type="button"
                 className={styles.primary}

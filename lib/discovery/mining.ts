@@ -1,7 +1,8 @@
 import { completeJson } from "@/lib/llm/complete";
 import { crawlPage } from "@/lib/geo-audit/crawl";
 import { fetchSitemapUrls } from "@/lib/geo-audit/sitemap";
-import { assertSafePublicUrl, safeFetch } from "@/lib/net/safe-url";
+import { assertSafePublicUrl } from "@/lib/net/safe-url";
+import { getSiteAccess, siteFetchPolicy } from "@/lib/net/site-access";
 import { competitorMentionedInSample } from "@/lib/visibility/parser";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import { canonicalPromptForm, normalizePromptText, passesQualityGate } from "./scoring";
@@ -182,30 +183,19 @@ export async function scrapeCompetitorQueries(
   }
   const domain = new URL(origin).hostname;
 
-  // robots.txt gate
-  let robotsStatus: ScrapeOutcome["robotsStatus"] = "unknown";
-  try {
-    const res = await safeFetch(`${origin}/robots.txt`, {
-      headers: { "User-Agent": "ClerAEO-discovery/1.0" },
-      timeoutMs: 8000,
-    });
-    if (res.ok) {
-      const txt = await res.text();
-      // Simple check: a global Disallow: / blocks us.
-      const blocked = /user-agent:\s*\*[\s\S]*?disallow:\s*\/\s*$/im.test(txt.slice(0, 20_000));
-      robotsStatus = blocked ? "blocked" : "allowed";
-      if (blocked) return fail("robots.txt disallows crawling", "blocked");
-    } else {
-      robotsStatus = "allowed"; // no robots file = crawlable
-    }
-  } catch {
-    robotsStatus = "unknown";
-  }
+  const access = await getSiteAccess(origin);
+  const robotsStatus: ScrapeOutcome["robotsStatus"] = access.allowed
+    ? "allowed"
+    : access.reason === "robots_blocked"
+      ? "blocked"
+      : "unknown";
+  if (!access.allowed) return fail(access.reason ?? "robots.txt does not allow crawling", robotsStatus);
+  const policy = siteFetchPolicy(origin, access);
 
   // Discover URLs (sitemap → homepage fallback), select per PRD rules.
   let discovered: string[] = [];
   try {
-    discovered = (await fetchSitemapUrls(origin)).slice(0, SCRAPE_DISCOVER_MAX);
+    discovered = (await fetchSitemapUrls(origin, access)).slice(0, SCRAPE_DISCOVER_MAX);
   } catch {
     discovered = [];
   }
@@ -219,7 +209,7 @@ export async function scrapeCompetitorQueries(
   for (const url of pages) {
     try {
       await assertSafePublicUrl(url);
-      const page = await crawlPage(url);
+      const page = await crawlPage(url, policy);
       fetched++;
       if (page.error || !page.html) continue;
       const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(page.html)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? "";

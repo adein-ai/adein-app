@@ -1,6 +1,5 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { requireEntitlement } from "@/lib/billing/entitlements";
-import { isDomainVerified } from "@/lib/domain-verification";
 import { runGeoAudit } from "@/lib/geo-audit/runner";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { NextResponse } from "next/server";
@@ -25,23 +24,28 @@ export async function POST(request: Request) {
       return NextResponse.json(entitlementError, { status: 402 });
     }
 
-    // SECURITY: the audit fetches the customer's site, so ownership must be
-    // proven first — otherwise anyone could aim our crawler at a third party.
-    if (!(await isDomainVerified(workspace.workspaceId))) {
-      return NextResponse.json(
-        {
-          error: "domain_not_verified",
-          message:
-            "Verify that you own this domain before running a site audit. Open Workspace > Brand, add the DNS TXT record or meta tag shown under Domain ownership, then press Verify domain.",
-        },
-        { status: 403 }
-      );
-    }
-
+    // No ownership step: the audit reads public pages only, obeys robots.txt for
+    // ClerAEOBot, same host, 4 requests at a time (lib/net/site-access.ts).
     const audit = await runGeoAudit(workspace.workspaceId);
     return NextResponse.json({ audit });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Audit failed";
+    if (message === "robots_unreachable") {
+      return NextResponse.json(
+        { error: "robots_unreachable", message: "Your robots.txt didn't respond (server error or timeout), so we paused reading your site to be safe. Try again shortly." },
+        { status: 503 }
+      );
+    }
+    if (message === "robots_blocked") {
+      return NextResponse.json(
+        {
+          error: "robots_blocked",
+          message:
+            "Your robots.txt blocks ClerAEOBot, so we can't read your site. Allow ClerAEOBot (or remove the block for all bots) and run the audit again.",
+        },
+        { status: 403 }
+      );
+    }
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

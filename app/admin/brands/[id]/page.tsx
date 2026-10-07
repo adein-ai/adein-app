@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentOperator } from "@/lib/admin/auth";
 import { estimateReplacements, loadBrandRuns, loadOverview, usd } from "@/lib/admin/data";
+import { FAILURE_TEXT, type Grounding } from "@/lib/opportunities/grounding/validate";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { AdminAction, CapEditor, MarketEditor } from "../../AdminAction";
 import { AdminShell } from "../../AdminShell";
@@ -18,7 +19,26 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
   const supabase = getSupabaseAdmin();
   if (!supabase) notFound();
 
-  const [overview, runs, estimate] = await Promise.all([loadOverview(supabase), loadBrandRuns(supabase, id), estimateReplacements(supabase, id)]);
+  const [overview, runs, estimate, heldResult, inventoryResult] = await Promise.all([
+    loadOverview(supabase),
+    loadBrandRuns(supabase, id),
+    estimateReplacements(supabase, id),
+    supabase
+      .from("opportunities")
+      .select("id, title, rec_type, grounding, last_seen_at")
+      .eq("workspace_id", id)
+      .eq("status", "held")
+      .order("last_seen_at", { ascending: false })
+      .limit(50),
+    supabase.from("site_inventories").select("inventory, built_at").eq("workspace_id", id).maybeSingle(),
+  ]);
+  const held = heldResult.error ? [] : (heldResult.data ?? []);
+  const heldError = heldResult.error ? heldResult.error.message : null;
+  const inventory = (inventoryResult.data?.inventory ?? null) as { ok?: boolean; reason?: string | null; urls?: unknown[]; notes?: unknown[] } | null;
+  const inventoryLine = inventory
+    ? `Site inventory ${inventory.ok ? "ok" : `unavailable (${inventory.reason ?? "unknown"})`}, ${Array.isArray(inventory.urls) ? inventory.urls.length : 0} URLs, built ${String(inventoryResult.data?.built_at ?? "").slice(0, 10)}.`
+    : "No site inventory yet (built on the next recommendation refresh for a verified domain).";
+  const inventoryNotes = Array.isArray(inventory?.notes) ? inventory.notes.map(String) : [];
   const brand = overview.brands.find((b) => b.workspaceId === id);
   if (!brand) notFound();
   const controlsReady = !overview.campaign.tableMissing;
@@ -90,6 +110,32 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
           ) : <div className="adm-muted">No finished scheduled batch yet.</div>}
         </section>
       </div>
+
+      <section className="adm-section">
+        <div className="hd"><h2>Held recommendations</h2><span className="adm-muted">Failed grounding checks, hidden from the customer</span></div>
+        <p className="adm-muted">{inventoryLine}</p>
+        {inventoryNotes.map((n) => <p key={n} className="adm-muted">{n}</p>)}
+        <table className="adm-table">
+          <thead><tr><th>Recommendation</th><th>Type</th><th>Why held</th><th>Last seen</th></tr></thead>
+          <tbody>
+            {held.map((row) => {
+              const g = row.grounding as Partial<Grounding> | null;
+              const failures = Array.isArray(g?.validation?.failures) ? g.validation.failures : [];
+              const reason = g?.inventory?.reason ? ` (inventory: ${g.inventory.reason})` : "";
+              return (
+                <tr key={String(row.id)}>
+                  <td>{String(row.title)}</td>
+                  <td className="adm-mono">{String(row.rec_type)}</td>
+                  <td>{(failures.map((f) => FAILURE_TEXT[f] ?? String(f)).join(" ") || "Unknown") + reason}</td>
+                  <td className="adm-mono">{String(row.last_seen_at).slice(0, 10)}</td>
+                </tr>
+              );
+            })}
+            {heldError && <tr><td colSpan={4} className="adm-muted">Could not load held recommendations: {heldError}</td></tr>}
+            {!heldError && held.length === 0 && <tr><td colSpan={4} className="adm-muted">No held recommendations.</td></tr>}
+          </tbody>
+        </table>
+      </section>
 
       <section className="adm-section">
         <div className="hd"><h2>Runs</h2><span className="adm-muted">Newest 120</span></div>

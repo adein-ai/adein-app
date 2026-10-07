@@ -1,16 +1,34 @@
 import { getWorkspacePlan, SCORECARD_WEEKLY_OPENS } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { OpportunityCandidate } from "./detectors";
+import { toPublicGrounding, type Grounding, type PublicGrounding } from "./grounding/validate";
 import {
   CONFIDENCE_MULTIPLIER,
+  controlFor,
   CRITICAL_IMPACT,
   displayPriority,
   estimatedGain,
+  fixStepsFor,
   REC_TYPES,
   roiStars,
   type Confidence,
   type RecType,
 } from "./rec-types";
+
+/** Ranking used by the list AND the unlock check: rank score, then in-house first. */
+type Rankable = { id?: string; rankScore: number; recType: RecType; gapType: string; control?: string | null };
+
+/** The stored label wins (a competitor-site citation card is in-house); else the type default. */
+const controlOf = (r: Rankable) => r.control ?? controlFor(r.recType, r.gapType);
+
+export function compareRank(a: Rankable, b: Rankable): number {
+  return (
+    b.rankScore - a.rankScore ||
+    Number(controlOf(b) === "in_house") - Number(controlOf(a) === "in_house") ||
+    // Stable last resort so the list and the unlock check always agree.
+    String(a.id ?? "").localeCompare(String(b.id ?? ""))
+  );
+}
 
 export interface OpportunityRow {
   id: string;
@@ -55,6 +73,8 @@ export interface OpportunityRow {
   fixedButtonLabel: string;
   fixSteps: string[];
   rankScore: number;
+  /** Grounding V1, customer-safe subset; null on rows stored before it shipped. */
+  grounding: PublicGrounding | null;
 }
 
 export interface QuotaState {
@@ -72,7 +92,7 @@ export function weekStartMondayUtc(now: Date = new Date()): Date {
   return d;
 }
 
-function candidateToRow(candidate: OpportunityCandidate) {
+function candidateToRow(candidate: OpportunityCandidate & { grounding?: Grounding }) {
   const meta = REC_TYPES[candidate.recType];
   return {
     rec_type: candidate.recType,
@@ -100,7 +120,26 @@ function candidateToRow(candidate: OpportunityCandidate) {
     affected_competitor: candidate.affectedCompetitor ?? null,
     affected_topic: candidate.affectedTopic ?? null,
     affected_prompts: candidate.affectedPrompts,
+    ...(candidate.grounding ? { grounding: candidate.grounding } : {}),
   };
+}
+
+/**
+ * Held = failed grounding validation, never shown to the customer. detected and
+ * viewed and in_progress move to held; fixed and dismissed are terminal user
+ * choices and are never overridden. A held row that passes again
+ * returns to viewed if it had been opened, else detected.
+ */
+export function nextStatus(
+  current: string | null,
+  passed: boolean | undefined,
+  wasViewed = false
+): string | null {
+  if (passed === undefined) return current === null ? "detected" : null;
+  if (current === null) return passed ? "detected" : "held";
+  if (!passed && (current === "detected" || current === "viewed" || current === "in_progress")) return "held";
+  if (passed && current === "held") return wasViewed ? "viewed" : "detected";
+  return null;
 }
 
 /**
@@ -110,41 +149,62 @@ function candidateToRow(candidate: OpportunityCandidate) {
  */
 export async function upsertCandidates(
   workspaceId: string,
-  candidates: OpportunityCandidate[]
-): Promise<{ storageAvailable: boolean; inserted: number; refreshed: number }> {
+  candidates: Array<OpportunityCandidate & { grounding?: Grounding }>
+): Promise<{ storageAvailable: boolean; inserted: number; refreshed: number; failed: number }> {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { storageAvailable: false, inserted: 0, refreshed: 0 };
+  if (!supabase) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
+
+  // Fail closed before the grounding migration. Without the grounding column
+  // and held status, persisting candidates would publish recommendations that
+  // failed validation. The refresh route can still return passed candidates as
+  // a customer-safe in-memory fallback.
+  const { error: probeError } = await supabase.from("opportunities").select("grounding").limit(1);
+  if (probeError) {
+    return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
+  }
+  const groundingStorage = true;
 
   const { data: existing, error } = await supabase
     .from("opportunities")
-    .select("id, dedup_key, impact, status")
+    .select("id, dedup_key, impact, status, viewed_at")
     .eq("workspace_id", workspaceId)
     .neq("status", "archived");
-  if (error) return { storageAvailable: false, inserted: 0, refreshed: 0 };
+  if (error) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
 
   const byKey = new Map(existing?.map((row) => [String(row.dedup_key), row]) ?? []);
   let inserted = 0;
   let refreshed = 0;
+  let failed = 0;
   const nowIso = new Date().toISOString();
 
   for (const candidate of candidates) {
-    const row = candidateToRow(candidate);
+    const row = candidateToRow(groundingStorage ? candidate : { ...candidate, grounding: undefined });
     const found = byKey.get(candidate.dedupKey);
+    const passed = groundingStorage ? candidate.grounding?.validation.passed : undefined;
     if (found) {
-      await supabase
+      const status = nextStatus(String(found.status), passed, Boolean(found.viewed_at));
+      const { error: updateError } = await supabase
         .from("opportunities")
         .update({
           ...row,
+          ...(status ? { status } : {}),
+          // Returning from held: the open was freed while hidden, so it is not re-counted.
+          ...(status && found.status === "held" ? { viewed_counted: false } : {}),
           previous_impact: Number(found.impact),
           last_seen_at: nowIso,
         })
         .eq("id", found.id);
-      refreshed += 1;
+      if (updateError) failed += 1;
+      else refreshed += 1;
     } else {
-      await supabase
-        .from("opportunities")
-        .insert({ workspace_id: workspaceId, ...row, last_seen_at: nowIso });
-      inserted += 1;
+      const { error: insertError } = await supabase.from("opportunities").insert({
+        workspace_id: workspaceId,
+        ...row,
+        status: nextStatus(null, passed),
+        last_seen_at: nowIso,
+      });
+      if (insertError) failed += 1;
+      else inserted += 1;
     }
   }
 
@@ -155,10 +215,10 @@ export async function upsertCandidates(
     .from("opportunities")
     .update({ status: "archived", archived_at: nowIso })
     .eq("workspace_id", workspaceId)
-    .in("status", ["detected", "viewed", "in_progress"])
+    .in("status", groundingStorage ? ["detected", "viewed", "in_progress", "held"] : ["detected", "viewed", "in_progress"])
     .lt("last_seen_at", staleBefore.toISOString());
 
-  return { storageAvailable: true, inserted, refreshed };
+  return { storageAvailable: true, inserted, refreshed, failed };
 }
 
 function mapRow(row: Record<string, unknown>): OpportunityRow {
@@ -166,6 +226,7 @@ function mapRow(row: Record<string, unknown>): OpportunityRow {
   const meta = REC_TYPES[recType] ?? REC_TYPES.content_gap;
   const impact = Number(row.impact ?? 0);
   const confidence = String(row.confidence ?? "medium") as Confidence;
+  const grounding = toPublicGrounding(row.grounding);
   return {
     id: String(row.id),
     recType,
@@ -214,8 +275,11 @@ function mapRow(row: Record<string, unknown>): OpportunityRow {
     locked: false,
     critical: impact >= CRITICAL_IMPACT,
     fixedButtonLabel: meta.fixedButtonLabel,
-    fixSteps: meta.fixSteps,
+    fixSteps: fixStepsFor(recType, String(row.gap_type ?? ""), grounding?.mode, grounding?.findings, {
+      competitorSite: grounding?.competitorSite,
+    }),
     rankScore: impact * CONFIDENCE_MULTIPLIER[confidence],
+    grounding,
   };
 }
 
@@ -256,6 +320,7 @@ function redact(row: OpportunityRow): OpportunityRow {
     affectedCompetitor: null,
     fixSteps: [],
     brief: null,
+    grounding: null,
   };
 }
 
@@ -307,8 +372,8 @@ export async function listOpportunities(workspaceId: string): Promise<{
     return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0 };
   }
 
-  const rows = applyBlockedBy((data ?? []).map(mapRow)).sort(
-    (a, b) => b.rankScore - a.rankScore
+  const rows = applyBlockedBy((data ?? []).map(mapRow)).sort((a, b) =>
+    compareRank({ ...a, control: a.grounding?.control }, { ...b, control: b.grounding?.control })
   );
   const active = rows.filter((r) =>
     ["detected", "viewed", "in_progress"].includes(r.status)
@@ -317,6 +382,7 @@ export async function listOpportunities(workspaceId: string): Promise<{
 
   const opensUsed = rows.filter(
     (r) =>
+      r.status !== "held" && // a card the customer can no longer see never uses an open
       r.viewedAt &&
       new Date(r.viewedAt).getTime() >= weekStart.getTime() &&
       (data ?? []).find((d) => String(d.id) === r.id)?.viewed_counted === true
@@ -365,7 +431,9 @@ export async function transitionStatus(
     .eq("id", opportunityId)
     .maybeSingle();
   if (error) return { ok: false, error: "Storage unavailable, apply the latest migration" };
-  if (!row) return { ok: false, error: "Opportunity not found" };
+  if (!row || row.status === "held" || row.status === "archived") {
+    return { ok: false, error: "Opportunity not found" };
+  }
 
   const nowIso = new Date().toISOString();
 
@@ -381,6 +449,7 @@ export async function transitionStatus(
         .select("id", { count: "exact", head: true })
         .eq("workspace_id", workspaceId)
         .eq("viewed_counted", true)
+        .neq("status", "held")
         .gte("viewed_at", weekStart);
       if ((count ?? 0) >= opensLimit) {
         return { ok: false, error: `Weekly open limit reached (${opensLimit}). Resets Monday.` };
@@ -388,24 +457,42 @@ export async function transitionStatus(
       // The list unlocks the TOP-ranked un-viewed rows; a direct API call on a
       // redacted row must not bypass that and shuffle the unlocked set.
       const remaining = Math.max(0, opensLimit - (count ?? 0));
-      const { data: candidates } = await supabase
+      // Same ordering as the list, including the stored control label. Before the
+      // grounding migration the column is missing: fall back to the type default.
+      const withControl = await supabase
         .from("opportunities")
-        .select("id, impact, confidence")
+        .select("id, impact, confidence, rec_type, gap_type, control:grounding->>control")
         .eq("workspace_id", workspaceId)
         .eq("status", "detected")
         .is("viewed_at", null)
         .lt("impact", CRITICAL_IMPACT);
+      const candidates = (
+        withControl.error
+          ? (
+              await supabase
+                .from("opportunities")
+                .select("id, impact, confidence, rec_type, gap_type")
+                .eq("workspace_id", workspaceId)
+                .eq("status", "detected")
+                .is("viewed_at", null)
+                .lt("impact", CRITICAL_IMPACT)
+            ).data
+          : withControl.data
+      ) as Array<Record<string, unknown>> | null;
       if (candidates) {
         // Same ranking the list uses (impact × confidence multiplier), the
         // unlocked set must match what listOpportunities left unredacted.
         const unlockable = candidates
           .map((c) => ({
             id: String(c.id),
-            rank:
+            recType: String(c.rec_type) as RecType,
+            gapType: String(c.gap_type ?? ""),
+            control: typeof c.control === "string" ? c.control : null,
+            rankScore:
               Number(c.impact) *
               (CONFIDENCE_MULTIPLIER[String(c.confidence) as Confidence] ?? 0.7),
           }))
-          .sort((a, b) => b.rank - a.rank)
+          .sort(compareRank)
           .slice(0, remaining);
         if (!unlockable.some((u) => u.id === String(opportunityId))) {
           return {
@@ -433,12 +520,16 @@ export async function transitionStatus(
     updates.dismissed_at = nowIso;
     updates.dismissed_reason = "not_relevant";
   }
-  await supabase
+  const { data: moved } = await supabase
     .from("opportunities")
     .update(updates)
     .eq("workspace_id", workspaceId)
     .eq("id", opportunityId)
-    .in("status", ["detected", "viewed", "in_progress"]);
+    .in("status", ["detected", "viewed", "in_progress"])
+    .select("id");
+  // Idempotent as before (a double click is fine), but a row that did not move
+  // (already fixed, held, archived) never creates a shipped task.
+  if (!moved || moved.length === 0) return { ok: true };
 
   if (action === "fixed") {
     // "Fixed" = "mark as shipped": create the task directly as shipped with

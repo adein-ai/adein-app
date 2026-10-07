@@ -1,5 +1,6 @@
 import { fetchRaw } from "./crawl";
 import type { PageAuditResult } from "./types";
+import { siteFetchPolicy, type SiteAccess } from "@/lib/net/site-access";
 
 /**
  * llms.txt generation (locked): $0 templating from crawl metadata, ranked by
@@ -31,11 +32,12 @@ export function generateLlmsTxt(
 }
 
 export async function detectLlmsTxt(
-  websiteUrl: string
+  websiteUrl: string,
+  access?: SiteAccess
 ): Promise<{ detected: boolean; detectedAt: string | null }> {
   try {
     const origin = new URL(websiteUrl).origin;
-    const result = await fetchRaw(`${origin}/llms.txt`);
+    const result = await fetchRaw(`${origin}/llms.txt`, siteFetchPolicy(websiteUrl, access));
     const detected =
       !("error" in result) &&
       result.status === 200 &&
