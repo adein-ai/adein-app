@@ -1,5 +1,11 @@
 # Current Status
 
+## 2026-10-08: Recommendation Grounding V1 live in production
+
+- `main` = `5c3278a`, deployed; migration applied. Scans run as before; recommendations are grounded against each brand's site from the next 06:00 UTC cron. Domain verification no longer gates reading public pages.
+- Watch after the first cron: how many recs land as `held` per brand (admin brand page), and whether any brand's site could not be read.
+- Uncommitted on `main` (deliberate): SEO docs, roadmap, MCP plan, misc vault notes, Onlinesurvey.ai client report (never commit).
+
 ## 2026-09-27: seven-brand dry run agreed; Gemini moves to the Bright Data collector first
 
 **Start with `HANDOFF-2026-09-27.md` at the repo root.** Supersedes the 2026-09-19 six-brand entry below.

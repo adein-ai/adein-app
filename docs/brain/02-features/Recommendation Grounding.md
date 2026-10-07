@@ -1,6 +1,6 @@
 # Recommendation Grounding (V1)
 
-**What it fixes.** The [[Recommendation Engine]] reasoned from AI answers only, so "you are not cited" became "you have nothing, build it". On Onlinesurvey.ai it advised five new comparison pages for a site with 47. Grounding checks the customer's own site, product and measurement before a recommendation ships. Built 2026-10-07 on branch `feature/rec-grounding-v1`. Plan: `docs/Feature Plans/2026-10-07 Recommendation Grounding V1.pdf`.
+**What it fixes.** The [[Recommendation Engine]] reasoned from AI answers only, so "you are not cited" became "you have nothing, build it". On Onlinesurvey.ai it advised five new comparison pages for a site with 47. Grounding checks the customer's own site, product and measurement before a recommendation ships. Built 2026-10-07 on branch `feature/rec-grounding-v1`; **live in production 2026-10-08** (`main` `5c3278a`, migration applied). Plan: `docs/Feature Plans/2026-10-07 Recommendation Grounding V1.pdf`.
 
 ## Pipeline
 

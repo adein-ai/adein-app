@@ -1,5 +1,13 @@
 # Change History
 
+## 2026-10-08: Recommendation Grounding V1 live in production
+
+- Merged `feature/rec-grounding-v1` to `main` (`5c3278a`, feature commit `ea07c72`), pushed to origin only; Vercel production deploy Ready. Founder skipped the preview screenshot for this deploy.
+- Migration `20261007120000_recommendation_grounding.sql` applied to production before the push (additive: `grounding` column, `held` status, wider rec_type check, `site_inventories`, `product_facts`, `product_fact_sources`).
+- Gates rerun before commit: tsc clean, 543/543 tests, build passing; no secrets in the diff.
+- Commit held only grounding files. SEO docs, Founder Roadmap, MCP Server plan, Sales Knowledge Bank, Deferred notes and the Onlinesurvey.ai client report stay uncommitted on purpose (the report holds client data, keep it out of git).
+- Effect: visibility scans unchanged for every brand. Recommendations change from the next daily cron (`/api/cron/collect-samples`, 06:00 UTC): each active brand's site is checked first; create recs become improve/consolidate when a page exists, and recs that fail validation are stored as `held` (admin brand page only).
+
 ## 2026-10-08: domain verification removed as a gate for public pages (branch, not deployed)
 
 - Founder decision after a competitor check (Ahrefs and Semrush crawl unverified sites politely; Otterly, ClayHog, Searchable, Peec need no verification). Grounding, product facts and the Site Health audit now read public pages under robots.txt rules for an identified ClerAEOBot (`lib/net/site-access.ts`); verification is optional. Onboarding's verify step removed. Reverses the 2026-07-19 rule (commit `a76c977`).
