@@ -1,4 +1,4 @@
-import { isDomainVerified } from "@/lib/domain-verification";
+import { getSiteAccess, siteFetchPolicy } from "@/lib/net/site-access";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadVisibilitySamples } from "@/lib/visibility/sample-store";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -195,12 +195,6 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   const supabase = getSupabaseAdmin();
   if (!supabase) throw new Error("Supabase service is not configured");
 
-  // SECURITY: this crawls the customer's site, so ownership must be proven.
-  // Gating here (not only in the route) means no caller, including the
-  // fire-and-forget hook at onboarding, can crawl an unverified domain.
-  if (!(await isDomainVerified(workspaceId))) {
-    throw new Error("domain_not_verified");
-  }
 
   const { data: brandProfile } = await supabase
     .from("brand_profiles")
@@ -227,7 +221,7 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   let robotsTxt: string | null = null;
   try {
     const origin = new URL(websiteUrl).origin;
-    const robotsResult = await fetchRaw(`${origin}/robots.txt`);
+    const robotsResult = await fetchRaw(`${origin}/robots.txt`, siteFetchPolicy(websiteUrl));
     if (!("error" in robotsResult) && robotsResult.status === 200) {
       robotsTxt = robotsResult.body;
     }
@@ -236,14 +230,36 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   }
   const robotsMatrix = checkAiBots(robotsTxt);
   const botsStatus = keyBotsStatus(robotsMatrix);
-  const llmsDetection = await detectLlmsTxt(websiteUrl);
+  // Public-site access is resolved before any content read. robots.txt itself is
+  // fetched above only to report the AI-bot matrix.
+  const access = await getSiteAccess(websiteUrl);
+  if (!access.allowed) throw new Error(access.reason ?? "robots_blocked");
+  const policy = siteFetchPolicy(websiteUrl, access);
+  const llmsDetection = await detectLlmsTxt(websiteUrl, access);
 
   // URL discovery + crawl.
   const ownedCitedUrls = await loadOwnedCitedUrls(supabase, workspaceId);
-  const targets = await discoverUrls(websiteUrl, ownedCitedUrls);
+  // Grounding V1: pages matched to pending recommendations are audited first.
+  let matchedUrls: string[] = [];
+  try {
+    const { data: inventory } = await supabase
+      .from("site_inventories")
+      .select("matched_urls")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (Array.isArray(inventory?.matched_urls)) {
+      matchedUrls = inventory.matched_urls.filter((u): u is string => typeof u === "string");
+    }
+  } catch {
+    // table missing pre-migration, keep the cited-first order
+  }
+  // Public pages, no ownership step: robots.txt decides (ClerAEOBot). 4 at a time
+  // keeps the 30-page audit inside the route's 60 s.
+  const targets = (await discoverUrls(websiteUrl, ownedCitedUrls, matchedUrls, access)).filter((t) => access.allowsPath(t.url));
   const crawled = await crawlWithConcurrency(
     targets.map((t) => t.url),
-    4
+    4,
+    policy
   );
 
   const now = new Date();

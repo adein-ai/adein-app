@@ -6,12 +6,15 @@ import type { CrawledPage } from "./types";
 // else in the audit pipeline changes.
 
 const FETCH_TIMEOUT_MS = 8_000;
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+// We identify ourselves, like SiteAuditBot (Semrush) and AhrefsSiteAudit, so site
+// owners can see and control us in robots.txt (lib/net/site-access.ts).
+const UA = "Mozilla/5.0 (compatible; ClerAEOBot/1.0; +https://cleraeoai.com)";
 
-export async function fetchRaw(url: string): Promise<
+export type CrawlUrlPolicy = (url: string) => boolean;
+
+export async function fetchRaw(url: string, urlPolicy?: CrawlUrlPolicy): Promise<
   | { body: string; status: number; headers: Record<string, string>; elapsedMs: number }
-  | { error: "timeout" | "blocked" | "fetch_error" | "unsupported" }
+  | { error: "timeout" | "blocked" | "fetch_error" | "unsupported"; status?: number; headers?: Record<string, string> }
 > {
   if (!/^https?:\/\//i.test(url)) return { error: "unsupported" };
   const started = Date.now();
@@ -20,14 +23,15 @@ export async function fetchRaw(url: string): Promise<
     const res = await safeFetch(url, {
       timeoutMs: FETCH_TIMEOUT_MS,
       headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,text/plain,*/*" },
+      urlPolicy,
     });
-    if (res.status === 401 || res.status === 403 || res.status === 429) {
-      return { error: "blocked" };
-    }
     const headers: Record<string, string> = {};
     res.headers.forEach((value, key) => {
       headers[key.toLowerCase()] = value;
     });
+    if (res.status === 401 || res.status === 403 || res.status === 429) {
+      return { error: "blocked", status: res.status, headers };
+    }
     const body = await res.text();
     return { body, status: res.status, headers, elapsedMs: Date.now() - started };
   } catch (err) {
@@ -56,8 +60,8 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-export async function crawlPage(url: string): Promise<CrawledPage> {
-  const result = await fetchRaw(url);
+export async function crawlPage(url: string, urlPolicy?: CrawlUrlPolicy): Promise<CrawledPage> {
+  const result = await fetchRaw(url, urlPolicy);
   if ("error" in result) {
     return {
       url,
@@ -101,14 +105,15 @@ export async function crawlPage(url: string): Promise<CrawledPage> {
 
 export async function crawlWithConcurrency(
   urls: string[],
-  limit: number
+  limit: number,
+  urlPolicy?: CrawlUrlPolicy
 ): Promise<CrawledPage[]> {
   const results: CrawledPage[] = new Array(urls.length);
   let index = 0;
   async function worker() {
     while (index < urls.length) {
       const i = index++;
-      results[i] = await crawlPage(urls[i]);
+      results[i] = await crawlPage(urls[i], urlPolicy);
     }
   }
   await Promise.all(

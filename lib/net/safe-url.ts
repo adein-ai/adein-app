@@ -236,9 +236,13 @@ function pinnedRequest(
  */
 export async function safeFetch(
   rawUrl: string,
-  init: RequestInit & { timeoutMs?: number } = {}
+  init: RequestInit & {
+    timeoutMs?: number;
+    /** Caller-specific policy, enforced for the initial URL and every redirect hop. */
+    urlPolicy?: (url: string) => boolean;
+  } = {}
 ): Promise<Response> {
-  const { timeoutMs = 8_000, method, headers } = init;
+  const { timeoutMs = 8_000, method, headers, urlPolicy } = init;
   const headerRecord: Record<string, string> = {};
   if (headers) {
     for (const [key, value] of Object.entries(headers as Record<string, string>)) {
@@ -248,6 +252,9 @@ export async function safeFetch(
   let current = rawUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    if (urlPolicy && !urlPolicy(current)) {
+      throw new Error("URL blocked by caller policy");
+    }
     const policyError = urlPolicyError(current);
     if (policyError) throw new Error(policyError);
 

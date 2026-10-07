@@ -263,8 +263,8 @@ export async function PATCH(request: Request) {
       // SECURITY: verification proves ownership of a specific host. Point the
       // profile at a different host and that proof no longer applies. Compare
       // hosts, not full URLs, so http→https or a path edit doesn't force a
-      // pointless re-verify. (isDomainVerified re-checks the host at the gate,
-      // so this reset is defence in depth, not the only guard.)
+      // pointless re-verify. (Verification is optional since 2026-10-08: public
+      // pages are read under robots.txt rules, lib/net/site-access.ts.)
       const previousHost = domainOf(String(current?.website_url ?? ""));
       const nextHost = domainOf(websiteUrl);
       if (previousHost && nextHost && previousHost !== nextHost) {

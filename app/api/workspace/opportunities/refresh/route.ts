@@ -2,6 +2,7 @@ import { getRequestUser } from "@/lib/auth-server";
 import { requireEntitlement } from "@/lib/billing/entitlements";
 import { refreshOpportunities } from "@/lib/opportunities/refresh";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
+import { toPublicGrounding } from "@/lib/opportunities/grounding/validate";
 import { NextResponse } from "next/server";
 
 // Vercel Hobby caps serverless functions at 60s and fails the build above it.
@@ -24,7 +25,9 @@ export async function POST(request: Request) {
       return NextResponse.json(entitlementError, { status: 402 });
     }
 
-    const result = await refreshOpportunities(workspace.workspaceId);
+    // This route has 60 s: grounding starts no new network work after 25 s
+    // (a started 15-page crawl at 5 in parallel, 8 s timeout, is at most ~24 s more).
+    const result = await refreshOpportunities(workspace.workspaceId, { networkDeadline: Date.now() + 25_000 });
     return NextResponse.json({
       ok: true,
       storageAvailable: result.storageAvailable,
@@ -33,7 +36,12 @@ export async function POST(request: Request) {
       refreshed: result.refreshed,
       notes: result.notes,
       // In-memory fallback so the panel can render pre-migration.
-      candidates: result.storageAvailable ? [] : result.candidates,
+      // Held recs (failed grounding validation) never reach the customer.
+      candidates: result.storageAvailable
+        ? []
+        : result.candidates
+            .filter((c) => c.grounding.validation.passed)
+            .map((c) => ({ ...c, grounding: toPublicGrounding(c.grounding) })),
     });
   } catch (err) {
     const message =

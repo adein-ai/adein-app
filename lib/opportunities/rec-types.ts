@@ -260,3 +260,119 @@ export const CONFIDENCE_MULTIPLIER: Record<Confidence, number> = {
 
 export const CRITICAL_IMPACT = 80;
 export const DETECTOR_VERSION = "v1";
+
+// ── Recommendation grounding (V1, 2026-10-07) ────────────────────────────────
+// A rec is grounded in the customer's own site before it ships: what already
+// exists (mode), how the result is measured, and who controls it.
+
+export type ActionMode = "create" | "improve" | "consolidate" | "unknown";
+export type ControlLabel = "in_house" | "needs_customers" | "needs_third_party";
+
+/** Rec types whose advice is "make or strengthen your own page". Only these get a mode. */
+export const CONTENT_REC_TYPES: ReadonlySet<RecType> = new Set<RecType>([
+  "content_gap",
+  "prompt_winback",
+  "competitor_prompt_mining",
+]);
+
+export const CONTROL_LABEL: Record<RecType, ControlLabel> = {
+  content_gap: "in_house",
+  onpage_rewrite: "in_house",
+  schema_fix: "in_house",
+  freshness_decay: "in_house",
+  per_llm: "in_house",
+  prompt_recommendation: "in_house",
+  cannibalization_fix: "in_house",
+  citation_win: "needs_third_party",
+  prompt_winback: "in_house",
+  offsite_action: "needs_third_party",
+  competitor_prompt_mining: "in_house",
+};
+
+/** content_gap from a citation gap means "get cited on another site": that site decides. */
+export function controlFor(recType: RecType, gapType: string): ControlLabel {
+  if (recType === "content_gap" && gapType === "citation") return "needs_third_party";
+  return CONTROL_LABEL[recType];
+}
+
+export const CONTROL_LABEL_TEXT: Record<ControlLabel, string> = {
+  in_house: "Your team can do this",
+  needs_customers: "Needs your customers",
+  needs_third_party: "Earned media",
+};
+
+/** Days after the work ships: checkpoint = confirm it is live; evaluate = enough new scans to judge. */
+export const TIME_TO_EFFECT: Record<RecType, { checkpointDays: number; evaluateDays: number }> = {
+  onpage_rewrite: { checkpointDays: 7, evaluateDays: 28 },
+  schema_fix: { checkpointDays: 7, evaluateDays: 28 },
+  freshness_decay: { checkpointDays: 7, evaluateDays: 28 },
+  cannibalization_fix: { checkpointDays: 7, evaluateDays: 42 },
+  content_gap: { checkpointDays: 14, evaluateDays: 56 },
+  prompt_winback: { checkpointDays: 14, evaluateDays: 56 },
+  competitor_prompt_mining: { checkpointDays: 14, evaluateDays: 56 },
+  per_llm: { checkpointDays: 14, evaluateDays: 56 },
+  citation_win: { checkpointDays: 28, evaluateDays: 84 },
+  offsite_action: { checkpointDays: 28, evaluateDays: 84 },
+  prompt_recommendation: { checkpointDays: 1, evaluateDays: 7 },
+};
+
+export const MODE_FIX_STEPS: Record<"consolidate", string[]> = {
+  consolidate: [
+    "Pick the strongest of the listed pages as the one to keep",
+    "301-redirect or merge the weaker pages into it",
+    "Then improve the kept page: direct answer first, visible date, internal links",
+  ],
+};
+
+const FINDING_STEP: Record<string, string> = {
+  opening_no_brand: "Rewrite the first two sentences to answer the question and name your brand",
+  no_visible_date: "Add a visible 'Last updated' date near the top",
+  stale_modified: "Refresh the content and update dateModified in the schema",
+  no_product_links: "Link the page to your features and pricing pages",
+  thin_content: "Expand the page, or merge it into a stronger page",
+  no_faq_schema: "Add an FAQ section with FAQPage markup",
+};
+
+/** "Get cited on X.com": a placement on someone else's site, never "create a page". */
+export const CITATION_GAP_STEPS = [
+  "Open the cited page on the named domain and review what it includes",
+  "Find the editor, author, listing form, or submission route",
+  "Prepare a concise brand entry covering audience, pricing, and three relevant features",
+  "Offer a trial, demo, evidence, or expert contribution where appropriate",
+];
+
+/** The cited domain is a tracked competitor's own website (from its saved website_url). */
+export const COMPETITOR_SITE_MESSAGE =
+  "This is a competitor's own site, so it is unlikely to list your brand. Strengthen or create your own page addressing the same topic instead.";
+
+export const COMPETITOR_SITE_STEPS = [
+  "Find your own page on the topic this site's cited pages cover, or create one if none exists",
+  "Answer the prompts this card lists in its first two sentences, naming your brand",
+  "Add a visible 'Last updated' date and link the page to your features and pricing pages",
+];
+
+export function isCitationGap(recType: RecType, gapType: string): boolean {
+  return recType === "content_gap" && gapType === "citation";
+}
+
+/** Steps for a rec. Improve steps come from what the page check actually found. */
+export function fixStepsFor(
+  recType: RecType,
+  gapType: string,
+  mode: ActionMode | null | undefined,
+  findings: readonly string[] = [],
+  options: { competitorSite?: boolean } = {}
+): string[] {
+  if (isCitationGap(recType, gapType)) {
+    return options.competitorSite ? COMPETITOR_SITE_STEPS : CITATION_GAP_STEPS;
+  }
+  if (mode === "consolidate") return MODE_FIX_STEPS.consolidate;
+  if (mode === "improve") {
+    const fromFindings = findings.map((f) => FINDING_STEP[f]).filter(Boolean);
+    return [
+      "Open the existing page listed above; do not publish a new one",
+      ...(fromFindings.length > 0 ? fromFindings : ["Make sure its first two sentences directly answer the prompts this card lists"]),
+    ];
+  }
+  return REC_TYPES[recType]?.fixSteps ?? [];
+}

@@ -34,6 +34,10 @@ const DIMENSION_LABELS: Record<string, string> = {
 // code), not json.message (the prose). Site Health has no Verify control of
 // its own, domain ownership is proven on the Brand page only.
 const AUDIT_ERROR_COPY: Record<string, string> = {
+  robots_unreachable:
+    "Your robots.txt didn't respond (server error or timeout), so we paused reading your site to be safe. Try again shortly.",
+  robots_blocked:
+    "Your robots.txt blocks ClerAEOBot, so we can't read your site. Allow ClerAEOBot, or remove the block for all bots, then run the audit again.",
   domain_not_verified:
     "Your website domain isn't verified yet. Verification lives on one page only: open Workspace, Brand, add the DNS TXT record or meta tag shown under Domain ownership, press Verify domain there, then come back and run the audit.",
 };

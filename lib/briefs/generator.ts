@@ -1,5 +1,6 @@
 import { ANTHROPIC_MODEL } from "@/lib/config";
 import { generateText } from "@/lib/llm/generate-text";
+import { renderFactTags, unknownFactKeys, untaggedProductClaims } from "@/lib/opportunities/grounding/validate";
 import type { OpportunityRow } from "@/lib/opportunities/store";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import {
@@ -10,6 +11,7 @@ import {
   type BrandKitFields,
   type BrandKitValidation,
 } from "./boilerplate";
+import { ensureFacts, type ProductFact } from "./facts";
 
 // Sonnet pricing for cost estimation (per million tokens).
 const INPUT_PER_M = 3;
@@ -23,6 +25,8 @@ const MONTHLY_COST_CAP_USD = Number(
 );
 
 export type BriefFailure =
+  | "unsupported_claim"
+  | "incomplete"
   | "budget"
   | "provider"
   | "not_configured"
@@ -56,6 +60,12 @@ export interface BriefError {
   openRefunded: boolean;
 }
 
+class UnsupportedClaimError extends Error {
+  constructor(public keys: string[]) {
+    super(`Unsupported fact keys: ${keys.join(", ")}`);
+  }
+}
+
 function estimateCost(input: number, cached: number, output: number): number {
   const freshInput = Math.max(0, input - cached);
   return (
@@ -87,7 +97,43 @@ async function checkCostCap(workspaceId: string): Promise<boolean> {
   }
 }
 
-function buildUserPrompt(opportunity: OpportunityRow, brandName: string): string {
+const FACT_CATEGORIES_FOR: Record<string, string[] | "all"> = {
+  schema_fix: ["pricing", "feature"],
+  prompt_recommendation: [],
+  per_llm: [],
+};
+
+function factsBlock(opportunity: OpportunityRow, facts: ProductFact[]): string {
+  const wanted = FACT_CATEGORIES_FOR[opportunity.recType] ?? "all";
+  const list = facts
+    .filter((f) => wanted === "all" || wanted.includes(f.category))
+    .slice(0, 40);
+  // The verbatim page quote is shown with each fact: the quote, not the paraphrase, is the authority.
+  const lines = list
+    // Only the verbatim page quote reaches the model: code has proven it is on the
+    // customer's page word for word. The extractor's paraphrase is never shown, so a
+    // paraphrase that changed the meaning cannot end up in a brief.
+    .map((f) => `- [fact:${f.key}] "${f.sourceQuote.slice(0, 200)}" (${f.category}, from ${f.sourceUrl})`)
+    .join("\n");
+  return `PRODUCT FACTS (the only product claims you may make)
+${lines || "- (none on record)"}
+
+CLAIM RULE: Each fact above is an exact quote from the brand's own site. State a product claim only as its quote says it, without adding scope, plan, price, period or quantity the quote does not state. Any statement about the brand's product, price, plan limit, feature, format or integration must end with the tag of the fact it comes from, for example "250 responses a month [fact:free_plan_responses]". Never state a product claim that is not in the list. If the brief needs a product fact that is not listed, write exactly: "Confirm this with the customer before publishing: <what to confirm>."`;
+}
+
+function modeBlock(opportunity: OpportunityRow): string {
+  const g = opportunity.grounding;
+  if (g?.competitorSite) {
+    return `COMPETITOR SITE: ${opportunity.affectedUrl ?? "the cited domain"} is a competitor's own website and will not list ${"the brand"}. Write a brief to strengthen or create the brand's OWN page on the same topic. Do not suggest outreach to this site.`;
+  }
+  if (!g?.mode || g.mode === "create" || g.mode === "unknown") return "";
+  const pages = g.matchedUrls.join(", ");
+  return g.mode === "improve"
+    ? `EXISTING PAGE: ${pages}\nThis page already exists. Write a brief to IMPROVE it. Do not tell the team to publish a new page.${g.findings.length ? `\nPAGE ISSUES FOUND: ${g.findings.join(", ")}` : ""}`
+    : `OVERLAPPING PAGES: ${pages}\nThese pages compete for the same subject. Write a brief to CONSOLIDATE them into one page and then improve it. Do not tell the team to publish a new page.`;
+}
+
+export function buildUserPrompt(opportunity: OpportunityRow, brandName: string, facts: ProductFact[] = []): string {
   const evidenceLines = opportunity.evidence
     .slice(0, 5)
     .map((item) => {
@@ -126,6 +172,10 @@ ${opportunity.affectedTopic ? `TOPIC: ${opportunity.affectedTopic}` : ""}
 ${opportunity.affectedPlatform ? `PLATFORM: ${opportunity.affectedPlatform}` : ""}
 EVIDENCE:
 ${evidenceLines || "- (see recommendation)"}
+
+${modeBlock(opportunity)}
+
+${factsBlock(opportunity, facts)}
 
 ${framing[opportunity.recType] ?? framing.content_gap}`;
 }
@@ -166,54 +216,94 @@ export async function generateBrief(
 
   const { data: brandProfile } = await supabase
     .from("brand_profiles")
-    .select("brand_name, brand_kit")
+    .select("brand_name, brand_kit, website_url")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
   const brandName = String(brandProfile?.brand_name ?? "").trim() || "the brand";
   const kit = ((brandProfile?.brand_kit as BrandKitFields) ?? {});
   const validation = validateBrandKit(kit);
 
+  const websiteUrl = String(brandProfile?.website_url ?? "").trim();
+  const { facts } = websiteUrl
+    ? await ensureFacts(workspaceId, websiteUrl, { budgetMs: 12_000 }).catch(() => ({ facts: [] as ProductFact[] }))
+    : { facts: [] as ProductFact[] };
+  const activeKeys = new Set(facts.map((f) => f.key));
+  const sources = new Map(facts.map((f) => [f.key, f.sourceUrl]));
+
   const system = buildSystemPrompt(kit);
-  const user = buildUserPrompt(opportunity, brandName);
+  const user = buildUserPrompt(opportunity, brandName, facts);
   const cap = opportunity.recType === "schema_fix" ? SCHEMA_FIX_CAP : DEFAULT_CAP;
 
   const started = Date.now();
   let retryCount = 0;
 
+  // Every model call is paid for, including drafts we discard, so all are counted.
+  const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 };
+  async function call(prompt: string, maxTokens: number, temperature: number) {
+    const r = await generateText({ system, user: prompt, model: ANTHROPIC_MODEL, maxTokens, temperature });
+    usage.inputTokens += r.inputTokens;
+    usage.outputTokens += r.outputTokens;
+    usage.cacheReadTokens += r.cacheReadTokens;
+    return r;
+  }
+  async function logSpend() {
+    if (!supabase || usage.inputTokens + usage.outputTokens === 0) return;
+    try {
+      await supabase.from("llm_spend_events").insert({
+        workspace_id: workspaceId,
+        feature: "brief",
+        cost_estimate: Math.round(estimateCost(usage.inputTokens, usage.cacheReadTokens, usage.outputTokens) * 100000) / 100000,
+        input_tokens: usage.inputTokens,
+        output_tokens: usage.outputTokens,
+        cache_read_tokens: usage.cacheReadTokens,
+      });
+    } catch {
+      // spend table missing pre-migration
+    }
+  }
+
   async function attempt(): Promise<BriefResult | null> {
-    let result = await generateText({
-      system,
-      user,
-      model: ANTHROPIC_MODEL,
-      maxTokens: cap,
-      temperature: 0.5,
-    });
+    let result = await call(user, cap, 0.5);
 
     // Truncation guard (locked): retry once uncapped for this brief.
     if (result.stopReason === "max_tokens") {
       retryCount += 1;
-      result = await generateText({
-        system,
-        user,
-        model: ANTHROPIC_MODEL,
-        maxTokens: 2_000,
-        temperature: 0.5,
-      });
+      result = await call(user, 2_000, 0.5);
     }
 
-    const estimatedCost = estimateCost(
-      result.inputTokens,
-      result.cacheReadTokens,
-      result.outputTokens
-    );
+    // Rule 3: every [fact:key] must name a stored fact, and a truncated draft is never
+    // saved. One corrective retry, then refuse to save.
+    let unknown = unknownFactKeys(result.text, activeKeys);
+    let untagged = untaggedProductClaims(result.text, brandName);
+    if (unknown.length > 0 || untagged.length > 0 || result.stopReason === "max_tokens") {
+      retryCount += 1;
+      const corrective = `${user}\n\n${
+        unknown.length > 0
+          ? `Your previous draft cited facts that do not exist: ${unknown.join(", ")}. Use only the listed fact tags, or the "Confirm this with the customer" line.`
+          : untagged.length > 0
+            ? `Your previous draft made these brand-specific product claims without a fact tag: ${untagged.join(" | ")}. Add the matching listed fact tag to each supported claim, or replace it with the "Confirm this with the customer" line.`
+          : "Your previous draft was cut off. Write a complete, shorter brief."
+      }`;
+      result = await call(corrective, 2_000, 0.3);
+      unknown = unknownFactKeys(result.text, activeKeys);
+      untagged = untaggedProductClaims(result.text, brandName);
+      if (unknown.length > 0 || untagged.length > 0 || result.stopReason === "max_tokens") {
+        throw new UnsupportedClaimError(
+          unknown.length > 0 ? unknown : untagged.length > 0 ? ["untagged_product_claim"] : ["truncated"]
+        );
+      }
+    }
+    const briefText = renderFactTags(result.text, sources);
+
+    const estimatedCost = estimateCost(usage.inputTokens, usage.cacheReadTokens, usage.outputTokens);
     const nowIso = new Date().toISOString();
     const meta: BriefResult["meta"] = {
       generatedAt: nowIso,
       generationDurationMs: Date.now() - started,
       retryCount,
-      inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens,
-      cacheReadTokens: result.cacheReadTokens,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cacheReadTokens: usage.cacheReadTokens,
       estimatedCost: Math.round(estimatedCost * 100000) / 100000,
       promptVersion: PROMPT_VERSION,
       brandKitVersion: BRAND_KIT_VERSION,
@@ -228,7 +318,7 @@ export async function generateBrief(
     try {
       if (!supabase) throw new Error("no client");
       const update: Record<string, unknown> = {
-        brief: result.text,
+        brief: briefText,
         brief_model: ANTHROPIC_MODEL,
         brief_meta: meta,
         brief_updated_at: nowIso,
@@ -241,30 +331,39 @@ export async function generateBrief(
         .eq("workspace_id", workspaceId)
         .eq("id", opportunity.id);
       if (!error) meta.persisted = true;
-      await supabase.from("llm_spend_events").insert({
-        workspace_id: workspaceId,
-        feature: "brief",
-        cost_estimate: meta.estimatedCost,
-        input_tokens: result.inputTokens,
-        output_tokens: result.outputTokens,
-        cache_read_tokens: result.cacheReadTokens,
-      });
+      await logSpend();
     } catch {
       // not persisted, still return the brief
     }
 
-    return { ok: true, brief: result.text, meta };
+    return { ok: true, brief: briefText, meta };
   }
+
+  const unsupported = async (err: UnsupportedClaimError): Promise<BriefError> => {
+    await logSpend();
+    const truncated = err.keys.length === 1 && err.keys[0] === "truncated";
+    return {
+      ok: false,
+      failure: truncated ? "incomplete" : "unsupported_claim",
+      message: truncated
+        ? "The brief came out incomplete twice, so it was not saved. Retry in a few minutes."
+        : "The brief cited product facts we could not verify, so it was not saved. Retry later.",
+      openRefunded: await refundOpen(workspaceId, opportunity.id),
+    };
+  };
 
   try {
     const first = await attempt();
     if (first) return first;
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsupportedClaimError) return unsupported(err);
     retryCount += 1;
     try {
       const second = await attempt();
       if (second) return second;
-    } catch {
+    } catch (secondErr) {
+      if (secondErr instanceof UnsupportedClaimError) return unsupported(secondErr);
+      await logSpend();
       // both failed, refund the weekly open (locked F1)
       const openRefunded = await refundOpen(workspaceId, opportunity.id);
       return {

@@ -9,6 +9,7 @@ import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
 import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
+import { CONTROL_LABEL_TEXT } from "@/lib/opportunities/rec-types";
 import type { DashboardPayload } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,8 +42,33 @@ interface TaskInfo {
 const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 const EFFORT_ORDER = ["5 min", "15 min", "30 min", "2 hours", "Half Day", "Developer"];
 
+function pathOf(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.pathname === "/" ? u.hostname : u.pathname;
+  } catch {
+    return url;
+  }
+}
+
+/** "0% across 39 recent answers" / "2 of 39 recent answers". */
+function formatMetric(metric: { baseline: number | null; unit: "percent" | "count"; sampleCount: number }): string {
+  if (typeof metric.baseline !== "number") return "no reading yet";
+  if (metric.unit === "percent") {
+    return metric.sampleCount > 0
+      ? `${metric.baseline}% across ${plural(metric.sampleCount, "recent answer")}`
+      : `${metric.baseline}%`;
+  }
+  return metric.sampleCount > 0 ? `${metric.baseline} of ${plural(metric.sampleCount, "recent answer")}` : String(metric.baseline);
+}
+
 /** What you would build, in plain words, per recommendation type. */
 function assetFor(row: OpportunityRow): string {
+  if (row.grounding?.mode === "improve") return "Improve existing page";
+  if (row.grounding?.mode === "consolidate") return "Merge existing pages";
+  if (row.recType === "content_gap" && row.gapType === "citation") {
+    return row.grounding?.competitorSite ? "Your own page" : "Listing or placement";
+  }
   if (/\bvs\b/i.test(row.title)) return "Comparison page";
   switch (row.recType) {
     case "content_gap":
@@ -642,7 +668,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
           <thead>
             <tr>
               <th>Recommendation</th>
-              <th>Asset to create</th>
+              <th>Asset</th>
               <th>Priority</th>
               <th>Effort</th>
               <th>Confidence</th>
@@ -909,7 +935,14 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </button>
             </div>
             <h2 className="rc-d-title">{row.title}</h2>
-            <div className="rc-d-asset">Asset to create: <span className="rc-asset">{assetFor(row)}</span></div>
+            {row.grounding?.mode === "improve" || row.grounding?.mode === "consolidate" ? (
+              <div className="rc-d-asset">
+                {row.grounding.mode === "improve" ? "Page to improve: " : "Pages to consolidate: "}
+                <span className="rc-asset">{row.grounding.matchedUrls.map(pathOf).join(", ")}</span>
+              </div>
+            ) : (
+              <div className="rc-d-asset">Asset to create: <span className="rc-asset">{assetFor(row)}</span></div>
+            )}
             <div className="rc-d-meta">
               <span className="rc-pri-l">
                 <i className={`rd-dot ${row.critical ? "b" : ""}`} style={row.critical ? undefined : { background: "var(--rd-t3)" }} />
@@ -933,6 +966,22 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                       {engines.size > 0 ? `, on ${plural(engines.size, "AI engine")}` : ""}
                     </li>
                   ) : null}
+                </ul>
+              </section>
+            ) : null}
+
+            {row.grounding ? (
+              <section className="rc-sec">
+                <h3>How we measure it</h3>
+                <ul className="rc-ul">
+                  <li>
+                    {row.grounding.metric.name}: {formatMetric(row.grounding.metric)}
+                  </li>
+                  {CONTROL_LABEL_TEXT[row.grounding.control] ? <li>{CONTROL_LABEL_TEXT[row.grounding.control]}</li> : null}
+                  <li>
+                    Once done: check it is live within {plural(row.grounding.checkpointDays, "day")}; judge the
+                    result after {plural(row.grounding.evaluateDays, "day")}
+                  </li>
                 </ul>
               </section>
             ) : null}

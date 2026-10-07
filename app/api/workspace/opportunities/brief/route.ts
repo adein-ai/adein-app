@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     }
 
     const opportunity = await getOpportunity(workspace.workspaceId, id);
-    if (!opportunity) {
+    // Held (failed validation) and archived recs are not shown to customers, so no brief either.
+    if (!opportunity || opportunity.status === "held" || opportunity.status === "archived") {
       return NextResponse.json(
         { error: "Opportunity not found — apply the latest migration if this persists" },
         { status: 404 }
@@ -68,7 +69,8 @@ export async function POST(request: Request) {
       regenerate,
     });
     if (!result.ok) {
-      const status = result.failure === "budget" ? 402 : 503;
+      const status =
+        result.failure === "budget" ? 402 : result.failure === "unsupported_claim" || result.failure === "incomplete" ? 422 : 503;
       return NextResponse.json(
         { error: result.message, failure: result.failure, openRefunded: result.openRefunded },
         { status }

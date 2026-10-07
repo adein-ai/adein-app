@@ -22,9 +22,12 @@ async function refreshAllOpportunities(): Promise<number> {
     .select("id")
     .eq("status", "active");
   let refreshed = 0;
+  // Grounding fetches site pages; after 150 s of this 300 s function it uses cached
+  // inventories only, so page checks and discovery still get their time.
+  const networkDeadline = Date.now() + 150_000;
   for (const row of data ?? []) {
     try {
-      await refreshOpportunities(String(row.id));
+      await refreshOpportunities(String(row.id), { networkDeadline });
       refreshed += 1;
     } catch {
       // never fail the cron because of one workspace

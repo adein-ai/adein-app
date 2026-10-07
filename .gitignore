@@ -13,5 +13,8 @@ postman/*.generated.postman_environment.json
 # dry-run local secrets (never commit)
 dry-run/*.local.*
 
+# recommendation previews contain workspace prompts, evidence and extracted facts
+dry-run/brands/*/preview/
+
 # throwaway local seeders (dummy accounts, never commit)
 scripts/.tmp-*

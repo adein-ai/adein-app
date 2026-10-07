@@ -4,9 +4,9 @@ export const STORAGE_KEY = "cleraeo.onboarding.v1";
 
 // Every goal here must land on a page that already works: the goal is what
 // picks the dashboard's first screen, so a goal without a real destination
-// turns minute three into a dead end. "AI Crawler Readiness" is deliberately
-// absent, it would open on "verify your domain first" seconds after we
-// invited the user to skip verification.
+// turns minute three into a dead end. "AI Crawler Readiness" is absent: it was
+// left out while audits required domain verification (no longer the case since
+// 2026-10-08); adding it back is a product decision.
 export const GOAL_OPTIONS = [
   "Brand Awareness",
   "More Sales",

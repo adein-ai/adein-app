@@ -20,7 +20,7 @@ export const AI_BOTS: Array<{ name: string; type: BotType }> = [
   { name: "cohere-ai", type: "training" },
 ];
 
-interface RobotsGroup {
+export interface RobotsGroup {
   agents: string[];
   rules: Array<{ allow: boolean; path: string }>;
 }
@@ -57,23 +57,57 @@ export function parseRobots(txt: string): RobotsGroup[] {
   return groups;
 }
 
-function matchingGroup(groups: RobotsGroup[], botName: string): RobotsGroup | null {
+/** All groups naming the bot, merged (RFC 9309); else all "*" groups merged; else null. */
+export function matchingGroup(groups: RobotsGroup[], botName: string): RobotsGroup | null {
   const bot = botName.toLowerCase();
-  let exact: RobotsGroup | null = null;
-  let wildcard: RobotsGroup | null = null;
-  for (const group of groups) {
-    if (group.agents.some((a) => a === bot)) exact = exact ?? group;
-    else if (group.agents.some((a) => a === "*")) wildcard = wildcard ?? group;
-  }
-  return exact ?? wildcard;
+  const merge = (list: RobotsGroup[]): RobotsGroup | null =>
+    list.length === 0 ? null : { agents: [...new Set(list.flatMap((g) => g.agents))], rules: list.flatMap((g) => g.rules) };
+  return merge(groups.filter((g) => g.agents.includes(bot))) ?? merge(groups.filter((g) => g.agents.includes("*")));
 }
 
-function ruleMatches(rulePath: string, target: string): boolean {
-  if (rulePath === "") return false;
-  // Naive wildcard handling: match on the prefix before the first '*'.
-  const starIndex = rulePath.indexOf("*");
-  const prefix = starIndex === -1 ? rulePath : rulePath.slice(0, starIndex);
-  return target.startsWith(prefix) || prefix === "/";
+const MAX_RULE_LENGTH = 512;
+
+function decodePath(p: string): string {
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return p;
+  }
+}
+
+/**
+ * RFC 9309 matching: "*" = any characters, trailing "$" anchors the end.
+ * Linear time (greedy glob with one backtrack point), never a RegExp, so a
+ * hostile robots.txt cannot stall the server. Percent-encoding is normalised.
+ * Empty or oversized rules match nothing.
+ */
+export function ruleMatches(rulePath: string, target: string): boolean {
+  if (rulePath === "" || rulePath.length > MAX_RULE_LENGTH) return false;
+  const anchored = rulePath.endsWith("$");
+  const pat = decodePath(anchored ? rulePath.slice(0, -1) : rulePath).replace(/\*+/g, "*");
+  const str = decodePath(target);
+  let p = 0;
+  let s = 0;
+  let star = -1;
+  let mark = 0;
+  while (s < str.length) {
+    if (p < pat.length && pat[p] === "*") {
+      star = p++;
+      mark = s;
+    } else if (p < pat.length && pat[p] === str[s]) {
+      p++;
+      s++;
+    } else if (p === pat.length && !anchored) {
+      return true; // prefix match, rest of the path is free
+    } else if (star !== -1) {
+      p = star + 1;
+      s = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (p < pat.length && pat[p] === "*") p++;
+  return p === pat.length;
 }
 
 export function evaluateBot(
