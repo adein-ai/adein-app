@@ -241,6 +241,14 @@ export function closestOwnPage(
 /** "https://sprig.com/guides/best-ai-survey-platforms-2026-buyers-guide" -> "best ai survey platforms 2026 buyers guide". */
 export function readableSlug(url: string): string {
   const parts = parseUrlParts(url);
-  const slug = (parts?.path ?? url).replace(/\/+$/, "").split("/").pop() ?? "";
+  // A search results page ("/x/s?k=depigmentation+serum") reads as its search term, not as "s".
+  try {
+    const k = new URL(url).searchParams.get("k") ?? new URL(url).searchParams.get("q");
+    if (k?.trim()) return k.replace(/\+/g, " ").trim().slice(0, 80);
+  } catch {
+    // not a full URL: fall through to the path
+  }
+  const segs = (parts?.path ?? url).replace(/\/+$/, "").split("/").filter(Boolean);
+  const slug = [...segs].reverse().find((s) => s.length > 2) ?? "";
   return slug.replace(/\.[a-z]+$/, "").replace(/[-_]+/g, " ").trim() || (parts?.domain ?? url);
 }

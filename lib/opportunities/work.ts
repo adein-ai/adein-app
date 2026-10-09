@@ -707,7 +707,15 @@ export async function buildWork(input: WorkInput, deps: WorkDeps): Promise<WorkR
     }
     // A product or category question no product page clearly answers.
     if ((plan.intent === "product" || plan.intent === "category") && offering.commerce) {
-      const formatPages = own.filter((p) => (p.role === "product" || p.role === "collection") && formats.some((f) => p.identity.has(f)));
+      // An asked ingredient must be in the page's identity too: a copper peptide serum is not a vitamin C serum.
+      const ingredients = plan.terms.filter((t) => t.kind === "ingredient").map((t) => t.term);
+      const anyFormat = own.filter((p) => (p.role === "product" || p.role === "collection") && formats.some((f) => p.identity.has(f)));
+      const formatPages = anyFormat.filter((p) => ingredients.every((i) => p.identity.has(i)));
+      if (formats.length > 0 && anyFormat.length > 0 && formatPages.length === 0 && ingredients.length > 0) {
+        const asked = formats.map((f) => `${ingredients.join(" ")} ${f}`);
+        candidates.push(productGapCard(plan, label, asked, early(`You have ${formats.join(" or ")} pages, but none is a ${asked.join(" or ")}.`)));
+        continue;
+      }
       if (formats.length > 0 && formatPages.length === 0) {
         candidates.push(productGapCard(plan, label, formats, early(`None of your product or collection pages is a ${formats.join(" or ")}.`)));
         continue;

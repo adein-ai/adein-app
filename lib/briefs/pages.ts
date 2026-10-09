@@ -93,7 +93,7 @@ export async function loadBriefPages(card: Pick<OpportunityRow, "affectedUrl" | 
   if (own.length > 0) {
     const inventory = await deps.loadInventory().catch(() => null);
     const byKey = new Map(Object.values(inventory?.pages ?? {}).map((p) => [pageKey(p.url), p]));
-    own.slice(0, 2).forEach((url, i) => {
+    own.slice(0, 3).forEach((url, i) => {
       const facts = inventory?.pages[url] ?? byKey.get(pageKey(url));
       const role: PageRole = own.length > 1 ? "candidate" : i === 0 ? "target" : "candidate";
       out.push(facts && !facts.fetchError ? fromOwn(role, facts) : { role, url, title: "", h1: "", headings: [], opening: "", wordCount: null });

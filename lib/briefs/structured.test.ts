@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fallbackDraft, parseStructured, renderStructured } from "./structured";
+import { readableSlug } from "@/lib/opportunities/cited-pages";
 
 const facts = [
   { key: "free", fact: "", category: "pricing", sourceUrl: "https://acme.example/features", sourceQuote: "250 free responses a month", confirmedBy: "site" },
@@ -66,7 +67,7 @@ test("renderStructured: fixed sections, real page, sourced facts, no dashes, no 
 test("renderStructured: early signals, comparisons and missing facts are explicit", () => {
   const early = card({ dedupKey: "work:create:comparison:a+b", grounding: { changes: ["State at the top that you make one of the products listed"], matchedUrls: [], earlySignal: "Seen on 1 prompt so far." } });
   const text = renderStructured(fallbackDraft(early, []), early, "Acme", [], []);
-  assert.match(text, /Priority: Critical · On-site improvement · Early signal/);
+  assert.match(text, /Priority: Critical · On-site improvement\n/);
   assert.match(text, /Early signal\nSeen on 1 prompt so far\./);
   assert.match(text, /Disclosure: state at the top that Acme makes one of the products compared/);
   assert.match(text, /No verified product facts on record/);
@@ -78,6 +79,22 @@ test("renderStructured: a card with no buyer queries makes no visibility or meas
   const text = renderStructured(fallbackDraft(legacy, []), legacy, "Acme", [], []);
   assert.doesNotMatch(text, /Visibility gap|Success measure|0 tracked/);
   assert.match(text, /Recommended change\nAdd Product schema to \/x/);
+});
+
+test("renderStructured: a listing card names its rivals and never claims the brand's own page was checked", () => {
+  const listing = card({
+    dedupKey: "citedpage:earned:learn.g2.com",
+    gapType: "citation",
+    whyThisExists: "learn.g2.com is cited in 9 AI answers across 7 of your prompts where Qualtrics, SurveyMonkey appear and you do not.",
+    grounding: { changes: [], matchedUrls: [], placementUrls: ["https://learn.g2.com/best-survey-tools"] },
+  });
+  const text = renderStructured(fallbackDraft(listing, []), listing, "Acme", [], []);
+  assert.match(text, /recommend Qualtrics and SurveyMonkey/);
+  assert.doesNotMatch(text, /other brands|your live page/);
+});
+
+test("readableSlug: a search results URL reads as its search term", () => {
+  assert.equal(readableSlug("https://amazon.in/depigmentation-serum/s?k=depigmentation+serum"), "depigmentation serum");
 });
 
 test("parseStructured: JSON followed by prose with a brace still parses", () => {
