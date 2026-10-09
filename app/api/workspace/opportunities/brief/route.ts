@@ -4,6 +4,8 @@ import { generateBrief } from "@/lib/briefs/generator";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { listOpportunities, transitionStatus, weekStartMondayUtc } from "@/lib/opportunities/store";
 import { NextResponse } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isDryRunWorkspace } from "@/lib/visibility/v3/dry-run";
 
 export const maxDuration = 60;
 
@@ -84,7 +86,10 @@ export async function POST(request: Request) {
     if (operation === "regenerate") {
       // Locked: 1 regeneration per brief per week (Monday UTC).
       const weekStart = weekStartMondayUtc();
+      // Dry-run brands have no limits (founder rule).
+      const dryRun = await isDryRunWorkspace(getSupabaseAdmin()!, workspace.workspaceId).catch(() => false);
       if (
+        !dryRun &&
         opportunity.briefRegeneratedAt &&
         new Date(opportunity.briefRegeneratedAt).getTime() >= weekStart.getTime()
       ) {

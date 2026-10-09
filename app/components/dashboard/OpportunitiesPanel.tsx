@@ -1550,7 +1550,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </div>
             </div>
 
-            {PLAN_GATE_ENABLED && quota ? (
+            {PLAN_GATE_ENABLED && quota && quota.opensLimit < 1_000_000 ? (
               <div className="rd-cd rc-meter">
                 <span>{quota.opensUsed} of {quota.opensLimit} opens used this week · resets Monday</span>
                 <span>{cap(quota.plan)} plan</span>

@@ -1,5 +1,6 @@
 import { getWorkspacePlan, SCORECARD_WEEKLY_OPENS } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isDryRunWorkspace } from "@/lib/visibility/v3/dry-run";
 import type { OpportunityCandidate } from "./detectors";
 import { FAILURE_TEXT, toPublicGrounding, type Grounding, type PublicGrounding } from "./grounding/validate";
 import {
@@ -473,6 +474,13 @@ export async function getOpportunity(
   return mapRow(data);
 }
 
+/** Weekly card opens. Dry-run brands see every card: no lock, no limit (founder rule). */
+async function opensLimitFor(workspaceId: string, plan: keyof typeof SCORECARD_WEEKLY_OPENS): Promise<number> {
+  const supabase = getSupabaseAdmin();
+  if (supabase && (await isDryRunWorkspace(supabase, workspaceId).catch(() => false))) return 1_000_000;
+  return SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+}
+
 export async function listOpportunities(workspaceId: string): Promise<{
   storageAvailable: boolean;
   active: OpportunityRow[];
@@ -483,7 +491,7 @@ export async function listOpportunities(workspaceId: string): Promise<{
   analysis: PublicAnalysis;
 }> {
   const plan = await getWorkspacePlan(workspaceId);
-  const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+  const opensLimit = await opensLimitFor(workspaceId, plan);
   const weekStart = weekStartMondayUtc();
   const emptyQuota: QuotaState = {
     plan,
@@ -578,7 +586,7 @@ export async function transitionStatus(
     const critical = priorityOf(row.display_priority) === "Critical";
     if (!critical) {
       const plan = await getWorkspacePlan(workspaceId);
-      const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+      const opensLimit = await opensLimitFor(workspaceId, plan);
       const weekStart = weekStartMondayUtc().toISOString();
       const { count } = await supabase
         .from("opportunities")
@@ -639,7 +647,7 @@ export async function transitionStatus(
     // Serialize the final quota check and write in Postgres. Two concurrent
     // requests must never both pass the same stale count.
     const plan = await getWorkspacePlan(workspaceId);
-    const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+    const opensLimit = await opensLimitFor(workspaceId, plan);
     const { data: claimed, error: claimError } = await supabase.rpc("claim_opportunity_view", {
       p_workspace_id: workspaceId,
       p_opportunity_id: opportunityId,
