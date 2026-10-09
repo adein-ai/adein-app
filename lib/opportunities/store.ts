@@ -477,7 +477,7 @@ export async function getOpportunity(
 /** Weekly card opens. Dry-run brands see every card: no lock, no limit (founder rule). */
 async function opensLimitFor(workspaceId: string, plan: keyof typeof SCORECARD_WEEKLY_OPENS): Promise<number> {
   const supabase = getSupabaseAdmin();
-  if (supabase && (await isDryRunWorkspace(supabase, workspaceId).catch(() => false))) return 1_000_000;
+  if (supabase && (await isDryRunWorkspace(supabase, workspaceId).catch(() => false))) return 100; // the claim_opportunity_view RPC rejects limits above 100
   return SCORECARD_WEEKLY_OPENS[plan] ?? 3;
 }
 

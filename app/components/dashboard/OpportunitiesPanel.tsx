@@ -934,7 +934,9 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
     const regeneratedAt = meta?.regeneratedAt ?? row.briefRegeneratedAt;
     const pasteReady = pasteReadyPassages(brief);
+    // Dry-run brands (opens limit 100) have no weekly regeneration limit.
     const regenUsedThisWeek = Boolean(
+      (quota?.opensLimit ?? 0) < 100 &&
       regeneratedAt &&
         new Date(regeneratedAt) >=
           (() => {
@@ -1016,7 +1018,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                 disabled={regenUsedThisWeek || briefLoading === row.id}
                 title="Regenerate this structured brief"
               >
-                {regenUsedThisWeek ? "Regenerated this week" : "Regenerate (1 per week)"}
+                {regenUsedThisWeek ? "Regenerated this week" : (quota?.opensLimit ?? 0) >= 100 ? "Regenerate" : "Regenerate (1 per week)"}
               </button>
             )}
           </span>
@@ -1550,7 +1552,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </div>
             </div>
 
-            {PLAN_GATE_ENABLED && quota && quota.opensLimit < 1_000_000 ? (
+            {PLAN_GATE_ENABLED && quota && quota.opensLimit < 100 ? (
               <div className="rd-cd rc-meter">
                 <span>{quota.opensUsed} of {quota.opensLimit} opens used this week · resets Monday</span>
                 <span>{cap(quota.plan)} plan</span>
