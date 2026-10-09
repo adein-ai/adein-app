@@ -13,7 +13,7 @@ const UA = "Mozilla/5.0 (compatible; ClerAEOBot/1.0; +https://cleraeoai.com)";
 export type CrawlUrlPolicy = (url: string) => boolean;
 
 export async function fetchRaw(url: string, urlPolicy?: CrawlUrlPolicy): Promise<
-  | { body: string; status: number; headers: Record<string, string>; elapsedMs: number }
+  | { body: string; status: number; headers: Record<string, string>; elapsedMs: number; finalUrl: string }
   | { error: "timeout" | "blocked" | "fetch_error" | "unsupported"; status?: number; headers?: Record<string, string> }
 > {
   if (!/^https?:\/\//i.test(url)) return { error: "unsupported" };
@@ -33,7 +33,8 @@ export async function fetchRaw(url: string, urlPolicy?: CrawlUrlPolicy): Promise
       return { error: "blocked", status: res.status, headers };
     }
     const body = await res.text();
-    return { body, status: res.status, headers, elapsedMs: Date.now() - started };
+    // safeFetch follows redirects hop by hop; the response belongs to the last hop.
+    return { body, status: res.status, headers, elapsedMs: Date.now() - started, finalUrl: res.url || url };
   } catch (err) {
     if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) return { error: "timeout" };
     return { error: "fetch_error" };
@@ -47,7 +48,13 @@ export function decodeEntities(text: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ");
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, hex: string) => safeChar(parseInt(hex, 16)))
+    .replace(/&#(\d{1,7});/g, (_, dec: string) => safeChar(parseInt(dec, 10)));
+}
+
+function safeChar(code: number): string {
+  return Number.isFinite(code) && code > 31 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : " ";
 }
 
 export function stripHtml(html: string): string {
@@ -97,6 +104,7 @@ export async function crawlPage(url: string, urlPolicy?: CrawlUrlPolicy): Promis
     headers: result.headers,
     elapsedMs: result.elapsedMs,
     error: result.status >= 400 ? "fetch_error" : null,
+    finalUrl: result.finalUrl,
     title: decodeEntities(title),
     metaDescription: decodeEntities(metaDescription.trim()),
     wordCount: text ? text.split(/\s+/).length : 0,

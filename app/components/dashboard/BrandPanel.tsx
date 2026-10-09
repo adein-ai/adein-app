@@ -1,6 +1,8 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import type { SalesChannel } from "@/lib/sales-channels";
+import { RETAILERS } from "@/lib/source-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 /* Brand, the facts every scan, audit and brief is built on. Redesigned per
@@ -31,6 +33,8 @@ interface Profile {
   brandAliases: string[];
   domainVariations: string[];
   domainVerified: boolean;
+  salesChannels: SalesChannel[];
+  salesChannelsAvailable: boolean;
 }
 
 interface Verification {
@@ -67,15 +71,12 @@ export function BrandPanel() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState(false);
-  const [brandAttempt, setBrandAttempt] = useState(0);
 
   const [verification, setVerification] = useState<Verification | null>(null);
   const [verificationError, setVerificationError] = useState(false);
-  const [verifyAttempt, setVerifyAttempt] = useState(0);
 
   const [kit, setKit] = useState<Record<string, string>>({});
   const [kitError, setKitError] = useState(false);
-  const [kitAttempt, setKitAttempt] = useState(0);
 
   // Draft state for the Brand card: edits live here until Save commits them
   // together, so the card carries one dirty flag instead of three contexts.
@@ -90,6 +91,10 @@ export function BrandPanel() {
   const [domainInputErr, setDomainInputErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
+  const [salesChannels, setSalesChannels] = useState<SalesChannel[]>([]);
+  const [salesSaving, setSalesSaving] = useState(false);
+  const [salesMsg, setSalesMsg] = useState<string | null>(null);
 
   const [verifying, setVerifying] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
@@ -107,6 +112,7 @@ export function BrandPanel() {
     setDescription(p.description);
     setAliases(p.brandAliases);
     setDomains(p.domainVariations);
+    setSalesChannels(p.salesChannels ?? []);
   }
 
   const loadBrand = useCallback(async () => {
@@ -169,19 +175,6 @@ export function BrandPanel() {
     })();
   }, [loadBrand, loadVerification, loadKit]);
 
-  useEffect(() => {
-    if (brandAttempt > 0) void loadBrand();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brandAttempt]);
-  useEffect(() => {
-    if (verifyAttempt > 0) void loadVerification();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [verifyAttempt]);
-  useEffect(() => {
-    if (kitAttempt > 0) void loadKit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kitAttempt]);
-
   const dirty = useMemo(() => {
     if (!profile) return false;
     return (
@@ -193,6 +186,15 @@ export function BrandPanel() {
       !sameList(domains, profile.domainVariations)
     );
   }, [profile, brandName, websiteUrl, primaryIndustry, description, aliases, domains]);
+
+  const salesDirty = useMemo(
+    () => Boolean(profile) && JSON.stringify(salesChannels) !== JSON.stringify(profile?.salesChannels ?? []),
+    [profile, salesChannels]
+  );
+
+  const salesValid = salesChannels.every(
+    (channel) => channel.retailer !== "other" || Boolean(channel.url?.trim())
+  );
 
   async function saveBrand() {
     if (!profile || saving || !dirty) return;
@@ -255,6 +257,49 @@ export function BrandPanel() {
     setDomains((prev) => [...prev, value]);
     setDomainInput("");
     setDomainInputErr(null);
+  }
+
+  function retailerLabel(retailer: string): string {
+    if (retailer === "own_site") return "Our own website";
+    if (retailer === "other") return "Other";
+    return RETAILERS.find((entry) => entry.domain === retailer)?.name ?? retailer;
+  }
+
+  function selectSalesChannels(selected: string[]) {
+    setSalesMsg(null);
+    const current = new Map(salesChannels.map((channel) => [channel.retailer, channel]));
+    setSalesChannels(
+      selected.slice(0, 20).map((retailer) => current.get(retailer) ?? { retailer, url: null })
+    );
+  }
+
+  function updateSalesUrl(retailer: string, url: string) {
+    setSalesMsg(null);
+    setSalesChannels((current) =>
+      current.map((channel) =>
+        channel.retailer === retailer ? { ...channel, url: url.trim() ? url : null } : channel
+      )
+    );
+  }
+
+  async function saveSalesChannels() {
+    if (!profile || salesSaving || !salesDirty || !salesValid) return;
+    setSalesSaving(true);
+    setSalesMsg(null);
+    try {
+      const res = await apiFetch("/api/workspace/brand-profile", {
+        method: "PATCH",
+        body: JSON.stringify({ salesChannels }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error ?? "Could not save sales channels");
+      setProfile((current) => current ? { ...current, salesChannels } : current);
+      setSalesMsg("Saved");
+    } catch (err) {
+      setSalesMsg(err instanceof Error ? err.message : "Could not save sales channels");
+    } finally {
+      setSalesSaving(false);
+    }
   }
 
   async function verifyDomain() {
@@ -330,7 +375,7 @@ export function BrandPanel() {
         {profileError || !profile ? (
           <div className="rd-cd rd-err">
             <span>Brand couldn&apos;t load.</span>
-            <button type="button" className="rd-btn" onClick={() => setBrandAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="rd-btn" onClick={() => void loadBrand()}>Try again</button>
           </div>
         ) : (
           <div className="rd-cd">
@@ -434,13 +479,102 @@ export function BrandPanel() {
         )}
       </section>
 
+      <section className="rd-s" aria-label="Where do you sell?">
+        <div className="rd-sh"><div><h2>Where do you sell?</h2><p>Used only to suggest listings on channels you actually use</p></div></div>
+        {profileError || !profile ? (
+          <div className="rd-cd rd-err">Brand sales channels couldn&apos;t load.</div>
+        ) : !profile.salesChannelsAvailable ? (
+          <div className="rd-cd rd-err">Sales channels are not available on this server yet.</div>
+        ) : (
+          <div className="rd-cd">
+            {salesChannels.length === 0 ? (
+              <p className="st-note" style={{ paddingTop: 16 }}>
+                Not set. Recommendations will not suggest marketplace listings until you add where you sell.
+              </p>
+            ) : null}
+            <div className="st-grid">
+              <label className="st-field st-span">
+                <span>Retailers and marketplaces, select up to 20</span>
+                <select
+                  className="st-in"
+                  multiple
+                  size={9}
+                  style={{ height: "auto", minHeight: 180, padding: 8 }}
+                  value={salesChannels.map((channel) => channel.retailer)}
+                  onChange={(event) =>
+                    selectSalesChannels(Array.from(event.currentTarget.selectedOptions, (option) => option.value))
+                  }
+                >
+                  <optgroup label="Your store">
+                    <option value="own_site">Our own website</option>
+                    <option value="other">Other</option>
+                  </optgroup>
+                  <optgroup label="India">
+                    {RETAILERS.filter((retailer) => retailer.region === "IN").map((retailer) => (
+                      <option key={retailer.domain} value={retailer.domain}>{retailer.name} ({retailer.domain})</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Global">
+                    {RETAILERS.filter((retailer) => retailer.region === "GLOBAL").map((retailer) => (
+                      <option key={retailer.domain} value={retailer.domain}>{retailer.name} ({retailer.domain})</option>
+                    ))}
+                  </optgroup>
+                </select>
+                <span className="rd-note">Hold Command or Ctrl to select more than one.</span>
+              </label>
+            </div>
+
+            {salesChannels.length > 0 ? <div className="st-divider" /> : null}
+            {salesChannels.map((channel) => (
+              <div className="st-grid" key={channel.retailer}>
+                <label className="st-field st-span">
+                  <span>{retailerLabel(channel.retailer)} {channel.retailer === "other" ? "URL" : "brand page URL, optional"}</span>
+                  <div className="st-addrow" style={{ marginTop: 0 }}>
+                    <input
+                      className="st-in"
+                      type="url"
+                      inputMode="url"
+                      placeholder={channel.retailer === "own_site" ? websiteUrl : "https://..."}
+                      value={channel.url ?? ""}
+                      required={channel.retailer === "other"}
+                      onChange={(event) => updateSalesUrl(channel.retailer, event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="st-btn"
+                      onClick={() => selectSalesChannels(salesChannels.filter((item) => item.retailer !== channel.retailer).map((item) => item.retailer))}
+                      aria-label={`Remove ${retailerLabel(channel.retailer)}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </label>
+              </div>
+            ))}
+
+            <div className="st-foot">
+              <button
+                type="button"
+                className="st-btn-p"
+                disabled={salesSaving || !salesDirty || !salesValid}
+                onClick={() => void saveSalesChannels()}
+              >
+                {salesSaving ? "Saving..." : "Save"}
+              </button>
+              {!salesValid ? <span className="st-msg is-err" role="alert">Other needs an https URL.</span> : null}
+              {salesMsg ? <span className="st-msg" role="status">{salesMsg}</span> : null}
+            </div>
+          </div>
+        )}
+      </section>
+
       <section className="rd-s" aria-label="Domain ownership">
         <div className="rd-sh"><div><h2>Domain ownership</h2></div></div>
         <p className="st-note">Optional. ClerAEO reads your public pages without it; verification is kept for future features that use private data.</p>
         {verificationError || !verification ? (
           <div className="rd-cd rd-err">
             <span>Domain ownership couldn&apos;t load.</span>
-            <button type="button" className="rd-btn" onClick={() => setVerifyAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="rd-btn" onClick={() => void loadVerification()}>Try again</button>
           </div>
         ) : verified ? (
           <div className="rd-cd">
@@ -501,7 +635,7 @@ export function BrandPanel() {
         {kitError ? (
           <div className="rd-cd rd-err">
             <span>Brand Kit couldn&apos;t load.</span>
-            <button type="button" className="rd-btn" onClick={() => setKitAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="rd-btn" onClick={() => void loadKit()}>Try again</button>
           </div>
         ) : (
           <div className="rd-cd">

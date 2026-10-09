@@ -20,7 +20,9 @@ export type GapType =
   | "topic"
   | "freshness"
   | "cannibalization"
-  | "geo_issue";
+  | "geo_issue"
+  /** V2 work card: improve a specific page or create one, with competitor wins as evidence. */
+  | "work";
 
 export type Category = "Content" | "Technical" | "Authority" | "Monitoring";
 export type Effort =
@@ -32,11 +34,8 @@ export type Effort =
   | "Developer";
 export type Difficulty = "Easy" | "Medium" | "Hard";
 export type EstimatedGain = "Very High" | "High" | "Medium" | "Low";
-export type DisplayPriority =
-  | "Quick Win"
-  | "Strategic"
-  | "Easy Improvement"
-  | "Nice to Have";
+/** Customer-facing priority (Recommendation Quality V1). No numbers, no effort. */
+export type DisplayPriority = "Critical" | "Strategic" | "Lower impact" | "Early signal";
 export type Confidence = "low" | "medium" | "high";
 export type Owner = "Content" | "Engineering" | "Marketing" | "SEO" | "PR";
 
@@ -214,7 +213,7 @@ export const REC_TYPES: Record<RecType, RecTypeMeta> = {
     owner: "Marketing",
     effort: "15 min",
     difficulty: "Easy",
-    fixedButtonLabel: "Add to tracking",
+    fixedButtonLabel: "Mark as shipped",
     fixSteps: [
       "Review the prompts this competitor wins",
       "Add the relevant ones to your tracked prompts",
@@ -243,22 +242,12 @@ export function estimatedGain(impact: number): EstimatedGain {
   return "Low";
 }
 
-export function displayPriority(impact: number, effort: Effort): DisplayPriority {
-  const lowEffort = EFFORT_WEIGHT[effort] <= 2;
-  const highImpact = impact >= 60;
-  if (highImpact && lowEffort) return "Quick Win";
-  if (highImpact) return "Strategic";
-  if (impact >= 35 && lowEffort) return "Easy Improvement";
-  return "Nice to Have";
-}
-
 export const CONFIDENCE_MULTIPLIER: Record<Confidence, number> = {
   high: 1.0,
   medium: 0.7,
   low: 0.4,
 };
 
-export const CRITICAL_IMPACT = 80;
 export const DETECTOR_VERSION = "v1";
 
 // ── Recommendation grounding (V1, 2026-10-07) ────────────────────────────────
@@ -300,6 +289,24 @@ export const CONTROL_LABEL_TEXT: Record<ControlLabel, string> = {
   needs_customers: "Needs your customers",
   needs_third_party: "Earned media",
 };
+
+/** What kind of work a card is, named by where the change happens (Codex list, 2026-10-08). */
+export type ActionLabel =
+  | "On-site improvement"
+  | "Earned media"
+  | "Listing optimization"
+  | "Community participation"
+  | "Customer advocacy"
+  | "Setup";
+
+export function actionLabelFor(recType: RecType, gapType: string, control?: ControlLabel | null): ActionLabel {
+  if (recType === "prompt_recommendation") return "Setup";
+  if (control === "needs_customers") return "Customer advocacy";
+  if (recType === "citation_win") return "Listing optimization";
+  if (recType === "offsite_action") return "Community participation";
+  if (isCitationGap(recType, gapType)) return "Earned media";
+  return "On-site improvement";
+}
 
 /** Days after the work ships: checkpoint = confirm it is live; evaluate = enough new scans to judge. */
 export const TIME_TO_EFFECT: Record<RecType, { checkpointDays: number; evaluateDays: number }> = {
@@ -351,6 +358,15 @@ export const COMPETITOR_SITE_STEPS = [
   "Add a visible 'Last updated' date and link the page to your features and pricing pages",
 ];
 
+function pathOf(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.pathname === "/" ? u.hostname : u.pathname;
+  } catch {
+    return url;
+  }
+}
+
 export function isCitationGap(recType: RecType, gapType: string): boolean {
   return recType === "content_gap" && gapType === "citation";
 }
@@ -361,17 +377,38 @@ export function fixStepsFor(
   gapType: string,
   mode: ActionMode | null | undefined,
   findings: readonly string[] = [],
-  options: { competitorSite?: boolean } = {}
+  options: {
+    competitorSite?: boolean;
+    pageFixes?: ReadonlyArray<{ url: string; findings: readonly string[] }>;
+    hostedBy?: string | null;
+    /** V2 work cards: the verified changes for this page, in order. */
+    changes?: readonly string[];
+  } = {}
 ): string[] {
+  // V2 work cards carry their own verified steps; nothing generic is added.
+  if (gapType === "work") return [...(options.changes ?? [])];
   if (isCitationGap(recType, gapType)) {
-    return options.competitorSite ? COMPETITOR_SITE_STEPS : CITATION_GAP_STEPS;
+    if (options.competitorSite) return COMPETITOR_SITE_STEPS;
+    return options.hostedBy
+      ? [
+          `This roundup is published by ${options.hostedBy}, a competitor. Vendors often list rivals to rank for these searches, so asking is still worth it`,
+          ...CITATION_GAP_STEPS,
+        ]
+      : CITATION_GAP_STEPS;
   }
   if (mode === "consolidate") return MODE_FIX_STEPS.consolidate;
   if (mode === "improve") {
     const fromFindings = findings.map((f) => FINDING_STEP[f]).filter(Boolean);
+    const others = (options.pageFixes ?? [])
+      .map((p) => {
+        const steps = p.findings.map((f) => FINDING_STEP[f]).filter(Boolean);
+        return steps.length > 0 ? `Also on ${pathOf(p.url)}: ${steps.map((s) => s.charAt(0).toLowerCase() + s.slice(1)).join("; ")}` : "";
+      })
+      .filter(Boolean);
     return [
       "Open the existing page listed above; do not publish a new one",
       ...(fromFindings.length > 0 ? fromFindings : ["Make sure its first two sentences directly answer the prompts this card lists"]),
+      ...others,
     ];
   }
   return REC_TYPES[recType]?.fixSteps ?? [];

@@ -1,5 +1,14 @@
 # Open Questions
 
+## 2026-10-09: Recommendation Quality V2, before shipping
+
+1. Brief generator fix (see [[Risks]] 2026-10-09). Founder wants it first in the next session.
+2. "N untracked brands" card: show the real count and filter retailers. Needs the founder's go.
+3. Independent second-pass review of the "no holding / Early signal" change (verification rule); not run yet.
+4. Rerun tsc, tests, eslint and build on the combined tree (the founder's team edits the same branch).
+5. Then, each on an explicit go: commit and push to origin, apply migrations `20261008120000` and `20261009120000`, fresh-start preview then `--apply --confirm-count=N`, deploy after a screenshot.
+6. Is Onlinesurvey.ai's GA4 connected? Needed to report AI traffic against a baseline.
+
 ## 2026-09-11: before the dry run
 
 1. **Oxylabs callback vs polling.** Can ChatGPT results arrive through an Oxylabs callback URL

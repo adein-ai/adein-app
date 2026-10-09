@@ -66,26 +66,61 @@ const UGC_DOMAINS = [
 
 const YOUTUBE_DOMAINS = ["youtube.com", "youtu.be", "vimeo.com", "dailymotion.com"];
 
-const MARKETPLACE_DOMAINS = [
-  "flipkart.com",
-  "nykaa.com",
-  "myntra.com",
-  "purplle.com",
-  "tirabeauty.com",
-  "ajio.com",
-  "meesho.com",
-  "sephora.com",
-  "ulta.com",
-  "walmart.com",
-  "target.com",
-  "etsy.com",
-  "ebay.com",
-  "bigbasket.com",
-  "1mg.com",
-  "iherb.com",
-  "blinkit.com",
-  "zeptonow.com",
-];
+export interface Retailer {
+  domain: string;
+  name: string;
+  aliases: string[];
+  region: "IN" | "GLOBAL";
+}
+
+/**
+ * Shared retailer registry. Keep identity here so citation classification,
+ * competitor filtering and the sales-channel controls cannot drift apart.
+ */
+export const RETAILERS = [
+  { domain: "amazon.in", name: "Amazon India", aliases: ["Amazon", "Amazon.in"], region: "IN" },
+  { domain: "amazon.com", name: "Amazon", aliases: ["Amazon.com"], region: "GLOBAL" },
+  { domain: "flipkart.com", name: "Flipkart", aliases: [], region: "IN" },
+  { domain: "nykaa.com", name: "Nykaa", aliases: [], region: "IN" },
+  { domain: "nykaaman.com", name: "Nykaa Man", aliases: ["NykaaMan"], region: "IN" },
+  { domain: "nykaafashion.com", name: "Nykaa Fashion", aliases: [], region: "IN" },
+  { domain: "myntra.com", name: "Myntra", aliases: [], region: "IN" },
+  { domain: "purplle.com", name: "Purplle", aliases: ["Purplle.com"], region: "IN" },
+  { domain: "tirabeauty.com", name: "Tira", aliases: ["Tira Beauty"], region: "IN" },
+  { domain: "ajio.com", name: "AJIO", aliases: ["Ajio"], region: "IN" },
+  { domain: "meesho.com", name: "Meesho", aliases: [], region: "IN" },
+  { domain: "bigbasket.com", name: "BigBasket", aliases: ["Big Basket"], region: "IN" },
+  { domain: "1mg.com", name: "Tata 1mg", aliases: ["1mg", "Tata1mg"], region: "IN" },
+  { domain: "blinkit.com", name: "Blinkit", aliases: [], region: "IN" },
+  { domain: "zeptonow.com", name: "Zepto", aliases: ["Zepto Now"], region: "IN" },
+  { domain: "apollopharmacy.in", name: "Apollo Pharmacy", aliases: ["Apollo"], region: "IN" },
+  { domain: "netmeds.com", name: "Netmeds", aliases: ["Netmeds.com"], region: "IN" },
+  { domain: "pharmeasy.in", name: "PharmEasy", aliases: ["Pharm Easy"], region: "IN" },
+  { domain: "smytten.com", name: "Smytten", aliases: [], region: "IN" },
+  { domain: "healthkart.com", name: "HealthKart", aliases: ["Health Kart"], region: "IN" },
+  { domain: "firstcry.com", name: "FirstCry", aliases: ["First Cry"], region: "IN" },
+  { domain: "jiomart.com", name: "JioMart", aliases: ["Jio Mart"], region: "IN" },
+  { domain: "swiggy.com", name: "Swiggy Instamart", aliases: ["Instamart", "Swiggy"], region: "IN" },
+  { domain: "dmart.in", name: "DMart", aliases: ["D Mart"], region: "IN" },
+  { domain: "sephora.com", name: "Sephora", aliases: [], region: "GLOBAL" },
+  { domain: "ulta.com", name: "Ulta Beauty", aliases: ["Ulta"], region: "GLOBAL" },
+  { domain: "walmart.com", name: "Walmart", aliases: [], region: "GLOBAL" },
+  { domain: "target.com", name: "Target", aliases: [], region: "GLOBAL" },
+  { domain: "etsy.com", name: "Etsy", aliases: [], region: "GLOBAL" },
+  { domain: "ebay.com", name: "eBay", aliases: ["Ebay"], region: "GLOBAL" },
+  { domain: "iherb.com", name: "iHerb", aliases: ["IHerb"], region: "GLOBAL" },
+  { domain: "boots.com", name: "Boots", aliases: ["Boots Pharmacy"], region: "GLOBAL" },
+  { domain: "superdrug.com", name: "Superdrug", aliases: [], region: "GLOBAL" },
+  { domain: "lookfantastic.com", name: "LOOKFANTASTIC", aliases: ["Look Fantastic", "Lookfantastic"], region: "GLOBAL" },
+  { domain: "cultbeauty.co.uk", name: "Cult Beauty", aliases: ["CultBeauty"], region: "GLOBAL" },
+  { domain: "feelunique.com", name: "Feelunique", aliases: ["Feel Unique"], region: "GLOBAL" },
+  { domain: "yesstyle.com", name: "YesStyle", aliases: ["Yes Style"], region: "GLOBAL" },
+  { domain: "stylevana.com", name: "Stylevana", aliases: [], region: "GLOBAL" },
+  { domain: "oliveyoung.com", name: "Olive Young", aliases: ["OliveYoung"], region: "GLOBAL" },
+  { domain: "beautybay.com", name: "Beauty Bay", aliases: ["BEAUTY BAY", "BeautyBay"], region: "GLOBAL" },
+] satisfies Retailer[];
+
+export const MARKETPLACE_DOMAINS = RETAILERS.map((retailer) => retailer.domain);
 
 const REVIEW_DOMAINS = [
   "trustpilot.com",
@@ -154,6 +189,73 @@ function matchesDomain(domain: string, target: string): boolean {
   return domain === target || domain.endsWith(`.${target}`);
 }
 
+function normalizedDomain(domainOrUrl: string): string {
+  const input = domainOrUrl.trim().toLowerCase();
+  if (!input) return "";
+  try {
+    const parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : `https://${input}`);
+    return parsed.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  } catch {
+    return "";
+  }
+}
+
+const AMAZON_DOMAINS = [
+  "amazon.ae",
+  "amazon.ca",
+  "amazon.cn",
+  "amazon.co.jp",
+  "amazon.co.uk",
+  "amazon.com",
+  "amazon.com.au",
+  "amazon.com.be",
+  "amazon.com.br",
+  "amazon.com.mx",
+  "amazon.com.tr",
+  "amazon.de",
+  "amazon.eg",
+  "amazon.es",
+  "amazon.fr",
+  "amazon.in",
+  "amazon.it",
+  "amazon.nl",
+  "amazon.pl",
+  "amazon.sa",
+  "amazon.se",
+  "amazon.sg",
+];
+
+function isAmazonDomain(domain: string): boolean {
+  return AMAZON_DOMAINS.some((target) => matchesDomain(domain, target));
+}
+
+export function retailerForDomain(domainOrUrl: string): (typeof RETAILERS)[number] | null {
+  const domain = normalizedDomain(domainOrUrl);
+  if (!domain) return null;
+  const exact = RETAILERS.find((retailer) => matchesDomain(domain, retailer.domain));
+  if (exact) return exact;
+  // Citation classification has always treated every Amazon country domain as
+  // one marketplace family. Return the global entry when a country-specific
+  // Amazon domain is not listed separately.
+  return isAmazonDomain(domain)
+    ? RETAILERS.find((retailer) => retailer.domain === "amazon.com") ?? null
+    : null;
+}
+
+export function isRetailerDomain(domainOrUrl: string): boolean {
+  return retailerForDomain(domainOrUrl) !== null;
+}
+
+export function isRetailerName(name: string): boolean {
+  const normalized = name.trim().toLocaleLowerCase("en-US").replace(/\s+/g, " ");
+  if (!normalized) return false;
+  return RETAILERS.some((retailer) =>
+    [retailer.name, ...retailer.aliases].some(
+      (candidate) => candidate.toLocaleLowerCase("en-US").replace(/\s+/g, " ") === normalized
+    )
+  );
+}
+
 function domainLabel(domain: string): string {
   return domain.split(".")[0] ?? domain;
 }
@@ -181,13 +283,12 @@ export function classifySourceType(
       return { type: "youtube", rule: `Known video platform (${target})` };
     }
   }
-  if (domain.startsWith("amazon.") || domain.includes(".amazon.")) {
+  if (isAmazonDomain(domain)) {
     return { type: "marketplace", rule: "Known marketplace (amazon)" };
   }
-  for (const target of MARKETPLACE_DOMAINS) {
-    if (matchesDomain(domain, target)) {
-      return { type: "marketplace", rule: `Known marketplace (${target})` };
-    }
+  const retailer = retailerForDomain(domain);
+  if (retailer) {
+    return { type: "marketplace", rule: `Known marketplace (${retailer.domain})` };
   }
   for (const target of REVIEW_DOMAINS) {
     if (matchesDomain(domain, target)) {

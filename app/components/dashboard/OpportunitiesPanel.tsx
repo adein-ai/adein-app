@@ -1,15 +1,11 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
-import type {
-  BrandKitFields,
-  BrandKitValidation,
-} from "@/lib/briefs/boilerplate";
-import { BRAND_KIT_FIELDS } from "@/lib/briefs/boilerplate";
+import { pasteReadyPassages } from "@/lib/briefs/presentation";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
-import type { OpportunityRow, QuotaState } from "@/lib/opportunities/store";
-import { CONTROL_LABEL_TEXT } from "@/lib/opportunities/rec-types";
+import type { OpportunityRow, PublicAnalysis, QuotaState } from "@/lib/opportunities/store";
+import type { TopicOpportunity } from "@/lib/opportunities/scoring";
 import type { DashboardPayload } from "@/lib/types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,12 +21,15 @@ interface OpportunitiesPayload {
   resolved: OpportunityRow[];
   quota: QuotaState;
   lockedCount: number;
+  topics?: TopicOpportunity[];
+  /** Incomplete-data notice and observations (Recommendation Quality V2). */
+  analysis?: PublicAnalysis;
 }
 
 type StatusTab = "todo" | "progress" | "done" | "dismissed";
-type Lens = "all" | "critical" | "quickwins" | "impact";
-type Grouping = "type" | "effort" | "flat";
-type Sort = "impact" | "newest" | "quickwins" | "confidence";
+type Lens = "all" | "critical" | "strategic";
+type Grouping = "type" | "flat";
+type Sort = "impact" | "newest" | "confidence";
 
 interface TaskInfo {
   measured: boolean;
@@ -40,8 +39,11 @@ interface TaskInfo {
 }
 
 const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
-const EFFORT_ORDER = ["5 min", "15 min", "30 min", "2 hours", "Half Day", "Developer"];
 
+/** Customer priority: a label, never a number (Recommendation Quality V1). */
+function priorityDot(priority: string): string {
+  return priority === "Critical" ? "b" : priority === "Strategic" ? "w" : "";
+}
 function pathOf(url: string): string {
   try {
     const u = new URL(url);
@@ -63,9 +65,24 @@ function formatMetric(metric: { baseline: number | null; unit: "percent" | "coun
 }
 
 /** What you would build, in plain words, per recommendation type. */
+const PAGE_TYPE_TEXT: Record<string, string> = {
+  listicle: "Roundup",
+  comparison: "Comparison",
+  alternative: "Alternatives page",
+  profile: "Directory profile",
+  discussion: "Discussion",
+};
+
 function assetFor(row: OpportunityRow): string {
+  if (row.gapType === "work" && row.grounding?.mode === "create") {
+    if (/\bcollection page\b/i.test(row.title)) return "Collection page";
+    return /^work:create:(brand_list|comparison):/.test(row.dedupKey) ? "Comparison page" : "New page";
+  }
   if (row.grounding?.mode === "improve") return "Improve existing page";
   if (row.grounding?.mode === "consolidate") return "Merge existing pages";
+  if (row.grounding?.pageType && PAGE_TYPE_TEXT[row.grounding.pageType]) {
+    return `${PAGE_TYPE_TEXT[row.grounding.pageType]}${row.grounding.hostedBy ? `, by ${row.grounding.hostedBy}` : ""}`;
+  }
   if (row.recType === "content_gap" && row.gapType === "citation") {
     return row.grounding?.competitorSite ? "Your own page" : "Listing or placement";
   }
@@ -105,6 +122,11 @@ interface GroupDef {
 
 /** Groups are named by what you would build. */
 function typeGroupOf(row: OpportunityRow): GroupDef {
+  if (row.gapType === "work") {
+    return row.grounding?.mode === "improve"
+      ? { key: "improve", label: "Improve a page you have" }
+      : { key: "create", label: "Publish a new page" };
+  }
   switch (row.recType) {
     case "content_gap":
       return row.affectedUrl
@@ -126,10 +148,20 @@ function typeGroupOf(row: OpportunityRow): GroupDef {
       return { key: "page", label: "Fix a page" };
   }
 }
-const TYPE_ORDER = ["cited", "rival", "track", "engine", "topic", "page", "refresh"];
+const TYPE_ORDER = ["improve", "create", "rival", "cited", "track", "engine", "topic", "page", "refresh"];
 
 function engineName(platform: string): string {
   return (ENGINE_LABELS as Record<string, string>)[platform] ?? platform;
+}
+
+/** "claude, gemini" -> "Claude, Gemini". */
+function enginesText(platforms: string | undefined): string {
+  return String(platforms ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map(engineName)
+    .join(", ");
 }
 
 function formatDay(iso: string | null | undefined, withYear = true): string | null {
@@ -182,67 +214,32 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [openTopic, setOpenTopic] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [briefs, setBriefs] = useState<Record<string, string>>({});
-  const [briefMeta, setBriefMeta] = useState<Record<string, { usedBrandKit: boolean; generatedAt: string; updatedAt?: string }>>({});
+  const [briefMeta, setBriefMeta] = useState<Record<string, { usedBrandKit: boolean; generatedAt: string; updatedAt?: string; regeneratedAt?: string; cardVersion?: string }>>({});
   const [briefLoading, setBriefLoading] = useState<string | null>(null);
   const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
+  const [briefErrorModes, setBriefErrorModes] = useState<Record<string, { regenerate: boolean; staleRefresh: boolean }>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [totalPrompts, setTotalPrompts] = useState<number | null>(null);
   const [portfolioTotal, setPortfolioTotal] = useState<number | null>(null);
   const [taskInfo, setTaskInfo] = useState<Record<string, TaskInfo>>({});
-  const [kit, setKit] = useState<BrandKitFields>({});
-  const [kitValidation, setKitValidation] = useState<BrandKitValidation | null>(null);
-  const [kitOpen, setKitOpen] = useState(false);
-  const [kitSaving, setKitSaving] = useState(false);
-  const [kitSaved, setKitSaved] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
-
-  const loadKit = useCallback(async () => {
-    try {
-      const res = await apiFetch("/api/workspace/brand-kit");
-      const json = await res.json();
-      if (res.ok) {
-        setKit(json.kit ?? {});
-        setKitValidation(json.validation ?? null);
-      }
-    } catch {
-      // non-blocking
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadKit();
-  }, [loadKit]);
-
-  async function saveKit() {
-    setKitSaving(true);
-    setKitSaved(false);
-    try {
-      const res = await apiFetch("/api/workspace/brand-kit", {
-        method: "PUT",
-        body: JSON.stringify({ kit }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message ?? json.error ?? "Failed to save");
-      setKitValidation(json.validation ?? null);
-      setKitSaved(true);
-      window.setTimeout(() => setKitSaved(false), 2500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save Brand Kit");
-    } finally {
-      setKitSaving(false);
-    }
-  }
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const generateBriefFor = useCallback(
-    async (row: OpportunityRow, regenerate = false) => {
+    async (row: OpportunityRow, regenerate = false, staleRefresh = false) => {
       setBriefLoading(row.id);
       setBriefErrors((prev) => ({ ...prev, [row.id]: "" }));
       try {
         const res = await apiFetch("/api/workspace/opportunities/brief", {
           method: "POST",
-          body: JSON.stringify({ id: row.id, regenerate }),
+          body: JSON.stringify({
+            id: row.id,
+            operation: staleRefresh ? "refresh_stale" : regenerate ? "regenerate" : "generate",
+            expectedLastSeenAt: row.lastSeenAt,
+          }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.message ?? json.error ?? "Generation failed");
@@ -253,13 +250,21 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
             usedBrandKit: json.meta?.usedBrandKit ?? row.briefUsedBrandKit ?? false,
             generatedAt: json.meta?.generatedAt ?? row.briefGeneratedAt ?? new Date().toISOString(),
             updatedAt: regenerate ? new Date().toISOString() : undefined,
+            cardVersion: row.lastSeenAt,
+            regeneratedAt: regenerate && !staleRefresh ? new Date().toISOString() : undefined,
           },
         }));
+        setBriefErrorModes((prev) => {
+          const next = { ...prev };
+          delete next[row.id];
+          return next;
+        });
       } catch (err) {
         setBriefErrors((prev) => ({
           ...prev,
           [row.id]: err instanceof Error ? err.message : "Generation failed",
         }));
+        setBriefErrorModes((prev) => ({ ...prev, [row.id]: { regenerate, staleRefresh } }));
       } finally {
         setBriefLoading(null);
       }
@@ -310,12 +315,14 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               id: `mem-${index}`,
               status: "detected",
               locked: false,
-              critical: Number(c.impact ?? 0) >= 80,
+              critical: c.priority === "Critical",
               category: "Content",
-              effort: "1 hour",
+              effort: "",
               difficulty: "Medium",
               estimatedGain: "Medium",
-              displayPriority: "Strategic",
+              displayPriority: String(c.priority ?? "Lower impact"),
+              actionLabel: "On-site improvement",
+              briefStale: false,
               roiStars: 3,
               recommendedOwner: "Content",
               blockedBy: null,
@@ -377,10 +384,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
 
   const rows = useMemo(() => {
     let filtered = tabRows;
-    if (lens === "critical") filtered = filtered.filter((r) => r.critical);
-    else if (lens === "quickwins") filtered = filtered.filter((r) => r.displayPriority === "Quick Win");
-    else if (lens === "impact")
-      filtered = filtered.filter((r) => r.estimatedGain === "Very High" || r.estimatedGain === "High");
+    if (lens === "critical") filtered = filtered.filter((r) => r.displayPriority === "Critical");
+    else if (lens === "strategic") filtered = filtered.filter((r) => r.displayPriority === "Strategic");
 
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -394,11 +399,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     return [...filtered].sort((a, b) => {
       if (tab === "done") return (b.fixedAt ?? "").localeCompare(a.fixedAt ?? "");
       if (sort === "newest") return b.firstDetectedAt.localeCompare(a.firstDetectedAt);
-      if (sort === "quickwins")
-        return (
-          Number(b.displayPriority === "Quick Win") - Number(a.displayPriority === "Quick Win") ||
-          b.rankScore - a.rankScore
-        );
       if (sort === "confidence")
         return (CONF_ORDER[b.confidence] ?? 0) - (CONF_ORDER[a.confidence] ?? 0) || b.rankScore - a.rankScore;
       return b.rankScore - a.rankScore;
@@ -407,15 +407,15 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
 
   const lensCounts = useMemo(
     () => ({
-      critical: tabRows.filter((r) => r.critical).length,
-      quickwins: tabRows.filter((r) => r.displayPriority === "Quick Win").length,
+      critical: tabRows.filter((r) => r.displayPriority === "Critical").length,
+      strategic: tabRows.filter((r) => r.displayPriority === "Strategic").length,
     }),
     [tabRows]
   );
 
   const summary = useMemo(() => {
-    const quickWins = openRows.filter((r) => r.displayPriority === "Quick Win");
-    const critical = openRows.filter((r) => r.critical);
+    const strategic = openRows.filter((r) => r.displayPriority === "Strategic");
+    const critical = openRows.filter((r) => r.displayPriority === "Critical");
     const types = new Set(openRows.map((r) => typeGroupOf(r).key));
     const uniquePrompts = new Set(
       openRows.flatMap((r) => (r.affectedPrompts ?? []).map((x) => x.trim().toLowerCase()))
@@ -423,12 +423,12 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     const byImpactThenPrompts = (a: OpportunityRow, b: OpportunityRow) =>
       b.impact - a.impact || promptCount(b) - promptCount(a);
     return {
-      quickWins,
+      strategic,
       critical,
       types: types.size,
       touched: uniquePrompts.size,
-      topQuick: [...quickWins].sort(byImpactThenPrompts).slice(0, 3),
-      topImpact: [...openRows].sort(byImpactThenPrompts).slice(0, 3),
+      // The three to do first, whatever their label: zero Critical cards is allowed.
+      start: [...openRows].sort(byImpactThenPrompts).slice(0, 3),
     };
   }, [openRows]);
 
@@ -436,16 +436,12 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     if (grouping === "flat" || tab === "done") return [] as Array<GroupDef & { rows: OpportunityRow[] }>;
     const map = new Map<string, GroupDef & { rows: OpportunityRow[] }>();
     for (const row of rows) {
-      const def: GroupDef = grouping === "type" ? typeGroupOf(row) : { key: `e:${row.effort}`, label: row.effort };
+      const def: GroupDef = typeGroupOf(row);
       const existing = map.get(def.key);
       if (existing) existing.rows.push(row);
       else map.set(def.key, { ...def, rows: [row] });
     }
-    const order = (g: GroupDef) => {
-      if (grouping === "type") return TYPE_ORDER.indexOf(g.key);
-      const i = EFFORT_ORDER.indexOf(g.key.slice(2));
-      return i === -1 ? 99 : i;
-    };
+    const order = (g: GroupDef) => TYPE_ORDER.indexOf(g.key);
     return [...map.values()].sort((a, b) => order(a) - order(b));
   }, [rows, grouping, tab]);
 
@@ -489,7 +485,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
       await act(row, "viewed");
     }
     // Lazy brief: generate on first open only.
-    const existing = row.brief ?? briefs[row.id];
+    const existing = briefs[row.id] ?? row.brief;
     if (existing) {
       setBriefs((prev) => ({ ...prev, [row.id]: existing }));
     } else if (!row.id.startsWith("mem-") && briefLoading !== row.id) {
@@ -499,6 +495,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
 
   useEffect(() => {
     if (!expanded) return;
+    drawerCloseRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setExpanded(null);
     };
@@ -608,9 +605,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   const kpiReady = !loading && !loadError && data !== null;
 
   function renderRow(row: OpportunityRow) {
-    const quick = row.displayPriority === "Quick Win";
-    const prev = row.previousImpact;
-    const moved = prev !== null && prev !== undefined && prev !== row.impact;
     return (
       <tr
         key={row.id}
@@ -628,23 +622,21 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
       >
         <td className="rc-c-title">
           <span>{row.title}</span>
-          {moved ? (
-            <span className={`rc-move ${row.impact > (prev as number) ? "up" : "dn"}`}>
-              <i aria-hidden="true">{row.impact > (prev as number) ? "▲" : "▼"}</i> impact {prev} to {row.impact}
-            </span>
-          ) : null}
         </td>
-        <td><span className="rc-asset">{assetFor(row)}</span></td>
+        <td>
+          <span className="rc-act">
+            <span>{row.actionLabel}</span>
+            <span className="rc-asset">{assetFor(row)}</span>
+          </span>
+        </td>
         <td>
           <span className="rc-pri">
             <span className="rc-pri-l">
-              <i className={`rd-dot ${row.critical ? "b" : ""}`} style={row.critical ? undefined : { background: "var(--rd-t3)" }} />
-              {row.critical ? "Critical" : "Not critical"}
+              <i className={`rd-dot ${priorityDot(row.displayPriority)}`} style={priorityDot(row.displayPriority) ? undefined : { background: "var(--rd-t3)" }} />
+              {row.displayPriority}
             </span>
-            {quick ? <span className="rc-pri-s">Quick win</span> : null}
           </span>
         </td>
-        <td>{row.effort}</td>
         <td><span className="rc-conf"><i className={`rd-dot ${confDot(row.confidence)}`} />{cap(row.confidence)}</span></td>
         <td>{promptCount(row) > 0 ? promptCount(row) : "–"}</td>
         <td className="rc-chev"><i className="ti ti-chevron-right" aria-hidden="true" /></td>
@@ -658,9 +650,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
         <table className="rc-tbl">
           <colgroup>
             <col />
-            <col style={{ width: 170 }} />
-            <col style={{ width: 120 }} />
-            <col style={{ width: 84 }} />
+            <col style={{ width: 190 }} />
+            <col style={{ width: 124 }} />
             <col style={{ width: 108 }} />
             <col style={{ width: 68 }} />
             <col style={{ width: 28 }} />
@@ -668,9 +659,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
           <thead>
             <tr>
               <th>Recommendation</th>
-              <th>Asset</th>
+              <th>Action</th>
               <th>Priority</th>
-              <th>Effort</th>
               <th>Confidence</th>
               <th>Prompts</th>
               <th />
@@ -682,18 +672,100 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     );
   }
 
-  function renderMiniCard(list: OpportunityRow[], showEffort: boolean) {
+  function renderMiniCard(list: OpportunityRow[]) {
     return (
       <div className="rd-cd rc-mini">
         {list.map((row) => (
           <button key={row.id} type="button" className="rc-mini-row" onClick={() => void openCard(row)}>
             <span className="rc-mini-main">
               <span className="rc-mini-t">{row.title}</span>
-              <span className="rc-asset">{assetFor(row)}</span>
+              <span className="rc-asset">{row.actionLabel} · {assetFor(row)}</span>
             </span>
-            {showEffort ? <span className="rc-mini-e">{row.effort}</span> : null}
           </button>
         ))}
+      </div>
+    );
+  }
+
+  /** Topic opportunities: where competitors appear and you don't, by topic. Each prompt links to its card. */
+  function renderTopics() {
+    const topics = (data?.topics ?? []).filter((tp) => tp.prompts.length > 0);
+    if (!kpiReady || topics.length === 0) return null;
+    const cardFor = (prompt: string) => {
+      const k = prompt.trim().toLowerCase();
+      return openRows.find((r) => (r.affectedPrompts ?? []).some((p) => p.trim().toLowerCase() === k)) ?? null;
+    };
+    return (
+      <div className="rd-s">
+        <div className="rd-sh">
+          <div>
+            <h2>Topic opportunities</h2>
+            <p>Prompts in each topic where competitors appear and you don&apos;t.</p>
+          </div>
+        </div>
+        <div className="rd-cd rc-topics">
+          {topics.map((tp) => {
+            const open = openTopic === tp.topic;
+            return (
+              <div key={tp.topic} className="rc-topic">
+                <button type="button" className="rc-topic-h" aria-expanded={open} onClick={() => setOpenTopic(open ? null : tp.topic)}>
+                  <i className={`ti ${open ? "ti-chevron-down" : "ti-chevron-right"}`} aria-hidden="true" />
+                  <b>{tp.label}</b>
+                  <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(100, tp.mentionRate))}%` }} /></span>
+                  <span className="rc-topic-v">{tp.mentionRate}% of answers name you</span>
+                  <span className="rd-note">{plural(tp.prompts.length, "opportunity", "opportunities")}</span>
+                </button>
+                {open ? (
+                  <ul className="rc-ev rc-topic-list">
+                    {tp.prompts.map((pr) => {
+                      const card = cardFor(pr.prompt);
+                      return (
+                        <li key={pr.prompt}>
+                          <span>
+                            {card ? (
+                              <button type="button" className="rd-link" onClick={() => void openCard(card)}>{pr.prompt}</button>
+                            ) : (
+                              pr.prompt
+                            )}
+                          </span>
+                          <em>
+                            {[pr.competitors.join(", "), pr.engines.map(engineName).join(", ")].filter(Boolean).join(" · ")}
+                          </em>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  /** Patterns the analysis found with no specific change to recommend (shown, never as cards). */
+  function renderObservations() {
+    const observations = data?.analysis?.observations ?? [];
+    if (!kpiReady || observations.length === 0) return null;
+    return (
+      <div className="rd-s">
+        <div className="rd-sh">
+          <div>
+            <h2>What we noticed</h2>
+            <p>Patterns in your answers with no specific change to recommend yet.</p>
+          </div>
+        </div>
+        <div className="rd-cd">
+          <ul className="rc-ev rc-obs">
+            {observations.map((o) => (
+              <li key={o.text}>
+                <span>{o.text}</span>
+                {o.prompts.length > 0 ? <em>{plural(o.prompts.length, "prompt")}</em> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }
@@ -813,8 +885,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
             steps={[
               "Reading the recommendation...",
               "Studying the evidence...",
-              kitValidation?.usable ? "Applying your brand voice..." : "Drafting in a generic voice...",
-              "Writing your brief...",
+              "Reading the current pages...",
+              "Building the recommendation...",
               "Polishing...",
             ]}
             intervalMs={2800}
@@ -825,8 +897,19 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     if (briefError) {
       return (
         <div>
-          <p className="rc-inline-err">{briefError}</p>
-          <button type="button" className="rd-btn" onClick={() => void generateBriefFor(row)}>
+          <p className="rc-inline-err" role="alert">{briefError}</p>
+          <button
+            type="button"
+            className="rd-btn"
+            onClick={() => {
+              const failed = briefErrorModes[row.id];
+              void generateBriefFor(
+                row,
+                failed?.regenerate ?? Boolean(row.brief ?? briefs[row.id]),
+                failed?.staleRefresh ?? false
+              );
+            }}
+          >
             Retry generation
           </button>
         </div>
@@ -849,10 +932,11 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     }
     const words = brief.split(/\s+/).length;
     const generatedAt = meta?.generatedAt ?? row.briefGeneratedAt;
-    const usedKit = meta?.usedBrandKit ?? row.briefUsedBrandKit;
+    const regeneratedAt = meta?.regeneratedAt ?? row.briefRegeneratedAt;
+    const pasteReady = pasteReadyPassages(brief);
     const regenUsedThisWeek = Boolean(
-      row.briefRegeneratedAt &&
-        new Date(row.briefRegeneratedAt) >=
+      regeneratedAt &&
+        new Date(regeneratedAt) >=
           (() => {
             const d = new Date();
             const day = d.getUTCDay();
@@ -861,8 +945,9 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
             return d;
           })()
     );
-    let firstBreak = -1;
-    for (let i = 40; i < brief.length - 1; i++) {
+    // Sectioned briefs (2026-10-09): the first block (title and priority) is the lead.
+    let firstBreak = brief.startsWith("Recommendation: ") && brief.includes("\n\n") ? brief.indexOf("\n\n") : -1;
+    for (let i = 40; firstBreak < 0 && i < brief.length - 1; i++) {
       if (
         "!?.".includes(brief[i]) &&
         brief[i + 1] === " " &&
@@ -877,11 +962,36 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     const rest = firstBreak > 0 ? brief.slice(firstBreak).trim() : "";
     return (
       <div className="rc-brief">
-        <p className="rd-note">
-          {usedKit ? "Written with your Brand Kit." : "Written in a generic voice."} {plural(row.evidence.length, "evidence item")}
+        {row.briefStale && !(meta?.updatedAt && meta.cardVersion === row.lastSeenAt) ? (
+          <p className="rc-stale">
+            This brief was written before the recommendation changed.{" "}
+            <button type="button" className="rd-link" onClick={() => void generateBriefFor(row, true, true)} disabled={briefLoading === row.id}>
+              Refresh it
+            </button>{" "}
+            (does not use your weekly regenerate)
+          </p>
+        ) : null}
+        <p className="rd-note" role="status" aria-live="polite">
+          Structured from this card and its verified evidence. {plural(row.evidence.length, "evidence item")}
           {row.affectedTopic ? ` · Topic: ${row.affectedTopic}` : ""}
           {row.affectedCompetitor ? ` · Competitor: ${row.affectedCompetitor}` : ""}
         </p>
+        {pasteReady.length > 0 ? (
+          <section className="rc-paste" aria-label="Paste-ready copy">
+            <h4>Paste-ready copy</h4>
+            {pasteReady.map((copy, index) => {
+              const copyId = `${row.id}:paste:${index}`;
+              return (
+                <div className="rc-paste-item" key={copyId}>
+                  <p>{copy}</p>
+                  <button type="button" className="rd-btn" onClick={() => void copyBrief(copyId, copy)}>
+                    {copied === copyId ? "Copied" : "Copy wording"}
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        ) : null}
         <p className="rc-brief-lead">{lead}</p>
         {rest ? (
           <details className="rc-brief-more">
@@ -898,15 +1008,17 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
             <button type="button" className="rd-btn" onClick={() => void copyBrief(row.id, brief)}>
               {copied === row.id ? "Copied" : "Copy brief"}
             </button>
-            <button
-              type="button"
-              className="rd-btn"
-              onClick={() => void generateBriefFor(row, true)}
-              disabled={regenUsedThisWeek || briefLoading === row.id}
-              title="Regenerate using the latest Brand Kit"
-            >
-              {regenUsedThisWeek ? "Regenerated this week" : "Regenerate (1 per week)"}
-            </button>
+            {row.briefStale && !(meta?.updatedAt && meta.cardVersion === row.lastSeenAt) ? null : (
+              <button
+                type="button"
+                className="rd-btn"
+                onClick={() => void generateBriefFor(row, true)}
+                disabled={regenUsedThisWeek || briefLoading === row.id}
+                title="Regenerate this structured brief"
+              >
+                {regenUsedThisWeek ? "Regenerated this week" : "Regenerate (1 per week)"}
+              </button>
+            )}
           </span>
         </div>
       </div>
@@ -916,45 +1028,144 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   function renderDrawer(row: OpportunityRow) {
     const evidence = (row.evidence ?? []) as Array<Record<string, string>>;
     const evidencePrompts = evidence.filter((e) => e.prompt);
-    const engines = new Set(evidence.map((e) => e.platform).filter(Boolean));
+    // Evidence rows may carry several engines in one string ("claude, gemini").
+    const engines = new Set(
+      evidence.flatMap((e) => String(e.platform ?? "").split(",").map((x) => x.trim())).filter(Boolean)
+    );
     const n = promptCount(row);
-    const bd = row.impactBreakdown ?? {};
-    const hasBd =
-      Number.isFinite(bd.affectedQueries) && Number.isFinite(bd.competitorDominance) && Number.isFinite(bd.visibilityGap);
+    const sources = row.grounding?.competitorSources ?? [];
+    const target =
+      row.grounding?.matchedUrls && row.grounding.matchedUrls.length > 0
+        ? row.grounding.matchedUrls.map(pathOf).join(", ")
+        : row.affectedUrl
+          ? pathOf(row.affectedUrl)
+          : row.affectedPlatform
+            ? engineName(row.affectedPlatform)
+            : assetFor(row);
     const group = typeGroupOf(row);
     const first = formatDay(row.firstDetectedAt, false);
     const canAct = ["detected", "viewed", "in_progress"].includes(row.status);
     return (
       <div className="rc-scrim" role="presentation" onClick={() => setExpanded(null)}>
-        <aside className="rc-drawer" role="dialog" aria-label={row.title} onClick={(e) => e.stopPropagation()}>
+        <aside className="rc-drawer" role="dialog" aria-modal="true" aria-labelledby="recommendation-drawer-title" onClick={(e) => e.stopPropagation()}>
           <div className="rc-d-head">
             <div className="rc-d-top">
               <span className="rd-note">{group.label}{first ? ` · first seen ${first}` : ""}</span>
-              <button type="button" className="rc-x" aria-label="Close" onClick={() => setExpanded(null)}>
+              <button ref={drawerCloseRef} type="button" className="rc-x" aria-label="Close" onClick={() => setExpanded(null)}>
                 <i className="ti ti-x" aria-hidden="true" />
               </button>
             </div>
-            <h2 className="rc-d-title">{row.title}</h2>
+            <h2 id="recommendation-drawer-title" className="rc-d-title">{row.title}</h2>
             {row.grounding?.mode === "improve" || row.grounding?.mode === "consolidate" ? (
               <div className="rc-d-asset">
                 {row.grounding.mode === "improve" ? "Page to improve: " : "Pages to consolidate: "}
                 <span className="rc-asset">{row.grounding.matchedUrls.map(pathOf).join(", ")}</span>
               </div>
+            ) : row.grounding?.placementUrls && row.grounding.placementUrls.length > 0 ? (
+              <div className="rc-d-asset">Get added to: <span className="rc-asset">{assetFor(row)}</span></div>
             ) : (
               <div className="rc-d-asset">Asset to create: <span className="rc-asset">{assetFor(row)}</span></div>
             )}
+            {row.grounding?.earlySignal ? (
+              <p className="rc-early"><b>Early signal.</b> {row.grounding.earlySignal}</p>
+            ) : null}
             <div className="rc-d-meta">
               <span className="rc-pri-l">
-                <i className={`rd-dot ${row.critical ? "b" : ""}`} style={row.critical ? undefined : { background: "var(--rd-t3)" }} />
-                {row.critical ? "Critical" : "Not critical"}
+                <i className={`rd-dot ${priorityDot(row.displayPriority)}`} style={priorityDot(row.displayPriority) ? undefined : { background: "var(--rd-t3)" }} />
+                {row.displayPriority}
               </span>
-              <span>{row.effort}</span>
+              <span>{row.actionLabel}</span>
               <span className="rc-conf"><i className={`rd-dot ${confDot(row.confidence)}`} />{cap(row.confidence)}</span>
               <span>{row.recommendedOwner}</span>
             </div>
           </div>
 
           <div className="rc-d-body">
+            <section className="rc-sec">
+              <h3>At a glance</h3>
+              <dl className="rc-glance">
+                <dt>Action</dt>
+                <dd>{row.actionLabel}{row.grounding?.mode === "improve" ? ", improve an existing page" : row.grounding?.mode === "consolidate" ? ", merge existing pages" : row.grounding?.mode === "create" ? ", create a page" : ""}</dd>
+                <dt>Target</dt>
+                <dd className="rc-asset">{target}</dd>
+                <dt>Reason</dt>
+                <dd>{row.whyThisExists || row.title}</dd>
+                <dt>Evidence</dt>
+                <dd>
+                  {n > 0 ? plural(n, "prompt") : "Site check"}
+                  {engines.size > 0 ? ` on ${plural(engines.size, "AI engine")}` : ""}
+                </dd>
+                {row.grounding ? (
+                  <>
+                    <dt>Today</dt>
+                    <dd>{row.grounding.metric.name}: {formatMetric(row.grounding.metric)}</dd>
+                    <dt>Review</dt>
+                    <dd>
+                      Check it is live within {plural(row.grounding.checkpointDays, "day")} of marking it done; judge the
+                      result after {plural(row.grounding.evaluateDays, "day")}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+            </section>
+
+            {(row.grounding?.benchmarks ?? []).length > 0 ? (
+              <section className="rc-sec">
+                <h3>Pages AI engines cite instead of you</h3>
+                <p className="rd-note">Your page has to answer these prompts better than these do. Use them as the bar, never copy them.</p>
+                <ul className="rc-ev">
+                  {(row.grounding?.benchmarks ?? []).map((b) => (
+                    <li key={b.url}>
+                      <span className="rc-asset">{b.domain}{pathOf(b.url) === b.domain ? "" : pathOf(b.url)}</span>
+                      <em>cited {plural(b.citations, "time")}</em>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {(row.grounding?.placementUrls ?? []).length > 0 ? (
+              <section className="rc-sec">
+                <h3>{(row.grounding?.placementUrls ?? []).length === 1 ? "The page to get added to" : "The pages to get added to"}</h3>
+                <ul className="rc-ev">
+                  {(row.grounding?.placementUrls ?? []).map((u) => (
+                    <li key={u}>
+                      <a className="rc-asset" href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\//, "")}</a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {row.grounding?.hostedBy ? (
+              <section className="rc-sec">
+                <h3>Published by a competitor</h3>
+                <p>
+                  {row.grounding.hostedBy} publishes this page. Vendors often list rivals to rank for these searches, so asking to
+                  be included is still worth it, but they decide. That is why it ranks below work on your own site.
+                </p>
+              </section>
+            ) : null}
+
+            {sources.length > 0 ? (
+              <section className="rc-sec">
+                <h3>{row.affectedCompetitor && row.gapType !== "work" ? `${row.affectedCompetitor}'s own pages AI engines cite` : "Competitor pages AI engines cite"}</h3>
+                <p className="rd-note">These are the pages your page has to beat. A competitor will not list you, so this is evidence, not an outreach target.</p>
+                <ul className="rc-ev">
+                  {sources.map((s) => (
+                    <li key={s.domain}>
+                      <span>{s.domain}</span>
+                      <em>
+                        {[s.prompts.length > 0 ? plural(s.prompts.length, "prompt") : "", s.engines.map(engineName).join(", ")]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </em>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
             {row.expectedOutcome || n > 0 ? (
               <section className="rc-sec">
                 <h3>What you can get</h3>
@@ -966,22 +1177,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                       {engines.size > 0 ? `, on ${plural(engines.size, "AI engine")}` : ""}
                     </li>
                   ) : null}
-                </ul>
-              </section>
-            ) : null}
-
-            {row.grounding ? (
-              <section className="rc-sec">
-                <h3>How we measure it</h3>
-                <ul className="rc-ul">
-                  <li>
-                    {row.grounding.metric.name}: {formatMetric(row.grounding.metric)}
-                  </li>
-                  {CONTROL_LABEL_TEXT[row.grounding.control] ? <li>{CONTROL_LABEL_TEXT[row.grounding.control]}</li> : null}
-                  <li>
-                    Once done: check it is live within {plural(row.grounding.checkpointDays, "day")}; judge the
-                    result after {plural(row.grounding.evaluateDays, "day")}
-                  </li>
                 </ul>
               </section>
             ) : null}
@@ -1018,8 +1213,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                       <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic ?? e.citation}</span>
                       <em>
                         {e.prompt
-                          ? e.platform ? engineName(e.platform) : ""
-                          : [e.platform ? engineName(e.platform) : "", e.citation].filter(Boolean).join(" · ")}
+                          ? enginesText(e.platform)
+                          : [enginesText(e.platform), e.citation].filter(Boolean).join(" · ")}
                       </em>
                     </li>
                   ))}
@@ -1027,64 +1222,19 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </section>
             ) : null}
 
-            {hasBd ? (
-              <section className="rc-sec">
-                <h3>How this was scored</h3>
-                <div className="rc-sc">
-                  <div className="rc-r">
-                    <span className="rc-r-lab">Prompts affected</span>
-                    <span className="rc-r-track"><i style={{ width: `${promptTotal ? Math.min(100, (bd.affectedQueries / promptTotal) * 100) : 0}%` }} /></span>
-                    <span className="rc-r-val">{bd.affectedQueries}</span>
-                  </div>
-                  <div className="rc-r">
-                    <span className="rc-r-lab">Rival dominance</span>
-                    <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(1, bd.competitorDominance)) * 100}%` }} /></span>
-                    <span className="rc-r-val">{bd.competitorDominance.toFixed(1)}</span>
-                  </div>
-                  <div className="rc-r">
-                    <span className="rc-r-lab">Visibility gap</span>
-                    <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(1, bd.visibilityGap)) * 100}%` }} /></span>
-                    <span className="rc-r-val">{bd.visibilityGap.toFixed(2)}</span>
-                  </div>
-                </div>
-                <p className="rd-note">Impact {row.impact} = prompts affected × rival dominance × visibility gap × 100, capped at 100.</p>
-              </section>
-            ) : null}
+            <section className="rc-sec">
+              <h3>Why this priority</h3>
+              <p className="rd-note">
+                Priority is this card&apos;s share of what you can win back across your tracked prompts: how close each prompt is
+                to a buying decision, how many AI engines name a competitor instead of you, and how much of the result is in
+                your own hands. Critical means at least half the impact of your top recommendation. Early signal means we could
+                not fully verify it yet; the reason is shown at the top of the card.
+              </p>
+            </section>
 
             <section className="rc-sec">
               <h3>Brief</h3>
               {renderBrief(row)}
-              <div className="rc-kit">
-                <button type="button" className="rd-link" onClick={() => setKitOpen((prev) => !prev)} aria-expanded={kitOpen}>
-                  Brand Kit{kitValidation ? `, ${kitValidation.completeness}% complete` : ""}
-                  <i className={`ti ${kitOpen ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden="true" />
-                </button>
-                <p className="rd-note">
-                  Briefs are written in this voice.{kitValidation && !kitValidation.passed ? " A generic voice is used for missing fields." : ""}
-                </p>
-                {kitOpen ? (
-                  <div className="rc-kit-grid">
-                    {BRAND_KIT_FIELDS.map((field) => (
-                      <label key={field.key} className="rc-kit-field">
-                        <span>{field.label}</span>
-                        <textarea
-                          rows={2}
-                          value={kit[field.key] ?? ""}
-                          onChange={(e) => setKit((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                        />
-                      </label>
-                    ))}
-                    {kitValidation?.warnings.map((warning) => (
-                      <p key={warning} className="rd-note">{warning}</p>
-                    ))}
-                    <div>
-                      <button type="button" className="rd-btn" onClick={() => void saveKit()} disabled={kitSaving}>
-                        {kitSaving ? "Saving..." : kitSaved ? "Saved" : "Save Brand Kit"}
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
             </section>
           </div>
 
@@ -1289,8 +1439,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   const lensTabs: Array<[Lens, string, number | null]> = [
     ["all", "All", null],
     ["critical", "Critical", lensCounts.critical],
-    ["quickwins", "Quick wins", lensCounts.quickwins],
-    ["impact", "Highest impact", null],
+    ["strategic", "Strategic", lensCounts.strategic],
   ];
 
   return (
@@ -1318,6 +1467,15 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
       {notes.map((note) => (
         <p key={note} className="rd-note rc-banner">{note}</p>
       ))}
+      {data?.analysis?.incomplete ? (
+        <div className="rd-cd rc-banner rc-incomplete">
+          <span>
+            Early data: the latest scans have {plural(data.analysis.incomplete.answers, "AI answer")} from{" "}
+            {plural(data.analysis.incomplete.engines, "AI engine")}. Recommendations below are early signals until scans reach at
+            least 20 answers from 2 engines.
+          </span>
+        </div>
+      ) : null}
 
       {noScanYet ? (
         <div className="rd-s">
@@ -1350,15 +1508,15 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                     {kpiReady && summary.critical.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("critical")}>View</button> : null}
                   </div>
                   <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.critical.length : "–"}</div>
-                  <div className="rc-ks">Impact score 80 or higher</div>
+                  <div className="rc-ks">The biggest share of what you can win back</div>
                 </div>
                 <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-sov)" }}>
                   <div className="rc-kh">
-                    <span><i className="rc-mk" />Quick wins</span>
-                    {kpiReady && summary.quickWins.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("quickwins")}>View</button> : null}
+                    <span><i className="rc-mk" />Strategic</span>
+                    {kpiReady && summary.strategic.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("strategic")}>View</button> : null}
                   </div>
-                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.quickWins.length : "–"}</div>
-                  <div className="rc-ks">15 minutes or less each</div>
+                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.strategic.length : "–"}</div>
+                  <div className="rc-ks">Next after the critical ones</div>
                 </div>
                 <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-cit)" }}>
                   <div className="rc-kh"><span><i className="rc-mk" />Done</span></div>
@@ -1369,32 +1527,18 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
             )}
           </div>
 
-          {kpiReady && (summary.topQuick.length > 0 || summary.topImpact.length > 0) ? (
-            <div className="rd-s rc-two">
-              <div>
-                <div className="rd-sh">
-                  <div><h2>Quick wins</h2><p>15 minutes or less each.</p></div>
-                  {summary.quickWins.length > 3 ? (
-                    <button type="button" className="rd-link" onClick={() => goToList("quickwins")}>See all {summary.quickWins.length}</button>
-                  ) : null}
-                </div>
-                {summary.topQuick.length > 0 ? (
-                  renderMiniCard(summary.topQuick, true)
-                ) : (
-                  <div className="rd-cd rd-empty">No quick wins right now.</div>
-                )}
+          {kpiReady && summary.start.length > 0 ? (
+            <div className="rd-s">
+              <div className="rd-sh">
+                <div><h2>Start here</h2><p>The {summary.start.length === 1 ? "recommendation" : `${summary.start.length} recommendations`} with the most to win back.</p></div>
               </div>
-              <div>
-                <div className="rd-sh">
-                  <div><h2>Highest impact</h2><p>Highest impact score first.</p></div>
-                  {openRows.length > 3 ? (
-                    <button type="button" className="rd-link" onClick={() => goToList("all")}>See all {openRows.length}</button>
-                  ) : null}
-                </div>
-                {renderMiniCard(summary.topImpact, false)}
-              </div>
+              {renderMiniCard(summary.start)}
             </div>
           ) : null}
+
+          {renderObservations()}
+
+          {renderTopics()}
 
           {renderChart()}
 
@@ -1437,7 +1581,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                   {(
                     [
                       ["type", "By type"],
-                      ["effort", "By effort"],
                       ["flat", "Flat"],
                     ] as Array<[Grouping, string]>
                   ).map(([v, label]) => (
@@ -1454,7 +1597,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
                   <select className="rc-sort" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                     <option value="impact">Sort: Priority</option>
                     <option value="newest">Sort: Newest</option>
-                    <option value="quickwins">Sort: Quick wins</option>
                     <option value="confidence">Sort: Confidence</option>
                   </select>
                 </div>

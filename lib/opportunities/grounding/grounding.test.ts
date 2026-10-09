@@ -5,7 +5,7 @@ import { renderFactTags, unknownFactKeys, untaggedProductClaims, validateGroundi
 import { matchPage, nameInTokens, slugCandidate, tokens } from "./match";
 import { analyzePage } from "./page-checks";
 import { metricFor } from "./measure";
-import { groundCandidates, type GroundingDeps, type StoredInventory } from "./index";
+import { groundCandidates, saveInventoryIfReadable, type GroundingDeps, type StoredInventory } from "./index";
 import { factBackedByQuote, factsForWebsite, verifyExtracted } from "@/lib/briefs/facts";
 import { discoverSiteUrls, extractSameOriginLinks, orderChildSitemaps } from "@/lib/geo-audit/sitemap";
 import type { CrawledPage } from "@/lib/geo-audit/types";
@@ -111,6 +111,23 @@ test("grouped and malformed fact tags", () => {
 });
 
 test("untagged brand-specific product claims fail closed", () => {
+  // Page descriptions and checking instructions are not product claims (2026-10-09 brief run).
+  assert.deepEqual(
+    untaggedProductClaims('The current opening does not name Onlinesurvey.ai or state what it offers until the heading "1.', "Onlinesurvey.ai"),
+    []
+  );
+  assert.deepEqual(
+    untaggedProductClaims("Do not publish until the Onlinesurvey.ai product team has confirmed the free plan details.", "Onlinesurvey.ai"),
+    []
+  );
+  assert.deepEqual(
+    untaggedProductClaims("The Onlinesurvey.ai plan has 250 responses.", "Onlinesurvey.ai"),
+    ["The Onlinesurvey.ai plan has 250 responses."]
+  );
+  assert.deepEqual(
+    untaggedProductClaims("Onlinesurvey.ai offers what Typeform includes.", "Onlinesurvey.ai"),
+    ["Onlinesurvey.ai offers what Typeform includes."]
+  );
   assert.deepEqual(
     untaggedProductClaims("Onlinesurvey.ai includes unlimited responses.", "Onlinesurvey.ai"),
     ["Onlinesurvey.ai includes unlimited responses."]
@@ -156,9 +173,25 @@ test("same-origin link extraction skips assets and other hosts", () => {
   assert.deepEqual(links, ["https://s.com/blog/a"]);
 });
 
-test("content sitemaps are read before catalogue sitemaps", () => {
-  const shopify = ["https://s.com/sitemap_agentic_discovery.xml", "https://s.com/sitemap_products_1.xml?from=1&to=2", "https://s.com/sitemap_pages_1.xml", "https://s.com/sitemap_collections_1.xml", "https://s.com/sitemap_blogs_1.xml"];
-  assert.deepEqual(orderChildSitemaps(shopify), ["https://s.com/sitemap_pages_1.xml", "https://s.com/sitemap_blogs_1.xml", "https://s.com/sitemap_agentic_discovery.xml", "https://s.com/sitemap_products_1.xml?from=1&to=2", "https://s.com/sitemap_collections_1.xml"]);
+test("sitemaps: articles, then products and collections, then pages; metaobject and media last", () => {
+  const shopify = [
+    "https://s.com/sitemap_agentic_discovery.xml",
+    "https://s.com/sitemap_products_1.xml?from=1&to=2",
+    "https://s.com/sitemap_pages_1.xml",
+    "https://s.com/sitemap_collections_1.xml",
+    "https://s.com/sitemap_blogs_1.xml",
+    ...Array.from({ length: 30 }, (_, i) => `https://s.com/sitemap_metaobject_pages_${i + 1}.xml`),
+  ];
+  const order = orderChildSitemaps(shopify);
+  assert.deepEqual(order.slice(0, 4), [
+    "https://s.com/sitemap_blogs_1.xml",
+    "https://s.com/sitemap_products_1.xml?from=1&to=2",
+    "https://s.com/sitemap_collections_1.xml",
+    "https://s.com/sitemap_pages_1.xml",
+  ]);
+  // Products must be inside the 25 child sitemaps we read, even with 30 metaobject sitemaps (Oleum Cottage, 2026-10-09).
+  assert.ok(order.slice(0, 25).includes("https://s.com/sitemap_products_1.xml?from=1&to=2"));
+  assert.ok(order.indexOf("https://s.com/sitemap_agentic_discovery.xml") > order.indexOf("https://s.com/sitemap_pages_1.xml"));
 });
 
 // ── metric ───────────────────────────────────────────────────────────────────
@@ -202,7 +235,6 @@ function fakeDeps(over: Partial<GroundingDeps> = {}): GroundingDeps & { saved: S
     siteAccess: async () => siteAccessFromRobots(null),
     loadInventory: async () => null,
     saveInventory: async (inv) => { saved.push(inv); },
-    loadDismissedPairs: async () => [],
     discover: async () => ({ urls: fixture.urls, source: "sitemap", complete: true }),
     crawl: async (urls) =>
       urls.map((u) => {
@@ -211,10 +243,6 @@ function fakeDeps(over: Partial<GroundingDeps> = {}): GroundingDeps & { saved: S
         const title = TITLES[slug] ?? slug.replace(/-/g, " ");
         return page(u, `<title>${title}</title><article><h1>${title}</h1><p>${filler(slug.includes("legacy") ? 200 : 900)}</p></article>`);
       }),
-    overlap: async (pages) => {
-      const sm = pages.filter((p) => /best-surveymonkey-alternative-2026|legacy-tools/.test(p.url));
-      return sm.length === 2 ? [{ urlA: sm[0].url, urlB: sm[1].url, trigger: "similarity", similarity: 0.9, options: ["consolidate", "differentiate", "dismiss"] }] : [];
-    },
     ...over,
   };
 }
@@ -223,120 +251,34 @@ const competitors = ["Qualtrics", "SurveyMonkey", "QuestionPro", "Typeform", "Al
 const samples = ["p1", "p2"].flatMap((p) => [sample(p, false), sample(p, false)]);
 const inputFor = (candidates: OpportunityCandidate[]) => ({ brandName: BRAND, aliases: [], websiteUrl: "https://onlinesurvey.ai", candidates, samples, windowDays: 7, trackedCompetitors: competitors });
 
-test("Onlinesurvey.ai: every tracked rival becomes improve-existing-page with the right URL", async () => {
-  const deps = fakeDeps();
-  const cands = competitors.map((c, i) => cand({ dedupKey: `compwin:${i}`, affectedCompetitor: c.name, affectedPrompts: ["p1", "p2"] }));
-  const { candidates } = await groundCandidates(inputFor(cands), deps);
-  const byRival = new Map(candidates.filter((c) => c.recType === "competitor_prompt_mining").map((c) => [c.affectedCompetitor, c]));
-  const expected: Record<string, string> = {
-    Qualtrics: "why-onlinesurvey-ai-is-the-best-qualtrics-alternative-for-2026",
-    SurveyMonkey: "best-surveymonkey-alternative-2026",
-    QuestionPro: "questionpro-alternative-2026",
-    Typeform: "typeform-alternative-research-2026",
-    "Alchemer (formerly SurveySparrow)": "affordable-alchemer-alternatives-for-serious-researchers",
-  };
-  for (const [rival, slug] of Object.entries(expected)) {
-    const c = byRival.get(rival)!;
-    assert.equal(c.grounding.mode, rival === "SurveyMonkey" ? "consolidate" : "improve", rival);
-    assert.equal(c.grounding.matchedUrls[0], `${B}${slug}`, rival);
-    assert.match(c.recommendation, /already have a page|overlapping pages/);
-    assert.equal(c.grounding.validation.passed, true);
-    assert.ok(c.grounding.relatedUrls.length >= 0);
-  }
-  // Both Qualtrics posts are strong; the other one is kept as related, not dropped.
-  assert.deepEqual(byRival.get("Qualtrics")!.grounding.relatedUrls, [`${B}qualtrics-alternative-universities-2026`]);
-  // SurveyMonkey: overlapping pair -> consolidate + a cannibalization rec.
-  const sm = byRival.get("SurveyMonkey")!;
-  assert.equal(sm.grounding.mode, "consolidate");
-  assert.ok(candidates.some((c) => c.recType === "cannibalization_fix" && /legacy-tools/.test(c.dedupKey)));
-  // Uncited matched pages get on-page findings recs with a measurable baseline.
-  const onpage = candidates.filter((c) => c.recType === "onpage_rewrite");
-  assert.ok(onpage.length >= 4);
-  for (const c of onpage) {
-    assert.equal(c.grounding.metric.baseline, 0);
-    assert.equal(c.grounding.validation.passed, true);
-  }
-  // No create anywhere, nothing held.
-  assert.equal(candidates.filter((c) => c.grounding.mode === "create").length, 0);
-  assert.equal(candidates.filter((c) => !c.grounding.validation.passed).length, 0);
-  assert.deepEqual(deps.saved[0].matched.length > 0, true);
-});
+/** One refresh's grounding step plus the end-of-refresh inventory save. */
+async function run(input: ReturnType<typeof inputFor> & { networkDeadline?: number }, deps: ReturnType<typeof fakeDeps>) {
+  const r = await groundCandidates(input, deps);
+  await saveInventoryIfReadable(r.inventory, r.access, deps, []);
+  return r;
+}
 
-test("a rival with no page stays create, with the checked count", async () => {
-  const { candidates } = await groundCandidates(inputFor([cand({ affectedCompetitor: "Sprig" })]), fakeDeps());
-  assert.equal(candidates[0].grounding.mode, "create");
-  assert.match(candidates[0].recommendation, /We checked 108 pages/);
-  assert.equal(candidates[0].grounding.validation.passed, true);
-});
-
-test("inventory failure holds content recs only", async () => {
+test("inventory failure is recorded; detector recs still pass", async () => {
   for (const deps of [
     fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: *\nDisallow: /") }),
     fakeDeps({ discover: async () => ({ urls: [], source: "none", complete: true }) }),
     fakeDeps({ discover: async () => { throw new Error("boom"); } }),
   ]) {
-    const { candidates } = await groundCandidates(
-      inputFor([cand({ affectedCompetitor: "Typeform" }), cand({ recType: "per_llm", dedupKey: "llm", affectedPrompts: [], affectedPlatform: "chatgpt" })]),
-      deps
-    );
-    const content = candidates.find((c) => c.recType === "competitor_prompt_mining")!;
-    assert.equal(content.grounding.mode, "unknown");
-    assert.deepEqual(content.grounding.validation.failures, ["inventory_unavailable"]);
-    assert.equal(candidates.find((c) => c.recType === "per_llm")!.grounding.validation.passed, true);
+    const { candidates, inventory } = await run(inputFor([cand({ recType: "per_llm", dedupKey: "llm", affectedPrompts: [], affectedPlatform: "chatgpt" })]), deps);
+    assert.equal(inventory.ok, false);
+    assert.equal(candidates[0].grounding.validation.passed, true);
+    assert.equal(candidates[0].grounding.inventory.ok, false);
   }
 });
-
-test("a 404 sitemap entry is not an existing page; a timeout still is", async () => {
-  const notFound = fakeDeps({
-    discover: async () => ({ urls: [`${B}hotjar-alternative-2026`], source: "sitemap", complete: true }),
-    crawl: async (urls) => urls.map((u) => page(u, "<title>Not found</title>", 404)),
-  });
-  const r1 = await groundCandidates(inputFor([cand({ affectedCompetitor: "Hotjar" })]), notFound);
-  assert.equal(r1.candidates[0].grounding.mode, "create");
-  const timeout = fakeDeps({
-    discover: async () => ({ urls: [`${B}hotjar-alternative-2026`], source: "sitemap", complete: true }),
-    crawl: async (urls) => urls.map((u) => ({ ...page(u, ""), html: null, status: null, error: "timeout" as const })),
-  });
-  const r2 = await groundCandidates(inputFor([cand({ affectedCompetitor: "Hotjar" })]), timeout);
-  assert.equal(r2.candidates[0].grounding.mode, "improve");
-});
-
-test("winback prompt naming a rival matches that rival's page; incidental mentions do not", async () => {
-  const { candidates } = await groundCandidates(
-    inputFor([
-      cand({ recType: "prompt_winback", dedupKey: "wb1", affectedPrompts: ["What are good alternatives to Typeform for research surveys?"] }),
-      cand({ recType: "prompt_winback", dedupKey: "wb2", affectedPrompts: ["How long should an online survey be?"] }),
-    ]),
-    fakeDeps()
-  );
-  const wb1 = candidates.find((c) => c.dedupKey === "wb1")!;
-  assert.equal(wb1.grounding.mode, "improve");
-  assert.equal(wb1.grounding.subject, "Typeform");
-  // "how-long-should-your-online-survey-be-..." is an article, matched by prompt words, not a comparison page.
-  const wb2 = candidates.find((c) => c.dedupKey === "wb2")!;
-  assert.ok(wb2.grounding.mode === "improve" || wb2.grounding.mode === "create");
-  assert.ok(!wb2.grounding.matchedUrls.some((u) => /alternative|vs/.test(u)));
-});
-
 test("cache: a fresh inventory is reused without network", async () => {
   const first = fakeDeps();
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), first);
+  await run(inputFor([]), first);
   const cached = first.saved[0];
   const second = fakeDeps({ loadInventory: async () => cached, discover: async () => { throw new Error("must not discover"); } });
-  const { candidates } = await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), second);
-  assert.equal(candidates[0].grounding.mode, "improve");
+  const { inventory } = await run(inputFor([]), second);
+  assert.equal(inventory.urls.length, cached.urls.length);
   assert.equal(second.fetched.length, 0);
 });
-
-test("a dismissed overlap pair does not force consolidate", async () => {
-  const deps = fakeDeps({
-    loadDismissedPairs: async () => [{ urlA: `${B}best-surveymonkey-alternative-2026`, urlB: `${B}best-surveymonkey-alternatives-why-ai-is-replacing-legacy-tools` }],
-  });
-  const { candidates } = await groundCandidates(inputFor([cand({ affectedCompetitor: "SurveyMonkey" })]), deps);
-  assert.equal(candidates[0].grounding.mode, "improve");
-  assert.ok(!candidates.some((c) => c.recType === "cannibalization_fix"));
-});
-
 test("empty candidate list is fine", async () => {
   const { candidates } = await groundCandidates(inputFor([]), fakeDeps());
   assert.deepEqual(candidates, []);
@@ -346,52 +288,39 @@ test("empty candidate list is fine", async () => {
 
 import { pageKey } from "./index";
 import { toPublicGrounding } from "./validate";
-import { CITATION_GAP_STEPS, COMPETITOR_SITE_MESSAGE, COMPETITOR_SITE_STEPS, CONTROL_LABEL_TEXT, MODE_FIX_STEPS, REC_TYPES, fixStepsFor } from "../rec-types";
-import { isCompetitorDomain } from "./index";
+import { CITATION_GAP_STEPS, MODE_FIX_STEPS, REC_TYPES, fixStepsFor } from "../rec-types";
 import { compareRank, nextStatus } from "../store";
 
 test("R1: foreign-host sitemap URLs never enter the inventory or get crawled", async () => {
   const deps = fakeDeps({ discover: async () => ({ urls: ["https://victim.example/typeform-alternative", `${B}typeform-alternative-research-2026`], source: "sitemap", complete: true }) });
-  const { candidates, inventory } = await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), deps);
+  const { inventory } = await run(inputFor([]), deps);
   assert.ok(!inventory.urls.some((u) => u.includes("victim")));
   assert.ok(!deps.fetched.some((u) => u.includes("victim")));
-  assert.equal(candidates[0].grounding.matchedUrls[0], `${B}typeform-alternative-research-2026`);
+  assert.deepEqual(inventory.urls, [`${B}typeform-alternative-research-2026`]);
   assert.equal(pageKey("https://www.onlinesurvey.ai/blog/a/"), pageKey("https://onlinesurvey.ai/blog/a"));
 });
-
-test("R2: a cached inventory is not used or crawled once verification is gone", async () => {
+test("R2: a cached inventory is not used or crawled once access is gone", async () => {
   const first = fakeDeps();
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), first);
+  await run(inputFor([]), first);
   const second = fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /"), loadInventory: async () => first.saved[0] });
-  const { candidates } = await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), second);
+  const { inventory } = await run(inputFor([]), second);
   assert.equal(second.fetched.length, 0);
   assert.equal(second.saved.length, 0);
-  assert.equal(candidates[0].grounding.mode, "unknown");
+  assert.equal(inventory.ok, false);
+  assert.equal(inventory.urls.length, 0);
 });
-
 test("R3: a cached inventory for another host is rebuilt", async () => {
   const first = fakeDeps();
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), first);
+  await run(inputFor([]), first);
   const moved = fakeDeps({ loadInventory: async () => first.saved[0], discover: async () => ({ urls: ["https://newsite.io/about"], source: "sitemap", complete: true }) });
-  const { candidates } = await groundCandidates({ ...inputFor([cand({ affectedCompetitor: "Typeform" })]), websiteUrl: "https://newsite.io" }, moved);
-  assert.equal(candidates[0].grounding.mode, "create");
-  assert.ok(!candidates[0].recommendation.includes("onlinesurvey.ai"));
+  const { inventory } = await run({ ...inputFor([]), websiteUrl: "https://newsite.io" }, moved);
+  assert.deepEqual(inventory.urls, ["https://newsite.io/about"]);
 });
-
-test("R4: no duplicate cannibal keys when the audit already produced the pair", async () => {
-  const pairKey = `cannibal:${[`${B}best-surveymonkey-alternative-2026`, `${B}best-surveymonkey-alternatives-why-ai-is-replacing-legacy-tools`].sort().join("|")}`;
-  const existing = cand({ recType: "cannibalization_fix", gapType: "cannibalization", dedupKey: pairKey, affectedPrompts: [], affectedUrl: `${B}best-surveymonkey-alternative-2026` });
-  const { candidates } = await groundCandidates(inputFor([existing, cand({ dedupKey: "sm", affectedCompetitor: "SurveyMonkey" })]), fakeDeps());
-  assert.equal(candidates.filter((c) => c.dedupKey === pairKey).length, 1);
-  assert.equal(new Set(candidates.map((c) => c.dedupKey)).size, candidates.length);
-});
-
-test("R5: grounding extras never displace detector recs", async () => {
-  const detectorRecs = Array.from({ length: 25 }, (_, i) => cand({ dedupKey: `d${i}`, affectedCompetitor: i === 0 ? "SurveyMonkey" : "Nobody" + i }));
-  const { candidates } = await groundCandidates(inputFor(detectorRecs), fakeDeps());
+test("R5: every detector rec passes through grounding", async () => {
+  const detectorRecs = Array.from({ length: 25 }, (_, i) => cand({ recType: "freshness_decay", gapType: "freshness", dedupKey: `d${i}` }));
+  const { candidates } = await run(inputFor(detectorRecs), fakeDeps());
   for (let i = 0; i < 25; i += 1) assert.ok(candidates.some((c) => c.dedupKey === `d${i}`), `d${i}`);
 });
-
 test("R6: a fact must be backed by its quote, numbers included", () => {
   assert.equal(factBackedByQuote("The free plan includes 250 responses per month.", "Free plan includes 250 responses a month"), true);
   assert.equal(factBackedByQuote("The free plan includes unlimited responses.", "Free plan includes 250 responses a month"), false);
@@ -404,15 +333,15 @@ test("R6: a fact must be backed by its quote, numbers included", () => {
   assert.equal(factBackedByQuote("The Basic plan costs $39 per month.", "$49 /mo Billed monthly", "basic"), false);
 });
 
-test("R7: actionable rows are held when grounding fails; held restores safely", () => {
-  assert.equal(nextStatus("viewed", false), "held");
-  assert.equal(nextStatus("detected", false), "held");
-  assert.equal(nextStatus("in_progress", false), "held");
+test("R7: failed checks never hide actionable rows; legacy held rows restore safely", () => {
+  assert.equal(nextStatus("viewed", false), null);
+  assert.equal(nextStatus("detected", false), null);
+  assert.equal(nextStatus("in_progress", false), null);
   assert.equal(nextStatus("fixed", false), null);
   assert.equal(nextStatus("dismissed", false), null);
   assert.equal(nextStatus("held", true, true), "viewed");
   assert.equal(nextStatus("held", true, false), "detected");
-  assert.equal(nextStatus(null, false), "held");
+  assert.equal(nextStatus(null, false), "detected");
   assert.equal(nextStatus(null, undefined), "detected");
   assert.equal(nextStatus("viewed", undefined), null);
 });
@@ -464,24 +393,23 @@ test("R11: rank ties break on id the same way everywhere", () => {
 
 test("R12: past the time budget, nothing is fetched; a cached inventory is still used", async () => {
   const first = fakeDeps();
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), first);
+  await run(inputFor([]), first);
   const stale = { ...first.saved[0], builtAt: "2026-09-01T00:00:00Z" };
   const late = fakeDeps({ loadInventory: async () => stale, discover: async () => { throw new Error("must not discover"); } });
-  const r = await groundCandidates({ ...inputFor([cand({ affectedCompetitor: "Typeform" })]), networkDeadline: Date.now() - 1 }, late);
+  const r = await run({ ...inputFor([]), networkDeadline: Date.now() - 1 }, late);
   assert.equal(late.fetched.length, 0);
-  assert.equal(r.candidates[0].grounding.mode, "improve");
+  assert.equal(r.inventory.ok, true);
   const none = fakeDeps();
-  const r2 = await groundCandidates({ ...inputFor([cand({ affectedCompetitor: "Typeform" })]), networkDeadline: Date.now() - 1 }, none);
-  assert.equal(r2.candidates[0].grounding.mode, "unknown");
+  const r2 = await run({ ...inputFor([]), networkDeadline: Date.now() - 1 }, none);
+  assert.equal(r2.inventory.reason, "deferred_time_budget");
   assert.equal(none.fetched.length, 0);
 });
-
 test("R13: an invalid cached builtAt forces a rebuild", async () => {
   const first = fakeDeps();
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), first);
+  await run(inputFor([]), first);
   let discovered = false;
   const bad = fakeDeps({ loadInventory: async () => ({ ...first.saved[0], builtAt: "garbage" }), discover: async () => { discovered = true; return { urls: fixture.urls, source: "sitemap" }; } });
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), bad);
+  await run(inputFor([]), bad);
   assert.equal(discovered, true);
 });
 
@@ -495,25 +423,20 @@ test("R14: product link with a fragment counts", () => {
 
 test("R2-1: a time-budget placeholder is never saved, so the next run rebuilds", async () => {
   const late = fakeDeps();
-  await groundCandidates({ ...inputFor([cand({ affectedCompetitor: "Typeform" })]), networkDeadline: Date.now() - 1 }, late);
+  await run({ ...inputFor([]), networkDeadline: Date.now() - 1 }, late);
   assert.equal(late.saved.length, 0);
 });
-
 test("R2-2: www and apex forms are one page; URLs stay as the site lists them", async () => {
   const deps = fakeDeps({
     discover: async () => ({ urls: ["https://www.onlinesurvey.ai/blog/typeform-alternative-research-2026", "https://onlinesurvey.ai/blog/typeform-alternative-research-2026/"], source: "sitemap", complete: true }),
   });
   const existing = cand({ recType: "onpage_rewrite", gapType: "geo_issue", dedupKey: "geo:onpage:https://www.onlinesurvey.ai/blog/typeform-alternative-research-2026", affectedPrompts: [] });
-  const { candidates, inventory } = await groundCandidates(inputFor([existing, cand({ affectedCompetitor: "Typeform" })]), deps);
+  const { candidates, inventory } = await run(inputFor([existing]), deps);
   assert.deepEqual(inventory.urls, ["https://www.onlinesurvey.ai/blog/typeform-alternative-research-2026"]);
-  const tf = candidates.find((c) => c.recType === "competitor_prompt_mining")!;
-  assert.equal(tf.grounding.mode, "improve");
-  assert.equal(tf.grounding.matchedUrls[0], "https://www.onlinesurvey.ai/blog/typeform-alternative-research-2026");
   assert.equal(candidates.filter((c) => c.recType === "onpage_rewrite").length, 1);
   const www = analyzePage(page("https://onlinesurvey.ai/blog/x", `<article><h1>T</h1><p>Onlinesurvey.ai answers this question in full right here.</p><a href="https://www.onlinesurvey.ai/pricing">p</a></article>`), BRAND, [], NOW);
   assert.ok(!www.findings.includes("no_product_links"));
 });
-
 test("R2-3: numbers match as whole tokens; risk words must be in the quote", () => {
   assert.equal(factBackedByQuote("Free plan includes 25 responses.", "Free plan includes 250 responses a month"), false);
   assert.equal(factBackedByQuote("Pro costs $5.", "Pro $50 /mo"), false);
@@ -527,18 +450,10 @@ test("R2-3: numbers match as whole tokens; risk words must be in the quote", () 
 
 test("R3-1: discovery cut short by the deadline is never saved as the site", async () => {
   const deps = fakeDeps({ discover: async () => ({ urls: [`${B}about`], source: "links", complete: false }) });
-  const { candidates } = await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), deps);
+  const { inventory } = await run(inputFor([]), deps);
   assert.equal(deps.saved.length, 0);
-  assert.equal(candidates[0].grounding.mode, "unknown");
+  assert.equal(inventory.reason, "deferred_time_budget");
 });
-
-test("R3-2: Site Health keys in another URL form still dedupe", async () => {
-  const deps = fakeDeps({ discover: async () => ({ urls: ["https://www.onlinesurvey.ai/blog/typeform-alternative-research-2026"], source: "sitemap", complete: true }) });
-  const siteHealth = cand({ recType: "onpage_rewrite", gapType: "geo_issue", dedupKey: "geo:onpage:https://onlinesurvey.ai/blog/typeform-alternative-research-2026", affectedPrompts: [] });
-  const { candidates } = await groundCandidates(inputFor([siteHealth, cand({ affectedCompetitor: "Typeform" })]), deps);
-  assert.equal(candidates.filter((c) => c.recType === "onpage_rewrite").length, 1);
-});
-
 test("R3-4: a price claim needs a price-shaped quote", () => {
   assert.equal(factBackedByQuote("Pro costs $49 per month", "Pro plan 49 integrations included"), false);
   assert.equal(factBackedByQuote("Pro costs $149 per month", "PRO $149 /mo Billed monthly"), true);
@@ -573,50 +488,6 @@ test("C2: ordinary topic gaps keep their steps; improve and consolidate unchange
   assert.equal(fixStepsFor("competitor_prompt_mining", "citation", "improve", ["no_visible_date"])[0], "Open the existing page listed above; do not publish a new one");
   // Other rec types with gapType "citation" (citation_win, offsite_action) keep their own steps.
   assert.deepEqual(fixStepsFor("citation_win", "citation", null), REC_TYPES.citation_win.fixSteps);
-});
-
-test("C3: a competitor's own site gets the own-page fallback, from saved URLs only", () => {
-  assert.deepEqual(fixStepsFor("content_gap", "citation", null, [], { competitorSite: true }), COMPETITOR_SITE_STEPS);
-  const saved = ["https://surveymonkey.com", "https://www.questionpro.com/", "", "not a url"];
-  assert.equal(isCompetitorDomain("surveymonkey.com", saved), true);
-  assert.equal(isCompetitorDomain("www.surveymonkey.com", saved), true);
-  assert.equal(isCompetitorDomain("blog.questionpro.com", saved), true);
-  assert.equal(isCompetitorDomain("guideflow.com", saved), false);
-  assert.equal(isCompetitorDomain("notsurveymonkey.com", saved), false);
-  assert.equal(isCompetitorDomain("", saved), false);
-  assert.equal(isCompetitorDomain("surveymonkey.com", []), false);
-});
-
-test("C4: grounding marks competitor-site citation cards in-house; others Earned media", async () => {
-  const cite = (domain: string) => cand({ recType: "content_gap", gapType: "citation", dedupKey: `citation:content_gap:${domain}`, affectedUrl: domain, affectedPrompts: ["p1"] });
-  const { candidates } = await groundCandidates(
-    { ...inputFor([cite("surveymonkey.com"), cite("guideflow.com")]), competitorUrls: ["https://surveymonkey.com"] },
-    fakeDeps()
-  );
-  const sm = candidates.find((c) => c.affectedUrl === "surveymonkey.com")!;
-  const gf = candidates.find((c) => c.affectedUrl === "guideflow.com")!;
-  assert.equal(sm.grounding.competitorSite, true);
-  assert.equal(sm.grounding.control, "in_house");
-  assert.equal(gf.grounding.competitorSite, false);
-  assert.equal(gf.grounding.control, "needs_third_party");
-  assert.equal(CONTROL_LABEL_TEXT[gf.grounding.control], "Earned media");
-  assert.equal(CONTROL_LABEL_TEXT.in_house, "Your team can do this");
-  assert.equal(toPublicGrounding(sm.grounding)!.competitorSite, true);
-  assert.equal(sm.recommendation, COMPETITOR_SITE_MESSAGE);
-  assert.notEqual(gf.recommendation, COMPETITOR_SITE_MESSAGE);
-  assert.ok(!COMPETITOR_SITE_STEPS.includes(COMPETITOR_SITE_MESSAGE));
-  assert.equal(isCompetitorDomain("medium.com", ["https://medium.com/@rival"]), false);
-  assert.equal(compareRank({ id: "a", rankScore: 70, recType: "content_gap", gapType: "citation", control: "in_house" }, { id: "b", rankScore: 70, recType: "content_gap", gapType: "citation" }) < 0, true);
-});
-
-test("C5: failed competitor-domain storage read holds editorial citation cards", async () => {
-  const cite = cand({ recType: "content_gap", gapType: "citation", affectedUrl: "surveymonkey.com" });
-  const { candidates } = await groundCandidates(
-    { ...inputFor([cite]), competitorUrls: null },
-    fakeDeps()
-  );
-  assert.equal(candidates[0].grounding.validation.passed, false);
-  assert.deepEqual(candidates[0].grounding.validation.failures, ["competitor_domains_unavailable"]);
 });
 
 test("R5: price must match amount, currency and period; one price per quote; polarity", () => {
@@ -697,17 +568,16 @@ test("S2: disallowed paths are skipped, longest rule wins, Allow wins ties", () 
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /$").allowsPath("https://x.com/blog"), true);
 });
 
-test("S3: grounding skips robots-disallowed pages and holds content recs when the site blocks us", async () => {
+test("S3: a blocked site is never read; disallowed paths are reported to the caller", async () => {
   const blocked = fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: *\nDisallow: /") });
-  const r1 = await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), blocked);
-  assert.equal(r1.candidates[0].grounding.mode, "unknown");
-  assert.equal(r1.candidates[0].grounding.inventory.reason, "robots_blocked");
+  const r1 = await run(inputFor([]), blocked);
+  assert.equal(r1.inventory.reason, "robots_blocked");
   assert.equal(blocked.fetched.length, 0);
   const partial = fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: *\nDisallow: /blog/typeform") });
-  await groundCandidates(inputFor([cand({ affectedCompetitor: "Typeform" })]), partial);
-  assert.ok(!partial.fetched.some((u) => u.includes("/blog/typeform")));
+  const r2 = await run(inputFor([]), partial);
+  assert.equal(r2.access.allowsPath(`${B}typeform-alternative-research-2026`), false);
+  assert.equal(r2.access.allowsPath(`${B}questionpro-alternative-2026`), true);
 });
-
 test("S4: Site Health bot matrix no longer reads wildcard rules as a full block", () => {
   const rows = checkAiBots("User-agent: *\nDisallow: /*.pdf$");
   assert.ok(rows.length > 0);

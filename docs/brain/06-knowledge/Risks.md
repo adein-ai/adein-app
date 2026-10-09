@@ -1,5 +1,17 @@
 # Risks
 
+## 2026-10-09: the brief generator writes briefs that contradict their cards
+
+Found by running it on Onlinesurvey.ai's top card. Systemic, so it affects every brand:
+- 🔴 **One template for every card type.** The system prompt (`lib/briefs/boilerplate.ts`) is a "create new content" recipe (250-450 words, sections, rule 6: target phrase in title, H1 and first 200 words). Improve, get-listed, product-gap, pick-a-page and conditional-claim cards are forced through it, so briefs contradict "change only X".
+- 🔴 **Blind to the real page.** The generator gets the target URL but not its title, H1, opening or existing disclosure, and only URLs for cited and placement pages. It guesses the layout.
+- 🟠 **Anchors on internal labels.** The "target query" comes from card titles and topic labels or slugs, not the card's real top buyer prompts. Result: keyword stuffing.
+- 🟠 **Facts as selling points.** Verified facts get front-loaded as ad copy; the self-published comparison disclosure exists only for new comparison pages.
+- 🔴 **Unaware of V2 card types.** A product-gap card would get "write a page" for a product the brand does not sell; a conditional claim loses "only if true"; the early-signal reason never reaches the brief; the audience is hardcoded as a small D2C brand (wrong for B2B).
+- 🔴 **No check against the card.** Post-generation checks cover fact tags and untagged claims only; nothing checks that every verified change is covered, nothing extra is added, the real prompts are used, and the disclosure and "only if true" are kept.
+
+Planned fix (founder approved the direction, not yet the build): one brief recipe per card type, real page facts and top prompts in the context, neutral audience, and an automatic card-consistency check with one retry. Then one brief per card type across several brands for the founder to judge together.
+
 ## 2026-09-11: spend and schedule
 
 - 🔴 **No per-brand spend cap.** Only the global monthly guard applies, at its $1500 default,

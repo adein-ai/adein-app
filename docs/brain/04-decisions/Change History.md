@@ -1,5 +1,57 @@
 # Change History
 
+## 2026-10-09 — Recommendation release hardening via Codex
+
+- Closed direct status and brief API paths that could reveal or act on weekly-locked recommendations.
+- Made the final weekly-open claim atomic in Postgres, so concurrent requests cannot exceed the plan quota.
+- Separated manual brief regeneration from free stale-card refreshes and rechecked staleness under the generation lock, preventing a race from consuming the weekly regenerate allowance.
+- Invalid status JSON now returns 400; structured briefs no longer claim that Brand Kit fields were applied when the live generator does not use them.
+- Final gates: TypeScript pass, 632 tests pass, production build pass (60 pages), and diff whitespace check pass. Uncommitted; migrations not applied; no push or deployment performed.
+
+## 2026-10-09 — Brief paste-ready copy and evidence separation via Codex
+
+- Replaced inline rendered `(source: …)` annotations for new briefs with clean `Paste-ready copy:` passages and a separate exact-quote evidence appendix.
+- Added one-click copying for each clean passage in the recommendation drawer.
+- Expanded claim protection to audience, positioning, suitability and quality language, and gave the semantic reviewer the exact source quotes so a fact tag cannot justify broader wording such as “on its free plan”.
+- Added regressions for all three Onlinesurvey.ai review failures. Verification: typecheck pass, 615 tests pass, changed-file ESLint clean, production build pass (60 pages). Uncommitted; no migration, push or deployment performed.
+- Follow-up from Claude's failed draft review: exact buyer-prompt quotations are exempt from deterministic claim checks; writer and reviewer rules now agree; count tags are checked against their referenced fact; grouped tags, disclosure labels, placeholders and regenerated-brief state are covered. Typecheck, 619 tests, changed-file ESLint, diff check and build pass. Live regeneration is left to Claude at the founder's request.
+
+## 2026-10-09: First client report for Onlinesurvey.ai; brief generator tested and found unfit
+
+- Shareable report for Onlinesurvey.ai (private artifact https://claude.ai/artifact/MFiyNfTRVSUnmKReecaKQA, founder shares it from its Share menu): top 3 changes with baselines from the 8 Oct scan. (1) Rewrite the highlighted summary box at the top of `/blog/ai-survey-tools-compared-2026`: 0% of 68 answers on 17 prompts. (2) Get listed on learn.g2.com/best-survey-tools: 0% of 28 answers on 7 prompts. (3) Improve `/blog/market-research-platform-enterprise`: 12.5% of 8 answers on 2 prompts. Measured at day 28 and day 60; AI traffic only once GA4 is connected (not checked). Change 1 was checked against the live page by eye.
+- Ran the app's own brief generator on card 1 (read-only, ~$0.02, nothing saved). The brief passed the fact checks but contradicted its card and stuffed the URL slug into copy. Root causes are systemic (see [[Risks]] 2026-10-09 and [[Recommendation Quality V2]] Known limits). Fix not started; founder wants it first in the next session.
+- Found: the "N untracked brands" card always says 3 (`detectors.ts` `.slice(0, 3)`) and does not filter retailers. Fix not started.
+- The founder's team edited the same branch in parallel (fresh-start `--confirm-count` and `--all` guards, "good products for X" read as a category question). Gates must be rerun on the combined tree before commit.
+
+## 2026-10-09: Holding removed; weaker cards shown as "Early signal" (branch, not deployed)
+
+- Founder ruling: no card is hidden for uncertainty, sparse data, weak matching, unreadable pages or thresholds. Every former hold path now produces a shown card with an action and its reason; product gaps and conditional claims are new card types; the placement cap is removed. Scoring ranks early signals at half weight and never makes them Critical. Drawer shows the reason; the sparse notice now says cards are early signals.
+- CTO/security audit made that ruling defensive at refresh, scoring, storage and migration layers; legacy held rows reopen as Early signals. Fixed generic concern shopping questions ("good products for oily skin") to recommend a concern collection rather than a buying guide.
+- Closed the cron cross-request stale-brief race; serialized paid briefs per workspace; made spend reads fail closed and paginated; reserved brief spend before the paid call; escaped and bounded untrusted LLM context; preserved semantic citation queries; bounded JSON-LD traversal; made the fresh-start script require explicit scope and an exact preview count; removed internal exception text from opportunity API 500 responses; added mobile and modal accessibility hardening.
+- Patched the production dependency tree to Next.js 16.4.0, Sharp 0.35.5 and source-map-js 1.2.2 after an advisory scan. Production `npm audit` reports zero vulnerabilities. The remaining advisory is confined to ESLint's development-only glob stack and has no patched upstream release as of this audit.
+- 598 tests pass; tsc, eslint (0 errors), production build, full migration replay, lock/ACL/legacy-row checks and Supabase DB lint pass. See [[Decision Log]] 2026-10-09.
+
+## 2026-10-09: Recommendation Quality V2 engine finished on the branch (not deployed)
+
+- Fixed the round 7 regressions: Onlinesurvey.ai's top card again improves `/blog/ai-survey-tools-compared-2026`; brand-list questions (now including "alternatives to X") target only list-shaped pages; "buy a routine kit" is a product question; the tie step now runs on every refresh; rival pages show only the engines that cited them.
+- Added 28 regression tests (intent, page content, ownership, engine, sitemap order). Dashboard: Start here (top 3), What we noticed, analysis-incomplete notice, work-card groups and steps. Briefs follow the target page and verified changes; self-published comparisons must disclose ownership. Removed the dead `benchmark` gap type.
+- Brought in Codex's `codex/rec-quality-v2-support` as working-tree changes (no merge commit); took Codex's final `lib/source-types.ts`.
+- Fresh-start script previewed read-only: 270 cards to archive in 8 workspaces, 1 kept. Nothing committed, pushed, applied or written to production. See [[Recommendation Quality V2]].
+
+## 2026-10-08: Recommendation Quality V2 support built on an isolated Codex branch
+
+- Added a structured retailer registry, strict sales-channel validation, additive profile storage,
+  optional onboarding and Settings controls, and readable admin labels for new held reasons.
+- Added a read-only fixture exporter and generated local, git-ignored fixtures for all eight active
+  workspaces. The exporter uses the shared reporting scope, crawler policy, a 25-page citation cap,
+  exact-URL cache and four workers per brand; it stores no page HTML.
+- Read-only production investigation found Dot & Key is paused and archived, with its cards pinned
+  to a legacy published period. The cohort migration is present. Seven citations in its current
+  scope are opaque Gemini API redirect wrappers; no current scope for the other seven brands has
+  them.
+- Branch `codex/rec-quality-v2-support`; migration not applied; no push, merge, deploy or production
+  write. Automated gates and final commit are recorded in the handoff report.
+
 ## 2026-10-08: Recommendation Grounding V1 live in production
 
 - Merged `feature/rec-grounding-v1` to `main` (`5c3278a`, feature commit `ea07c72`), pushed to origin only; Vercel production deploy Ready. Founder skipped the preview screenshot for this deploy.
@@ -7,6 +59,12 @@
 - Gates rerun before commit: tsc clean, 543/543 tests, build passing; no secrets in the diff.
 - Commit held only grounding files. SEO docs, Founder Roadmap, MCP Server plan, Sales Knowledge Bank, Deferred notes and the Onlinesurvey.ai client report stay uncommitted on purpose (the report holds client data, keep it out of git).
 - Effect: visibility scans unchanged for every brand. Recommendations change from the next daily cron (`/api/cron/collect-samples`, 06:00 UTC): each active brand's site is checked first; create recs become improve/consolidate when a page exists, and recs that fail validation are stored as `held` (admin brand page only).
+
+## 2026-10-08: SEO completion live on cleraeoai.com (Claude took over from Codex)
+
+- Live (both `main`s, founder-approved): marketing `cleraeo-lp-react` `a8d90c0`, backend `cleraeo-website` `ad4eedb`. Article titles and descriptions (file 12), six glossary expansions (13), neutral rewrites of best-aeo-tools-2026 and profound-vs-peec-vs-otterly (pages/11), remaining stale-claim fixes (14) plus 3 more "ChatGPT and Claude today" sentences, llms.txt engine and comparison lines, 1200x630 og-image, homepage PNG to WebP (about 1.8 MB to 0.5 MB), BreadcrumbList schema, rate limit (20/min/IP) and safe body parsing on the two checker APIs. Live checks passed: 404, 308 redirect, canonicals, sitemap (no best-geo), schema, both checker APIs.
+- Unresolved CONFIRMs published with safe wording: ClerAEO row in comparisons says price on request, prompts "Depends on plan", countries "Not stated" (Q6/Q7 open). llms.txt still claims twice-daily sampling and sentiment scoring; not verified.
+- LIVE (verified 2026-10-08 on cleraeoai.com/resources, commit `fb8730a` on lp-react `main`): Article 8 upgrade (six causes) and new Article 9. Article 10, skincare data block and the data study wait for the dry run to end on Oct 11.
 
 ## 2026-10-08: domain verification removed as a gate for public pages (branch, not deployed)
 
@@ -22,6 +80,18 @@
 - Found: no active brand has a verified domain, so in production grounding would hold every content rec until domains are verified. Founder decision pending.
 - Read-only preview on all 8 brands (`scripts/preview-recs.ts`, writes nothing). Onlinesurvey.ai: every tracked rival now points at its existing /blog page. D2C brands: no rival pages exist, so "create" is correct; their ingredient "X vs Y" articles are not mistaken for comparison pages.
 - Gates: tsc, 519/519 tests, lint 0 errors, build. Two adversarial rounds (round 1: 22 confirmed, all fixed).
+
+## 2026-10-05: Oxylabs account swapped to a new trial account
+
+- Founder moved to a second Oxylabs trial account (1,000 credits) because the previous one was about 90% used. Local `.env.local` `OXYLABS_USERNAME` / `OXYLABS_PASSWORD` replaced and verified with one accepted job (HTTP 202). Vercel Production vars are the founder's step (then redeploy). Dry run needs about 1,255 results, so 1,000 credits is short by roughly 255; decision pending. No values recorded here.
+
+## 2026-10-02: own-brand prompts for Oleum Cottage and Onlinesurvey.ai
+
+- Both brands scored 0% on Day 0 and Day 2 because their "branded" prompts named competitors or no brand (0 of 82 answers contained the brand). Founder approved changing 2 prompts, one per brand, in place (same ids, still 20 each, is_branded true): Oleum `b1736e95` (was Cetaphil vs ceramide) -> "Is Oleum Cottage skincare good for sensitive skin?"; Onlinesurvey.ai `f6b7dbbf` (was survey platform with quota controls) -> "Is onlinesurvey.ai a good survey platform for market research?". Effective from their Day 4 scan (2026-10-02); Day 0/2 are not like-for-like with later days for these two.
+
+## 2026-10-02: date-range picker parked for V1.5
+
+- Founder parked a visibility date-range picker for V1.5 after a competitor check (Peec, Profound, Otterly use selectable windows). Recorded in `Deferred - V1.5 and V2.md` with the open headline decision. No code changed.
 
 ## 2026-09-27: app URL moved everywhere; Gemini to Bright Data live
 
@@ -1037,6 +1107,10 @@ the master engineering spec, and pricing/unit-economics work. → [[Competitive 
 
 ---
 *Sources: `docs/UI_Fixes.md`, git log, `docs/costing/EXPENDITURES.md`, session transcripts.*
+
+## 2026-10-08 — via Codex: V2 brief generator release hardening
+
+Audited and hardened the uncommitted Recommendation Quality V2 brief generator on `feature/rec-quality-v1`. Added complete stale-input detection, real-page URL fallback, deterministic plus independent semantic card/condition/disclosure/scope validation, bounded paid calls, in-lock regeneration enforcement, optimistic `last_seen_at` persistence, exact updated-row checks, direct API weekly-lock enforcement, safe regeneration retry state and accessible status/error announcements. Two adversarial review tracks were rerun after fixes until both reported zero remaining bugs in scope. Gates: TypeScript clean, 611 tests pass, production build pass, changed-file ESLint clean, full ESLint 0 errors (54 existing warnings), production dependency audit 0 vulnerabilities. No paid model call, database write, migration, commit, push or deployment.
 
 ## 2026-10-08 — via Codex: public crawler policy hardened before deploy
 

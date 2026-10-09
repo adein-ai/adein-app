@@ -19,8 +19,7 @@ export async function GET(request: Request) {
     const result = await listOpportunities(workspace.workspaceId);
     return NextResponse.json(result);
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to load opportunities";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Opportunity list failed", err);
+    return NextResponse.json({ error: "Failed to load opportunities" }, { status: 500 });
   }
 }

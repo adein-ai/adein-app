@@ -176,7 +176,9 @@ feature's subtotal AND the grand total at the bottom.
 | Collector test + onboarding cap (2026-09-26) | ~4.5 h | $0.92 | Gemini on Bright Data lowers variable cost |
 | Gemini to Bright Data + app URL move (2026-09-27) | ~1.5 h | ~$0.003 | Gemini now ~$0.0015/answer on every scan kind vs ~$0.029 on the API |
 | Dry-run schedule, status email, capture/report tools (2026-09-27) | ~3 h | $0 | Resend free tier; GitHub Actions capture ~150 min of the free 2,000/month |
-| **TOTAL (historical estimates; excludes unmeasured scan v3 work and Features 18-25 not listed above)** | **~166–176 h** | **~$0.97** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + Stripe fees** |
+| Recommendation Quality V2 support (2026-10-08) | Not measured | $0 | $0 recurring; manual public-page fixture fetches only |
+| Recommendation Quality V2 engine + audit (2026-10-09) | Not measured | under ~$0.70 estimated | under ~$0.02/brand/month for cached Haiku classification; brief spend remains inside the existing $2 cap |
+| **TOTAL (historical estimates; excludes unmeasured work and Features 18-25 not listed above)** | **~166–176 h plus unmeasured work** | **under ~$1.67** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + V2 classification under ~$0.02/brand/mo + Stripe fees** |
 
 ## Reference — per-brand running economics (from master spec)
 
@@ -439,3 +441,25 @@ Recommendations are checked against the customer's own site, product pages and s
 | 2026-10-08 | Public-crawler release hardening: same-host/robots policy on every redirect and discovery request, 429 pause, all crawler callers migrated, regression tests | ~1 h | $0 | $0; policy checks are local and do not add requests |
 
 **Feature 27 subtotal: ~15 h · ~$0.20 one-time · under $0.10 per brand per month.** No new vendors or keys.
+
+## Feature 28: Recommendation Quality V2 support (2026-10-08)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-10-08 | Retailer registry, sales-channel storage and UI, admin held-reason display, read-only fixture exporter, Dot & Key production investigation, tests and documentation | Not time-tracked | $0; read-only queries and public page fetches only | $0 for storage and validation. Fixture exports make up to 25 robots-compliant public page fetches per active brand when run manually; no paid LLM calls |
+
+**Feature 28 subtotal: effort unmeasured · $0 one-time · $0 recurring.** Migration not applied and the exporter is manual only.
+
+## Feature 29: Recommendation Quality V2 engine (2026-10-08 to 2026-10-09)
+
+Work cards from buyer intent, content-based reading of cited pages, ownership rules, Early-signal reasons, observations, Start here, fresh-start script. Note: `docs/brain/02-features/Recommendation Quality V2.md`. Branch `feature/rec-quality-v1`, **uncommitted, not deployed, migrations not applied**.
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-10-09 | Rounds 8 to 10 of the 8-brand read-only audit, matching fixes, 28 regression tests, dashboard (Start here, observations, incomplete notice), work-card briefs, fresh-start preview, Codex branch brought in | Not time-tracked | **Under ~$0.70** test spend, estimated, not metered: preview runs never save the page cache, so each run re-asks Haiku for pages the rules cannot type (at most 25 per brand) | Cited-page reads: $0 (plain fetch, robots-compliant, shared 30-day cache). Haiku page classification (Haiku 4.5, ~600 input + ~15 output tokens, about $0.0007 per page) only when the rules cannot decide, cached 30 days across all brands: estimated under $0.02 per brand per month. Not yet logged to `llm_spend_events` |
+| 2026-10-09 | CTO/security audit: concern-collection routing, no-hold defense and legacy conversion, brief locking and fail-closed cap, prompt-injection and parser bounds, cron and maintenance-script race safeguards, API/UI hardening, dependency advisory fixes, added regressions | Not time-tracked | $0; local deterministic tests and package advisory queries only | No new paid calls. One small lock row per concurrently generating workspace; each brief temporarily reserves up to $0.30 in the existing ledger, then replaces it with actual usage, and remains inside the existing $2/month cap |
+| 2026-10-09 | Paste-ready brief copy separated from exact-quote evidence; audience, positioning, suitability, quality and broader-plan entailment added to the existing review | Not time-tracked | $0; local tests and build only | No additional model call. The existing semantic review receives a small bounded list of exact source quotes; the five-call ceiling, $0.30 reservation and $2/workspace/month cap are unchanged |
+| 2026-10-09 | Buyer-question false-positive fix, writer/reviewer alignment, number-to-fact checks and grouped-tag/disclosure regressions | Not time-tracked | $0; local tests and build only | No model call added. The writer/reviewer prompts are slightly longer; founder will run the paid regenerated brief through Claude |
+| 2026-10-08 | Brief V2 release hardening: per-card recipes and stored page context, fail-closed deterministic and semantic card consistency, stale-card fingerprinting, optimistic persistence, direct API quota enforcement, UI retry/accessibility fixes, two adversarial review tracks and full gates | Not time-tracked | $0; deterministic local tests and advisory query only | Each successful draft adds up to two short Sonnet scope-review calls (300 output-token cap each), counted in the existing ledger and $2/workspace/month cap. Total paid calls are capped at five per request and the existing $0.30 conservative reservation remains above the bounded worst case |
+
+**Feature 29 subtotal: effort unmeasured · under ~$0.70 one-time · under ~$0.02 per brand per month.** No new vendors or keys.

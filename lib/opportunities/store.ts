@@ -1,19 +1,28 @@
 import { getWorkspacePlan, SCORECARD_WEEKLY_OPENS } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { OpportunityCandidate } from "./detectors";
-import { toPublicGrounding, type Grounding, type PublicGrounding } from "./grounding/validate";
+import { FAILURE_TEXT, toPublicGrounding, type Grounding, type PublicGrounding } from "./grounding/validate";
 import {
-  CONFIDENCE_MULTIPLIER,
+  actionLabelFor,
   controlFor,
-  CRITICAL_IMPACT,
-  displayPriority,
   estimatedGain,
   fixStepsFor,
   REC_TYPES,
   roiStars,
+  type ActionLabel,
   type Confidence,
+  type DisplayPriority,
   type RecType,
 } from "./rec-types";
+import type { TopicOpportunity } from "./scoring";
+import type { WorkAnalysis } from "./refresh";
+
+/** Stored labels from before Recommendation Quality V1 read as the nearest new label. */
+function priorityOf(raw: unknown): DisplayPriority {
+  const v = String(raw ?? "");
+  if (v === "Critical" || v === "Strategic" || v === "Lower impact" || v === "Early signal") return v;
+  return v === "Quick Win" ? "Strategic" : "Lower impact";
+}
 
 /** Ranking used by the list AND the unlock check: rank score, then in-house first. */
 type Rankable = { id?: string; rankScore: number; recType: RecType; gapType: string; control?: string | null };
@@ -70,6 +79,10 @@ export interface OpportunityRow {
   briefUsedBrandKit: boolean | null;
   locked: boolean;
   critical: boolean;
+  /** Where the change happens: on-site, earned media, listing, community, customer advocacy, setup. */
+  actionLabel: ActionLabel;
+  /** Brief written before grounding changed this card; regenerating it is free. */
+  briefStale: boolean;
   fixedButtonLabel: string;
   fixSteps: string[];
   rankScore: number;
@@ -92,7 +105,9 @@ export function weekStartMondayUtc(now: Date = new Date()): Date {
   return d;
 }
 
-function candidateToRow(candidate: OpportunityCandidate & { grounding?: Grounding }) {
+type StoredCandidate = OpportunityCandidate & { grounding?: Grounding; priority?: DisplayPriority };
+
+function candidateToRow(candidate: StoredCandidate) {
   const meta = REC_TYPES[candidate.recType];
   return {
     rec_type: candidate.recType,
@@ -112,7 +127,7 @@ function candidateToRow(candidate: OpportunityCandidate & { grounding?: Groundin
     effort: meta.effort,
     difficulty: meta.difficulty,
     estimated_gain: estimatedGain(candidate.impact),
-    display_priority: displayPriority(candidate.impact, meta.effort),
+    display_priority: candidate.priority ?? "Lower impact",
     roi_stars: roiStars(candidate.impact, meta.effort),
     recommended_owner: meta.owner,
     affected_url: candidate.affectedUrl ?? null,
@@ -124,22 +139,33 @@ function candidateToRow(candidate: OpportunityCandidate & { grounding?: Groundin
   };
 }
 
-/**
- * Held = failed grounding validation, never shown to the customer. detected and
- * viewed and in_progress move to held; fixed and dismissed are terminal user
- * choices and are never overridden. A held row that passes again
- * returns to viewed if it had been opened, else detected.
- */
+/** Founder decision 2026-10-09: checks never hide a card. Legacy held rows reopen. */
 export function nextStatus(
   current: string | null,
-  passed: boolean | undefined,
+  _passed: boolean | undefined,
   wasViewed = false
 ): string | null {
-  if (passed === undefined) return current === null ? "detected" : null;
-  if (current === null) return passed ? "detected" : "held";
-  if (!passed && (current === "detected" || current === "viewed" || current === "in_progress")) return "held";
-  if (passed && current === "held") return wasViewed ? "viewed" : "detected";
+  if (current === null) return "detected";
+  if (current === "held") return wasViewed ? "viewed" : "detected";
   return null;
+}
+
+/** Defense in depth: a future detector cannot accidentally reintroduce hidden cards. */
+function asVisibleCandidate(candidate: StoredCandidate): StoredCandidate {
+  const grounding = candidate.grounding;
+  if (!grounding || grounding.validation.passed) return candidate;
+  const reason = grounding.holdDetail ?? grounding.validation.failures.map((failure) => FAILURE_TEXT[failure]).join(" ");
+  return {
+    ...candidate,
+    confidence: "low",
+    priority: "Early signal",
+    grounding: {
+      ...grounding,
+      earlySignal: [grounding.earlySignal, reason || "This recommendation could not be fully verified; review the evidence before acting."].filter(Boolean).join(" "),
+      criticalEligible: false,
+      validation: { passed: true, failures: [] },
+    },
+  };
 }
 
 /**
@@ -147,29 +173,53 @@ export function nextStatus(
  * in place (last_seen_at, impact, evidence); new keys are inserted.
  * Returns storageAvailable=false when the table is missing (pre-migration).
  */
+/**
+ * A brief is outdated when grounding changed what the card asks for: a different
+ * mode (new page -> improve existing), different target pages, different
+ * verified steps, or a changed early-signal condition. A brief follows all of
+ * those fields, so retaining it after any of them changes would present old
+ * work as if it still matched the card.
+ */
+export function groundingDirectionChanged(before: unknown, after: Grounding | undefined): boolean {
+  if (!after) return false;
+  const b = before && typeof before === "object" ? (before as Record<string, unknown>) : null;
+  if (!b) return after.mode !== null; // written before grounding existed
+  const ordered = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  const unordered = (v: unknown) => ordered(v).sort();
+  const structured = (v: unknown) => (Array.isArray(v) ? JSON.stringify(v) : "[]");
+  return (
+    (b.mode ?? null) !== after.mode ||
+    JSON.stringify(unordered(b.matchedUrls)) !== JSON.stringify(unordered(after.matchedUrls)) ||
+    JSON.stringify(ordered(b.changes)) !== JSON.stringify(ordered(after.changes)) ||
+    JSON.stringify(unordered(b.placementUrls)) !== JSON.stringify(unordered(after.placementUrls)) ||
+    structured(b.benchmarks) !== structured(after.benchmarks) ||
+    structured(b.competitorSources) !== structured(after.competitorSources) ||
+    String(b.hostedBy ?? "") !== String(after.hostedBy ?? "") ||
+    String(b.earlySignal ?? "") !== String(after.earlySignal ?? "")
+  );
+}
+
 export async function upsertCandidates(
   workspaceId: string,
-  candidates: Array<OpportunityCandidate & { grounding?: Grounding }>
-): Promise<{ storageAvailable: boolean; inserted: number; refreshed: number; failed: number }> {
+  candidates: StoredCandidate[]
+): Promise<{ storageAvailable: boolean; inserted: number; refreshed: number; failed: number; staleBriefIds: string[] }> {
+  const staleBriefIds: string[] = [];
   const supabase = getSupabaseAdmin();
-  if (!supabase) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
+  if (!supabase) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0, staleBriefIds };
 
-  // Fail closed before the grounding migration. Without the grounding column
-  // and held status, persisting candidates would publish recommendations that
-  // failed validation. The refresh route can still return passed candidates as
-  // a customer-safe in-memory fallback.
+  // The grounding column is required to persist the evidence and early-signal reason.
   const { error: probeError } = await supabase.from("opportunities").select("grounding").limit(1);
   if (probeError) {
-    return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
+    return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0, staleBriefIds };
   }
   const groundingStorage = true;
 
   const { data: existing, error } = await supabase
     .from("opportunities")
-    .select("id, dedup_key, impact, status, viewed_at")
+    .select("id, dedup_key, impact, status, viewed_at, grounding, brief, brief_meta, title, recommendation, why_this_exists, affected_prompts")
     .eq("workspace_id", workspaceId)
     .neq("status", "archived");
-  if (error) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0 };
+  if (error) return { storageAvailable: false, inserted: 0, refreshed: 0, failed: 0, staleBriefIds };
 
   const byKey = new Map(existing?.map((row) => [String(row.dedup_key), row]) ?? []);
   let inserted = 0;
@@ -177,25 +227,41 @@ export async function upsertCandidates(
   let failed = 0;
   const nowIso = new Date().toISOString();
 
-  for (const candidate of candidates) {
+  for (const rawCandidate of candidates) {
+    const candidate = asVisibleCandidate(rawCandidate);
     const row = candidateToRow(groundingStorage ? candidate : { ...candidate, grounding: undefined });
     const found = byKey.get(candidate.dedupKey);
     const passed = groundingStorage ? candidate.grounding?.validation.passed : undefined;
     if (found) {
       const status = nextStatus(String(found.status), passed, Boolean(found.viewed_at));
+      const briefMeta = found.brief_meta && typeof found.brief_meta === "object" ? (found.brief_meta as Record<string, unknown>) : {};
+      const activeStatus = ["detected", "viewed", "in_progress"].includes(String(status ?? found.status));
+      const briefInputsChanged =
+        briefMeta.stale === true ||
+        groundingDirectionChanged(found.grounding, candidate.grounding) ||
+        String(found.title ?? "") !== String(row.title ?? "") ||
+        String(found.recommendation ?? "") !== String(row.recommendation ?? "") ||
+        String(found.why_this_exists ?? "") !== String(row.why_this_exists ?? "") ||
+        JSON.stringify(Array.isArray(found.affected_prompts) ? found.affected_prompts.map(String) : []) !==
+          JSON.stringify(Array.isArray(row.affected_prompts) ? row.affected_prompts.map(String) : []);
+      const staleBrief = Boolean(found.brief) && briefInputsChanged && activeStatus;
       const { error: updateError } = await supabase
         .from("opportunities")
         .update({
           ...row,
           ...(status ? { status } : {}),
-          // Returning from held: the open was freed while hidden, so it is not re-counted.
+          // Returning from a legacy held state: let the customer open it normally.
           ...(status && found.status === "held" ? { viewed_counted: false } : {}),
           previous_impact: Number(found.impact),
           last_seen_at: nowIso,
+          ...(staleBrief && briefMeta.stale !== true ? { brief_meta: { ...briefMeta, stale: true } } : {}),
         })
         .eq("id", found.id);
       if (updateError) failed += 1;
-      else refreshed += 1;
+      else {
+        refreshed += 1;
+        if (staleBrief) staleBriefIds.push(String(found.id));
+      }
     } else {
       const { error: insertError } = await supabase.from("opportunities").insert({
         workspace_id: workspaceId,
@@ -218,7 +284,55 @@ export async function upsertCandidates(
     .in("status", groundingStorage ? ["detected", "viewed", "in_progress", "held"] : ["detected", "viewed", "in_progress"])
     .lt("last_seen_at", staleBefore.toISOString());
 
-  return { storageAvailable: true, inserted, refreshed, failed };
+  return { storageAvailable: true, inserted, refreshed, failed, staleBriefIds };
+}
+
+/** Topic opportunities from the last refresh (table from the Recommendation Quality migration). */
+export async function saveTopicOpportunities(workspaceId: string, topics: TopicOpportunity[], analysis: WorkAnalysis): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from("opportunity_topics")
+    .upsert({ workspace_id: workspaceId, topics, analysis, updated_at: new Date().toISOString() }, { onConflict: "workspace_id" });
+  return !error;
+}
+
+/** Client-safe analysis state: incomplete-data notice and observations. */
+export interface PublicAnalysis {
+  incomplete: { reason: "sparse_data"; answers: number; engines: number } | null;
+  observations: Array<{ text: string; prompts: string[] }>;
+}
+
+export async function loadTopicOpportunities(workspaceId: string): Promise<{ topics: TopicOpportunity[]; analysis: PublicAnalysis }> {
+  const empty = { topics: [], analysis: { incomplete: null, observations: [] } };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return empty;
+  const { data, error } = await supabase
+    .from("opportunity_topics")
+    .select("topics, analysis")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error || !data) return empty;
+  const topics = Array.isArray(data.topics)
+    ? (data.topics as TopicOpportunity[]).filter((t) => t && typeof t.topic === "string" && Array.isArray(t.prompts))
+    : [];
+  const a = (data.analysis ?? {}) as Partial<WorkAnalysis>;
+  const inc = a.incomplete;
+  return {
+    topics,
+    analysis: {
+      incomplete:
+        inc && inc.reason === "sparse_data" && Number.isFinite(inc.answers) && Number.isFinite(inc.engines)
+          ? { reason: "sparse_data", answers: Number(inc.answers), engines: Number(inc.engines) }
+          : null,
+      observations: Array.isArray(a.observations)
+        ? a.observations
+            .filter((o) => o && typeof o.text === "string")
+            .slice(0, 6)
+            .map((o) => ({ text: String(o.text), prompts: Array.isArray(o.prompts) ? o.prompts.map(String).slice(0, 5) : [] }))
+        : [],
+    },
+  };
 }
 
 function mapRow(row: Record<string, unknown>): OpportunityRow {
@@ -246,7 +360,7 @@ function mapRow(row: Record<string, unknown>): OpportunityRow {
     effort: String(row.effort ?? meta.effort),
     difficulty: String(row.difficulty ?? meta.difficulty),
     estimatedGain: String(row.estimated_gain ?? "Medium"),
-    displayPriority: String(row.display_priority ?? "Nice to Have"),
+    displayPriority: priorityOf(row.display_priority),
     roiStars: Number(row.roi_stars ?? 3),
     recommendedOwner: String(row.recommended_owner ?? meta.owner),
     blockedBy: row.blocked_by ? String(row.blocked_by) : null,
@@ -273,14 +387,33 @@ function mapRow(row: Record<string, unknown>): OpportunityRow {
         ? Boolean((row.brief_meta as Record<string, unknown>).usedBrandKit)
         : null,
     locked: false,
-    critical: impact >= CRITICAL_IMPACT,
-    fixedButtonLabel: meta.fixedButtonLabel,
+    critical: priorityOf(row.display_priority) === "Critical",
+    actionLabel: actionLabelFor(recType, String(row.gap_type ?? ""), grounding?.control),
+    briefStale:
+      Boolean(row.brief) &&
+      Boolean(row.brief_meta && typeof row.brief_meta === "object" && (row.brief_meta as Record<string, unknown>).stale === true),
+    // A placement on someone else's page is placed, not published; an existing page is updated.
+    fixedButtonLabel:
+      recType === "content_gap" && String(row.gap_type ?? "") === "citation"
+        ? "Mark as placed"
+        : grounding?.mode === "improve" || grounding?.mode === "consolidate"
+          ? "Mark as updated"
+          : meta.fixedButtonLabel,
     fixSteps: fixStepsFor(recType, String(row.gap_type ?? ""), grounding?.mode, grounding?.findings, {
       competitorSite: grounding?.competitorSite,
+      pageFixes: grounding?.pageFixes,
+      hostedBy: grounding?.hostedBy,
+      changes: grounding?.changes,
     }),
-    rankScore: impact * CONFIDENCE_MULTIPLIER[confidence],
+    // Confidence is already inside the opportunity score.
+    rankScore: impact,
     grounding,
   };
+}
+
+/** A candidate as the dashboard would show it, without storing it (preview scripts only). */
+export function previewRow(candidate: StoredCandidate, id: string, nowIso: string): OpportunityRow {
+  return mapRow({ ...candidateToRow(candidate), id, status: "detected", first_detected_at: nowIso, last_seen_at: nowIso });
 }
 
 /** PRD 6: mark dependent recs Blocked-By instead of hiding them. */
@@ -346,6 +479,8 @@ export async function listOpportunities(workspaceId: string): Promise<{
   resolved: OpportunityRow[];
   quota: QuotaState;
   lockedCount: number;
+  topics: TopicOpportunity[];
+  analysis: PublicAnalysis;
 }> {
   const plan = await getWorkspacePlan(workspaceId);
   const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
@@ -359,7 +494,7 @@ export async function listOpportunities(workspaceId: string): Promise<{
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
-    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0 };
+    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0, topics: [], analysis: { incomplete: null, observations: [] } };
   }
 
   const { data, error } = await supabase
@@ -369,7 +504,7 @@ export async function listOpportunities(workspaceId: string): Promise<{
     .neq("status", "archived")
     .order("impact", { ascending: false });
   if (error) {
-    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0 };
+    return { storageAvailable: false, active: [], resolved: [], quota: emptyQuota, lockedCount: 0, topics: [], analysis: { incomplete: null, observations: [] } };
   }
 
   const rows = applyBlockedBy((data ?? []).map(mapRow)).sort((a, b) =>
@@ -413,6 +548,7 @@ export async function listOpportunities(workspaceId: string): Promise<{
     resolved,
     quota: { plan, opensUsed, opensLimit, weekStart: weekStart.toISOString() },
     lockedCount,
+    ...(await loadTopicOpportunities(workspaceId)),
   };
 }
 
@@ -426,7 +562,7 @@ export async function transitionStatus(
 
   const { data: row, error } = await supabase
     .from("opportunities")
-    .select("id, status, impact, viewed_at, viewed_counted")
+    .select("id, status, impact, display_priority, viewed_at, viewed_counted")
     .eq("workspace_id", workspaceId)
     .eq("id", opportunityId)
     .maybeSingle();
@@ -439,7 +575,7 @@ export async function transitionStatus(
 
   if (action === "viewed") {
     if (row.viewed_at) return { ok: true }; // idempotent, never double-counts
-    const critical = Number(row.impact) >= CRITICAL_IMPACT;
+    const critical = priorityOf(row.display_priority) === "Critical";
     if (!critical) {
       const plan = await getWorkspacePlan(workspaceId);
       const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
@@ -465,7 +601,7 @@ export async function transitionStatus(
         .eq("workspace_id", workspaceId)
         .eq("status", "detected")
         .is("viewed_at", null)
-        .lt("impact", CRITICAL_IMPACT);
+        .neq("display_priority", "Critical");
       const candidates = (
         withControl.error
           ? (
@@ -475,12 +611,12 @@ export async function transitionStatus(
                 .eq("workspace_id", workspaceId)
                 .eq("status", "detected")
                 .is("viewed_at", null)
-                .lt("impact", CRITICAL_IMPACT)
+                .neq("display_priority", "Critical")
             ).data
           : withControl.data
       ) as Array<Record<string, unknown>> | null;
       if (candidates) {
-        // Same ranking the list uses (impact × confidence multiplier), the
+        // Same ranking the list uses (the opportunity score), the
         // unlocked set must match what listOpportunities left unredacted.
         const unlockable = candidates
           .map((c) => ({
@@ -488,9 +624,7 @@ export async function transitionStatus(
             recType: String(c.rec_type) as RecType,
             gapType: String(c.gap_type ?? ""),
             control: typeof c.control === "string" ? c.control : null,
-            rankScore:
-              Number(c.impact) *
-              (CONFIDENCE_MULTIPLIER[String(c.confidence) as Confidence] ?? 0.7),
+            rankScore: Number(c.impact),
           }))
           .sort(compareRank)
           .slice(0, remaining);
@@ -502,16 +636,25 @@ export async function transitionStatus(
         }
       }
     }
-    await supabase
-      .from("opportunities")
-      .update({
-        status: row.status === "detected" ? "viewed" : row.status,
-        viewed_at: nowIso,
-        viewed_counted: !critical,
-      })
-      .eq("id", opportunityId)
-      .is("viewed_at", null);
+    // Serialize the final quota check and write in Postgres. Two concurrent
+    // requests must never both pass the same stale count.
+    const plan = await getWorkspacePlan(workspaceId);
+    const opensLimit = SCORECARD_WEEKLY_OPENS[plan] ?? 3;
+    const { data: claimed, error: claimError } = await supabase.rpc("claim_opportunity_view", {
+      p_workspace_id: workspaceId,
+      p_opportunity_id: opportunityId,
+      p_week_start: weekStartMondayUtc().toISOString(),
+      p_opens_limit: opensLimit,
+    });
+    if (claimError) return { ok: false, error: "Recommendation opens are temporarily unavailable" };
+    if (claimed !== true) return { ok: false, error: `Weekly open limit reached (${opensLimit}). Resets Monday.` };
     return { ok: true };
+  }
+
+  // A locked card's id is present in the redacted list. Never let a direct
+  // status call move it to an unredacted active/resolved state without opening it.
+  if (row.status === "detected") {
+    return { ok: false, error: "Open this recommendation before changing its status" };
   }
 
   const updates: Record<string, unknown> = { status: action };

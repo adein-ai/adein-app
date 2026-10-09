@@ -52,6 +52,7 @@ Nothing here is implemented. Every build item needs the founder's go, a preview 
 
 - **A fallback vendor will be added** for the Bright Data-only engines (founder, 2026-09-27). Candidates to check: SerpApi (AI Mode, AI Overviews, verified), cloro, DataForSEO, Decodo (unverified).
 - Full test data: `dry-run/cost-probe/2026-09-26-collector-vs-api/analysis.md`.
+- **Revisited after the dry run data (2026-10-08):** Gemini on Bright Data failed whole runs; plan is to make Oxylabs primary for Gemini after a test. See section 11.
 
 ## 4. Costs and margins (all-in: hosting share $2.33 at 20 customers, briefs where recs are included, after Stripe fees)
 
@@ -102,6 +103,9 @@ No competitor documents free, repeatable re-runs of existing prompts. Rankscale 
 6. Pro score window to ~28 days.
 7. Fallback vendor for Bright Data-only engines.
 8. Collector tests for AI Overviews, AI Mode, Copilot.
+9. Gemini to Oxylabs as primary collector, after a test (section 11).
+10. Shopping-card vendor (Cloro or another) for merchant and link data (section 11).
+11. Stop Perplexity rate-limit errors by staggering brand start times or capping concurrency (section 11).
 
 ## 8. AI-cost scenarios for decision (recorded 2026-09-28, undecided)
 
@@ -149,3 +153,25 @@ Related: [[Pricing Discussion]], [[Decision Log]], [[Dry Run Cadence Decision]],
 ## 10. Day 0 fixes shipped together (2026-09-29, commit ddabbda)
 
 1. Straggler cutoff (section 9, Oxylabs only). 2. Prompts page reads v3 batches (it read the legacy `scans` table, so every v3 brand showed "No completed scan yet"). 3. Competitor average position uses where the competitor appears in the answer (it used competitor-list order, putting the first tracked competitor at 1.0). 4. Category-word aliases ("market research") are ignored unless they spell the full brand; analysis version bumped so stored answers are re-read with no new AI spend. 5. Daily job fills the "Pages that mention you" cache (nothing ever did). 6. Prompt discovery runs right after onboarding (it waited for the 06:00 UTC daily job).
+
+## 11. Dry run collector findings and vendor changes (recorded 2026-10-08, execute after the dry run)
+
+**Founder direction 2026-10-08:** keep all of this for after the dry run. Shopping cards are essential, so a dedicated vendor (Cloro or another) will be used for them even if the rest stays on Oxylabs. Do not change any vendor while the dry run is live (ends Oct 11), so the 7 brands keep one method throughout.
+
+**Evidence (production, 2026-09-28 to 2026-10-08, `visibility_runs` and `visibility_raw_answers`):**
+
+| Collector | What failed | Numbers |
+|---|---|---|
+| Gemini on Bright Data | Whole runs: 0 of 20 delivered by the 30-minute deadline, then API fallback (`collector_failed`). Bright Data gives no error; the snapshot never finishes | 6 of 39 runs: Oleum Sep 30, AMINU Oct 1/3/5, d'you Oct 1, Dermalist Oct 5. None since Oct 5. All at the 06:00 UTC start when every brand fires at once (cause not confirmed on Bright Data's side) |
+| ChatGPT on Oxylabs | Single answers come back empty (`collector_missing`); twice the whole run fell under 60% in 4 min and was re-bought on the API (`low_delivery`) | 55 of 760 answers (7%); 46 of them on Sep 29. Full fallbacks: Communal onboarding Sep 29, Onlinesurvey.ai Oct 8 (cost $1.57 vs ~$0.78) |
+| Perplexity API | Rate limit (429) | 15 answers, 14 partial runs; same 06:00 burst |
+
+Because API answers are a separate series that never mixes with collector data, AMINU's Gemini trend is mostly API data.
+
+**Decisions to execute:**
+
+1. **Gemini: Oxylabs as primary, API as fallback.** Oxylabs now scrapes gemini.google.com with country targeting ($1.50 to $0.90 per 1K answers). It runs one job per prompt, so a bad job loses one answer instead of all 20. Our 2026-09 benchmark: Oxylabs 55 s for 30 prompts vs Bright Data's fixed ~5 min queue. Bright Data Gemini also returned 0 shopping products in 660 answers. Test first: one run on the 20 AMINU prompts (speed, delivery, shopping). Risk accepted: ChatGPT and Gemini on one vendor means a bad Oxylabs day sends both to the API.
+2. **Shopping cards: add a dedicated vendor.** Oxylabs gives title, price, currency and sometimes rating, but `seller` and `link` are always null; 281 of 705 ChatGPT answers (40%) carried cards. **Cloro** is the only vendor found whose documented schema has the merchant and link: per product `title`, `position`, `url`, `price`, `merchant`, `rating`, `num_reviews`, `image_urls`, and `offers[]` per merchant (`merchant_name`, `url`, `price`, `available`, `details`), plus inline products. Shopping costs +2 credits (9 per request with it); credit price not checked. Also covers Gemini, Perplexity, AI Mode, AI Overviews, Copilot, Grok. Caution: our 2026-09 test of its free tier took 13.5 min for 30 prompts (concurrency 1) and its docs advise a 5-minute timeout, so speed on a paid plan is unproven. Test: paid tier on the 40-prompt Minimalist set, field by field against Oxylabs. Other candidates if Cloro fails: Bright Data (claims shopping, fields not documented), Scrapeless (shopping at 2x rate), Apify actors.
+3. **Perplexity:** stagger brand start times by a few minutes or cap concurrency to stop the 429s. Separately, Oxylabs' `perplexity` source may carry Perplexity's shopping cards, which the API never returns (see Deferred - V1.5 and V2, Product Mentions tab).
+
+Sources: oxylabs.io/products/scraper-api/serp/gemini, cloro.dev/docs/api-reference/endpoint/monitor-chatgpt, github.com/cloro-dev/chatgpt-scraper, brightdata.com/blog/ai/best-chatgpt-scrapers, github.com/scrapeless-ai/chatgpt-scraper.

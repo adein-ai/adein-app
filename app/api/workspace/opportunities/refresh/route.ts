@@ -36,16 +36,13 @@ export async function POST(request: Request) {
       refreshed: result.refreshed,
       notes: result.notes,
       // In-memory fallback so the panel can render pre-migration.
-      // Held recs (failed grounding validation) never reach the customer.
       candidates: result.storageAvailable
         ? []
         : result.candidates
-            .filter((c) => c.grounding.validation.passed)
             .map((c) => ({ ...c, grounding: toPublicGrounding(c.grounding) })),
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to refresh opportunities";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Opportunity refresh failed", err);
+    return NextResponse.json({ error: "Failed to refresh opportunities" }, { status: 500 });
   }
 }

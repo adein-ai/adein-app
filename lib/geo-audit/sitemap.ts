@@ -47,15 +47,35 @@ export function sameSite(url: string, host: string): boolean {
 
 export type SiteUrlSource = "sitemap" | "robots_sitemap" | "links" | "none";
 
-const CONTENT_SITEMAP = /blog|post|article|news|page|guide|resource|compar|learn/i;
-const CATALOG_SITEMAP = /product|collection|categor|shop|store|variant|image|video/i;
+const ARTICLE_SITEMAP = /blog|post|article|news|guide|resource|compar|learn/i;
+const CATALOG_SITEMAP = /product|collection|categor|shop|store/i;
+const PAGE_SITEMAP = /page/i;
+/** Shopify metaobject pages, media and variants: rarely what recommendations are about. */
+const LOW_VALUE_SITEMAP = /metaobject|variant|image|video|agentic/i;
+/**
+ * A product or collection sitemap contributes at most this many URLs, so a large catalogue
+ * is represented without crowding out articles and pages.
+ */
+export const CATALOG_ENTRY_CAP = 150;
 
+export function isCatalogSitemap(url: string): boolean {
+  const path = url.replace(/^https?:\/\/[^/]+/, "");
+  return CATALOG_SITEMAP.test(path) && !LOW_VALUE_SITEMAP.test(path);
+}
+
+/**
+ * Read order: articles, then products and collections (a D2C brand's products are what
+ * product questions are about), then ordinary pages, then everything else; metaobject,
+ * media and variant sitemaps last (a Shopify index can list dozens of them).
+ */
 export function orderChildSitemaps(children: string[]): string[] {
   const rank = (u: string) => {
     const path = u.replace(/^https?:\/\/[^/]+/, "");
-    if (CATALOG_SITEMAP.test(path)) return 2;
-    if (CONTENT_SITEMAP.test(path)) return 0;
-    return 1;
+    if (LOW_VALUE_SITEMAP.test(path)) return 4;
+    if (ARTICLE_SITEMAP.test(path)) return 0;
+    if (CATALOG_SITEMAP.test(path)) return 1;
+    if (PAGE_SITEMAP.test(path)) return 2;
+    return 3;
   };
   return children.map((u, i) => ({ u, i })).sort((a, b) => rank(a.u) - rank(b.u) || a.i - b.i).map((x) => x.u);
 }
@@ -85,7 +105,8 @@ async function readSitemap(
     if (policy && !policy(child)) continue;
     const childResult = await fetcher(child, policy);
     if (!("error" in childResult) && childResult.status < 400) {
-      all.push(...extractLocs(childResult.body).filter((u) => sameSite(u, host)));
+      const locs = extractLocs(childResult.body).filter((u) => sameSite(u, host));
+      all.push(...(isCatalogSitemap(child) ? locs.slice(0, CATALOG_ENTRY_CAP) : locs));
     }
     if (all.length >= SITEMAP_ENTRY_CAP) break;
   }

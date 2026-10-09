@@ -1,6 +1,8 @@
 "use client";
 
 import { apiFetch, redirectToAuth } from "@/lib/auth-client";
+import type { SalesChannel } from "@/lib/sales-channels";
+import { RETAILERS } from "@/lib/source-types";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandStep } from "./steps/BrandStep";
@@ -64,6 +66,8 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [scanKickoffError, setScanKickoffError] = useState<string | null>(null);
+  const [salesSaveWarning, setSalesSaveWarning] = useState<string | null>(null);
+  const [salesChannels, setSalesChannels] = useState<SalesChannel[]>([]);
   const [successSummary, setSuccessSummary] = useState<{
     competitors: number;
     prompts: number;
@@ -294,7 +298,7 @@ export default function OnboardingPage() {
     } finally {
       setPromptsLoading(false);
     }
-  }, [state.profile, state.brandName, state.competitors]);
+  }, [state.profile, state.brandName, state.market, state.competitors]);
 
   // Prefetch prompts as soon as the user reaches Step 2.
   useEffect(() => {
@@ -398,6 +402,26 @@ export default function OnboardingPage() {
 
       const workspaceSlug = String(data.workspaceSlug ?? "").trim();
       if (!workspaceSlug) throw new Error("Workspace was not created");
+
+      // Optional and deliberately non-blocking. The workspace and first scan
+      // must still complete if this new additive field is unavailable during
+      // a rolling deploy.
+      const channelsToSave = salesChannels.filter(
+        (channel) => channel.retailer !== "other" || Boolean(channel.url?.trim())
+      );
+      if (channelsToSave.length > 0) {
+        try {
+          const salesRes = await apiFetch("/api/workspace/brand-profile", {
+            method: "PATCH",
+            body: JSON.stringify({ salesChannels: channelsToSave }),
+          });
+          if (!salesRes.ok) {
+            setSalesSaveWarning("Your workspace was created, but sales channels were not saved. Add them in Settings.");
+          }
+        } catch {
+          setSalesSaveWarning("Your workspace was created, but sales channels were not saved. Add them in Settings.");
+        }
+      }
 
       // Kick off the first scan; the dashboard polls for its results. The
       // first scan is free, so this call is expected to succeed, and a
@@ -517,6 +541,11 @@ export default function OnboardingPage() {
             {scanKickoffError ? (
               <p className={styles.error} role="alert">
                 {scanKickoffError}
+              </p>
+            ) : null}
+            {salesSaveWarning ? (
+              <p className={styles.error} role="status">
+                {salesSaveWarning}
               </p>
             ) : null}
             <div className={styles.footer}>
@@ -642,16 +671,81 @@ export default function OnboardingPage() {
         ) : null}
 
         {state.step === 3 ? (
-          <PromptsStep
-            topics={state.topics}
-            onSkip={() => void finish()}
-            skipDisabled={!canFinish}
-            loading={promptsLoading}
-            loadError={promptsError}
-            onRetry={() => void fetchPrompts()}
-            onToggle={togglePrompt}
-            onAddManual={addManualPrompts}
-          />
+          <>
+            <PromptsStep
+              topics={state.topics}
+              onSkip={() => void finish()}
+              skipDisabled={!canFinish}
+              loading={promptsLoading}
+              loadError={promptsError}
+              onRetry={() => void fetchPrompts()}
+              onToggle={togglePrompt}
+              onAddManual={addManualPrompts}
+            />
+            <section className={styles.section} aria-label="Where do you sell?">
+              <h2>Where do you sell?</h2>
+              <p className={styles.note}>Optional. This keeps listing recommendations limited to channels you actually use.</p>
+              <label className={styles.field}>
+                <span>Retailers and marketplaces</span>
+                <select
+                  multiple
+                  size={7}
+                  value={salesChannels.map((channel) => channel.retailer)}
+                  onChange={(event) => {
+                    const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value).slice(0, 20);
+                    const current = new Map(salesChannels.map((channel) => [channel.retailer, channel]));
+                    setSalesChannels(selected.map((retailer) => current.get(retailer) ?? { retailer, url: null }));
+                  }}
+                >
+                  <optgroup label="Your store">
+                    <option value="own_site">Our own website</option>
+                    <option value="other">Other</option>
+                  </optgroup>
+                  <optgroup label="India">
+                    {RETAILERS.filter((retailer) => retailer.region === "IN").map((retailer) => (
+                      <option key={retailer.domain} value={retailer.domain}>{retailer.name} ({retailer.domain})</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Global">
+                    {RETAILERS.filter((retailer) => retailer.region === "GLOBAL").map((retailer) => (
+                      <option key={retailer.domain} value={retailer.domain}>{retailer.name} ({retailer.domain})</option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
+              {salesChannels.length === 0 ? (
+                <p className={styles.note}>Not set. You can add this later in Settings.</p>
+              ) : (
+                <div className={styles.grid}>
+                  {salesChannels.map((channel) => {
+                    const label = channel.retailer === "own_site"
+                      ? "Our own website"
+                      : channel.retailer === "other"
+                        ? "Other"
+                        : RETAILERS.find((retailer) => retailer.domain === channel.retailer)?.name ?? channel.retailer;
+                    return (
+                      <label className={styles.field} key={channel.retailer}>
+                        <span>{label} {channel.retailer === "other" ? "URL" : "brand page URL, optional"}</span>
+                        <input
+                          type="url"
+                          inputMode="url"
+                          placeholder={channel.retailer === "own_site" ? state.websiteUrl : "https://..."}
+                          value={channel.url ?? ""}
+                          onChange={(event) =>
+                            setSalesChannels((current) => current.map((item) =>
+                              item.retailer === channel.retailer
+                                ? { ...item, url: event.target.value.trim() ? event.target.value : null }
+                                : item
+                            ))
+                          }
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </>
         ) : null}
 
         </div>

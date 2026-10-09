@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint app lib scripts next.config.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/visibility/scoring.test.ts lib/visibility/prompt-class.test.ts lib/visibility/quadrant-labels.test.ts lib/dry-run-allowlist.test.ts lib/discovery/discovery-save.test.ts lib/visibility/v3/dry-run-snapshots.test.ts lib/visibility/reporting-invariants.test.ts lib/brand-sanity.test.ts lib/net/safe-url.test.ts lib/visibility/v3/analysis/analysis.test.ts lib/visibility/v3/analysis/evidence.test.ts lib/visibility/v3/request-builder.test.ts lib/visibility/v3/engines/engines.test.ts lib/visibility/v3/collector/collector.test.ts lib/visibility/v3/collector/oxylabs.test.ts lib/visibility/v3/collector/oxylabs-callback.test.ts app/api/webhooks/brightdata/route.test.ts lib/visibility/v3/orchestration.test.ts lib/visibility/v3/webhook-complete.test.ts lib/visibility/v3/run-lifecycle.test.ts lib/visibility/v3/spend-quota.test.ts lib/visibility/v3/round2-lifecycle.test.ts lib/visibility/v3/ui-labels.test.ts lib/visibility/v3/read-model.test.ts lib/visibility/v3/metrics.test.ts lib/visibility/v3/headline.test.ts lib/visibility/v3/publish-job.test.ts lib/visibility/v3/canary.test.ts lib/visibility/v3/shadow.test.ts lib/visibility/v3/kill-switch.test.ts lib/visibility/v3/alerts-admin.test.ts lib/visibility/v3/calibration.test.ts lib/visibility/v3/fix-regressions.test.ts lib/visibility/v3/dry-run.test.ts lib/visibility/v3/dry-run-status.test.ts dry-run/tools/accounts.test.mjs dry-run/tools/scan-days.test.mjs lib/visibility/alias-guard.test.ts lib/visibility/competitor-position.test.ts lib/opportunities/grounding/grounding.test.ts",
+    "test": "tsx --test lib/visibility/scoring.test.ts lib/visibility/prompt-class.test.ts lib/visibility/quadrant-labels.test.ts lib/dry-run-allowlist.test.ts lib/discovery/discovery-save.test.ts lib/visibility/v3/dry-run-snapshots.test.ts lib/visibility/reporting-invariants.test.ts lib/brand-sanity.test.ts lib/net/safe-url.test.ts lib/visibility/v3/analysis/analysis.test.ts lib/visibility/v3/analysis/evidence.test.ts lib/visibility/v3/request-builder.test.ts lib/visibility/v3/engines/engines.test.ts lib/visibility/v3/collector/collector.test.ts lib/visibility/v3/collector/oxylabs.test.ts lib/visibility/v3/collector/oxylabs-callback.test.ts app/api/webhooks/brightdata/route.test.ts lib/visibility/v3/orchestration.test.ts lib/visibility/v3/webhook-complete.test.ts lib/visibility/v3/run-lifecycle.test.ts lib/visibility/v3/spend-quota.test.ts lib/visibility/v3/round2-lifecycle.test.ts lib/visibility/v3/ui-labels.test.ts lib/visibility/v3/read-model.test.ts lib/visibility/v3/metrics.test.ts lib/visibility/v3/headline.test.ts lib/visibility/v3/publish-job.test.ts lib/visibility/v3/canary.test.ts lib/visibility/v3/shadow.test.ts lib/visibility/v3/kill-switch.test.ts lib/visibility/v3/alerts-admin.test.ts lib/visibility/v3/calibration.test.ts lib/visibility/v3/fix-regressions.test.ts lib/visibility/v3/dry-run.test.ts lib/visibility/v3/dry-run-status.test.ts dry-run/tools/accounts.test.mjs dry-run/tools/scan-days.test.mjs lib/visibility/alias-guard.test.ts lib/visibility/competitor-position.test.ts lib/briefs/boilerplate.test.ts lib/briefs/recipes.test.ts lib/briefs/structured.test.ts lib/opportunities/grounding/grounding.test.ts lib/opportunities/scoring.test.ts lib/opportunities/cited-pages.test.ts lib/opportunities/intent.test.ts lib/opportunities/page-content.test.ts lib/opportunities/ownership.test.ts lib/opportunities/work.test.ts lib/geo-audit/sitemap.test.ts lib/sales-channels.test.ts lib/source-types.test.ts",
     "clean": "rm -rf .next",
     "api": "set -a && [ -f .env.local ] && . ./.env.local; [ -f .env ] && . ./.env; set +a && cd services/api && go run ./cmd/server",
     "api:test": "cd services/api && go test ./..."
@@ -16,7 +16,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.105.4",
-    "next": "16.3.3",
+    "next": "16.4.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.160.0"
@@ -24,7 +24,8 @@
   "overrides": {
     "postcss": ">=8.5.23",
     "nanoid": ">=3.3.18",
-    "sharp": ">=0.35.4"
+    "sharp": ">=0.35.5",
+    "source-map-js": ">=1.2.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
@@ -32,7 +33,7 @@
     "@types/react-dom": "^19.1.5",
     "@types/three": "^0.160.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.3.3",
+    "eslint-config-next": "16.4.0",
     "tsx": "^4.23.13",
     "typescript": "^5.8.3"
   },

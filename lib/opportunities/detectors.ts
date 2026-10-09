@@ -1,15 +1,13 @@
-import { buildCitationGap } from "@/lib/citation-analysis";
+import type { PageType } from "./cited-pages";
 import {
-  buildGapSignal,
   detectUntrackedBrands,
   eligibleInWindow,
-  matchesTrackedName,
   type TrackedCompetitor,
 } from "@/lib/competitor-analysis";
 import type { AuditIssue, CannibalPair } from "@/lib/geo-audit/types";
 import { getTrackedPlatforms } from "@/lib/platforms";
+import { isRetailerName } from "@/lib/source-types";
 import { aggregateByPlatform } from "@/lib/visibility/aggregator";
-import { buildTopicsFromSamples } from "@/lib/visibility/dashboard-builder";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import {
   DETECTOR_VERSION,
@@ -53,15 +51,18 @@ export interface OpportunityCandidate {
   affectedCompetitor?: string;
   affectedTopic?: string;
   affectedPrompts: string[];
+  /** Cited-page cards only: Peec-style page type of affectedUrl. */
+  pageType?: PageType;
+  /** Cited-page cards only: every page on that site the brand should be added to. */
+  placementUrls?: string[];
   detectorVersion: string;
 }
 
 const MAX_CANDIDATES = 25;
-const MAX_PER_COMPETITOR = 5;
 
-// Locked formula (deep-dive 4.2): impact = affected_queries(count) ×
-// competitor_dominance(0-1) × visibility_gap(0-1) × 100, clamped to 100.
-// Worked example: 4 × 1.0 × 0.305 × 100 = 122 → 100.
+// Detector-stage impact (deep-dive 4.2): orders candidates for the cap only.
+// The stored impact and the customer label come from ./scoring.ts after grounding
+// (Recommendation Quality V1, 2026-10-08); this capped count formula saturated at 100.
 function impactOf(aqCount: number, cd: number, vg: number): ImpactBreakdown {
   const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
   const affectedQueries = Math.max(1, Math.round(aqCount));
@@ -79,11 +80,6 @@ function confidenceOf(sampleCount: number, promptCount: number): Confidence {
   return "low";
 }
 
-function brandMentionRate(eligible: VisibilitySampleInput[]): number {
-  if (eligible.length === 0) return 0;
-  return eligible.filter((s) => s.brandMentioned).length / eligible.length;
-}
-
 interface DetectorContext {
   samples: VisibilitySampleInput[];
   brandName: string;
@@ -95,116 +91,19 @@ interface DetectorContext {
   geo: { issues: AuditIssue[]; cannibalization: CannibalPair[] } | null;
 }
 
-function detectCitationGaps(ctx: DetectorContext): OpportunityCandidate[] {
-  const rows = buildCitationGap(
-    ctx.samples,
-    ctx.brandName,
-    ctx.trackedCompetitors,
-    ctx.brandWebsiteUrl,
-    ctx.windowDays,
-    ctx.now
-  ).filter((row) => row.displayed);
-
-  const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
-  const mentionRate = brandMentionRate(eligible);
-
-  return rows.slice(0, 8).map((row) => {
-    const breakdown = impactOf(
-      row.uniquePromptCount,
-      row.competitorCitations / Math.max(1, row.brandCitations + row.competitorCitations),
-      1 - mentionRate
-    );
-    // The fix differs by source class: listings/reviews are a placement
-    // battle (citation_win), community threads are participation
-    // (offsite_action), editorial stays a content play (content_gap).
-    const recType: RecType =
-      row.sourceType === "marketplace" || row.sourceType === "review"
-        ? "citation_win"
-        : row.sourceType === "ugc"
-          ? "offsite_action"
-          : "content_gap";
-    return {
-      recType,
-      gapType: "citation" as const,
-      dedupKey: `citation:${recType}:${row.domain}`,
-      title:
-        recType === "citation_win"
-          ? `Get listed on ${row.domain}`
-          : recType === "offsite_action"
-            ? `Join the conversation on ${row.domain}`
-            : `Get cited on ${row.domain}`,
-      recommendation: row.action,
-      whyThisExists: `${row.competitors.join(", ")} ${row.competitors.length === 1 ? "is" : "are"} cited on ${row.domain} across ${row.uniquePromptCount} prompt${row.uniquePromptCount === 1 ? "" : "s"} while your brand is never cited there.`,
-      expectedOutcome: `Increase citations from ${row.domain} for your tracked prompts.`,
-      evidence: row.examplePrompts.map((e) => ({
-        prompt: e.prompt,
-        platform: e.platform,
-        competitor: row.competitors[0],
-        citation: row.domain,
-      })),
-      impact: breakdown.finalImpact,
-      impactBreakdown: breakdown,
-      confidence: confidenceOf(eligible.length, row.uniquePromptCount),
-      confidenceSources: `${row.uniquePromptCount} prompts, ${row.competitorCount} competitors, ${row.platformCount} AI platforms`,
-      affectedUrl: row.domain,
-      affectedCompetitor: row.competitors[0],
-      affectedPrompts: row.examplePrompts.map((e) => e.prompt),
-      detectorVersion: DETECTOR_VERSION,
-    };
-  });
-}
-
-function detectCompetitorPromptGaps(ctx: DetectorContext): OpportunityCandidate[] {
-  const groups = buildGapSignal(
+export function detectUntracked(ctx: Pick<DetectorContext, "samples" | "brandName" | "trackedCompetitors" | "windowDays" | "now">): OpportunityCandidate[] {
+  // Stores (Amazon, Nykaa) are where brands sell, not competitors to track.
+  const all = detectUntrackedBrands(
     ctx.samples,
     ctx.brandName,
     ctx.trackedCompetitors,
     ctx.windowDays,
     ctx.now
-  );
-  const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
-  const mentionRate = brandMentionRate(eligible);
-
-  return groups.slice(0, MAX_PER_COMPETITOR).map((group) => {
-    const breakdown = impactOf(
-      group.gapCount,
-      1, // brand never appears on these prompts, full dominance
-      1 - mentionRate
-    );
-    return {
-      recType: "competitor_prompt_mining" as const,
-      gapType: "citation" as const,
-      dedupKey: `compwin:${group.competitor.toLowerCase()}`,
-      title: `${group.competitor} wins ${group.gapCount} prompt${group.gapCount === 1 ? "" : "s"} you don't`,
-      recommendation: `Study and target the prompts ${group.competitor} wins; create or improve content that answers them.`,
-      whyThisExists: `${group.competitor} appears in AI answers for ${group.gapCount} tracked prompt${group.gapCount === 1 ? "" : "s"} where your brand never appears.`,
-      expectedOutcome: `Appear alongside or ahead of ${group.competitor} on these prompts.`,
-      evidence: group.prompts.slice(0, 5).map((p) => ({
-        prompt: p.promptText,
-        platform: p.platforms.join(", "),
-        competitor: group.competitor,
-        topic: p.topic,
-      })),
-      impact: breakdown.finalImpact,
-      impactBreakdown: breakdown,
-      confidence: confidenceOf(eligible.length, group.gapCount),
-      confidenceSources: `${group.gapCount} prompts, 1 competitor, ${new Set(group.prompts.flatMap((p) => p.platforms)).size} AI platforms`,
-      affectedCompetitor: group.competitor,
-      affectedPrompts: group.prompts.map((p) => p.promptText),
-      detectorVersion: DETECTOR_VERSION,
-    };
-  });
-}
-
-function detectUntracked(ctx: DetectorContext): OpportunityCandidate[] {
-  const detected = detectUntrackedBrands(
-    ctx.samples,
-    ctx.brandName,
-    ctx.trackedCompetitors,
-    ctx.windowDays,
-    ctx.now
-  ).slice(0, 3);
-  if (detected.length === 0) return [];
+  ).filter((d) => !isRetailerName(d.name));
+  if (all.length === 0) return [];
+  // The card names the top 3; the title counts them all.
+  const detected = all.slice(0, 3);
+  const more = all.length - detected.length;
 
   const names = detected.map((d) => d.name);
   const totalMentions = detected.reduce((a, d) => a + d.mentions, 0);
@@ -213,9 +112,10 @@ function detectUntracked(ctx: DetectorContext): OpportunityCandidate[] {
     {
       recType: "prompt_recommendation",
       gapType: "citation",
-      dedupKey: `untracked:${names.map((n) => n.toLowerCase()).sort().join("|")}`,
-      title: `${names.length} untracked brand${names.length === 1 ? "" : "s"} appearing in your prompts`,
-      recommendation: `Review ${names.join(", ")} and add real competitors to tracking so gaps against them are measured.`,
+      // One card per workspace: it updates as the names change instead of spawning duplicates.
+      dedupKey: "untracked:all",
+      title: `${all.length} untracked brand${all.length === 1 ? "" : "s"} appearing in your prompts`,
+      recommendation: `Review ${names.join(", ")}${more > 0 ? ` and ${more} more` : ""} and add real competitors to tracking so gaps against them are measured.`,
       whyThisExists: `AI answers mention ${names.join(", ")} (${totalMentions} mentions) but you don't track them as competitors.`,
       expectedOutcome: "Complete competitor coverage in your gap analysis.",
       evidence: detected.map((d) => ({ competitor: d.name, citation: `${d.mentions} mentions` })),
@@ -283,40 +183,6 @@ function detectMatrixGaps(ctx: DetectorContext): OpportunityCandidate[] {
         detectorVersion: DETECTOR_VERSION,
       };
     });
-}
-
-function detectTopicGaps(ctx: DetectorContext): OpportunityCandidate[] {
-  // A topic with no scoreable answer yet has score === null. It is not a weak topic, it is an
-  // unmeasured one, and it must never become a recommendation off a pending analysis (R4-U3).
-  const topics = buildTopicsFromSamples(ctx.samples, ctx.windowDays).filter(
-    (t): t is typeof t & { score: number } => t.score !== null && t.needsAttention
-  );
-  const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
-
-  return topics.slice(0, 4).map((topic) => {
-    const breakdown = impactOf(
-      topic.prompts,
-      0.5, // no per-topic competitor read in V1, documented fallback
-      (100 - topic.score) / 100
-    );
-    return {
-      recType: "content_gap" as const,
-      gapType: "topic" as const,
-      dedupKey: `topic:${topic.name.toLowerCase()}`,
-      title: `Weak topic: ${topic.name}`,
-      recommendation: `Strengthen content answering "${topic.name}" prompts, new page or expanded coverage.`,
-      whyThisExists: `Your visibility on the "${topic.name}" topic is ${Math.round(topic.score)}%: that share of answers across ${topic.prompts} tracked prompts mentions you.`,
-      expectedOutcome: `Increase visibility in ${topic.name.toLowerCase()} prompts.`,
-      evidence: [{ topic: topic.name, citation: `visibility ${Math.round(topic.score)}% over ${topic.prompts} prompts` }],
-      impact: breakdown.finalImpact,
-      impactBreakdown: breakdown,
-      confidence: confidenceOf(eligible.length, topic.prompts),
-      confidenceSources: `${topic.prompts} prompts in topic, ${eligible.length} samples`,
-      affectedTopic: topic.name,
-      affectedPrompts: [],
-      detectorVersion: DETECTOR_VERSION,
-    };
-  });
 }
 
 function detectFreshnessDecay(ctx: DetectorContext): OpportunityCandidate[] {
@@ -474,69 +340,6 @@ function shiftDays(now: Date, days: number): Date {
   return d;
 }
 
-function detectPromptWinbacks(
-  ctx: DetectorContext,
-  alreadyCovered: Set<string>
-): OpportunityCandidate[] {
-  const eligible = eligibleInWindow(ctx.samples, ctx.windowDays, ctx.now);
-  const mentionRate = brandMentionRate(eligible);
-
-  // Latest state per prompt+platform: absent while a competitor is present.
-  const latestByKey = new Map<string, VisibilitySampleInput>();
-  for (const s of eligible) {
-    const key = `${s.platform}::${s.prompt}`;
-    const prev = latestByKey.get(key);
-    if (!prev || s.sampledAt > prev.sampledAt) latestByKey.set(key, s);
-  }
-  const lostByPrompt = new Map<string, { display: string; platforms: string[]; rivals: Set<string> }>();
-  for (const s of latestByKey.values()) {
-    if (s.brandMentioned) continue;
-    const rivals = (s.competitorNames ?? []).filter((n) =>
-      ctx.trackedCompetitors.some((c) => matchesTrackedName(n, c.name))
-    );
-    if (rivals.length === 0) continue;
-    const display = s.prompt.trim();
-    const promptKey = display.toLowerCase();
-    if (alreadyCovered.has(promptKey)) continue;
-    const entry =
-      lostByPrompt.get(promptKey) ??
-      { display, platforms: [] as string[], rivals: new Set<string>() };
-    if (!entry.platforms.includes(s.platform)) entry.platforms.push(s.platform);
-    rivals.forEach((r) => entry.rivals.add(r));
-    lostByPrompt.set(promptKey, entry);
-  }
-
-  return [...lostByPrompt.entries()]
-    .sort((a, b) => b[1].platforms.length - a[1].platforms.length)
-    .slice(0, 5)
-    .map(([, info]) => {
-      const prompt = info.display;
-    const rivalList = [...info.rivals];
-    const breakdown = impactOf(1, Math.min(1, rivalList.length / 2), 1 - mentionRate);
-    return {
-      recType: "prompt_winback" as const,
-      gapType: "topic" as const,
-      dedupKey: `winback:${prompt}`,
-      title: `Win back "${prompt.slice(0, 70)}"`,
-      recommendation: `Publish or strengthen the page that should own this prompt, ${rivalList[0]} currently takes the answer${info.platforms.length > 1 ? ` on ${info.platforms.length} engines` : ""}.`,
-      whyThisExists: `You are absent from this answer on ${info.platforms.join(" + ")} while ${rivalList.join(", ")} appear${rivalList.length === 1 ? "s" : ""}.`,
-      expectedOutcome: "Reappear in this answer and recover the prompt's visibility contribution.",
-      evidence: info.platforms.map((platform) => ({
-        prompt,
-        platform,
-        competitor: rivalList[0],
-      })),
-      impact: breakdown.finalImpact,
-      impactBreakdown: breakdown,
-      confidence: confidenceOf(eligible.length, info.platforms.length),
-      confidenceSources: `${info.platforms.length} engine answer${info.platforms.length === 1 ? "" : "s"}, ${rivalList.length} tracked rival${rivalList.length === 1 ? "" : "s"} present`,
-      affectedCompetitor: rivalList[0],
-      affectedPrompts: [prompt],
-      detectorVersion: DETECTOR_VERSION,
-    };
-  });
-}
-
 export function runDetectors(ctx: DetectorContext): {
   candidates: OpportunityCandidate[];
   dropped: number;
@@ -546,24 +349,14 @@ export function runDetectors(ctx: DetectorContext): {
   if (!ctx.geo) {
     notes.push("Site-audit detectors skipped, no stored audit found. Run an audit from Site Health.");
   }
-
-  const base = [
-    ...detectCitationGaps(ctx),
-    ...detectCompetitorPromptGaps(ctx),
+  // Content work (improve or create a page, get added to a cited page) comes from
+  // ./work.ts, where competitor wins are evidence for a card rather than a card.
+  const all = [
     ...detectUntracked(ctx),
     ...detectMatrixGaps(ctx),
-    ...detectTopicGaps(ctx),
     ...detectFreshnessDecay(ctx),
     ...detectGeoIssues(ctx),
-  ];
-  // Winbacks skip prompts already covered by another card, no double
-  // recommendation (and no double points) for the same lost prompt.
-  const covered = new Set(
-    base.flatMap((c) => c.affectedPrompts.map((prompt) => prompt.trim().toLowerCase()))
-  );
-  const all = [...base, ...detectPromptWinbacks(ctx, covered)].sort(
-    (a, b) => b.impact - a.impact
-  );
+  ].sort((a, b) => b.impact - a.impact);
 
   const dropped = Math.max(0, all.length - MAX_CANDIDATES);
   if (dropped > 0) {

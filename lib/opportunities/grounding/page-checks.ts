@@ -5,6 +5,7 @@ import { decodeEntities, stripHtml } from "@/lib/geo-audit/crawl";
 import { sameSite, siteHost } from "@/lib/geo-audit/sitemap";
 import type { CrawledPage } from "@/lib/geo-audit/types";
 import { cleanName, tokens } from "./match";
+import { contentMainText, extractContentFacts } from "../page-content";
 
 export type FindingId =
   | "opening_no_brand"
@@ -33,6 +34,21 @@ export interface PageFacts {
   findings: FindingId[];
   fetchError: string | null;
   httpStatus: number | null;
+  /** Content facts for matching and page comparison (V2). Absent on facts cached before V2. */
+  content?: OwnPageContent;
+}
+
+/** What V2 needs to know about one of the brand's own pages. */
+export interface OwnPageContent {
+  headings: string[];
+  jsonLdTypes: string[];
+  hasAddToCart: boolean;
+  tables: number;
+  hasFaq: boolean;
+  listItems: number;
+  priceCount: number;
+  /** Opening main-content text (3,000 characters), so product pages can be matched on what they say. */
+  textSample: string;
 }
 
 const STALE_DAYS = 90;
@@ -152,6 +168,7 @@ export function analyzePage(
 
   if (!/"@type"\s*:\s*"FAQPage"/.test(html)) findings.push("no_faq_schema");
 
+  const c = extractContentFacts(html);
   return {
     url: page.url,
     title: page.title,
@@ -162,5 +179,15 @@ export function analyzePage(
     findings,
     fetchError: null,
     httpStatus: page.status,
+    content: {
+      headings: c.headings.slice(0, 30),
+      jsonLdTypes: c.jsonLdTypes,
+      hasAddToCart: c.hasAddToCart,
+      tables: c.tables,
+      hasFaq: c.hasFaq,
+      listItems: c.listItems,
+      priceCount: c.priceCount,
+      textSample: contentMainText(html).slice(0, 3000),
+    },
   };
 }

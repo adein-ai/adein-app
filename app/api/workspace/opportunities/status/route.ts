@@ -16,7 +16,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }
 
-    const body = (await request.json()) as { id?: string; action?: string };
+    let body: { id?: string; action?: string };
+    try {
+      body = (await request.json()) as { id?: string; action?: string };
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
     const id = String(body.id ?? "").trim();
     const action = String(body.action ?? "").trim();
     if (!id || !ACTIONS.has(action)) {
@@ -33,8 +41,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to update status";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Opportunity status update failed", err);
+    return NextResponse.json({ error: "Failed to update status" }, { status: 500 });
   }
 }

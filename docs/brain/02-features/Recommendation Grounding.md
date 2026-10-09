@@ -39,3 +39,23 @@ Migration `20261007120000_recommendation_grounding.sql`: `opportunities.groundin
 - Topic gaps ("Weak topic: X") and citation gaps ("Get cited on X") are not matched to pages: they do not name one page.
 - Matching reads slugs first; a page whose slug does not name the subject is found only if fetched for another reason.
 - The deterministic untagged-claim guard targets product assertions (offers, inclusions, support, integrations, prices, limits and regulated claims). Novel phrasing outside those patterns remains a model-output risk and must be added to the guard when observed.
+
+## Recommendation Quality V2 support (2026-10-08, branch only)
+
+The V2 engine itself is described in [[Recommendation Quality V2]].
+
+Branch `codex/rec-quality-v2-support` adds the support layer for the V2 quality pass without
+changing recommendation detectors or shipping to production:
+
+- A structured retailer registry and validated workspace sales channels, including optional
+  onboarding and Settings controls. Marketplace recommendations can now be constrained to channels
+  the brand actually uses after the V2 engine consumes this field.
+- Readable admin labels and counts for the expanded held-reason vocabulary.
+- A read-only fixture exporter for all active workspaces. It reuses the reporting scope and crawler
+  safety policy, caps cited-page snapshots at 25 per brand, stores structured page signals only,
+  and never stores HTML.
+- A read-only Dot & Key investigation. Its four current samples come from a legacy published period,
+  not a missing migration; the workspace is paused and archived. See [[Reporting Scope]].
+
+Migration `20261009120000_sales_channels.sql` is additive and has not been applied. The branch has
+not been merged, pushed or deployed.

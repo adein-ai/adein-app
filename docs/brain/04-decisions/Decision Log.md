@@ -1,5 +1,23 @@
 # Decision Log
 
+## 2026-10-09: Recommendations are never held back (founder ruling)
+
+Supersedes the V1 and V2 "held" rule (cards that failed a check were hidden from the customer).
+
+- Uncertainty, sparse data, weak matching, unreadable pages and thresholds never hide a card.
+- Every usable card is shown, strongest first. A card that is not fully verified is labelled
+  **Early signal**, carries its honest reason, ranks at half weight below verified work, never
+  becomes Critical and never takes prompts from verified cards.
+- Exact duplicates merge (same dedup key); distinct recommendations are never suppressed; the
+  8-placement cap is removed.
+- Questions about a product the brand does not sell become "Product gap" early-signal cards.
+  An unclaimed concern becomes a conditional change ("if the product suits it, say so").
+- A concern-led shopping question that does not name a product format (for example, "what are
+  good products for oily skin") asks for a concern collection. It does not become an editorial
+  buying guide or a single product-page recommendation.
+- Not cards (already visible elsewhere): observations and one-engine gaps stay in "What we
+  noticed"; cited pages that cannot take the brand stay inside the cards as pages to beat.
+
 ## 2026-09-29 (evening): Market Visibility, 80 / 10 / 10 (founder rulings)
 
 Supersedes the morning entry below on how branded prompts count.

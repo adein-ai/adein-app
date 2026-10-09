@@ -22,6 +22,8 @@ export interface CrawledPage {
   title: string;
   metaDescription: string;
   wordCount: number;
+  /** URL after same-site redirects (absent when the fetch failed). */
+  finalUrl?: string;
 }
 
 export interface DimensionCheck {

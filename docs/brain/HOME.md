@@ -46,6 +46,7 @@ verification status, code paths and screenshots.
 | [[GEO Audit]] | Site Health — 5 dimensions, robots matrix, llms.txt |
 | [[Cannibalization]] | Two of your pages fighting for the same answer |
 | [[Recommendation Engine]] | 10 detectors → scorecards → the keystone loop |
+| [[Recommendation Quality V2]] | work cards from buyer intent, cited pages read from content, held reasons (branch) |
 | [[Brief Generator]] | Lazy Sonnet briefs in the brand's voice |
 | [[Tasks and Attribution]] | Ship it, then honestly measure what moved ⭐ |
 | [[AI Insights and Traffic]] | Presence score + GA4 "AI drove X visits" |

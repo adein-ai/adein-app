@@ -155,3 +155,17 @@ Research agent and verifier, 2026-09-27; collector test 2026-09-26; competitor c
 - AthenaHQ pricing: https://www.athenahq.ai/pricing
 
 Related: [[Latest Feature Changes]], [[Pricing Discussion]], [[Competitor Pricing 2026-09]], [[Competitive Landscape]].
+
+## 2026-10-05: open-source GEO audit skills commoditize one-off audits
+- **Finding (verified on GitHub, 2026-10-05):** free Claude Code skills now run full SEO + GEO audits:
+  AgriciDaniel/claude-seo (~9.4k stars, 26 sub-skills incl. llms.txt, schema, AI crawlers),
+  zubair-trabzada/geo-seo-claude (citability scoring, AI crawler analysis; its author teaches agencies to sell these audits).
+- **Implication (inference):** a one-off GEO audit is no longer a differentiator; agencies can hand them out free.
+  ClerAEO's /free-scan is a lead magnet, not the product. Sell the ongoing part these skills do not do:
+  repeated neutral-prompt measurement across engines over time, competitor share of voice, trend + what-changed, India/D2C prompts.
+- **Objection to expect:** "I can get a GEO audit free from Claude/an agency." Answer: an audit is a snapshot; ClerAEO measures whether AI engines actually mention you, week after week, against competitors.
+
+## 2026-10-09: Onlinesurvey.ai, first client report from the V2 engine
+- **Finding (verified, ClerAEO scan 2026-10-08):** on 17 buyer prompts across ChatGPT, Claude, Gemini and Perplexity, Onlinesurvey.ai was named in 0 of 68 answers; AI named Qualtrics, SurveyMonkey and Typeform and cited guideflow.com (21), sprig.com (9), learn.g2.com (8) and pollfish.com (7).
+- **Finding (verified by reading the live page):** the client already has the right page (`/blog/ai-survey-tools-compared-2026`) and already discloses it is one of the platforms compared, but the highlighted summary box at the top never names it. A leftover editing note ("Confirm current figures before publishing") is visible on the live page.
+- **Implication (inference):** the strongest first wins for content-rich B2B clients are often small edits to pages they already own, not new pages. That is a cheap, fast story to sell: "the page you have, fixed where AI reads first".

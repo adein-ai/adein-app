@@ -112,13 +112,27 @@ Plans live in `docs/Feature Plans/WEBSITE_CONTENT_AND_SEO_PLAN.md` and
 
 ## Still open (founder's own list)
 
+**Current SEO status and owners: [[SEO Workstream Status]].**
+
+**SEO plan, founder decisions 2026-10-02:** fake logos/testimonials stay for now (founder call). Founder runs
+the content side: a data report every 15 days plus a newsletter, a topic cluster on AI search visibility
+(GEO/AEO), directory listings, journalist requests, podcasts, consistent company details everywhere.
+Technical items (SPA page titles, IndexNow on deploy, GSC indexing requests, self-scan case study)
+come after the dry run. Grok not needed.
+
+**Status 2026-10-01:** Google Search Console DONE (verified via DNS TXT `google-site-verification`
+at GoDaddy, domain property). Bing Webmaster Tools DONE (confirmed in the dashboard, account
+shuklatejanshu@gmail.com; sitemap.xml submitted 2026-09-14, last crawl 2026-09-28, Success,
+46 URLs). Still open: six invented logos on the homepage (`Homepage.jsx`), Calendly DONE 2026-10-04 (demo form success links to calendly.com/cleraeoai/30min, account on contact@cleraeoai.com, Free plan after the trial ends 2026-10-18; demo copy now says 30 minutes),  GA4 LIVE 2026-10-02 (`G-0KLD8WYVQE`, property on shuklatejanshu@gmail.com; `public/ga.js` + SPA page_view in App.jsx; events `scan_complete`, `generate_lead` with lead_source free_scan|demo_request; privacy policy updated, effective 2026-10-02; scan-to-paid tracked manually by matching lead email). IndexNow LIVE 2026-10-02 (key file `/a0f4612f3a3da7b6751453fa1a0ffd23.txt`, run `node scripts/indexnow.mjs` in cleraeo-lp-react after publishing; first run 202 Accepted for 46 URLs). Preview host item closed:
+`cleraeo-website.vercel.app` non-API paths 308 to cleraeoai.com.
+
 - ~~Deploy the scan tool on the website~~ — **done 2026-08-09**, and superseded: the two tools
   became one `/free-scan`, wired into nav, footer and sitemap with a soft email gate.
-- Calendly link
+- ~~Calendly link~~ DONE 2026-10-04
 - Blog content targeting AEO-tool queries
-- **Google Search Console — not verified.** Checked the live HTML on 2026-08-12: no
+- ~~Google Search Console~~ DONE (DNS verified), see status above. Old note: Checked the live HTML on 2026-08-12: no
   `google-site-verification` tag. No index coverage or query data until it is done.
-- **Bing Webmaster Tools — not verified** (no `msvalidate.01` tag). Matters more than usual
+- ~~Bing Webmaster Tools~~ DONE 2026-10-01, see status above. Old note: not verified (no `msvalidate.01` tag). Matters more than usual
   here: Bing's index feeds Copilot and ChatGPT search, two of the seven engines we sell
   visibility into. It can import straight from Search Console once that exists.
 - **Placeholder social proof is live.** The trusted-by strip (Averis, Nyxel, Truvane, Corvyn,

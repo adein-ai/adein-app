@@ -16,5 +16,11 @@ dry-run/*.local.*
 # recommendation previews contain workspace prompts, evidence and extracted facts
 dry-run/brands/*/preview/
 
+# client reports and briefs prepared for a specific prospect (real visibility data)
+dry-run/brands/onlinesurvey-ai/
+
+# recommendation-quality regression fixtures contain client scan data
+dry-run/fixtures/
+
 # throwaway local seeders (dummy accounts, never commit)
 scripts/.tmp-*

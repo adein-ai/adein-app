@@ -4,6 +4,21 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-10-02): date-range picker for visibility, V1.5
+
+Founder call 2026-10-02: park for V1.5, nothing built. Competitors (Peec, Profound, Otterly) default
+to a 7-day window with a preset or custom date range; ClerAEO shows a fixed plan window (28 days
+Standard, 14 Pro) and dry-run brands show the newest completed scan only.
+
+- History: a 7/30/90 Overview picker and a Competitors 7d/30d toggle existed and were removed on
+  2026-09-14 because each surface counted a different answer set (Competitors 35.71 vs headline
+  33.33). See `03-architecture/Reporting Scope.md`.
+- Constraint if rebuilt: one picker drives the shared reporting scope, so headline, leaderboard,
+  Competitors and Insights move together and stay equal.
+- Open decision for the founder: on a picked range, does the headline keep the published figure
+  (only other surfaces follow) or show a live figure for that range?
+- Not during the dry run: changing scope would muddy the Oct 11 results.
+
 ## Deferred (added 2026-09-30): recommendation counts follow the evidence, after the dry run
 
 **Founder decision 2026-09-30: change after the dry run ends, not during it** (so Day 0 and later
@@ -235,3 +250,17 @@ or when analysis cost becomes annoying. Not before.
 
 ---
 *Sources: `docs/V2_Parking_Lot.md`, `DECISION_LOG.md` (deferred tables), feature READMEs, `docs/UI_Fixes.md`. Curated 2026-08-05.*
+
+## Idea (parked 2026-10-04): AI-sourced pipeline (identify companies ChatGPT sends you)
+
+Founder asked for the workflow, confidence and a possible USP; parked for later.
+- **Loop:** prompt tracking (mention rate) -> AI referral sessions (GA4 `ai-assistant` channel, added
+  by Google 2026-05-13, plus utm_source=chatgpt.com) -> company identified from IP via a provider API
+  (Snitcher / Dealfront / RB2B for US people) -> list of AI-referred companies + pages viewed -> CRM/Slack.
+- **Competitors (checked 2026-10-04):** Profound (Agent Analytics + GA plugin, revenue per AI engine),
+  Scrunch (agent traffic + AI referrals via CDN), Peec (AI referrals via GA4 + server logs) all stop at
+  sessions/conversions. Visitor-ID tools (RB2B, Warmly, Leadfeeder) identify companies but are not
+  AI-source specific. Did not find anyone joining the two; not proof nobody does.
+- **Big caveat:** works for B2B clients (e.g. OnlineSurvey.ai), NOT for D2C consumers (home/mobile IPs
+  do not resolve to companies). Match rates ~20-40% of company visits; privacy rules (EU consent, DPDP).
+- Gate: decide the Standard to Pro upgrade trigger before any V1.5/V2 build.

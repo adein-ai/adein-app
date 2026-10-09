@@ -11,6 +11,30 @@ import { RunsTable } from "../../RunsTable";
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
+const V2_FAILURE_TEXT: Record<string, string> = {
+  page_type_uncertain: "The cited page type could not be classified confidently.",
+  ownership_unverified: "The page owner could not be verified.",
+  retailer_not_competitor: "The named source is a retailer, not a competitor.",
+  listing_unverified: "The brand's listing on this retailer could not be verified.",
+  not_relevant_to_offering: "The action is not relevant to the brand's offering.",
+  page_match_uncertain: "The match to the brand's own page is uncertain.",
+  no_concrete_action: "No concrete customer action could be supported.",
+  inventory_incomplete: "The site inventory is incomplete.",
+  fetch_blocked: "The page could not be read because fetching was blocked.",
+  sparse_data: "There is not enough scan evidence for this recommendation.",
+};
+
+type AdminGrounding = Partial<Grounding> & { holdDetail?: unknown };
+
+function failureCodes(grounding: AdminGrounding | null): string[] {
+  const failures = grounding?.validation?.failures;
+  return Array.isArray(failures) && failures.length > 0 ? failures.map(String) : ["unknown"];
+}
+
+function failureText(code: string): string {
+  return FAILURE_TEXT[code as keyof typeof FAILURE_TEXT] ?? V2_FAILURE_TEXT[code] ?? code;
+}
+
 export default async function BrandAdminPage({ params }: { params: Promise<{ id: string }> }) {
   const operator = await currentOperator();
   if (!operator) notFound();
@@ -34,6 +58,12 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
   ]);
   const held = heldResult.error ? [] : (heldResult.data ?? []);
   const heldError = heldResult.error ? heldResult.error.message : null;
+  const heldReasonCounts = new Map<string, number>();
+  for (const row of held) {
+    for (const code of failureCodes(row.grounding as AdminGrounding | null)) {
+      heldReasonCounts.set(code, (heldReasonCounts.get(code) ?? 0) + 1);
+    }
+  }
   const inventory = (inventoryResult.data?.inventory ?? null) as { ok?: boolean; reason?: string | null; urls?: unknown[]; notes?: unknown[] } | null;
   const inventoryLine = inventory
     ? `Site inventory ${inventory.ok ? "ok" : `unavailable (${inventory.reason ?? "unknown"})`}, ${Array.isArray(inventory.urls) ? inventory.urls.length : 0} URLs, built ${String(inventoryResult.data?.built_at ?? "").slice(0, 10)}.`
@@ -115,18 +145,34 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
         <div className="hd"><h2>Held recommendations</h2><span className="adm-muted">Failed grounding checks, hidden from the customer</span></div>
         <p className="adm-muted">{inventoryLine}</p>
         {inventoryNotes.map((n) => <p key={n} className="adm-muted">{n}</p>)}
+        {heldReasonCounts.size > 0 ? (
+          <div className="adm-actions" style={{ margin: "10px 0 12px" }} aria-label="Held recommendation counts by reason">
+            {[...heldReasonCounts.entries()]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([code, count]) => (
+                <span className="adm-pill" key={code} title={failureText(code)}>
+                  {code}: {count}
+                </span>
+              ))}
+          </div>
+        ) : null}
+        <div style={{ overflowX: "auto" }}>
         <table className="adm-table">
           <thead><tr><th>Recommendation</th><th>Type</th><th>Why held</th><th>Last seen</th></tr></thead>
           <tbody>
             {held.map((row) => {
-              const g = row.grounding as Partial<Grounding> | null;
-              const failures = Array.isArray(g?.validation?.failures) ? g.validation.failures : [];
+              const g = row.grounding as AdminGrounding | null;
+              const failures = failureCodes(g);
               const reason = g?.inventory?.reason ? ` (inventory: ${g.inventory.reason})` : "";
+              const detail = typeof g?.holdDetail === "string" && g.holdDetail.trim() ? g.holdDetail.trim() : null;
               return (
                 <tr key={String(row.id)}>
                   <td>{String(row.title)}</td>
                   <td className="adm-mono">{String(row.rec_type)}</td>
-                  <td>{(failures.map((f) => FAILURE_TEXT[f] ?? String(f)).join(" ") || "Unknown") + reason}</td>
+                  <td>
+                    <div>{failures.map(failureText).join(" ") + reason}</div>
+                    {detail ? <div className="adm-muted" style={{ marginTop: 4 }}>{detail}</div> : null}
+                  </td>
                   <td className="adm-mono">{String(row.last_seen_at).slice(0, 10)}</td>
                 </tr>
               );
@@ -135,6 +181,7 @@ export default async function BrandAdminPage({ params }: { params: Promise<{ id:
             {!heldError && held.length === 0 && <tr><td colSpan={4} className="adm-muted">No held recommendations.</td></tr>}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="adm-section">

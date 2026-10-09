@@ -13,9 +13,9 @@
 // Market is not a filter anywhere: a workspace scans one market at a time, and rows from before a
 // market change stay in whichever period they fall in.
 //
-// Publication cohorts are pinned by batch and answer id for rows written after the pending migration
-// (supabase/pending/20260915120000_visibility_headline_cohort.sql) is applied. Older published rows
-// are necessarily recomputed; a mismatch is detected, logged and printed in the scope label.
+// Publication cohorts are pinned by batch and answer id for rows written after migration
+// 20260915120000_visibility_headline_cohort. Older published rows cannot be backfilled reliably;
+// they are recomputed, and any mismatch is logged and printed in the scope label.
 import type { PipelineDeps } from "./deps";
 import { isDryRunWorkspace } from "./dry-run";
 import { buildRunSeries, scanBatchRows, settledScheduledBatchRows, toObservations } from "./headline";
@@ -268,7 +268,7 @@ export async function loadReportingScope(
     if (mismatch) {
       console.warn(
         `[reporting-scope] workspace ${workspaceId}: published figure counted ${mismatch.publishedMentioned}/${mismatch.publishedAnalysed}, ` +
-          `recomputed period has ${mismatch.recomputedMentioned}/${mismatch.recomputedAnalysed}. Publication cohort is not stored yet (pending migration).`
+          `recomputed period has ${mismatch.recomputedMentioned}/${mismatch.recomputedAnalysed}. This legacy publication row has no stored cohort.`
       );
     }
     const periodLabel = `Published period, ${dayLabel(currentPublished.periodStart)} to ${dayLabel(currentPublished.periodEnd)}`;

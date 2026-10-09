@@ -4,6 +4,7 @@ import { domainOf } from "@/lib/domain-verification";
 import { normalizeAndValidateWebsite } from "@/lib/net/safe-url";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getWorkspacePlan } from "@/lib/plan";
+import { validateSalesChannels, type SalesChannel } from "@/lib/sales-channels";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { V3_PLAN_LIMITS } from "@/lib/visibility/v3/plans";
 import { NextResponse } from "next/server";
@@ -21,6 +22,11 @@ interface CollectionSettings {
   language: string;
   collectorOptOut: boolean;
   /** false when the columns are missing (v3 migration not applied). */
+  available: boolean;
+}
+
+interface StoredSalesChannels {
+  channels: SalesChannel[];
   available: boolean;
 }
 
@@ -122,6 +128,20 @@ async function readCollectionSettings(
   };
 }
 
+async function readSalesChannels(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  workspaceId: string
+): Promise<StoredSalesChannels> {
+  const { data, error } = await supabase
+    .from("brand_profiles")
+    .select("sales_channels, website_url")
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (error || !data) return { channels: [], available: false };
+  const checked = validateSalesChannels(data.sales_channels, { ownSiteUrl: String(data.website_url ?? "") });
+  return { channels: checked.ok ? checked.value : [], available: true };
+}
+
 export async function GET(request: Request) {
   const ctx = await requireWorkspace(request);
   if ("error" in ctx) return ctx.error;
@@ -143,7 +163,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Brand profile not found" }, { status: 404 });
   }
 
-  const collection = await readCollectionSettings(ctx.supabase, ctx.workspace.workspaceId);
+  const [collection, sales] = await Promise.all([
+    readCollectionSettings(ctx.supabase, ctx.workspace.workspaceId),
+    readSalesChannels(ctx.supabase, ctx.workspace.workspaceId),
+  ]);
 
   return NextResponse.json({
     profile: {
@@ -152,6 +175,8 @@ export async function GET(request: Request) {
       language: collection.language,
       collectorOptOut: collection.collectorOptOut,
       collectionSettingsAvailable: collection.available,
+      salesChannels: sales.channels,
+      salesChannelsAvailable: sales.available,
       brandName: String(data?.brand_name ?? ""),
       websiteUrl: String(data?.website_url ?? ""),
       primaryIndustry: String(data?.primary_industry ?? ""),
@@ -186,6 +211,7 @@ export async function PATCH(request: Request) {
       domainVariations?: unknown;
       markets?: unknown;
       collectorOptOut?: unknown;
+      salesChannels?: unknown;
     } | null;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
@@ -201,11 +227,14 @@ export async function PATCH(request: Request) {
       }
     }
 
-    const { data: current } = await ctx.supabase
+    const { data: current, error: currentError } = await ctx.supabase
       .from("brand_profiles")
       .select("website_url")
       .eq("workspace_id", ctx.workspace.workspaceId)
       .maybeSingle();
+    if (currentError) {
+      return NextResponse.json({ error: "Could not load brand profile" }, { status: 500 });
+    }
 
     const update: Record<string, unknown> = {};
 
@@ -245,7 +274,6 @@ export async function PATCH(request: Request) {
       }
       update.domain_variations = cleanDomainList(body.domainVariations, MAX_VARIATIONS);
     }
-
     let domainReset = false;
     if (body.websiteUrl !== undefined) {
       const raw = String(body.websiteUrl).trim();
@@ -273,6 +301,16 @@ export async function PATCH(request: Request) {
         update.domain_verified_host = null;
         domainReset = true;
       }
+    }
+
+    if (body.salesChannels !== undefined) {
+      const checked = validateSalesChannels(body.salesChannels, {
+        ownSiteUrl: String(update.website_url ?? current?.website_url ?? ""),
+      });
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.error }, { status: 400 });
+      }
+      update.sales_channels = checked.value;
     }
 
     // v3 collection settings. Markets arrive as one list; the first entry is
@@ -322,13 +360,16 @@ export async function PATCH(request: Request) {
       // The collection columns arrive with the v3 migration; a database without
       // it rejects the update and must say so instead of a generic failure.
       const touchedCollection = "market" in update || "collector_opt_out" in update;
+      const touchedSalesChannels = "sales_channels" in update;
       return NextResponse.json(
         {
           error: touchedCollection
             ? "Collection settings are not available on this server yet"
+            : touchedSalesChannels
+              ? "Sales channels are not available on this server yet"
             : "Could not save brand profile",
         },
-        { status: touchedCollection ? 503 : 500 }
+        { status: touchedCollection || touchedSalesChannels ? 503 : 500 }
       );
     }
     // An update matching no row is not a success, never report "Saved".
@@ -343,3 +384,5 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Could not save brand profile" }, { status: 500 });
   }
 }
+
+export const PUT = PATCH;

@@ -53,7 +53,7 @@ answers, 2 mentioned. Overview headline 33.33 = Overview leaderboard 33.33 = Com
   IDs. They can differ if a scheduled batch was still running when the figure was published, or
   analyses were reprocessed afterwards. `loadReportingScope` compares counts, logs a server warning,
   exposes `v3.reportingScope.mismatch`, and prints the mismatch in the scope label. Publications
-  written after the pending migration pin the exact batch and answer IDs instead, so all comparable
+  written after the applied cohort migration pin the exact batch and answer IDs instead, so all comparable
   surfaces read the original published cohort.
 - **Week-over-week** on the leaderboard reads live answers (last 7 days against the 7 before), not
   the cohort, because a single scan or a closed period has no week-over-week.
@@ -61,3 +61,16 @@ answers, 2 mentioned. Overview headline 33.33 = Overview leaderboard 33.33 = Com
   6 answers on 2026-09-14) replaces a 30-answer fresh check as the headline. Tied to the parked
   dry-run rules (full scan every run) and the open question of pausing the daily scan.
 - Legacy (non-v3) workspaces are unchanged: rolling windows.
+
+## Dot & Key follow-up (2026-10-08, read-only)
+
+Dot & Key is paused and its grant is marked as an archived pilot. Its current real-customer scope
+therefore remains the last published period (2026-08-16 through 2026-09-13), backed by a legacy
+headline whose cohort IDs are null. The cards recompute four analysed primary samples in that
+period, while the stored headline recorded two. Later on-demand and scheduled batches are excluded
+by the published-period rule, and no newer headline was published. The production cohort columns
+exist, so this is legacy-row behavior, not a missing migration.
+
+Seven Gemini citations in that current scope are Google redirect wrappers. The Google API adapter
+preserves those wrapper URLs; current Bright Data scopes do not contain them. Fixing API/fallback
+ingestion should resolve or reject opaque wrappers rather than presenting them as destination URLs.
