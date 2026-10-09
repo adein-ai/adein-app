@@ -11,7 +11,7 @@ import type { VisibilitySampleInput } from "@/lib/visibility/types";
 import type { OpportunityCandidate } from "../detectors";
 import { controlFor, TIME_TO_EFFECT } from "../rec-types";
 import { metricFor } from "./measure";
-import type { PageFacts } from "./page-checks";
+import { PAGE_CHECKS_VERSION, type PageFacts } from "./page-checks";
 import { validateGrounding, type Grounding } from "./validate";
 import type { SiteAccess } from "@/lib/net/site-access";
 
@@ -129,7 +129,7 @@ async function buildInventory(
   const pages: StoredInventory["pages"] = {};
   if (previous?.host === host) {
     for (const [url, page] of Object.entries(previous.pages ?? {})) {
-      if (keep.has(url) && validDate(page.fetchedAt) && ageDays(page.fetchedAt, deps.now) < INVENTORY_TTL_DAYS) pages[url] = page;
+      if (keep.has(url) && page.checksVersion === PAGE_CHECKS_VERSION && validDate(page.fetchedAt) && ageDays(page.fetchedAt, deps.now) < INVENTORY_TTL_DAYS) pages[url] = page;
     }
   }
   return { builtAt, host, ok: true, source: found.source, reason: null, urls, pages, overlap: {}, matched: [] };
@@ -167,6 +167,8 @@ export async function groundCandidates(
     }
   }
   const inv = inventory;
+  // Readings made by an older page check are read again rather than trusted.
+  for (const [url, page] of Object.entries(inv.pages ?? {})) if (page.checksVersion !== PAGE_CHECKS_VERSION) delete inv.pages[url];
   if (!inv.ok) notes.push(`Site inventory unavailable (${inv.reason}); affected recommendations are early signals.`);
 
   // Metric, control label, review dates and validation on every detector candidate.

@@ -57,6 +57,15 @@ function page(url: string, html: string, status = 200): CrawledPage {
 }
 const filler = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 
+test("a plain written date near the top counts as a visible date", () => {
+  for (const d of ["JUL 16 2026", "July 16, 2026", "16 July 2026", "2026-07-16", "16/07/2026"]) {
+    const html = `<article><h1>Best Free Survey Tools</h1><p>By Somanshu Singh ${d} · 12 min read</p><p>${filler(100)}</p></article>`;
+    assert.ok(!analyzePage(page(`${B}x`, html), BRAND, [], NOW).findings.includes("no_visible_date"), d);
+  }
+  const undated = `<article><h1>Best Free Survey Tools</h1><p>Version 2026 of our list. ${filler(100)}</p></article>`;
+  assert.ok(analyzePage(page(`${B}y`, undated), BRAND, [], NOW).findings.includes("no_visible_date"));
+});
+
 test("findings on a weak comparison page", () => {
   const html = `<title>10 Best QuestionPro Alternatives</title><article><h1>10 Best QuestionPro Alternatives</h1><p>QuestionPro has a deep feature set. ${filler(100)}</p><script type="application/ld+json">{"@type":"BlogPosting","datePublished":"2026-05-27","dateModified":"2026-05-27"}</script></article>`;
   const f = analyzePage(page(`${B}questionpro-alternative-2026`, html), BRAND, [], NOW);

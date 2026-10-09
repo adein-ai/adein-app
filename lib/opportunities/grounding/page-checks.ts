@@ -24,7 +24,12 @@ export const FINDING_TEXT: Record<FindingId, string> = {
   no_faq_schema: "No FAQPage schema. Add an FAQ section with FAQPage markup.",
 };
 
+/** Bump when a check changes, so page readings made by the old check are read again. */
+export const PAGE_CHECKS_VERSION = 2;
+
 export interface PageFacts {
+  /** PAGE_CHECKS_VERSION the findings were made with (missing on readings before version 2). */
+  checksVersion?: number;
   url: string;
   title: string;
   h1: string;
@@ -75,6 +80,13 @@ function mainText(html: string): string {
 }
 
 /** Main article text, for overlap comparison. */
+// A plain written date near the top ("JUL 16 2026", "16 July 2026", "2026-07-16", "16/07/2026") is a visible date.
+const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?";
+const VISIBLE_DATE = new RegExp(
+  `\\b(?:${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH},?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\/\\d{1,2}\\/\\d{4})\\b`,
+  "i"
+);
+
 export function mainContentText(html: string): string {
   return stripHtml(mainHtml(html));
 }
@@ -98,6 +110,13 @@ function mainHtml(html: string): string {
     html.match(/<main[\s>][\s\S]*?<\/main>/i)?.[0] ??
     html
   );
+}
+
+/** Page text from a little above the H1 to the start of the opening, wherever the byline sits. */
+function aroundH1(html: string, h1: string): string {
+  const full = stripHtml(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " "));
+  const at = h1 ? full.indexOf(h1) : -1;
+  return at < 0 ? "" : full.slice(Math.max(0, at - 400), at + h1.length + 600);
 }
 
 export function brandNamedIn(text: string, brandName: string, aliases: string[] = []): boolean {
@@ -144,6 +163,9 @@ export function analyzePage(
   const head = body.slice(0, 1500);
   const visibleDate =
     /\b(last\s+updated|updated|last\s+reviewed|revised)\b/i.test(head) ||
+    VISIBLE_DATE.test(head) ||
+    // Bylines often sit outside the article body, just above or below the H1.
+    VISIBLE_DATE.test(aroundH1(html, h1)) ||
     /<time[\s>]/i.test(mainHtml(html).slice(0, 6000));
   if (!visibleDate) findings.push("no_visible_date");
 
@@ -170,6 +192,7 @@ export function analyzePage(
 
   const c = extractContentFacts(html);
   return {
+    checksVersion: PAGE_CHECKS_VERSION,
     url: page.url,
     title: page.title,
     h1,
