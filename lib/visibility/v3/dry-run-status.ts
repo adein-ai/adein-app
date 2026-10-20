@@ -1,7 +1,7 @@
 // Daily dry-run status (founder request 2026-09-27): one email at 12:00 UTC saying, per brand,
 // whether today's scan ran, answers per engine, fallbacks used and spend against the caps.
 // Reads only; the send is best-effort and never touches the scan pipeline.
-import { dayOffset, DRY_RUN_ENGINES, dryRunStartDay, isDryRunReason, isDryRunScanDay } from "./dry-run";
+import { dayOffset, DRY_RUN_ENGINES, dryRunStartDay, isDryRunReason, isDryRunScanDay, isManualOnlyReason } from "./dry-run";
 import type { PipelineDeps } from "./deps";
 
 type Db = NonNullable<PipelineDeps["supabase"]>;
@@ -125,7 +125,8 @@ export async function loadDryRunStatus(supabase: Db, now: Date): Promise<{ day: 
   const { data: grants, error } = await supabase.from("entitlements").select("workspace_id, grant_reason");
   if (error) throw new Error(`entitlements unreadable: ${error.code ?? "unknown"}`);
   const ids = ((grants ?? []) as Array<{ workspace_id: string; grant_reason: unknown }>)
-    .filter((g) => isDryRunReason(g.grant_reason))
+    // Manual-only trials have no scan days, so the status email would report every one as missing.
+    .filter((g) => isDryRunReason(g.grant_reason) && !isManualOnlyReason(g.grant_reason))
     .map((g) => String(g.workspace_id));
   const brands: BrandStatus[] = [];
   for (const id of ids) {

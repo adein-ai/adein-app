@@ -4,7 +4,7 @@ import { isCampaignPaused, loadWorkspaceControls } from "./admin-controls";
 import { loadBrandContext } from "./brand-context";
 import { globalSpendGuard } from "./budgets";
 import { isV3EnabledForWorkspace } from "./config";
-import { dayOffset, DRY_RUN_PROMPT_CAP, DryRunPromptCountError, dryRunStartDay, isDryRunScanDay, isDryRunWorkspace } from "./dry-run";
+import { dayOffset, DryRunPromptCountError, dryRunGrant, dryRunPromptCountAllowed, dryRunStartDay, isDryRunScanDay } from "./dry-run";
 import type { EngineId } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { promptHash, utcDay } from "./hash";
@@ -127,8 +127,10 @@ export async function loadWorkspacePrompts(
   // shows the count. strictDryRun (the onboarding scan, which fixes Day 0) turns an unreadable grant
   // into a refusal instead of a normal-plan run; elsewhere a transient read error must not block
   // normal customers, and the scheduler's dry-run branch reads strictly on its own.
-  if (await isDryRunWorkspace(deps.supabase, workspaceId, { strict: options.strictDryRun })) {
-    if (jobs.length !== DRY_RUN_PROMPT_CAP) throw new DryRunPromptCountError(jobs.length);
+  // Manual-only trials (2026-10-21) accept 1 to 20 prompts instead of exactly 20.
+  const grant = await dryRunGrant(deps.supabase, workspaceId, { strict: options.strictDryRun });
+  if (grant.dryRun && !dryRunPromptCountAllowed(jobs.length, grant.manualOnly)) {
+    throw new DryRunPromptCountError(jobs.length, grant.manualOnly);
   }
   return jobs;
 }
@@ -162,7 +164,10 @@ export async function planScheduledBatches(now: Date, deps: PipelineDeps): Promi
       // Dry-run brands (founder call 2026-09-27): every prompt, only on Days 2-12 (even) after Day 0.
       let promptJobs: PromptJob[];
       let slice: number;
-      if (await isDryRunWorkspace(supabase, workspaceId, { strict: true })) {
+      const grant = await dryRunGrant(supabase, workspaceId, { strict: true });
+      if (grant.dryRun) {
+        // Manual-only trials never scan on a schedule: onboarding and Run Now only.
+        if (grant.manualOnly) continue;
         const startDay = await dryRunStartDay(supabase, workspaceId);
         if (!startDay) continue;
         const offset = dayOffset(startDay, day);

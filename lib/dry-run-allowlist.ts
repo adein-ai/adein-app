@@ -21,8 +21,19 @@ export function entitlementReplaceable(existing: { source: string | null } | nul
   return !existing || existing.source !== "stripe";
 }
 
-export function dryRunGrantReason(email: string): string {
-  return `dry-run allowlist ${email}`;
+/** Allow-list marker (2026-10-21): an "addons" entry that makes the grant manual-only. It is
+    stripped before the addons reach the entitlement. */
+export const MANUAL_ONLY_ADDON = "manual-only";
+
+export function dryRunGrantReason(email: string, manualOnly = false): string {
+  return manualOnly ? `dry-run manual-only allowlist ${email}` : `dry-run allowlist ${email}`;
+}
+
+/** The entitlement addons and grant mode for an allow-list row. */
+export function allowlistGrantShape(addons: unknown): { addons: unknown[]; manualOnly: boolean } {
+  const list = Array.isArray(addons) ? addons : ["claude"];
+  const manualOnly = list.includes(MANUAL_ONLY_ADDON);
+  return { addons: list.filter((a) => a !== MANUAL_ONLY_ADDON), manualOnly };
 }
 
 /**
@@ -56,15 +67,16 @@ export async function applyDryRunAllowlistGrant(
   if (existingError || !entitlementReplaceable(existing as { source: string | null } | null)) return false;
 
   const stamp = now.toISOString();
+  const shape = allowlistGrantShape(row.addons);
   const { error: grantError } = await supabase.from("entitlements").upsert(
     {
       workspace_id: workspaceId,
       plan: "standard",
       source: "manual",
       access_state: "active",
-      addons: Array.isArray(row.addons) ? row.addons : ["claude"],
+      addons: shape.addons,
       trial_ends_at: row.trial_ends_at,
-      grant_reason: dryRunGrantReason(email),
+      grant_reason: dryRunGrantReason(email, shape.manualOnly),
       granted_by: "dry-run allowlist",
       granted_at: stamp,
     },

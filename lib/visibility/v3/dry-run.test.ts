@@ -128,3 +128,36 @@ test("the onboarding scan refuses when the grant cannot be read; a normal Run No
   await assert.rejects(loadWorkspacePrompts(ws, "standard", h.deps, { strictDryRun: true }), /entitlement unreadable/);
   assert.equal((await loadWorkspacePrompts(ws, "standard", h.deps)).length, 20);
 });
+
+test("a manual-only trial is never scheduled, on any day after its onboarding scan", async () => {
+  const { h, ws } = setup("dry-run manual-only allowlist trial@example.com", "2026-09-28");
+  for (let d = 0; d <= 12; d++) {
+    const day = new Date(Date.UTC(2026, 8, 28 + d)).toISOString().slice(0, 10);
+    assert.equal((await planFor(h, ws, `${day}T06:05:00.000Z`)).length, 0, `nothing planned on ${day}`);
+  }
+});
+
+test("a manual-only trial scans 1 to 20 prompts; 0 or 21 are refused", async () => {
+  const { loadWorkspacePrompts } = await import("./scheduler.ts");
+  const { DryRunPromptCountError, isManualOnlyReason } = await import("./dry-run.ts");
+  assert.equal(isManualOnlyReason("dry-run manual-only allowlist a@b.c"), true);
+  assert.equal(isManualOnlyReason("dry-run allowlist a@b.c"), false);
+  assert.equal(isDryRunReason("dry-run manual-only allowlist a@b.c"), true);
+  const texts = (n: number) => Array.from({ length: n }, (_, i) => `distinct prompt number ${i + 1}`);
+  const h = makeHarness({ overrides: { getWorkspacePlan: async () => "standard" } });
+  const make = (n: number) => {
+    const ws = seedWorkspace(h.db, { prompts: texts(n) });
+    h.db.rows("entitlements").find((r) => r.workspace_id === ws)!.grant_reason = "dry-run manual-only allowlist t@e.st";
+    return ws;
+  };
+  for (const n of [1, 15, 20]) assert.equal((await loadWorkspacePrompts(make(n), "standard", h.deps)).length, n);
+  await assert.rejects(loadWorkspacePrompts(make(21), "standard", h.deps), (err: unknown) => err instanceof DryRunPromptCountError && /between 1 and 20/.test(err.message));
+});
+
+test("Run Now on a manual-only trial with 15 prompts is accepted", async () => {
+  const { enqueueOnDemandBatch } = await import("./on-demand.ts");
+  const fifteen = Array.from({ length: 15 }, (_, i) => `manual trial prompt ${i + 1}`);
+  const { h, ws } = setup("dry-run manual-only allowlist t@e.st", null, fifteen);
+  const result = await enqueueOnDemandBatch({ workspaceId: ws, kind: "onboarding", requestedBy: "u1" }, h.deps);
+  assert.equal(result.ok, true);
+});
