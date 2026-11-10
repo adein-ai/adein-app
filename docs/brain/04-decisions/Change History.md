@@ -1,5 +1,12 @@
 # Change History
 
+## 2026-11-10: dependency security fixes (branch `security/deps-2026-11`)
+
+- adein-final: Next.js 16.4.0 → 16.4.6 (critical advisory), plus `npm audit fix` (zod). 9 → 7 issues left, all moderate, in typescript-eslint's minimatch. It is dev-only lint tooling, and its latest release still includes the vulnerable version.
+- adein-website: Next.js 16.4.6, puppeteer-core and zod via `npm audit fix`. 4 → 0.
+- adein-lp-react: vite and body-parser via `npm audit fix`; @lhci/cli 0.15 → 0.16; `basic-ftp` pinned to ^6.2.6 through npm overrides. 26 → 4, all moderate, in the eslint 10 / minimatch dev chain. The only offered fix is a downgrade to eslint 9.
+- Checked: tsc, tests and next/vite builds pass. Lint results are identical to main in both linted repos; those problems existed before these changes.
+
 ## 2026-11-10: product renamed ClerAEO → Adein (branch `rename/adein`, not committed or deployed)
 
 - Name: **Adein** inside the app (no suffix); **Adein AI** on the marketing site, with "AI" in the teal accent. Every earlier entry in this vault that says ClerAEO was rewritten to say Adein in the same pass; the product was called ClerAEO before this date.
