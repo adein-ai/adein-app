@@ -24,12 +24,12 @@ Non-branded top-10 Google positions for 18 priority searches, India first, US se
 ## DONE
 
 ### Website and tracking (Claude, 2026-10-01 to 2026-10-04, live)
-- Google Search Console verified (DNS TXT, domain property); now owned by contact@cleraeoai.com AND personal Gmail (two TXT records, keep both).
+- Google Search Console verified (DNS TXT, domain property); now owned by contact@adein.ai AND personal Gmail (two TXT records, keep both).
 - Bing Webmaster Tools verified; sitemap submitted (46 URLs, last crawl 2026-09-28, success).
 - IndexNow live: key file `/a0f4612f3a3da7b6751453fa1a0ffd23.txt`, `node scripts/indexnow.mjs` (first run 202, 46 URLs). Commit `08c322b`.
 - GA4 live: `G-0KLD8WYVQE`, SPA page views, events `scan_complete` and `generate_lead` (lead_source `free_scan` | `demo_request`); privacy policy updated (effective 2026-10-02). Commits `a77920a`, `28637ff`.
 - Calendly: demo form success links to `https://calendly.com/cleraeoai/30min`; demo copy says 30 minutes. Commit `5e34ac3`.
-- Email: Google Workspace on cleraeoai.com, main mailbox contact@, aliases hello@ team@ support@; MX, SPF, DKIM (authenticating), DMARC live.
+- Email: Google Workspace on adein.ai, main mailbox contact@, aliases hello@ team@ support@; MX, SPF, DKIM (authenticating), DMARC live.
 
 ### Research and planning (Claude, 2026-10-05)
 - Live technical audit (12 findings, in [[SEO Handoff for Codex]]), keyword/SERP research, free-tool survey.
@@ -90,7 +90,7 @@ All in `docs/seo/content-package-2026-10/`:
 - 2026-10-01 to 04: GSC/Bing confirmed, IndexNow, GA4 + events, Calendly, Workspace email.
 - 2026-10-05: audit, plan, roles, Codex handoff, content package v1, engine count 7.
 - 2026-10-06: methodology shortened, 50-brand claim restriction, consolidation decided, pages 5 to 10 drafted, this status page.
-- 2026-10-06: Codex "Add technical SEO foundation" LIVE on cleraeoai.com (commit `0613dec`, cleraeo-lp-react main).
+- 2026-10-06: Codex "Add technical SEO foundation" LIVE on adein.ai (commit `0613dec`, cleraeo-lp-react main).
   First push `836bb45` was Blocked by Vercel (author email not on GitHub account); recommitted as
   `285291664+Rusty29-Pipelined@users.noreply.github.com`. Live check by Claude: JSON-LD (Organization, WebSite,
   SoftwareApplication, FAQPage), canonical, real 404, `/first-scan` 301 to `/free-scan`, all 46 sitemap URLs 200,

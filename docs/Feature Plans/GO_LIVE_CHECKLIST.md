@@ -62,10 +62,10 @@ Set all of them for the **Production** environment.
 
 ## Step 3 — Domain (5 min + DNS propagation)
 
-1. Vercel → Settings → Domains → add `cleraeoai.com` **and** `www.cleraeoai.com`
+1. Vercel → Settings → Domains → add `adein.ai` **and** `www.adein.ai`
 2. Point DNS at your registrar per Vercel's instructions (A record for apex,
    CNAME for www)
-3. Pick one canonical — the site's metadata uses the **apex** (`cleraeoai.com`),
+3. Pick one canonical — the site's metadata uses the **apex** (`adein.ai`),
    so set `www` to redirect to apex, not the other way round
 
 ---
@@ -79,7 +79,7 @@ Set all of them for the **Production** environment.
 - [ ] `/compare/cleraeo-vs-profound`
 - [ ] **Submit the free-scan form** → confirm a row appears in Supabase
       `waitlist_emails` with `source = 'first_scan'`
-- [ ] `/robots.txt` and `/sitemap.xml` resolve and reference `cleraeoai.com`
+- [ ] `/robots.txt` and `/sitemap.xml` resolve and reference `adein.ai`
 - [ ] Paste the URL into Slack → OG card renders
 
 ---
@@ -90,8 +90,8 @@ Set all of them for the **Production** environment.
 the goal of appearing when someone asks for the best AEO tools, this single step
 outweighs everything else here.
 
-1. bing.com/webmasters → add `cleraeoai.com` → verify → submit
-   `https://cleraeoai.com/sitemap.xml` → request indexing on `/`,
+1. bing.com/webmasters → add `adein.ai` → verify → submit
+   `https://adein.ai/sitemap.xml` → request indexing on `/`,
    `/resources/best-aeo-tools-2026`, `/compare`, `/glossary`
 2. Google Search Console → same
 3. Entity consistency pass (LinkedIn, Crunchbase, G2, X) — exact wording in

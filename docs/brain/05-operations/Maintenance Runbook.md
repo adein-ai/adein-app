@@ -65,7 +65,7 @@ Two independent layers watch the live marketing site, and they cover different f
   a scan returning nonsense, a header that got dropped.
 - **UptimeRobot**, 5-minute interval, added 2026-08-12. This catches *availability*, which the
   health check cannot: a twice-daily job would leave an outage unnoticed for hours. Monitors
-  `https://cleraeoai.com` and — add this if it is not there yet — `https://cleraeoai.com/free-scan`,
+  `https://adein.ai` and — add this if it is not there yet — `https://adein.ai/free-scan`,
   because the homepage is static and can serve a healthy 200 while the scan API is down.
   Ignore UptimeRobot's "Unlock Domain and SSL" and 60-second-check prompts; those are paid
   upsells and the certificate renews automatically through Vercel.

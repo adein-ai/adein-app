@@ -16,7 +16,7 @@ category, the answer named four brands and nobody had any way to know whether th
 Most tools I tried put the brand name into the question, which makes the AI far more likely to mention it. Adein
 asks the way a buyer asks, stores every answer, and measures mentions over repeated scans because answers change
 from one run to the next.
-What I would love feedback on: [one specific question]. Free audit at cleraeoai.com/free-scan.
+What I would love feedback on: [one specific question]. Free audit at adein.ai/free-scan.
 [CONFIRM founder name/anonymity choice]
 
 ## Assets checklist

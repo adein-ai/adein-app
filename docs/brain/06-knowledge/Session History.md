@@ -73,7 +73,7 @@ a deliberate trust differentiator. → [[Visibility Score]]
 
 ## Phase 6 — Website and go-to-market (2026-07-27 → 08-05)
 
-cleraeoai.com content and SEO, positioned to rank for AEO-tool queries *and* be citable by the
+adein.ai content and SEO, positioned to rank for AEO-tool queries *and* be citable by the
 LLMs themselves. In parallel: the Adein content agent skill (LinkedIn/tweets/carousels/video),
 a mascot concept ("Adein", inspired by orbi_the_alien) for B2B engagement, and outreach work.
 → [[Marketing Site]]

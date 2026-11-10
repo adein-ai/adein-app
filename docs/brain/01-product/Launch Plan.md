@@ -58,7 +58,7 @@ external account setup. See [[Current Status]].
 
 The public `/ai-readiness` check is the lead magnet: no auth, nothing stored, static checks
 only, zero LLM cost, rate-limited. It scored a real brand 46/100 with 16 AI crawlers blocked —
-a strong conversion hook. Plus SEO content on cleraeoai.com — see [[Marketing Site]].
+a strong conversion hook. Plus SEO content on adein.ai — see [[Marketing Site]].
 
 ---
 *Sources: `DECISION_LOG.md` (FR-9, FR-11, FR-13), `docs/UI_Fixes.md`, `docs/Feature Plans/LAUNCH_OUTREACH_AND_SEO_OPS.md`. Curated 2026-08-05.*

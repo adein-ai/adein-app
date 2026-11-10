@@ -23,16 +23,16 @@ Target: dry run done 2026-10-11, fixes shipped late October, first paying brand 
 
 ## 1. Email on the domain (URGENT, planned 2026-10-03)
 
-**Problem found 2026-10-02:** cleraeoai.com has **no MX record**, so it cannot receive mail. The
-site shows `hello@cleraeoai.com` in three places; anything sent there bounces. Resend sending
-(from `send.cleraeoai.com`) works, receiving does not.
+**Problem found 2026-10-02:** adein.ai has **no MX record**, so it cannot receive mail. The
+site shows `hello@adein.ai` in three places; anything sent there bounces. Resend sending
+(from `send.adein.ai`) works, receiving does not.
 
 - [x] Google Workspace, Business Starter, one user (check current India price at signup)
-- [x] Mailbox `tejanshu@cleraeoai.com`; free aliases `sales@`, `hello@`, `support@`
+- [x] Mailbox `tejanshu@adein.ai`; free aliases `sales@`, `hello@`, `support@`
 - [x] GoDaddy DNS: Google MX, DKIM, root SPF `v=spf1 include:_spf.google.com ~all`, DMARC
 - [x] Claude verified DNS (MX, SPF, DKIM, DMARC). Actual mailbox: contact@ with aliases hello@ team@ support@.
 - [ ] Founder test delivery to hello@ + Show original check
-- Rule: no cold outreach from cleraeoai.com. At volume, use a separate domain (e.g. getcleraeo.com).
+- Rule: no cold outreach from adein.ai. At volume, use a separate domain (e.g. getadein.com).
 
 ## 2. Social pages (planned 2026-10-03)
 
@@ -86,7 +86,7 @@ queries, AI referrals (ChatGPT, Perplexity, Copilot, Gemini), leads by source.
 ## 5. After the dry run (from 2026-10-11)
 
 - Technical SEO: browser title on SPA page change, IndexNow on every deploy, GSC indexing requests,
-  run Adein on cleraeoai.com as a case study
+  run Adein on adein.ai as a case study
 - Existing post-dry-run list (Latest Feature Changes, evidence-based recommendations, Calendly)
 - **Free signups: decide the model first.** Conflicts with the locked "hard paywall, no
   self-serve trial" ([[Pricing and Plans]]) and "design partners, not self-serve" ([[Launch Plan]]);

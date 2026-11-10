@@ -15,7 +15,7 @@ import { folderFor, parseAccountsJson, validateAccounts } from "./accounts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
-const BASE = process.env.BASE_URL || "https://app.cleraeoai.com";
+const BASE = process.env.BASE_URL || "https://app.adein.ai";
 
 function loadAccounts() {
   if (process.env.DRYRUN_ACCOUNTS) return parseAccountsJson(process.env.DRYRUN_ACCOUNTS);

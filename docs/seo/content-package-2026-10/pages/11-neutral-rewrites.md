@@ -103,7 +103,7 @@ tool: an 8-point checklist" (link).
 ## How we checked
 We read each vendor's public pricing page on 6 October 2026. We did not test the products ourselves, so features are
 as each vendor describes them. Prices are monthly billing unless stated and may change. Spotted an error? Email
-hello@cleraeoai.com and we will correct it. We re-check this page every quarter.
+hello@adein.ai and we will correct it. We re-check this page every quarter.
 
 **FAQs**
 - **How much does Peec AI cost?** Peec AI lists Starter at $95, Pro at $245 and Advanced at $495 per month, with
@@ -197,7 +197,7 @@ movements can be chance. Ask each vendor how many answers a number rests on and 
 ## How we checked
 We read each vendor's public pricing or product page on 6 October 2026 and did not test the products ourselves.
 Prices are monthly billing unless stated. Tools we could not verify that day are left out. Corrections:
-hello@cleraeoai.com. We re-check this page every quarter.
+hello@adein.ai. We re-check this page every quarter.
 
 **FAQs**
 - **What is the best AI visibility tool?** There is no single best one. The tools differ in how you buy them, which

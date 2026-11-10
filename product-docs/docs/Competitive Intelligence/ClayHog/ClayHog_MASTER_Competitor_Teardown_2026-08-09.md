@@ -263,7 +263,7 @@ Effort: S = days, M = 1–2 wk, L = 3+ wk. Rule #7 tags: **[FREE-ish]** = cheap 
 |---|---|---|---|---|---|
 | A1 | **Upgrade /free-scan to 9-section parity+**: per-section scores + letter grade, severity-tagged issues (MEDIUM/LOW), passed-checks list, **site-type detection → tailored schema recs** (Shopify→Product/Offer/AggregateRating), per-engine readiness bars | D1–9 | M | FREE-ish | Deterministic checks, no LLM tokens (theirs runs token-free too). Direct answer to being outplayed at top-of-funnel |
 | A2 | **Passage-level citability scorer** in free scan: weakest/strongest passages, sub-metrics (answer-block quality, self-containment, structural readability, statistical density, uniqueness) | D9 | M | FREE-ish | Their most impressive free feature; deterministic heuristics; huge "wow" per compute-dollar |
-| A3 | llms.txt + llms-full.txt on cleraeoai.com + **"Ask AI about Adein"** deep-links (5 engines) | A | S | FREE-ish | Hours of work; category-native credibility |
+| A3 | llms.txt + llms-full.txt on adein.ai + **"Ask AI about Adein"** deep-links (5 engines) | A | S | FREE-ish | Hours of work; category-native credibility |
 | A4 | Public changelog page | A | S | FREE-ish | Proof-of-life pre-launch |
 | A5 | Brand-presence checks in free scan (About/press links, review platforms, social graph, sameAs) | D8 | S | FREE-ish | Pure HTML parsing |
 

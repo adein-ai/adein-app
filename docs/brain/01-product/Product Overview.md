@@ -4,7 +4,7 @@
 inside AI assistant answers, explains why, tells the brand what to fix, and then measures what
 moved after they shipped the fix.
 
-Public name: **Adein AI** · domain **cleraeoai.com** · see [[Marketing Site]].
+Public name: **Adein AI** · domain **adein.ai** · see [[Marketing Site]].
 
 ## The loop (this is the product)
 

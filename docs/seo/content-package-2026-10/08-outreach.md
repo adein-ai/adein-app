@@ -45,7 +45,7 @@ answers are built. Two recent findings: [..]. Available on short notice.
 **Template A: expert explanation**
 [Answer the exact question in the first sentence.] [One specific example or observation, dated.] [One practical
 step the reader can take.] [One caveat.]
-[Name], founder, Adein (AI search visibility). cleraeoai.com
+[Name], founder, Adein (AI search visibility). adein.ai
 
 **Template B: data point**
 From our scans of [N] buyer questions across ChatGPT, Gemini, Perplexity and Claude ([dates], India market):

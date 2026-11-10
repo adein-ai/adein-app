@@ -332,7 +332,7 @@ export function BillingPanel() {
                     </button>
                   </td>
                   <td>
-                    <a className="st-btn" href="mailto:hello@cleraeo.com?subject=Studio%2FAgency%20plan">Contact us</a>
+                    <a className="st-btn" href="mailto:hello@adein.ai?subject=Studio%2FAgency%20plan">Contact us</a>
                   </td>
                 </tr>
               ) : null}

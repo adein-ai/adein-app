@@ -7,7 +7,7 @@ All features below must be live at submission time. [CONFIRM] items before submi
 ## Master copy
 
 - **Name:** Adein
-- **URL:** https://cleraeoai.com
+- **URL:** https://adein.ai
 - **Tagline (60):** See what AI assistants say about your brand
 - **Category:** AI search visibility / Generative engine optimization (GEO) / Brand monitoring
 - **Short (155):** Adein measures whether ChatGPT, Gemini, Perplexity, Claude and Google's AI answers name your brand when buyers ask for recommendations, against the competitors you choose.
@@ -36,7 +36,7 @@ All features below must be live at submission time. [CONFIRM] items before submi
   readiness audit.
 - **Pricing field:** "Contact for pricing" until plans are public. [CONFIRM: do not list $29/$89 until live]
 - **Logo:** `assets/profile-pics/cleraeo-mark-1024.png`; banner: Orbit lockup (dark).
-- **Contact:** hello@cleraeoai.com
+- **Contact:** hello@adein.ai
 
 ## Per-platform notes
 

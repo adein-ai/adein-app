@@ -11,7 +11,7 @@ Your job is to produce a complete, granular teardown of the product **from the i
 
 ## Who I am and why this matters
 
-I am the founder of **Adein** (`cleraeoai.com`), a competing Answer Engine Optimization
+I am the founder of **Adein** (`adein.ai`), a competing Answer Engine Optimization
 product, currently pre-launch and feature-complete. ClayHog is our closest new competitor:
 cheap, broad, ~7 months live, bootstrapped, shipping every 2–4 weeks. This is standard
 competitive product research on a paid trial I signed up for legitimately.

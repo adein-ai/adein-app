@@ -10,7 +10,7 @@
 
 **Start with `HANDOFF-2026-09-27.md` at the repo root.** Supersedes the 2026-09-19 six-brand entry below.
 
-**Production now:** `main` = `1d83c24` (parallel engines + onboarding allows 25 prompts), live and Ready on Vercel. The app is served at **`app.cleraeoai.com`**; `cleraeo-final.vercel.app` 307-redirects there; preview deployments sit behind Vercel SSO.
+**Production now:** `main` = `1d83c24` (parallel engines + onboarding allows 25 prompts), live and Ready on Vercel. The app is served at **`app.adein.ai`**; `cleraeo-final.vercel.app` 307-redirects there; preview deployments sit behind Vercel SSO.
 
 **Dry run, as agreed with the founder (2026-09-26/27):**
 - **7 brands**, 25 prompts each, 4 engines (ChatGPT, Gemini, Perplexity, Claude), no plan limits.
@@ -320,7 +320,7 @@ day-one banners, ultrawide cap, score-breakdown strip). Detail in [[Change Histo
 | **Live GA4 E2E** | Google Cloud service account + `GA4_SERVICE_ACCOUNT_JSON` | Tejanshu |
 | **Reddit source in discovery** | Free Reddit OAuth app (~2 min), else degrades gracefully | Tejanshu |
 | **Google Ads volume anchor** | MCC account + developer token (days–weeks approval) | unassigned — see [[Open Questions]] |
-| **Marketing site** | LIVE in the new design on cleraeoai.com (`cleraeo-lp-react`); old repo is backend only — see [[Marketing LP React Site]] | done |
+| **Marketing site** | LIVE in the new design on adein.ai (`cleraeo-lp-react`); old repo is backend only — see [[Marketing LP React Site]] | done |
 | **End-to-end proof of live scan feed** | Deferred to the first dry-run scan | with the dry run |
 | Spacing / density pass | Open UI item | — |
 

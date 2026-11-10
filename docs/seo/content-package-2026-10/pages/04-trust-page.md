@@ -4,7 +4,7 @@
 - **Purpose:** E-E-A-T and entity consistency. Gives Google and AI engines one authoritative description of Adein.
 - **Title (44):** About Adein | AI Search Visibility, India
 - **Meta (140):** Who builds Adein, why it exists, where it is based, and how to reach us. An AI search visibility product built in India.
-- **Schema:** AboutPage + Organization (name, url, logo, sameAs = every official profile, contactPoint hello@cleraeoai.com, foundingDate [CONFIRM], address/areaServed [CONFIRM]).
+- **Schema:** AboutPage + Organization (name, url, logo, sameAs = every official profile, contactPoint hello@adein.ai, foundingDate [CONFIRM], address/areaServed [CONFIRM]).
 - **Founder constraint:** the founder prefers not to use their real name publicly (email display name decision
   2026-10-03). Two versions below; founder picks.
 
@@ -43,7 +43,7 @@ page with real activity partly compensates.
 
 - Name: Adein [CONFIRM legal/trade name once Udyam is done]
 - Based in: [City], India [CONFIRM]
-- Contact: hello@cleraeoai.com
+- Contact: hello@adein.ai
 - Official profiles: [LinkedIn] [X] [Instagram] [YouTube] (add when claimed)
 
 ## What we will not do

@@ -269,7 +269,7 @@ export function BillingPanel() {
                   <li>✓ Multiple brands per account</li>
                   <li>✓ Everything in Pro, per brand</li>
                 </ul>
-                <a className="dash-btn" href="mailto:hello@cleraeo.com?subject=Studio%2FAgency%20plan">
+                <a className="dash-btn" href="mailto:hello@adein.ai?subject=Studio%2FAgency%20plan">
                   Contact us
                 </a>
               </div>

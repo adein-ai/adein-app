@@ -2,7 +2,7 @@
 
 Prepared 2026-10-05. Draft for founder approval. Nothing here is published.
 
-**Evidence labels used:** **[GSC]** = cleraeoai.com Search Console, last 3 months (read 2026-10-05).
+**Evidence labels used:** **[GSC]** = adein.ai Search Console, last 3 months (read 2026-10-05).
 **[SERP]** = live Google results checked 2026-10-05 by research agent. **[EST]** = judgement, not measured.
 No search volumes are quoted: free tools give ranges only, and the founder has not chosen a volume source.
 

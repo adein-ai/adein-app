@@ -721,7 +721,7 @@ children.push(...code(
   '    return {"skipped": True, "reason": "robots.txt disallow"}\n' +
   '\n' +
   '# Rate limit per domain: 1 req/sec by default\n' +
-  '# User-Agent: Adein-Audit/1.0 (+https://cleraeo.com/bot)'
+  '# User-Agent: Adein-Audit/1.0 (+https://adein.ai/bot)'
 ));
 
 children.push(pagebreak());

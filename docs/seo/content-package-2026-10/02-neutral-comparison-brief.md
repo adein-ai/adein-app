@@ -19,7 +19,7 @@ attack competitors.
 5. **Same table rows for every tool, including Adein.** Adein's row follows the same rules (only live features).
 6. **No winner.** End with "which fits which team" by need: enterprise depth, agency reporting, budget, Indian
    market prompts.
-7. **Methodology box:** what we checked, how, and the date; "corrections welcome at hello@cleraeoai.com".
+7. **Methodology box:** what we checked, how, and the date; "corrections welcome at hello@adein.ai".
 8. **Re-verify every quarter**; show "Last verified: [date]".
 
 ## Structure

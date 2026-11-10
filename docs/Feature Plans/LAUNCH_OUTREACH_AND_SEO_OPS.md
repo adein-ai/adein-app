@@ -11,15 +11,15 @@ Ordered by impact. Item 1 matters more than the rest combined for ChatGPT specif
 
 ### 1. Bing Webmaster Tools — 15 min ⚠️ HIGHEST PRIORITY
 ChatGPT's browsing runs on **Bing's index**. Every founder submits to Google and forgets Bing. For ChatGPT retrieval, Bing *is* the index.
-- Go to bing.com/webmasters → add `cleraeoai.com`
+- Go to bing.com/webmasters → add `adein.ai`
 - Verify (DNS TXT record, or import from Google Search Console once that exists)
-- Submit `https://cleraeoai.com/sitemap.xml`
+- Submit `https://adein.ai/sitemap.xml`
 - Use **URL Inspection → Request Indexing** on: `/`, `/resources/best-aeo-tools-2026`, `/compare`, `/glossary`
 
 ### 2. Google Search Console — 15 min
-- search.google.com/search-console → add domain property `cleraeoai.com`
+- search.google.com/search-console → add domain property `adein.ai`
 - Verify via DNS TXT
-- Submit `https://cleraeoai.com/sitemap.xml`
+- Submit `https://adein.ai/sitemap.xml`
 - Request indexing on the same four URLs
 
 ### 3. Entity consistency — 30 min
@@ -28,7 +28,7 @@ This is the single highest-leverage *training-side* action, and it's the exact f
 > **Name:** Adein AI
 > **One-liner:** Adein AI tracks how AI answer engines describe and rank your brand, tells you what to fix, and measures whether the fix moved the number.
 > **Category:** Answer Engine Optimization (AEO) / AI search visibility
-> **URL:** https://cleraeoai.com
+> **URL:** https://adein.ai
 
 Apply to: LinkedIn company page · Crunchbase · X/Twitter bio · GitHub org · G2 vendor profile · Capterra · Product Hunt · any directory.
 
@@ -72,7 +72,7 @@ Known publishers running roundups in this category (verify current before sendin
 > Happy to set you up with a free Pro account to try it, no strings. And if it isn't a fit for the piece, no hard feelings — I'd still value a sentence on what you'd need to see.
 >
 > {your name}
-> {your title}, Adein AI · cleraeoai.com
+> {your title}, Adein AI · adein.ai
 
 ### Template B — the "we wrote one too" angle
 

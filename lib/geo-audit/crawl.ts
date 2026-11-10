@@ -8,7 +8,7 @@ import type { CrawledPage } from "./types";
 const FETCH_TIMEOUT_MS = 8_000;
 // We identify ourselves, like SiteAuditBot (Semrush) and AhrefsSiteAudit, so site
 // owners can see and control us in robots.txt (lib/net/site-access.ts).
-const UA = "Mozilla/5.0 (compatible; AdeinBot/1.0; +https://cleraeoai.com)";
+const UA = "Mozilla/5.0 (compatible; AdeinBot/1.0; +https://adein.ai)";
 
 export type CrawlUrlPolicy = (url: string) => boolean;
 

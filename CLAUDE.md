@@ -6,7 +6,7 @@ Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 
 ## The marketing site does NOT deploy from this repo
 
-The public site (still at `cleraeoai.com` until the Adein domain is live) is two other private
+The public site (still at `adein.ai` until the Adein domain is live) is two other private
 repos: the pages come from **`Rusty29-Pipelined/cleraeo-lp-react`** (local: `../cleraeo-lp-react`),
 and **`Rusty29-Pipelined/cleraeo-website`** (local: `../cleraeo-website`) is now only its backend
 (free audit API, lead endpoint, robots/sitemap/llms.txt). The `app/(marketing)/` tree still

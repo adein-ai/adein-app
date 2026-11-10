@@ -56,7 +56,7 @@ verification status, code paths and screenshots.
 | [[AI Insights and Traffic]] | Presence score + GA4 "AI drove X visits" |
 | [[Billing and Entitlements]] | Stripe, access states, capability gating |
 | [[Workspace Hub]] | Brand, Team, Billing, Integrations |
-| [[Marketing Site]] | cleraeoai.com — public site + /ai-readiness magnet |
+| [[Marketing Site]] | adein.ai — public site + /ai-readiness magnet |
 | [[Marketing LP React Site]] | LIVE at cleraeo-lp-react.vercel.app — React/Vite LP, dark+light, 4 pages |
 
 ## Architecture

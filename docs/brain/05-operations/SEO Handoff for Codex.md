@@ -35,11 +35,11 @@
 - **Repo:** GitHub `Rusty29-Pipelined/cleraeo-lp-react` (private), local `~/Cleraeo AI/ClerAEO LP React`.
   Vite + React SPA, prerendered per route by `scripts/prerender.mjs` (title/meta/JSON-LD per route).
   Build: `npm run build`. 47 prerendered routes.
-- **Hosting:** Vercel project `cleraeo-lp-react` serves `cleraeoai.com` (www 308 to apex).
+- **Hosting:** Vercel project `cleraeo-lp-react` serves `adein.ai` (www 308 to apex).
   `vercel.json` holds security headers (strict CSP) and rewrites.
 - **Proxied to backend project `cleraeo-website`:** `/api/*`, `/robots.txt`, `/llms.txt`, `/sitemap.xml`, `/icon.svg`.
   So robots, sitemap and llms.txt are edited in the `cleraeo-website` repo, not here.
-- **The app** (`app.cleraeoai.com`, project `cleraeo-final`) is separate. Do not touch it.
+- **The app** (`app.adein.ai`, project `cleraeo-final`) is separate. Do not touch it.
 - **Analytics:** GA4 `G-0KLD8WYVQE` via `public/ga.js`; SPA page_view in `src/App.jsx`; events `scan_complete`,
   `generate_lead` (lead_source `free_scan` | `demo_request`). CSP already allows googletagmanager / google-analytics.
 - **IndexNow:** key file `public/a0f4612f3a3da7b6751453fa1a0ffd23.txt`; `node scripts/indexnow.mjs` submits the

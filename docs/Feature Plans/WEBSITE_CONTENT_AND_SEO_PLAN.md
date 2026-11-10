@@ -323,6 +323,6 @@ Posts 10–12 are the differentiated ones — nobody else can write them, and #1
 | 1 | Legal entity name, registered address, support email | Only you have this |
 | 2 | Real customer names + written consent, or confirm the wall stays placeholder to launch | Your call |
 | 3 | Calendly link `calendly.com/cleraeo/demo` — is it live? | Verify |
-| 4 | Canonical domain (assuming `cleraeo.com`) | Confirm |
+| 4 | Canonical domain (assuming `adein.ai`) | Confirm |
 | 5 | Hold the site until Perplexity + Gemini ship, or launch honest at two engines? | Your call — plan assumes launch at two |
 | 6 | Newsletter "Citation Brief" needs an email path that doesn't exist | Build or disable |

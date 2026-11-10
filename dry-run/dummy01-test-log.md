@@ -19,7 +19,7 @@ Baseline before test: 3 users / 3 workspaces (Minimalist, Avvatar Protein, Acme 
 
 ## dummy03 (2026-09-03, Dot & Key full rerun)
 - Marketing surface removed from the app in commit `ced03c5`; `app/page.tsx` now forwards a stray `?code=` to `/auth/callback` and routes by session state. 13 empty leftover directories under `app/(marketing)` deleted.
-- Public AI-readiness audit (live cleraeoai.com API, zero LLM cost) for dotandkey.com: 69/100 grade C, Shopify, 30/30 crawlers allowed, schema 50 (Product/Offer/AggregateRating missing), citability 49, brand signals 46, no server-rendered H1.
+- Public AI-readiness audit (live adein.ai API, zero LLM cost) for dotandkey.com: 69/100 grade C, Shopify, 30/30 crawlers allowed, schema 50 (Product/Offer/AggregateRating missing), citability 49, brand signals 46, no server-rendered H1.
 - Signup 200 at local dev; awaiting verification click.
 
 ### dummy03 results (2026-09-04, local dev against live Supabase)
