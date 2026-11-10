@@ -45,7 +45,7 @@
 - **IndexNow:** key file `public/a0f4612f3a3da7b6751453fa1a0ffd23.txt`; `node scripts/indexnow.mjs` submits the
   sitemap. The catch-all rewrite excludes `google*.html`, `ga.js` and the 32-hex `.txt`; keep new static files excluded.
 - **Search Console** (domain property, DNS-verified) and **Bing Webmaster Tools** are live.
-- **Calendly:** demo form success links to `https://calendly.com/cleraeoai/30min`.
+- **Calendly:** demo form success links to `https://calendly.com/d/d24f-46v-369`.
 
 ## Phase 1 findings to fix (live audit 2026-10-05)
 

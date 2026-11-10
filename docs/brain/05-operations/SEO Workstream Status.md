@@ -28,7 +28,7 @@ Non-branded top-10 Google positions for 18 priority searches, India first, US se
 - Bing Webmaster Tools verified; sitemap submitted (46 URLs, last crawl 2026-09-28, success).
 - IndexNow live: key file `/a0f4612f3a3da7b6751453fa1a0ffd23.txt`, `node scripts/indexnow.mjs` (first run 202, 46 URLs). Commit `08c322b`.
 - GA4 live: `G-0KLD8WYVQE`, SPA page views, events `scan_complete` and `generate_lead` (lead_source `free_scan` | `demo_request`); privacy policy updated (effective 2026-10-02). Commits `a77920a`, `28637ff`.
-- Calendly: demo form success links to `https://calendly.com/cleraeoai/30min`; demo copy says 30 minutes. Commit `5e34ac3`.
+- Calendly: demo form success links to `https://calendly.com/d/d24f-46v-369`; demo copy says 30 minutes. Commit `5e34ac3`.
 - Email: Google Workspace on adein.ai, main mailbox contact@, aliases hello@ team@ support@; MX, SPF, DKIM (authenticating), DMARC live.
 
 ### Research and planning (Claude, 2026-10-05)
