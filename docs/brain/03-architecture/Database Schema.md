@@ -3,7 +3,7 @@
 **Supabase project `ycgzmcqzgkpupfjjqfbz`** (us-west-2, Postgres 17, ACTIVE_HEALTHY).
 **33 tables, RLS enabled on every one. All 27 migrations applied** — verified 2026-08-05.
 
-> There is a second, **INACTIVE** project named "ClerAEO" (`znhtousavyecdkkuooys`, Tokyo).
+> There is a second, **INACTIVE** project named "Adein" (`znhtousavyecdkkuooys`, Tokyo).
 > It is not in use. The feature READMEs also reference `szpramiskmycrjhawvzw`, which no longer
 > exists. See [[Contradictions]].
 

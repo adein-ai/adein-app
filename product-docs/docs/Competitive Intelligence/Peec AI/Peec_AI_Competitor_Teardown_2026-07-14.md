@@ -1,6 +1,6 @@
 # Peec AI — Competitor Teardown & Rebuild Plan
 
-**Prepared for:** ClerAEO AI · Competitive Intelligence
+**Prepared for:** Adein AI · Competitive Intelligence
 **Date:** 2026-07-14
 **Analyst:** Claude (read-only, agent-assisted)
 **Subject app:** Peec AI — `https://app.peec.ai`
@@ -461,7 +461,7 @@ flowchart LR
 | **UI layout / component structure** | ✅ Structural | What's on each screen and how it's arranged + reusable components. Enough to build an original, equivalent UI. |
 | **Exact visual design (pixel-perfect)** | ⚠️ Partial only | No CSS/tokens/fonts/icon assets/component source captured. Screenshots exist for only a few screens. A byte-for-byte clone is not possible from this doc — and would be trade-dress risky anyway. |
 
-**Recommendation for ClerAEO:** build an **original** UI that mirrors the documented *patterns and IA*, not a visual clone. This doc is sufficient to spec and build a functionally equivalent product.
+**Recommendation for Adein:** build an **original** UI that mirrors the documented *patterns and IA*, not a visual clone. This doc is sufficient to spec and build a functionally equivalent product.
 
 **Time-sensitive note:** analyst access to the live Peec app is tied to a logged-in trial session and will expire. If higher visual fidelity is wanted (per-screen screenshots, exact spacing/colors), capture it **while the login is still active** — it cannot be recovered from this document later.
 

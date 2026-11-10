@@ -39,7 +39,7 @@ accessible** — you can never get locked out of the page that lets you pay.
 
 ## Setup required before live E2E (~15 min, not code)
 
-1. Stripe → create products "ClerAEO Standard" ($29/mo) and "ClerAEO Pro" ($59/mo); add
+1. Stripe → create products "Adein Standard" ($29/mo) and "Adein Pro" ($59/mo); add
    `currency_options: INR` (₹2,400 / ₹4,900) on each price. Copy both price IDs.
 2. Webhooks → endpoint `https://<app>/api/billing/webhook` with:
    `checkout.session.completed`, `customer.subscription.created/updated/deleted`,

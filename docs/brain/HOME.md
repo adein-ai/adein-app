@@ -1,6 +1,6 @@
-# ClerAEO Brain
+# Adein Brain
 
-The single place where ClerAEO's knowledge lives. Plain Markdown, versioned with the code,
+The single place where Adein's knowledge lives. Plain Markdown, versioned with the code,
 browsable in Obsidian. Every claim here links back to a source — see [[Source Register]].
 
 > **Reading this as Claude?** Start at [[START-HERE]], not here.
@@ -8,7 +8,11 @@ browsable in Obsidian. Every claim here links back to a source — see [[Source 
 **Status at a glance:** pre-launch; dry run 1 done (2026-09-04) and it exposed a scan methodology defect; scan v3 BUILT on `feature/scan-v3` (2026-09-07), review fixes pending, 20-brand run on hold. See [[Visibility v3 Pipeline]] and [[Scan v3 Review Round 1]].
 Full picture in [[Current Status]].
 
-**Pending-work board:** the tickable cross-stream to-do list (website / app / content agent) lives as a Claude artifact — https://claude.ai/code/artifact/d6f18de9-5be2-4696-ad9d-ab226d8d49a6 — with an offline copy at `../../../PENDING-WORK.html` (repo root of the ClerAEO folder). Baseline version saved 2026-09-09. It is a working board, not a vault note: the vault stays the source of truth, the board is what gets ticked.
+**Founder working list:** new founder-controlled ideas and follow-ups go in [[Founder Working List]].
+It starts fresh on 2026-10-18 and imports nothing unless the founder explicitly asks. The older
+cross-stream pending-work artifact remains historical at
+https://claude.ai/code/artifact/d6f18de9-5be2-4696-ad9d-ab226d8d49a6, with its offline copy at
+`../../../PENDING-WORK.html`.
 
 ---
 
@@ -16,7 +20,7 @@ Full picture in [[Current Status]].
 
 | Note | What it answers |
 |---|---|
-| [[Product Overview]] | What ClerAEO is and what it does |
+| [[Product Overview]] | What Adein is and what it does |
 | [[Current Status]] | Where we are today, what's left before launch |
 | [[ICP and Positioning]] | Who we sell to and the wedge |
 | [[Pricing and Plans]] | Tiers, quotas, what each plan unlocks |
@@ -73,6 +77,7 @@ verification status, code paths and screenshots.
 
 ## Operations
 
+- [[Founder Working List]] — the fresh rolling list; only founder-requested items are added
 - [[Maintenance Runbook]] — routine checks, how to run them
 - [[Incident Runbook]] — when something is broken in production
 - [[Verification Standard]] — the adversarial-agent rule, zero-bug exit
@@ -81,7 +86,7 @@ verification status, code paths and screenshots.
 - [[Environment and Secrets]] — which env vars exist (never their values)
 - [[Content Agent]] — founder's social content system: one insight → a week of assets, rendered locally
 - [[Video Series]] - the video operating manual: Wednesday teaser + Saturday 30-90s story, the cast, the workflow
-- [[Instagram Creative Director]] — the creative brief governing everything ClerAEO posts on Instagram
+- [[Instagram Creative Director]] — the creative brief governing everything Adein posts on Instagram
 - [[Orbital Abstraction Visual System]] - the 16-family visual system behind every carousel, story and social image; light and dark, gates enforced in code
 
 ## Knowledge hygiene
@@ -94,7 +99,7 @@ verification status, code paths and screenshots.
 
 ---
 
-*Vault created 2026-08-05 from the repo, product-docs, the external ClerAEO folders and
+*Vault created 2026-08-05 from the repo, product-docs, the external Adein folders and
 32 Claude Code session transcripts. Maintenance rules in [[START-HERE]].*
 
 - [[Measurement Records 2026-09]] — raw numbers from every measured run: dry runs, vendor benchmarks, concurrency sweep, rate-limit headers

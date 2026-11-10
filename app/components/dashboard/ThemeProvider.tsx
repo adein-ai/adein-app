@@ -8,10 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { migrateLegacyStorage } from "@/lib/legacy-storage";
 
 export type DashTheme = "dark" | "light";
 
-const STORAGE_KEY = "cleraeo:theme";
+// Runs when this module loads, before any component reads a saved setting.
+// Every app surface (app, auth, onboarding, admin) mounts ThemeProvider.
+migrateLegacyStorage();
+
+const STORAGE_KEY = "adein:theme";
 
 interface ThemeContextValue {
   theme: DashTheme;

@@ -2,7 +2,7 @@
 // MCC account deferred). While the seam returns "pending", the Discovery
 // Signal Score renormalizes over the available sources and the UI labels
 // volume as "Not connected". Switch-on (documented in prompt-discovery/README):
-// create the ClerAEO Google Ads Manager account, obtain an API developer
+// create the Adein Google Ads Manager account, obtain an API developer
 // token, set the env keys, and implement the Keyword Planner lookup below —
 // nothing else in the pipeline changes.
 

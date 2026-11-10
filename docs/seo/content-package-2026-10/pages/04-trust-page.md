@@ -1,20 +1,20 @@
 # Page 4: About / team / company (trust page)
 
 - **URL:** `/about`
-- **Purpose:** E-E-A-T and entity consistency. Gives Google and AI engines one authoritative description of ClerAEO.
-- **Title (44):** About ClerAEO | AI Search Visibility, India
-- **Meta (140):** Who builds ClerAEO, why it exists, where it is based, and how to reach us. An AI search visibility product built in India.
+- **Purpose:** E-E-A-T and entity consistency. Gives Google and AI engines one authoritative description of Adein.
+- **Title (44):** About Adein | AI Search Visibility, India
+- **Meta (140):** Who builds Adein, why it exists, where it is based, and how to reach us. An AI search visibility product built in India.
 - **Schema:** AboutPage + Organization (name, url, logo, sameAs = every official profile, contactPoint hello@cleraeoai.com, foundingDate [CONFIRM], address/areaServed [CONFIRM]).
 - **Founder constraint:** the founder prefers not to use their real name publicly (email display name decision
   2026-10-03). Two versions below; founder picks.
 
 ---
 
-## H1: About ClerAEO
+## H1: About Adein
 
 Brands know how they appear to people. They increasingly do not know how they appear to AI.
 
-ClerAEO exists to close that gap. We measure what AI assistants such as ChatGPT, Gemini, Perplexity and Claude say
+Adein exists to close that gap. We measure what AI assistants such as ChatGPT, Gemini, Perplexity and Claude say
 when buyers ask for recommendations, and whether a brand is named.
 
 ## Why we built it
@@ -29,19 +29,19 @@ existing tools did not test Indian buyer questions; why you insisted on neutral 
 - Show uncertainty instead of hiding it.
 - Never promise rankings.
 
-Read the full method: How ClerAEO measures AI visibility.
+Read the full method: How Adein measures AI visibility.
 
 ## Who we are
 
 **Version A (named founder, recommended for trust):** [Name], founder. [One line of relevant background]. [LinkedIn].
 
-**Version B (no personal name):** ClerAEO is built by a small independent team in India. [Founder LinkedIn or
+**Version B (no personal name):** Adein is built by a small independent team in India. [Founder LinkedIn or
 company LinkedIn link]. Note: anonymous teams carry less trust weight for Google and for buyers; a company LinkedIn
 page with real activity partly compensates.
 
 ## Company details
 
-- Name: ClerAEO [CONFIRM legal/trade name once Udyam is done]
+- Name: Adein [CONFIRM legal/trade name once Udyam is done]
 - Based in: [City], India [CONFIRM]
 - Contact: hello@cleraeoai.com
 - Official profiles: [LinkedIn] [X] [Instagram] [YouTube] (add when claimed)

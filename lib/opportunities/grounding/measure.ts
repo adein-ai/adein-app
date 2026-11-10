@@ -1,5 +1,5 @@
 // Grounding V1: every recommendation names how its result is measured and
-// the value today. Source is ClerAEO's own scan samples. A metric that cannot
+// the value today. Source is Adein's own scan samples. A metric that cannot
 // be computed returns baseline null; it is never estimated.
 
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";

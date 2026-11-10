@@ -3,7 +3,7 @@
 //   create <a page answering a buyer question> when the site has no suitable page,
 // plus placement cards for pages the brand can realistically be added to.
 // Competitor wins, cited pages and prompts are the EVIDENCE for a card, never the card.
-// Anything ClerAEO cannot verify is shown as an Early signal with the exact reason.
+// Anything Adein cannot verify is shown as an Early signal with the exact reason.
 //
 // Team rules implemented here (numbers are the team's 15 points): 2-4 ownership and
 // retailers, 4 listings, 5 content and intent matching, 6 missing vs unverifiable,

@@ -8,7 +8,7 @@ import "../dashboard.css";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Set up your brand, CleraEO",
+    absolute: "Set up your brand, Adein",
   },
   description:
     "Two minutes to start tracking how AI assistants answer questions about your brand.",

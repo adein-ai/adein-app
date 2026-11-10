@@ -1,7 +1,7 @@
 # Neutral rewrites: 2 comparison pages
 
 Prepared by Claude 2026-10-06 for founder approval. Rules: 02-neutral-comparison-brief.md and
-11-consolidation-decision.md (disclosure first, sourced and dated facts, same rows for every tool including ClerAEO,
+11-consolidation-decision.md (disclosure first, sourced and dated facts, same rows for every tool including Adein,
 no judgement adjectives, no winner). Nothing is live until approved.
 
 ## Why these rewrites are urgent, not just "neutral"
@@ -14,7 +14,7 @@ Re-checking vendor pages on 2026-10-06 shows the live pages now contain **wrong 
 | Profound "from $99/mo" | Profound lists a free 7-day trial and custom-priced Enterprise; no $99 plan shown |
 | Rankscale "from $20/mo" | Essentials $17/mo (yearly only), Pro $99/mo |
 | Ahrefs Brand Radar "$398/mo" | AI Visibility Index add-on $199/mo; custom prompts priced separately |
-| ClerAEO "two engines live today" | Brand truth (2026-10-05): up to seven engines, plan-dependent |
+| Adein "two engines live today" | Brand truth (2026-10-05): up to seven engines, plan-dependent |
 
 Recommendation: ship these two rewrites (or at least correct those facts) before more comparison traffic arrives.
 
@@ -47,7 +47,7 @@ Dropped from the category page: Bluefish, Daydream, Goodie AI. We could not veri
 - **Tag:** TEARDOWN (or rename to COMPARISON if Codex supports it). **Last verified:** 6 October 2026.
 - **Schema:** Article + BreadcrumbList + FAQPage (FAQ is visible).
 
-**Disclosure (first line, styled as a note):** ClerAEO makes a competing product. We wrote this to explain how these
+**Disclosure (first line, styled as a note):** Adein makes a competing product. We wrote this to explain how these
 tools differ, not to rank them. Facts come from each vendor's public pages on 6 October 2026; check their sites for
 current details.
 
@@ -63,7 +63,7 @@ differences are in engine coverage, prompt volume, pricing model and the extras 
 
 ## Side by side
 
-| | Profound | Peec AI | Otterly.AI | ClerAEO |
+| | Profound | Peec AI | Otterly.AI | Adein |
 |---|---|---|---|---|
 | Published self-serve price | None; Enterprise is custom | $95, $245, $495 per month | $29, $189, $489 per month | Not published; on request [CONFIRM Q7] |
 | Trial | Free trial: 50 prompts, daily, 7 days | Free trial offered | Free trial for new users | Free website AI-readiness scan (not tracking) [CONFIRM: any tracking trial] |
@@ -89,7 +89,7 @@ differences are in engine coverage, prompt volume, pricing model and the extras 
 - want the widest engine list on one contract (nine engines listed on Enterprise)
 - want to test on a short free trial first
 
-**ClerAEO**
+**Adein**
 - want a fixed set of neutral buyer questions measured across up to seven engines, with every answer stored
 - sell in India and want India-focused buyer questions [CONFIRM Q6]
 - are comfortable with pricing on request
@@ -126,7 +126,7 @@ hello@cleraeoai.com and we will correct it. We re-check this page every quarter.
 - **Schema:** Article + BreadcrumbList + FAQPage (FAQ is visible). Do not add ItemList ranking markup; this is not a
   ranked list.
 
-**Disclosure:** ClerAEO makes one of the tools in this category. This guide explains how the tools differ; it does
+**Disclosure:** Adein makes one of the tools in this category. This guide explains how the tools differ; it does
 not rank them. Facts come from each vendor's public pages on 6 October 2026 and may have changed.
 
 **Answer first:** AI visibility tools (also called AEO or GEO tools) track whether AI assistants like ChatGPT,
@@ -171,14 +171,14 @@ For teams that want writing tools and visibility tracking in one product.
 |---|---|---|---|
 | Writesonic | $79, $199, $399; Enterprise custom | Not checked | ChatGPT, Gemini, AI Overviews on self-serve; 8 on Enterprise |
 
-### Where ClerAEO sits
+### Where Adein sits
 Same rows as everyone else:
 
 | Tool | Published price | Trial | Engines |
 |---|---|---|---|
-| ClerAEO | Not published; on request [CONFIRM Q7] | Free website AI-readiness scan (not tracking) | Up to seven: ChatGPT, Gemini, Perplexity, Claude, AI Overviews, AI Mode, Copilot, depending on plan |
+| Adein | Not published; on request [CONFIRM Q7] | Free website AI-readiness scan (not tracking) | Up to seven: ChatGPT, Gemini, Perplexity, Claude, AI Overviews, AI Mode, Copilot, depending on plan |
 
-ClerAEO measures neutral buyer questions (the brand is never in the question), stores every answer with its sources,
+Adein measures neutral buyer questions (the brand is never in the question), stores every answer with its sources,
 and reports mention rate, share of voice and position per engine on a schedule. See the Methodology page.
 
 ## How to choose a group

@@ -247,8 +247,8 @@ export function InsightsPanel({ viewData, dateRangeLabel, onOpen }: InsightsPane
   const showSetup = !loading && !loadFailed && Boolean(ga4) && !connected;
 
   const stepsText = [
-    "Connect Google Analytics 4 to ClerAEO",
-    `1. In Google Analytics: Admin, Property access management, add ${serviceEmail ?? "the ClerAEO service account email"} as Viewer.`,
+    "Connect Google Analytics 4 to Adein",
+    `1. In Google Analytics: Admin, Property access management, add ${serviceEmail ?? "the Adein service account email"} as Viewer.`,
     "2. Send the numeric property ID (Admin, Property details). It is numbers only, not the measurement ID that starts with G-.",
   ].join("\n");
 

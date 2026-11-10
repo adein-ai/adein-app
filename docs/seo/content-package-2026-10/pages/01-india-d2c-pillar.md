@@ -2,7 +2,7 @@
 
 - **URL (proposed):** `/ai-search-visibility-d2c-india`
 - **Primary search:** AI search visibility for D2C brands India. Secondary: GEO for D2C brands, AI search monitoring India.
-- **Title tag (58):** AI Search Visibility for Indian D2C Brands | ClerAEO
+- **Title tag (58):** AI Search Visibility for Indian D2C Brands | Adein
 - **Meta description (152):** How ChatGPT, Gemini, Perplexity and Claude answer Indian shoppers' product questions, and how D2C brands can measure whether they are named.
 - **Schema:** WebPage + BreadcrumbList; FAQPage only for the visible FAQ.
 - **Internal links out:** skincare page, the three engine pages, Methodology page, Article 10, /free-scan, glossary (mention rate, share of voice, citation share).
@@ -26,9 +26,9 @@ marketplaces. Most do not know what AI assistants say when a buyer asks for a re
 - **The answer is assembled from other people's pages.** Assistants lean on reviews, listicles, marketplace pages,
   Reddit and news, not only your own site. A brand can have a strong website and still be absent.
 - **Answers vary.** The same question asked twice can name different brands. One screenshot proves very little;
-  only repeated measurement shows a pattern. (See How ClerAEO measures AI visibility.)
+  only repeated measurement shows a pattern. (See How Adein measures AI visibility.)
 - **Indian buyers ask Indian questions.** Budget in rupees, city, skin type, Hinglish phrasing. Global tracking
-  tools rarely test those prompts. [CONFIRM: ClerAEO supports market = India and Hinglish prompts as shipped]
+  tools rarely test those prompts. [CONFIRM: Adein supports market = India and Hinglish prompts as shipped]
 
 ## What to measure
 
@@ -48,9 +48,9 @@ marketplaces. Most do not know what AI assistants say when a buyer asks for a re
 - Competitors in Indian D2C categories are close on price and claims, so being named versus not named is a real
   difference in the consideration set.
 
-## How ClerAEO helps
+## How Adein helps
 
-ClerAEO asks AI assistants the questions your buyers ask, without naming your brand in the question, stores every
+Adein asks AI assistants the questions your buyers ask, without naming your brand in the question, stores every
 answer, and then measures who was named. You see your mention rate and share of voice against the competitors you
 choose, per engine, over time.
 
@@ -59,7 +59,7 @@ choose, per engine, over time.
 - A free audit of how ready your website is for AI crawlers is available at /free-scan. It checks your site, not
   the answers; the paid product measures the answers.
 
-ClerAEO measures and recommends. It does not promise placement in any AI answer.
+Adein measures and recommends. It does not promise placement in any AI answer.
 
 ## Start here
 

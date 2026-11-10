@@ -11,7 +11,7 @@ labelled as our observation. Shared: Schema WebPage + BreadcrumbList; links to M
 
 - **URL:** `/chatgpt-brand-visibility`
 - **Primary search:** ChatGPT brand visibility. Secondary: does ChatGPT mention my brand, track brand in ChatGPT.
-- **Title (55):** ChatGPT Brand Visibility: Is Your Brand Named? | ClerAEO
+- **Title (55):** ChatGPT Brand Visibility: Is Your Brand Named? | Adein
 - **Meta (146):** How ChatGPT decides which brands to name in an answer, why results vary, and how to measure your brand's mention rate across real buyer questions.
 
 ### H1: Is ChatGPT naming your brand?
@@ -50,9 +50,9 @@ Two things make a single check in your own ChatGPT misleading:
 If you are missing from most answers, the article "Why ChatGPT doesn't mention your brand" walks through the
 six usual causes.
 
-### How ClerAEO measures ChatGPT
+### How Adein measures ChatGPT
 
-ClerAEO runs your buyer questions through ChatGPT on a schedule, never with your brand in the question, keeps
+Adein runs your buyer questions through ChatGPT on a schedule, never with your brand in the question, keeps
 every answer and its sources, and reports your mention rate, share of voice against chosen competitors and
 position, alongside up to six other engines.
 
@@ -62,7 +62,7 @@ position, alongside up to six other engines.
 
 - **URL:** `/gemini-brand-visibility`
 - **Primary search:** Gemini brand visibility. Secondary: how Gemini recommends brands.
-- **Title (55):** Gemini Brand Visibility: How Gemini Names Brands | ClerAEO
+- **Title (55):** Gemini Brand Visibility: How Gemini Names Brands | Adein
 - **Meta (142):** Gemini can answer with Google Search behind it. Here is what that means for which brands it names, and how to measure your brand's presence.
 
 ### H1: How Gemini decides which brands to name
@@ -82,14 +82,14 @@ For brands, that makes Gemini the assistant where ordinary Google health plausib
 ### Gemini is not the same as Google's AI Overviews
 
 AI Overviews appear inside Google Search results; Gemini is a separate assistant. They draw on related systems
-but can name different brands for the same question. ClerAEO measures them as separate engines.
+but can name different brands for the same question. Adein measures them as separate engines.
 
 ### A fair check
 
 Ask Gemini five neutral buyer questions in your category, note the brands and sources, and compare with Google AI
 Overviews for the same questions. Differences between the two are common and worth knowing.
 
-### How ClerAEO measures Gemini
+### How Adein measures Gemini
 
 Same method as every engine: neutral buyer questions, answers stored with their sources, mention rate and share of
 voice over repeated scans, reported separately from AI Overviews and AI Mode.
@@ -100,7 +100,7 @@ voice over repeated scans, reported separately from AI Overviews and AI Mode.
 
 - **URL:** `/perplexity-brand-visibility`
 - **Primary search:** Perplexity brand visibility. Secondary: how Perplexity chooses sources.
-- **Title (52):** Perplexity Brand Visibility: Getting Cited | ClerAEO
+- **Title (52):** Perplexity Brand Visibility: Getting Cited | Adein
 - **Meta (143):** Perplexity shows its sources for every answer. Here is what that means for brands, and how to measure how often yours is named and cited.
 
 ### H1: Perplexity cites its sources. Is one of them about you?
@@ -125,7 +125,7 @@ among the sources. [DATA BLOCK after Oct 11: source-type breakdown from the dry 
 
 Our article "How to get cited by Perplexity: what the retrieval layer actually rewards" covers the mechanics.
 
-### How ClerAEO measures Perplexity
+### How Adein measures Perplexity
 
 Neutral buyer questions on a schedule; every answer stored with its citations; mention rate, citation share and
 share of voice per engine over time.

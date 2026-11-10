@@ -1,6 +1,6 @@
 # Searchable — Competitor Teardown & Reference Study
 
-**Prepared for:** ClerAEO AI · Competitive Intelligence
+**Prepared for:** Adein AI · Competitive Intelligence
 **Date:** 2026-07-20
 **Subject:** Searchable — `app.searchable.com` (enterprise-tier AI-search-visibility / AEO analytics SaaS, YC-founded)
 **Demo workspace observed:** `specialized.com` (Specialized, bike brand) · onboarding demo brand `plumgoodness.com` (Plum Goodness)
@@ -10,7 +10,7 @@
 
 ## 0. Scope, Method & Caveats
 
-**Why this exists.** Searchable is an enterprise-tier competitor ClerAEO **cannot match on scale and does not intend to**. This study exists to extract *reference* — specifically its UI, dashboard, chart/infographic language, and its unusually smooth onboarding — to support ClerAEO's goal of becoming **"more infographically strong and less content."** The final synthesis is therefore a **borrow-vs-skip decision document**, not a rebuild plan.
+**Why this exists.** Searchable is an enterprise-tier competitor Adein **cannot match on scale and does not intend to**. This study exists to extract *reference* — specifically its UI, dashboard, chart/infographic language, and its unusually smooth onboarding — to support Adein's goal of becoming **"more infographically strong and less content."** The final synthesis is therefore a **borrow-vs-skip decision document**, not a rebuild plan.
 
 **Evidence base — video only.** Two screen recordings supplied by the founder:
 
@@ -40,7 +40,7 @@
 | Onboarding brand field "pre-filled" | A **ghost suggestion requiring `Tab` to accept** — a consent-preserving pattern, not a silent write |
 | Pitch banner chip `Draft` | `1d left` + `Refresh · 5 left` |
 
-> **Labelling convention:** **Confirmed** = visible in a screenshot or caption · **Inferred** = reasoned, not observed · **Recommendation** = ClerAEO design choice, not a Searchable fact · **Open** = needs validation.
+> **Labelling convention:** **Confirmed** = visible in a screenshot or caption · **Inferred** = reasoned, not observed · **Recommendation** = Adein design choice, not a Searchable fact · **Open** = needs validation.
 
 ---
 
@@ -52,7 +52,7 @@ Their moat is **not the UI and not the analysis** — both are copyable in weeks
 
 Two findings dominate everything else. First, **the onboarding**: six steps, ~95 seconds, ending with *"Running your first report"* showing the user's own logo — and only **then** the paywall. Value is proven before payment is requested. Second, **the visual system**: one hero metric per panel with the number set outside the chart, thirteen fit-to-purpose chart forms, colour-tinted heatmap tables instead of new chart components, favicons replacing text labels entirely, and — the flagship — **the colour-annotated narrative**, where analyst prose has strengths underlined green and weaknesses red, backed by a filterable Claims table containing the same records. That single pattern is the clearest answer to "more infographic, less content": it does not delete the content, it makes the content itself scannable.
 
-The honest read: **they out-scale ClerAEO and always will; they cannot out-focus it.** Their dashboards are dense because they serve an operator who lives in the tool daily. A brand marketer who opens a tool weekly is underserved by that — and at a $125/month entry price for one project, the entire single-brand and solo-consultant band sits unserved beneath them. That is a pricing wedge, not a build.
+The honest read: **they out-scale Adein and always will; they cannot out-focus it.** Their dashboards are dense because they serve an operator who lives in the tool daily. A brand marketer who opens a tool weekly is underserved by that — and at a $125/month entry price for one project, the entire single-brand and solo-consultant band sits unserved beneath them. That is a pricing wedge, not a build.
 
 ---
 ---
@@ -409,7 +409,7 @@ flowchart TD
 
 # PART 3 — Visual & Information Design
 
-> **This is the most important part of this document for ClerAEO.** No prior competitor doc in the corpus analyses charts or information density; the existing Lens A–E taxonomy has no slot for visual design. Everything here is net-new.
+> **This is the most important part of this document for Adein.** No prior competitor doc in the corpus analyses charts or information density; the existing Lens A–E taxonomy has no slot for visual design. Everything here is net-new.
 
 ## 3.1 Chart vocabulary
 
@@ -513,7 +513,7 @@ Why it works, precisely:
 
 **Cell-level colour turns tables into charts.** Position Distribution, prompt-detail and Topic Rankings are technically tables, but every numeric cell is background-tinted by magnitude. **This is the cheapest available upgrade from "table" to "visualization" — no new component, no chart library, just a background-colour scale on an existing grid.**
 
-## 3.6 Concrete lessons for ClerAEO
+## 3.6 Concrete lessons for Adein
 
 Items 1–4 have the highest impact-to-cost.
 
@@ -527,7 +527,7 @@ Items 1–4 have the highest impact-to-cost.
 
 **5. Convert categorical columns to chips — and add a genuine middle state.** `Leading` / `Competitive` / `Behind`, not binary. **A two-colour system codes every non-win as failure and users stop trusting it; the amber tier is what makes the green mean something.**
 
-**6. Move all detail into drawers and stop navigating.** Overlay, dimmed parent, breadcrumb, `← Back`, deep-linkable URL. **ClerAEO cannot get to "less content" on the dashboard unless there is a cheap place to put the content that was removed.**
+**6. Move all detail into drawers and stop navigating.** Overlay, dimmed parent, breadcrumb, `← Back`, deep-linkable URL. **Adein cannot get to "less content" on the dashboard unless there is a cheap place to put the content that was removed.**
 
 **7. Ship the answer drawer with inline brand highlighting and a rail that acts as its legend** — stable per-brand identity colours, a `Highlight` toggle, and the verdict chip in the header. Keep identity colours strictly separate from semantic red/green.
 
@@ -597,14 +597,14 @@ erDiagram
 
 ## 4.1 What Searchable actually is
 
-See the Executive Summary. In short: **the agency is the customer, the brand is the seat.** Their moat is corpus scale + run cadence, the self-refilling proposed-prompt backlog, and agency lock-in. **They out-scale ClerAEO and always will; they cannot out-focus it.**
+See the Executive Summary. In short: **the agency is the customer, the brand is the seat.** Their moat is corpus scale + run cadence, the self-refilling proposed-prompt backlog, and agency lock-in. **They out-scale Adein and always will; they cannot out-focus it.**
 
 ## 4.2 Deliberately SKIP
 
-| Feature / Area | Why they have it | Why ClerAEO skips | Revisit when |
+| Feature / Area | Why they have it | Why Adein skips | Revisit when |
 |---|---|---|---|
 | **LLM Analytics / traffic ingestion** (8 sub-tabs, 60.8K citations) | Closes visibility → clicks; justifies $999 to a CMO wanting attribution | Needs a JS tag or server-log pipeline, a Setup flow, an ingest store, a retention story. It is a *second product*. **Still badged Beta at their scale — even they haven't finished it** | ≥50 paying customers ask unprompted. Then GA4/GSC-referrer read-only first, never log ingestion |
-| **Shopping** (products, ratings, vendor share) | Ecommerce is where AI answers already convert | Needs a catalogue crawler, image pipeline, rating normalisation, category taxonomy. Vertical-specific — worthless to non-ecom customers. **Highest build cost per addressable customer in the product** | ClerAEO deliberately picks ecommerce as ICP |
+| **Shopping** (products, ratings, vendor share) | Ecommerce is where AI answers already convert | Needs a catalogue crawler, image pipeline, rating normalisation, category taxonomy. Vertical-specific — worthless to non-ecom customers. **Highest build cost per addressable customer in the product** | Adein deliberately picks ecommerce as ICP |
 | **Agency Pitches mode** | Turns the product into an agency's sales weapon | Brilliant mechanic, but presumes multi-client workspaces, in-workspace entitlement tiering, expiry jobs, conversion billing. A data-model decision, not a feature | After the single-brand product retains. **But do not architect it out — see 4.7** |
 | **Site Health / Issues / Content / Opportunities** | Bundles technical SEO so Searchable replaces a tool in the stack | This is a crawler product. Competing with Screaming Frog/Ahrefs in 6 weeks is a losing fight and dilutes AEO positioning into "another SEO tool." **Telling detail: the founder never opened any of these on camera** | Never as a build. Integrate/import if demanded |
 | **Huge corpora + daily runs** (756 / 82 / daily) | Enterprise buyers equate volume with rigour; justifies the prompt ladder | Linear inference cost, no cached reuse. **Weekly runs on 40–60 well-chosen prompts produce the same insight at ~1/20th the cost** | Unit economics proven. Then sell *cadence* as the upgrade, as they sell volume |
@@ -637,7 +637,7 @@ See the Executive Summary. In short: **the agency is the customer, the brand is 
 
 **Ship-first cluster if the 6–8 weeks compress:** #1, #2, #4, #5, #7, #10 — the onboarding, the visual system, and the revenue lever. **Five of the six are LOW cost.**
 
-## 4.4 The visual playbook for ClerAEO
+## 4.4 The visual playbook for Adein
 
 | Data is… | Encoding | Never |
 |---|---|---|
@@ -678,10 +678,10 @@ See the Executive Summary. In short: **the agency is the customer, the brand is 
 | **Countries unlimited on every tier** | Geo is cheap for them, used as a generosity signal. **Don't try to monetise geography** |
 | **MCP + API on all tiers, even Pro** | Integrations are table-stakes signalling, not a revenue line. Skipping them costs no deals — **but shipping them wins none either** |
 | **White-label from $400** | The agency tell. Their $400 tier is where the money is |
-| **14-day trial after value shown**, no card before the report starts | They're confident the first report converts. **So should ClerAEO be — and if it doesn't, that's the product problem to fix, not the funnel** |
+| **14-day trial after value shown**, no card before the report starts | They're confident the first report converts. **So should Adein be — and if it doesn't, that's the product problem to fix, not the funnel** |
 | **LLM Analytics still Beta at their scale** | Attribution is unsolved *for everyone*. Not a place a small team should sprint |
 
-**Where ClerAEO wedges:**
+**Where Adein wedges:**
 
 1. **Price below the agency floor.** Their entry is $125/mo for one project. A large band of single-brand marketers and solo consultants sits entirely unserved beneath. **A $29–49 tier at 40–60 weekly-run prompts is a market Searchable structurally cannot serve** — dropping their floor would cannibalise the $400 tier the business runs on. *This is the clearest wedge and it is a pricing decision, not a build.*
 2. **Weekly, not daily.** Their daily 756-prompt corpus is an operator's tool. A brand marketer checking weekly gets identical decisions at a fraction of the cost. **Sell cadence as the upgrade path — it maps directly to your own COGS.**
@@ -709,15 +709,15 @@ See the Executive Summary. In short: **the agency is the customer, the brand is 
 
 | # | Question | Why it matters | How to resolve |
 |---|---|---|---|
-| 1 | **Is the first report actually complete at "Go to dashboard", or is the dashboard thin on arrival?** | The entire paywall-after-value recommendation rests on the first view being non-empty. **If theirs is thin, they're relying on the *promise* of value and ClerAEO could beat them by making the first view real** | Trial signup end to end; screenshot at T+0, T+5min, T+1h |
+| 1 | **Is the first report actually complete at "Go to dashboard", or is the dashboard thin on arrival?** | The entire paywall-after-value recommendation rests on the first view being non-empty. **If theirs is thin, they're relying on the *promise* of value and Adein could beat them by making the first view real** | Trial signup end to end; screenshot at T+0, T+5min, T+1h |
 | 2 | **What's inside Content, Opportunities (36), Site Health, Issues, Knowledge Base?** | Never opened. If Opportunities is the real action layer making analytics decision-ready, the "answer-first" wedge is weaker than it looks — and it may be the most important thing to borrow, not skip | Trial account; open all five |
 | 3 | **How is the Brand Perception narrative generated — LLM over the Claims table, or templated from structured sentiment?** | Determines whether the flagship pattern costs a day or a sprint, and whether it's reliable enough for the default view | Regenerate for two brands and diff the structure; templated output reuses scaffolding |
-| 4 | **Actual cost per tracked prompt-run** | The "weekly not daily" wedge and the sub-$50 tier both depend on ClerAEO's COGS being genuinely low | Model 3 models × 50 prompts × weekly against their implied margin |
+| 4 | **Actual cost per tracked prompt-run** | The "weekly not daily" wedge and the sub-$50 tier both depend on Adein's COGS being genuinely low | Model 3 models × 50 prompts × weekly against their implied margin |
 | 5 | **What does the Pro tier look like at 100 prompts?** | **Every visual pattern borrowed here was designed for 756-prompt density.** Heatmaps, treemaps and rankings may degrade badly at V1 volumes, which would change the chart selection | Sign up at Pro. If unavailable, **mock every borrowed component at 40-prompt density before committing** |
 | 6 | **How do pitch limits enforce?** | If pitches are a lightweight time-boxed *view* rather than full multi-tenancy, the agency motion is far cheaper to copy — moving it from Skip to a V1.1 Borrow | Agency-tier account only |
 | 7 | **Agency vs direct-brand revenue split** | The core positioning bet assumes agency-heavy. If they're direct-heavy, the sub-$50 wedge is more contested | Case studies, logos, CS hires on LinkedIn, G2 reviewer titles |
-| 8 | **Hard cap or soft cap on tracked prompts?** | Determines whether ClerAEO's meter is a gate or a nudge, and how hard the backlog lever can be pushed before it reads as hostile | Trial account; exceed the cap deliberately |
-| 9 | **Retention — do users open this in month 3?** | AI-visibility tools risk "check once, panic, never return". If their retention depends on agency reporting cadence rather than genuine pull, the direct-brand wedge has a ceiling nobody has proven through | Not resolvable externally — but **instrument ClerAEO's week-4 and week-12 return rate before shipping anything else** |
+| 8 | **Hard cap or soft cap on tracked prompts?** | Determines whether Adein's meter is a gate or a nudge, and how hard the backlog lever can be pushed before it reads as hostile | Trial account; exceed the cap deliberately |
+| 9 | **Retention — do users open this in month 3?** | AI-visibility tools risk "check once, panic, never return". If their retention depends on agency reporting cadence rather than genuine pull, the direct-brand wedge has a ceiling nobody has proven through | Not resolvable externally — but **instrument Adein's week-4 and week-12 return rate before shipping anything else** |
 
 ---
 ---
@@ -751,4 +751,4 @@ See the Executive Summary. In short: **the agency is the customer, the brand is 
 
 ---
 
-*Read-only competitive study. Advisory only — nothing here edits the locked V1 tracker or DECISION_LOG. Boundary consistent with the existing study file: methods, patterns and pricing are learned; **no verbatim code, copy, or design is lifted.** ClerAEO should build an original UI informed by these patterns, not a visual clone.*
+*Read-only competitive study. Advisory only — nothing here edits the locked V1 tracker or DECISION_LOG. Boundary consistent with the existing study file: methods, patterns and pricing are learned; **no verbatim code, copy, or design is lifted.** Adein should build an original UI informed by these patterns, not a visual clone.*

@@ -21,7 +21,7 @@ Spelling conventions used in the report:
 | 40 answers | pages 1, 2, 3, 5 | mentions.json | `json.mentions` (40 items); insights.json `json.sampleCount` = 40 |
 | ChatGPT and Claude | all pages | dashboard.json | `json.activePlatforms` = ["ChatGPT","Claude"]; me.json `json.activePlatforms` |
 | Market: India | page 1 | prompts.json, brand_profile.json | every `json.prompts[*].promptText` is an India-market prompt (rupees, Nykaa, Amazon India, Flipkart); `json.profile.description` = "Indian D2C skincare brand" |
-| Wordmark "ClerAEO" | footers | brief | not a data claim |
+| Wordmark "Adein" | footers | brief | not a data claim |
 
 ## Page 1: Cover
 

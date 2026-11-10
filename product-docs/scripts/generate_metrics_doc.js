@@ -1,4 +1,4 @@
-// ClerAEO Metrics — Mention Count + Position + W/W Change (DOCX)
+// Adein Metrics — Mention Count + Position + W/W Change (DOCX)
 require('module').globalPaths.push('/Users/tejsuniverse/.nvm/versions/node/v24.14.1/lib/node_modules');
 
 const {
@@ -118,7 +118,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · Companion to Visibility spec',
+    text: 'Adein V1 · Engineering Deep-Dive · Companion to Visibility spec',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

@@ -112,7 +112,7 @@ Different surfaces, listed as two engines by Otterly and Peec. AI Overviews is t
 
 ## 6. Competitive position (see [[Competitor Pricing 2026-09]])
 
-Like-for-like, four engines including Gemini and Claude: Otterly needs $67 for 15 prompts or $189 for 100; Peec Starter $95 is three engines and one country; Profound Starter $99 is ChatGPT only; Semrush $99 is annual billing only and no Claude; LLM Pulse €49 is the nearest cheap rival (weekly, extra models €10 each). ClerAEO at $29 and $99 is the cheapest like-for-like at both tiers. Daily is the market default above $29; rolling daily collection gives the daily dashboard at no cost, and ChatGPT daily on the collector is nearly free if wanted as a headline. Gaps to own: more than 50 prompts under $100, multi-country on the cheap plan, unlimited recommendations, all engines included.
+Like-for-like, four engines including Gemini and Claude: Otterly needs $67 for 15 prompts or $189 for 100; Peec Starter $95 is three engines and one country; Profound Starter $99 is ChatGPT only; Semrush $99 is annual billing only and no Claude; LLM Pulse €49 is the nearest cheap rival (weekly, extra models €10 each). Adein at $29 and $99 is the cheapest like-for-like at both tiers. Daily is the market default above $29; rolling daily collection gives the daily dashboard at no cost, and ChatGPT daily on the collector is nearly free if wanted as a headline. Gaps to own: more than 50 prompts under $100, multi-country on the cheap plan, unlimited recommendations, all engines included.
 
 ## 7. Cost optimisations
 

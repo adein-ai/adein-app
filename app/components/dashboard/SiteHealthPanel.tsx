@@ -37,7 +37,7 @@ const AUDIT_ERROR_COPY: Record<string, string> = {
   robots_unreachable:
     "Your robots.txt didn't respond (server error or timeout), so we paused reading your site to be safe. Try again shortly.",
   robots_blocked:
-    "Your robots.txt blocks ClerAEOBot, so we can't read your site. Allow ClerAEOBot, or remove the block for all bots, then run the audit again.",
+    "Your robots.txt blocks AdeinBot, so we can't read your site. Allow AdeinBot, or remove the block for all bots, then run the audit again.",
   domain_not_verified:
     "Your website domain isn't verified yet. Verification lives on one page only: open Workspace, Brand, add the DNS TXT record or meta tag shown under Domain ownership, press Verify domain there, then come back and run the audit.",
 };

@@ -91,7 +91,7 @@ persistScanResult marks 'completed' before children, kickoff evidence-gating, ha
   Laggers / Contenders.
 - **D3** `SCORE_VERSION_V2` bumped. Phantom-row deletion **approved in principle but NOT RUN** —
   see below.
-- **D4** Brand is exactly `ClerAEO`. Logo is the orbital mark everywhere.
+- **D4** Brand is exactly `Adein`. Logo is the orbital mark everywhere.
 - **D5** Goals expanded 5 → 7, adding `"Buyer Questions"` → Prompts and `"Citation Building"` →
   Sources. Deliberately NOT "AI Crawler Readiness" (lands on a domain-verification gate).
 - **Reset scope** wipe `shuklatejanshu+pilot01` + `avvatar-protein` only. KEEP `minimalist`.

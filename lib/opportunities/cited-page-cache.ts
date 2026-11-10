@@ -1,5 +1,5 @@
 // Shared 30-day cache of what each cited page is (Recommendation Quality V2, team point 1).
-// Reuses Grounding V1's polite crawler: ClerAEOBot, robots.txt obeyed, same-site redirects
+// Reuses Grounding V1's polite crawler: AdeinBot, robots.txt obeyed, same-site redirects
 // only, SSRF-safe fetch. Public page content only; nothing about the brand is stored here.
 
 import { crawlPage } from "@/lib/geo-audit/crawl";

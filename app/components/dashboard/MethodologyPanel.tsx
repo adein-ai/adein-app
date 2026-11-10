@@ -24,7 +24,7 @@ export function MethodologyPanel({ v3, plan, onOpenBrandSettings }: MethodologyP
       <header className="dash-page-header">
         <h1 className="dash-page-title">Methodology</h1>
         <p className="dash-page-sub">
-          How ClerAEO collects the AI answers behind your numbers, what counts, and what does not. Nothing on the
+          How Adein collects the AI answers behind your numbers, what counts, and what does not. Nothing on the
           dashboard is inferred from a summary; every visibility figure is computed from stored answers.
         </p>
       </header>

@@ -71,7 +71,7 @@ function highlight(
   // Longest name first, JS alternation is first-match, so "Plum BodyLovin'"
   // must beat its own prefix "Plum" or competitor mentions render as brand hits.
   names.sort((a, b) => b.name.length - a.name.length);
-  // Lookarounds stop partial hits ("Cler" inside "ClerAEO").
+  // Lookarounds stop partial hits ("Ade" inside "Adein").
   const pattern = new RegExp(
     `((?<![A-Za-z0-9])(?:${names.map((n) => escapeRegExp(n.name)).join("|")})(?![A-Za-z0-9]))`,
     "gi"

@@ -1,6 +1,6 @@
 # HubSpot AEO (Beta) — Competitor Teardown
 
-**Prepared for:** ClerAEO AI · Competitive Intelligence
+**Prepared for:** Adein AI · Competitive Intelligence
 **Date:** 2026-07-20
 **Subject:** HubSpot **AEO** (Beta) — `app-na2.hubspot.com/ai-visibility/<portalId>/`
 **Account observed:** portal `246801616`, Free Trial (10/25 prompts, 28 days left)
@@ -11,7 +11,7 @@
 
 ## 0. Scope, Method & Caveats
 
-**Why this one matters more than the others.** Every prior competitor in this study is a standalone GEO/AEO tool. HubSpot is a **platform incumbent bolting AEO onto an existing CRM** — a fundamentally different threat model. It also happens to be tracking an **Indian D2C brand against Indian competitors**, which is ClerAEO's exact beachhead. This is the closest thing in the corpus to a like-for-like market test.
+**Why this one matters more than the others.** Every prior competitor in this study is a standalone GEO/AEO tool. HubSpot is a **platform incumbent bolting AEO onto an existing CRM** — a fundamentally different threat model. It also happens to be tracking an **Indian D2C brand against Indian competitors**, which is Adein's exact beachhead. This is the closest thing in the corpus to a like-for-like market test.
 
 **Method.** Live, read-only inspection of a logged-in trial account via browser automation, plus network-request capture (URL paths and visible field names only). Three analyst passes ran: UI/screen map, features/workflows, and my own API-surface capture.
 
@@ -32,7 +32,7 @@ Browser access to `app-na2.hubspot.com` was **revoked mid-investigation** by the
 
 Additionally: **no screenshot library exists** for this competitor. The browser tool's `save_to_disk` produced no file reachable from the shell in this build, so unlike the Searchable study there are no saved images — only live observation. The `screenshots/` folder is empty by necessity, not oversight.
 
-> **Labelling:** **Confirmed** = directly observed · **Inferred** = reasoned, not seen · **Recommendation** = ClerAEO design choice · **[GAP]** = not captured.
+> **Labelling:** **Confirmed** = directly observed · **Inferred** = reasoned, not seen · **Recommendation** = Adein design choice · **[GAP]** = not captured.
 
 ---
 
@@ -42,11 +42,11 @@ HubSpot AEO is a **Beta feature inside an existing CRM**, not a product. That si
 
 The architecture proves it. Charts call HubSpot's **generic dataset engine** (`/api/reporting/v2/dataset`, `/api/reporting/v3/dataset/resolve/async`) — the same one behind every other HubSpot report. Product logic runs over a **Chirp RPC gateway** with Java-package method names (`com.hubspot.answer.engine.visibility.rpc.PromptsRpc/getPromptDetails`). The "AI insight" features — `See AI summary`, `Understand this chart` — are **not AEO endpoints at all**: they compose a prompt client-side and inject it into the existing **Breeze Assistant** panel. Their entire AI layer is prompt-templating over infrastructure that already existed. And the ICP and Products/Services taxonomies are **auto-pulled from HubSpot's shared `brand identity` object**, so the customer never enters them.
 
-That last point is the genuine strategic threat, and it is a **distribution and data advantage, not a product-depth one**. A HubSpot customer gets AEO with their brand, competitors, personas and products already populated, inside the tool where they publish content, with a `Create content` button that drafts straight into HubSpot CMS. ClerAEO cannot beat that on setup friction for anyone already in HubSpot.
+That last point is the genuine strategic threat, and it is a **distribution and data advantage, not a product-depth one**. A HubSpot customer gets AEO with their brand, competitors, personas and products already populated, inside the tool where they publish content, with a `Create content` button that drafts straight into HubSpot CMS. Adein cannot beat that on setup friction for anyone already in HubSpot.
 
 But the depth is thin, and provably so. **Net-new-content recommendations are templated** — two separate pairs of recommendations carry *byte-identical* primary and secondary keyword sets, meaning keywords are generated per intent-cluster, not per item. The recommend → create → publish → measure loop is **unproven end-to-end**: Content and Impact tabs sat empty on every recommendation opened, `Track URL` is a manual paste-back rather than real attribution, and every associated prompt showed **0% visibility**, so there is no baseline for a lift measurement to move against. Most tellingly, **Outreach recommendations — the strongest half of the engine, 11 of 16 — have no tooling whatsoever.** No email draft, no contact lookup, no sequence handoff. The user leaves the product entirely for exactly the recommendations most worth acting on.
 
-The honest read for ClerAEO: **do not compete with HubSpot inside HubSpot.** Compete where their constraint binds — depth of recommendation, actually closing the outreach loop, and brands that aren't on HubSpot (which, for India-first D2C wellness/skincare, is most of them).
+The honest read for Adein: **do not compete with HubSpot inside HubSpot.** Compete where their constraint binds — depth of recommendation, actually closing the outreach loop, and brands that aren't on HubSpot (which, for India-first D2C wellness/skincare, is most of them).
 
 ---
 ---
@@ -117,7 +117,7 @@ The honest read for ClerAEO: **do not compete with HubSpot inside HubSpot.** Com
 - **Content type (12):** Blog · Comparison · Documentation · Educational · Guide · Homepage · How-to · Listicle · Multimedia · News · Product · Unknown
 - **Definitions** (leaked verbatim in the AI-summary prompt template): *owned = my brand domains · earned = press/media/blog coverage · peer = review/community sites · affiliate = comparison/directory sites*
 
-> **Note for ClerAEO:** this 7-value channel taxonomy is richer than the Owned/Earned/Social split used by Searchable, and the **Competitor** and **Peer** channel types are genuinely useful distinctions our own citation-source classification (built, EXPENDITURES Feature 3) does not currently make.
+> **Note for Adein:** this 7-value channel taxonomy is richer than the Owned/Earned/Social split used by Searchable, and the **Competitor** and **Peer** channel types are genuinely useful distinctions our own citation-source classification (built, EXPENDITURES Feature 3) does not currently make.
 
 ## 1.4 UI states observed
 
@@ -273,7 +273,7 @@ The recommend → create → publish → measure loop is **real only on the cont
 
 For **Outreach — the highest-quality half of the engine — there is no tooling at all.** No email draft, no contact lookup, no sequence handoff, despite HubSpot owning a full CRM with exactly those primitives one module away. The user leaves the product entirely, which means the loop cannot close for precisely the recommendations most worth acting on.
 
-> **This is the single biggest product gap in HubSpot AEO, and the clearest opening for ClerAEO.**
+> **This is the single biggest product gap in HubSpot AEO, and the clearest opening for Adein.**
 
 ## 2.4 Run cadence & accumulation (confirmed)
 
@@ -369,7 +369,7 @@ Charts do **not** hit a bespoke AEO analytics store. They run on **HubSpot's gen
 
 ## 3.2 The three reuse findings (the real story)
 
-1. **Analytics reuses the platform reporting engine.** No new OLAP tier, no bespoke metric store. Whatever ClerAEO would build as a ClickHouse/Postgres rollup spine, HubSpot got by writing dataset definitions against infrastructure that already existed.
+1. **Analytics reuses the platform reporting engine.** No new OLAP tier, no bespoke metric store. Whatever Adein would build as a ClickHouse/Postgres rollup spine, HubSpot got by writing dataset definitions against infrastructure that already existed.
 
 2. **The AI layer is prompt-templating over Breeze Assistant.** `See AI summary` and `Understand this chart` are **not AEO endpoints**. Both open the existing **Breeze Assistant** right-side panel and inject a client-side-composed prompt containing the table/chart data plus instructions. The injected text was visible verbatim — a ranked domain list followed by:
    > *"Write a 3-4 sentence executive summary. Name specific domains and percentages. Identify the dominant channel mix and note where owned content ranks versus third-party sources. End with one specific actionable recommendation."*
@@ -442,13 +442,13 @@ erDiagram
 
 A **Beta feature inside a CRM**, built almost entirely from parts HubSpot already owned. It is not sold separately, not metered separately beyond a prompt cap, and not architecturally distinct — it is dataset definitions over the existing reporting engine, prompt templates over the existing assistant, and taxonomies inherited from the existing brand-identity object.
 
-**Their advantage is distribution and pre-existing data, not depth.** A HubSpot customer opens AEO and finds their brand, competitors, personas and products already populated, inside the tool where they publish. That is a setup-friction advantage ClerAEO cannot beat for anyone already on HubSpot.
+**Their advantage is distribution and pre-existing data, not depth.** A HubSpot customer opens AEO and finds their brand, competitors, personas and products already populated, inside the tool where they publish. That is a setup-friction advantage Adein cannot beat for anyone already on HubSpot.
 
 **Their weakness is that the loop doesn't close.** The best recommendations (Outreach, 11 of 16 and growing fastest) have zero tooling, in a product that owns a full CRM with sequences and contact records one module away. Content recommendations are templated. Attribution is a manual paste-back. Nothing in the observed portal had ever been actioned.
 
 ## 4.2 Deliberately SKIP
 
-| Area | Why they have it | Why ClerAEO skips |
+| Area | Why they have it | Why Adein skips |
 |---|---|---|
 | **CRM-inherited segmentation** | They already hold the customer's personas and products | We have no CRM to inherit from. Replicating means *asking*, which adds onboarding friction — the exact thing our 95-second-target flow is avoiding. **Their moat here is structural and uncopyable; don't try** |
 | **In-app CMS content generation** | They own the CMS | We don't. A blog-draft generator without a publishing target is a toy. Our Brief Generator (built, ~$0.009–0.02/brief) is the correct scoped answer |
@@ -469,7 +469,7 @@ A **Beta feature inside a CRM**, built almost entirely from parts HubSpot alread
 | 7 | **Recommendations as an assignable work object** with saved views, status, assignee, bulk actions | Our Tasks cluster is deferred to V1.5 (FR-5). This validates that shape when it lands — saved views by type and status, not a flat list | **MED** | V1.5 |
 | 8 | **Named long-horizon async state** — "Working on it! Your data is loading and will be ready shortly" as distinct from a spinner | We have a genuine cold-start problem (V13 Low confidence <3 days, warm-up over days 1–2). A named state that sets a longer expectation beats a spinner that implies seconds | **LOW** | V1 |
 
-## 4.4 The strategic read for ClerAEO
+## 4.4 The strategic read for Adein
 
 **Where HubSpot wins and we shouldn't fight:** any brand already on HubSpot Marketing Hub. Zero setup, native publishing, inherited segmentation, bundled price. That customer is not ours to win.
 

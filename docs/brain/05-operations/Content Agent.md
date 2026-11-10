@@ -1,11 +1,11 @@
 # Content Agent
 
 The founder-operated social content system. Turns **one insight into a full week** of
-ClerAEO content — tweets, LinkedIn posts, a rendered Instagram carousel, stories, a Reddit
+Adein content — tweets, LinkedIn posts, a rendered Instagram carousel, stories, a Reddit
 post, a teaser video and a video script. Built 2026-07-27 → 2026-08-15.
 
 > **Not a product feature.** This is internal GTM tooling that runs on the founder's Mac.
-> It is unrelated to Cler Agent (the in-product feature marked *Soon* in the dashboard nav).
+> It is unrelated to Adein (the in-product feature marked *Soon* in the dashboard nav).
 
 ## Where it lives
 
@@ -66,7 +66,7 @@ Found by rendering a cover with `title`/`sub` instead of `headline`/`kicker`.
 
 *Measured gate* (`assets/audit.mjs`) — measures the **rendered** slide: clipped text, a 22px
 font floor, WCAG contrast against the true background (gradients and gradient-filled text
-included), copy overlapping Cler, and an **empty content element** — the backstop for a blank
+included), copy overlapping Adein, and an **empty content element** — the backstop for a blank
 slide arriving by any route the schema gate cannot see. The auditor can only measure text that
 exists, which is exactly why the schema gate has to run first.
 
@@ -162,7 +162,7 @@ Hook patterns, rotated to avoid fatigue: `reversal` · `hard-number` · `named-c
 
 ## Locked decisions
 
-- **Voice: ClerAEO brand account.** Founder-led conversion planned but not triggered;
+- **Voice: Adein brand account.** Founder-led conversion planned but not triggered;
   `references/persona/founder.md` is a stub with two `[NEEDS INPUT]` sections.
 - **Carousels ship as rendered PNGs**, never loose slide copy.
 - ~~**Instagram gets `vivid`, LinkedIn gets `editorial`.**~~ **SUPERSEDED 2026-08-22** by
@@ -172,8 +172,8 @@ Hook patterns, rotated to avoid fatigue: `reversal` · `hard-number` · `named-c
   video generation paused 2026-08-22 pending a founder video-director brief.
 - **Reddit weekly deliverable is a post**, not comments.
 - **Facebook is auto-mirrored from Instagram.** Never written for separately.
-- **Cler mascot production is PARKED** (2026-08-04) and fully decoupled — the chat-thread
-  format needs no character asset. See [[Cler Mascot]] if that note is later created.
+- **Adein mascot production is PARKED** (2026-08-04) and fully decoupled — the chat-thread
+  format needs no character asset. See [[Adein Mascot]] if that note is later created.
 - **Nothing is ever auto-published.** Output is files; the founder posts.
 
 ## Guardrails
@@ -181,9 +181,9 @@ Hook patterns, rotated to avoid fatigue: `reversal` · `hard-number` · `named-c
 Hard rules in `references/brand.md`, enforced by a self-check gate before output is shown:
 no claimed customers/results/logos (pre-launch, none exist) · no invented metric numbers ·
 no ranking promises · no named-competitor attacks · no unbuilt features promoted as shipped ·
-wordmark is **ClerAEO**.
+wordmark is **Adein**.
 
-Market stats are allowed **with attribution**, never restated as ClerAEO findings.
+Market stats are allowed **with attribution**, never restated as Adein findings.
 
 ## Status
 

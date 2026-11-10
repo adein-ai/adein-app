@@ -570,7 +570,7 @@ export function BrandPanel() {
 
       <section className="rd-s" aria-label="Domain ownership">
         <div className="rd-sh"><div><h2>Domain ownership</h2></div></div>
-        <p className="st-note">Optional. ClerAEO reads your public pages without it; verification is kept for future features that use private data.</p>
+        <p className="st-note">Optional. Adein reads your public pages without it; verification is kept for future features that use private data.</p>
         {verificationError || !verification ? (
           <div className="rd-cd rd-err">
             <span>Domain ownership couldn&apos;t load.</span>
@@ -631,7 +631,7 @@ export function BrandPanel() {
       </section>
 
       <section className="rd-s" aria-label="Brand Kit">
-        <div className="rd-sh"><div><h2>Brand Kit</h2><p>Teaches ClerAEO to write briefs in your voice</p></div></div>
+        <div className="rd-sh"><div><h2>Brand Kit</h2><p>Teaches Adein to write briefs in your voice</p></div></div>
         {kitError ? (
           <div className="rd-cd rd-err">
             <span>Brand Kit couldn&apos;t load.</span>

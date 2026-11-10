@@ -8,7 +8,7 @@ Paste everything below the line into the Claude browser session with ClayHog ope
 ---
 
 This is a **design and UX teardown** of ClayHog (`app.clayhog.com`), a competitor to my product
-ClerAEO. A previous pass already captured the data model, API surface, credit mechanics and
+Adein. A previous pass already captured the data model, API surface, credit mechanics and
 feature list — **do not repeat any of that.** Your only job here is the interface.
 
 Start at `https://app.clayhog.com/brand/1/dashboard` (brand: Pilgrim, an Indian D2C beauty
@@ -35,7 +35,7 @@ description alone. Lean on these instead of eyes:
 
 ## What I'm testing them against
 
-ClerAEO's design principles. Judge ClayHog on each one — they are the reason this pass exists:
+Adein's design principles. Judge ClayHog on each one — they are the reason this pass exists:
 
 1. **"Verdict first, number second, evidence on demand."** Does each screen open with a
    *sentence that says what's true*, or with a wall of metrics? This is the single most
@@ -101,7 +101,7 @@ A single markdown doc, structured:
 ## 5. Copy & microcopy inventory  (verbatim, grouped: headings / empty states / CTAs / errors)
 ## 6. Motion & loading states
 ## 7. Theme handling              (default, toggle, both-theme quality, contrast failures)
-## 8. Scorecard vs ClerAEO's 5 principles   (one row each: their approach, ours, who wins, why)
+## 8. Scorecard vs Adein's 5 principles   (one row each: their approach, ours, who wins, why)
 ## 9. Steal list                  (ranked, with effort estimate and which screen it came from)
 ## 10. Anti-patterns to avoid     (what they got wrong that we should not copy)
 ```

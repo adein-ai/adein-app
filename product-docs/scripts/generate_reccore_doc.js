@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · Gap Detector + Opportunity Store + Scorecard System',
+    text: 'Adein V1 · Engineering Deep-Dive · Gap Detector + Opportunity Store + Scorecard System',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

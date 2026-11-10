@@ -86,8 +86,8 @@ vs €299" claim is retired permanently. → [[Competitive Landscape]])*
 
 *(Resolved 2026-08-05: the `auth-server.ts` JWT fallback is fixed — verified in code. → [[Security Posture]])*
 
-*(Resolved 2026-08-22, both raised and answered the same day: **#17 — Cler the mascot stays,
-the cast changes.** Cler is drawn as deterministic SVG (sphere, aperture, three orbiting dots,
+*(Resolved 2026-08-22, both raised and answered the same day: **#17 — Adein the mascot stays,
+the cast changes.** Adein is drawn as deterministic SVG (sphere, aperture, three orbiting dots,
 level ring, never speaks); no artwork exists on disk and none is needed. The Orbi-derived names
 must not be reused. **#18 — Instagram cadence is 1 carousel (3–8 slides) + 3 stories per week.**
 → [[Decision Log]], [[Instagram Creative Director]])*
@@ -108,7 +108,7 @@ must not be reused. **#18 — Instagram cadence is 1 carousel (3–8 slides) + 3
 | 10 | **Port or delete `services/api`?** | → [[Contradictions]] #7 |
 | 11 | **Merge `feature/v1-chunks` into `main`?** Both branches exist on origin; `main` is far behind. What is the release branch strategy? | → [[Current Status]] |
 | 12 | **Commit author email** — commits use `shuklatejanshu@gmail.com`; the founder raised `iamtejanshu@gmail.com`. Cosmetic, but decide once. | — |
-| 16 | **A standalone ClerAEO agent, outside Claude Code.** Raised 2026-08-13: run the dailies *and* the pre-launch dry runs from a long-lived agent on a local model plus the Claude API, rather than from interactive sessions. Unresolved — scope (all dailies vs dry runs only), where it runs, and what it costs. | → [[Maintenance Runbook]], [[Launch Plan]] |
+| 16 | **A standalone Adein agent, outside Claude Code.** Raised 2026-08-13: run the dailies *and* the pre-launch dry runs from a long-lived agent on a local model plus the Claude API, rather than from interactive sessions. Unresolved — scope (all dailies vs dry runs only), where it runs, and what it costs. | → [[Maintenance Runbook]], [[Launch Plan]] |
 
 ## Knowledge hygiene
 

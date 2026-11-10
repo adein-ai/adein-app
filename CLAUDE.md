@@ -1,14 +1,17 @@
-# ClerAEO — agent instructions
+# Adein — agent instructions
 
-ClerAEO is an Answer Engine Optimization product: it tracks how visible a brand is inside AI
+Adein is an Answer Engine Optimization product: it tracks how visible a brand is inside AI
 assistant answers, recommends fixes, and measures what moved after the brand ships them.
 Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 
 ## The marketing site does NOT deploy from this repo
 
-`cleraeoai.com` is served from a separate private repo, **`Rusty29-Pipelined/cleraeo-website`**
-(local checkout: `../cleraeo-website`). The `app/(marketing)/` tree still present here is the
-pre-split copy and is no longer wired to anything — editing it changes nothing on the live site.
+The public site (still at `cleraeoai.com` until the Adein domain is live) is two other private
+repos: the pages come from **`Rusty29-Pipelined/cleraeo-lp-react`** (local: `../cleraeo-lp-react`),
+and **`Rusty29-Pipelined/cleraeo-website`** (local: `../cleraeo-website`) is now only its backend
+(free audit API, lead endpoint, robots/sitemap/llms.txt). The `app/(marketing)/` tree still
+present here is the pre-split copy and is no longer wired to anything — editing it changes
+nothing on the live site. Repo and folder names keep "cleraeo" after the 2026-11-10 rename.
 
 This has already cost real time once: the free AI readiness check was built here, worked
 locally, and returned 404 on the live domain for as long as it existed, because production was

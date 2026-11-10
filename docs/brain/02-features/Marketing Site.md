@@ -12,7 +12,7 @@
 > **Founder rule (2026-08-20): nothing is pushed/deployed without showing a screenshot and
 > getting an explicit go first.** A push to `main` on either repo IS a production deploy.
 
-The public site at **cleraeoai.com**. Product name in copy: **ClerAEO AI**.
+The public site at **cleraeoai.com**. Product name in copy: **Adein AI**.
 
 🛑 **Which repo you are in matters.** cleraeoai.com serves from the **separate
 `cleraeo-website` repo** (`main`, clean and pushed). The `app/(marketing)/` tree inside
@@ -60,8 +60,8 @@ calls the `consume_rate_limit()` RPC, and the rows land in the `rate_limits` tab
 The in-memory `rateLimit()` is only the fallback for when the RPC is unreachable.
 
 ⚠️ **The Supabase project names are misleading.** The project *displayed* as
-**"Rusty29-Pipelined's Project"** (`ycgzmcqzgkpupfjjqfbz`, us-west-2) is the real ClerAEO
-database. The one displayed as **"ClerAEO"** (`znhtousavyecdkkuooys`, ap-northeast-1) is **not
+**"Rusty29-Pipelined's Project"** (`ycgzmcqzgkpupfjjqfbz`, us-west-2) is the real Adein
+database. The one displayed as **"Adein"** (`znhtousavyecdkkuooys`, ap-northeast-1) is **not
 in use** — it has no `rate_limits` table and no `consume_rate_limit` function. Anyone going by
 the name alone will query an empty database and conclude the limiter is broken. Confirmed
 2026-08-12 while unblocking the founder's IP.
@@ -167,7 +167,7 @@ The first ten hand-written reports still double as the [[Launch Plan]] dry run.
 
 ## Related
 
-[[Launch Plan]] · [[Design System]] · the ClerAEO content agent skill (`/cleraeo-content`)
+[[Launch Plan]] · [[Design System]] · the Adein content agent skill (`/cleraeo-content`)
 generates LinkedIn posts, tweets, carousels and video scripts in brand voice.
 
 ---

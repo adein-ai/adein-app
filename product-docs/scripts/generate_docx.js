@@ -1,4 +1,4 @@
-// ClerAEO Recommendation Engine — V1 Engineering Spec (DOCX)
+// Adein Recommendation Engine — V1 Engineering Spec (DOCX)
 const path = require('path');
 require('module').globalPaths.push('/Users/tejsuniverse/.nvm/versions/node/v24.14.1/lib/node_modules');
 
@@ -11,7 +11,7 @@ const fs = require('fs');
 
 const DIAGRAM_PATH = '/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/workflow_diagram.png';
 
-const OUTPUT = '/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/ClerAEO_V1_EngineeringSpec.docx';
+const OUTPUT = '/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/Adein_V1_EngineeringSpec.docx';
 
 // ───── Helpers ─────────────────────────────────────────────────────────────
 const border = { style: BorderStyle.SINGLE, size: 4, color: 'CCCCCC' };
@@ -104,7 +104,7 @@ const children = [];
 // Title
 children.push(new Paragraph({
   spacing: { after: 40 },
-  children: [new TextRun({ text: 'ClerAEO Recommendation Engine', font: 'Arial', size: 36, bold: true })],
+  children: [new TextRun({ text: 'Adein Recommendation Engine', font: 'Arial', size: 36, bold: true })],
 }));
 children.push(new Paragraph({
   spacing: { after: 240 },
@@ -119,7 +119,7 @@ children.push(h1('1. Overview'));
 children.push(new Paragraph({
   spacing: { after: 80 },
   children: [
-    txt('Recommendation engine built on top of the existing ClerAEO dashboard. Surfaces ranked opportunities, paragraph-level briefs, per-page audit scores, and attribution data. Plugs into existing dashboard sections ('),
+    txt('Recommendation engine built on top of the existing Adein dashboard. Surfaces ranked opportunities, paragraph-level briefs, per-page audit scores, and attribution data. Plugs into existing dashboard sections ('),
     bold('Opportunities, Articles, Site Health, Issues, Tasks, Prompt Research'),
     txt(') — no net-new UI surfaces required for V1.'),
   ],
@@ -164,7 +164,7 @@ children.push(new Paragraph({
     data: fs.readFileSync(DIAGRAM_PATH),
     transformation: { width: 500, height: 636 },
     altText: {
-      title: 'ClerAEO Recommendation Engine Workflow',
+      title: 'Adein Recommendation Engine Workflow',
       description: 'End-to-end flow: dashboard data feeds the recommendation service (gap detector, GEO audit, forum monitor) into the opportunity store, brief generator, freshness validator, and prompt discovery. Output routes to six dashboard surfaces. Attribution tracker captures shipped-rec lift over 4 weeks and feeds back into the loop.',
       name: 'workflow_diagram',
     },

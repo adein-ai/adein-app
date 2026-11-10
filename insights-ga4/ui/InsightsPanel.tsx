@@ -264,7 +264,7 @@ export function InsightsPanel({ onOpenOpportunities }: { onOpenOpportunities?: (
               </>
             ) : ga4?.state === "not_configured" ? (
               <p className="dash-page-sub">
-                GA4 integration isn&apos;t configured on ClerAEO&apos;s side yet.
+                GA4 integration isn&apos;t configured on Adein&apos;s side yet.
               </p>
             ) : (
               <div className="dash-ga4-connect">

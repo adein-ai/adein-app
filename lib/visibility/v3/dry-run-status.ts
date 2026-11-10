@@ -189,7 +189,7 @@ export async function sendStatusEmail(message: { subject: string; text: string }
   const key = process.env.RESEND_API_KEY?.trim();
   const to = process.env.DRY_RUN_STATUS_EMAIL?.trim();
   if (!key || !to) return false;
-  const from = process.env.DRY_RUN_STATUS_FROM?.trim() || "ClerAEO dry run <onboarding@resend.dev>";
+  const from = process.env.DRY_RUN_STATUS_FROM?.trim() || "Adein dry run <onboarding@resend.dev>";
   try {
     const response = await fetchImpl("https://api.resend.com/emails", {
       method: "POST",

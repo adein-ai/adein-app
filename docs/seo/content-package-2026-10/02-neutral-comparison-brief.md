@@ -10,13 +10,13 @@ attack competitors.
 - **Search intent:** someone already evaluating these tools wants to know which fits their team.
 
 ## Framing rules
-1. **Disclose up front:** "ClerAEO makes a competing product. We wrote this to explain how these tools differ, not
+1. **Disclose up front:** "Adein makes a competing product. We wrote this to explain how these tools differ, not
    to rank them. Check each vendor's site for current details."
 2. **Facts only, each sourced and dated:** engines covered, prompt or credit model, pricing model (not exact prices
    unless taken from the vendor's public page on a stated date), markets/languages, data export, integrations.
 3. **No adjectives of judgement** about competitors ("weak", "expensive", "outdated"). Use "fits teams that..."
 4. **No claims we have not verified ourselves.** If we did not test a feature, say "per vendor documentation".
-5. **Same table rows for every tool, including ClerAEO.** ClerAEO's row follows the same rules (only live features).
+5. **Same table rows for every tool, including Adein.** Adein's row follows the same rules (only live features).
 6. **No winner.** End with "which fits which team" by need: enterprise depth, agency reporting, budget, Indian
    market prompts.
 7. **Methodology box:** what we checked, how, and the date; "corrections welcome at hello@cleraeoai.com".

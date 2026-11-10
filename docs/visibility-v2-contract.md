@@ -1,6 +1,6 @@
 # Visibility V2 Engineering Contract
 
-Locked behavior for ClerAEO visibility scoring. All dashboard surfaces derive from one aggregator.
+Locked behavior for Adein visibility scoring. All dashboard surfaces derive from one aggregator.
 
 ## Formula
 

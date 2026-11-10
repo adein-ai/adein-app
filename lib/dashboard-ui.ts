@@ -42,7 +42,7 @@ export const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
 ];
 
 // ── Navigation (V1, 5 top-level items, see PRD §0.8) ─────────────
-// Overview · Insights · Actions · Workspace are real hubs; Cler Agent is a
+// Overview · Insights · Actions · Workspace are real hubs; Adein is a
 // reserved "coming soon" slot. HUB_TABS below defines each hub's tabs; the
 // sidebar lists them via SIDEBAR_SECTIONS, and only Workspace still renders
 // an in-page tab strip.
@@ -59,7 +59,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "insights", label: "Insights", icon: "ti-chart-histogram" },
   { id: "actions", label: "Actions", icon: "ti-checkbox" },
   { id: "workspace", label: "Workspace", icon: "ti-building" },
-  { id: "agent", label: "Cler Agent", icon: "ti-sparkles", soon: true },
+  { id: "agent", label: "Adein", icon: "ti-sparkles", soon: true },
 ] as const;
 
 /** Hubs whose page renders an in-page tab strip. */
@@ -225,7 +225,7 @@ export function isPlatformConnected(
 }
 
 /** Topbar rows for the platform filter. Engines we don't query yet stay on
- *  the list, dropping them would read as "ClerAEO only knows two engines",
+ *  the list, dropping them would read as "Adein only knows two engines",
  *  but they are not selectable and the suffix says why. Same state
  *  IntegrationsPanel writes as "Coming soon". */
 export function buildPlatformFilterOptions(

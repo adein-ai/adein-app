@@ -1,5 +1,5 @@
 // Buyer intent and topic terms for prompts and pages (Recommendation Quality V2, 2026-10-09).
-// Pure. Built for skincare and personal care first (ClerAEO's D2C focus), with a generic
+// Pure. Built for skincare and personal care first (Adein's D2C focus), with a generic
 // fallback so B2B brands keep working.
 //
 // Specific terms (an ingredient, a concern, a product format) carry the meaning of a

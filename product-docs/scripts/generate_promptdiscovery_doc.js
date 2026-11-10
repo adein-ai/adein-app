@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · 5-Source Signal Composite with Google Volume Anchor + Reddit Subreddit Recommendations',
+    text: 'Adein V1 · Engineering Deep-Dive · 5-Source Signal Composite with Google Volume Anchor + Reddit Subreddit Recommendations',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));
@@ -216,7 +216,7 @@ children.push(h1('4. Prompt Discovery Engine'));
 children.push(h2('4.1 Data Source Details'));
 children.push(makeTable([
   ['Source', 'Fetch method', 'Rate limit strategy', 'Cache TTL'],
-  ['Google Keyword Planner', 'Google Ads API', 'Single MCC account for ClerAEO', '30 days per query'],
+  ['Google Keyword Planner', 'Google Ads API', 'Single MCC account for Adein', '30 days per query'],
   ['Google Autocomplete', 'Suggest endpoint scraping', 'Per-query, low frequency', '30 days per seed'],
   ['Google Trends', 'Official 2025 API or unofficial fallback', 'On 429, skip source', '7 days per query'],
   ['Reddit', 'Public API (OAuth)', 'Token bucket global limiter + queue', '7 days per subreddit lookup'],
@@ -368,7 +368,7 @@ children.push(makeTable([
   ['D4', 'User action on candidates', 'Approve each individually — no auto-add'],
   ['D5', 'Duplicate handling', 'Hide prompts already in tracked_prompts'],
   ['D6', 'Signal score display', '1-5 composite with source attribution breakdown'],
-  ['G1', 'Volume anchor source', 'Google Keyword Planner API — single ClerAEO MCC account'],
+  ['G1', 'Volume anchor source', 'Google Keyword Planner API — single Adein MCC account'],
   ['G2', 'Volume tier weight', '50% of composite score'],
   ['G3', 'Volume cache TTL', '30 days per query'],
   ['G4', 'Volume tier mapping', 'Ranged buckets from 0-100 to 100M+, tier-based weight'],
@@ -665,7 +665,7 @@ children.push(h2('14.1 Google Search Console integration = a cost optimizer (mov
 children.push(paraMixed([bold('New framing: '), txt('When a customer connects Google Search Console (free, their own account), we get their real search-query volume for free — which REPLACES the paid volume API (DataForSEO/Keywords Everywhere) for that customer. GSC is now positioned as a cost optimizer, not just a data source. Ships V1.5.')]));
 
 children.push(h2('14.2 STILL OPEN — Google Ads MCC account (critical path)'));
-children.push(paraMixed([bold('Unresolved blocker: '), txt('Google Keyword Planner (the V1 volume anchor) requires a single ClerAEO Google Ads Manager (MCC) account. Google reviews/approves new MCC accounts on their own timeline. This has NO OWNER and NO DATE assigned — and it blocks the volume-anchor half of Prompt Discovery. Assign an owner and start the approval this week, or Prompt Discovery ships without volume data.')]));
+children.push(paraMixed([bold('Unresolved blocker: '), txt('Google Keyword Planner (the V1 volume anchor) requires a single Adein Google Ads Manager (MCC) account. Google reviews/approves new MCC accounts on their own timeline. This has NO OWNER and NO DATE assigned — and it blocks the volume-anchor half of Prompt Discovery. Assign an owner and start the approval this week, or Prompt Discovery ships without volume data.')]));
 
 children.push(h2('14.3 Prompt surface count — still needs engineering discussion'));
 children.push(para('Section 8.1 (how many candidates to show: 25 total vs per-source vs per-tier) remains an OPEN decision to settle with the engineer before building this UI. Logged in DECISION_LOG.md open items.'));

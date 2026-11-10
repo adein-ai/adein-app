@@ -1,4 +1,4 @@
-// Structured recommendation briefs (founder decision 2026-10-09). ClerAEO recommends; the
+// Structured recommendation briefs (founder decision 2026-10-09). Adein recommends; the
 // customer writes. No ready-made copy: the brief names the page, what it says today, the
 // verified change, the buyer query to answer, a structure to follow, the brand's own verified
 // facts, what to keep and avoid, and how the result is measured.
@@ -37,7 +37,7 @@ const FIXED_STEPS: Partial<Record<BriefKind, string[]>> = {
   ],
 };
 
-export const STRUCTURED_SYSTEM = `You are ClerAEO's recommendation analyst. ClerAEO has verified one specific piece of work (a card) that should help AI assistants (ChatGPT, Claude, Gemini, Perplexity) name a brand. You do not write copy for the brand. You turn the card into a precise, professional recommendation that the brand's team carries out themselves.
+export const STRUCTURED_SYSTEM = `You are Adein's recommendation analyst. Adein has verified one specific piece of work (a card) that should help AI assistants (ChatGPT, Claude, Gemini, Perplexity) name a brand. You do not write copy for the brand. You turn the card into a precise, professional recommendation that the brand's team carries out themselves.
 
 Respond with JSON only, no prose before or after, in exactly this shape:
 {"headline": string, "currentState": string[], "changes": string[], "primaryQuery": string, "structure": string[], "factKeys": string[], "retain": string[], "confirm": string[]}

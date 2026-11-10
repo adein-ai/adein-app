@@ -1,4 +1,4 @@
-# ClerAEO — Competitive Intelligence & V1 Delta PRD
+# Adein — Competitive Intelligence & V1 Delta PRD
 
 ## Master consolidated document
 
@@ -6,7 +6,7 @@
 **Scope:** six competitors — Menttion · Peec AI · Otterly · Sixthshop · Searchable · HubSpot AEO  
 **Verification:** four checks run against the live codebase 2026-07-21, `file:line` cited
 
-> **Advisory only.** Does not edit `ClerAEO_Feature_Tracker.xlsx` or `DECISION_LOG.md`.  
+> **Advisory only.** Does not edit `Adein_Feature_Tracker.xlsx` or `DECISION_LOG.md`.  
 > **Cost authority:** FR-3 / FR-4. Decision P20 and the $5.50 / 81%-margin figures are repudiated.
 
 ---
@@ -44,7 +44,7 @@
 
 Rename the internal **Recommendation Engine → Knowledge Strategy Engine**. The client UI may still say **"Recommendations."** The shift in intent: move from *"recommend a blog post"* to *"select the most valuable **knowledge asset** for a verified opportunity."*
 
-**Final product intent:** ClerAEO should recommend the *right knowledge asset* to improve AI visibility — not merely suggest another article.
+**Final product intent:** Adein should recommend the *right knowledge asset* to improve AI visibility — not merely suggest another article.
 
 ## 0.2 V1 knowledge assets — ship exactly these three
 
@@ -129,7 +129,7 @@ Insights
 Actions
 Workspace
 ──────────────
-Cler Agent · Soon      (disabled placeholder)
+Adein · Soon      (disabled placeholder)
 ```
 
 ### Inside each item (tabs at the top of the page)
@@ -166,7 +166,7 @@ Sections: **Visibility score · Presence · Share of Voice · Needs attention (t
 | **Billing** | plan · quota meters |
 | **Integrations** | GA4 · Reddit |
 
-**Cler Agent** — greyed row with a **"Soon"** badge; not clickable. Reserved slot for an ask-your-data chat agent (**shell only in V1**).
+**Adein** — greyed row with a **"Soon"** badge; not clickable. Reserved slot for an ask-your-data chat agent (**shell only in V1**).
 
 ### Removed / folded
 
@@ -175,20 +175,20 @@ Sections: **Visibility score · Presence · Share of Voice · Needs attention (t
 | "AI Insights" page | merged into **Insights** |
 | "Traffic" stub | becomes the **Traffic** tab in Insights |
 | "Articles" | folded into the brief inside each **Recommendation** |
-| "Agent" (old stub) | replaced by the reserved **Cler Agent** slot |
-| Orbit launch-screen | **kept, rebuilt** to the 5 categories — five **concentric rings, one category per ring** (Overview innermost → Cler Agent outermost); Cler Agent node is a "Soon" disabled state. Mount/z-index fixed so it never overlays the dashboard. |
+| "Agent" (old stub) | replaced by the reserved **Adein** slot |
+| Orbit launch-screen | **kept, rebuilt** to the 5 categories — five **concentric rings, one category per ring** (Overview innermost → Adein outermost); Adein node is a "Soon" disabled state. Mount/z-index fixed so it never overlays the dashboard. |
 
 ### Principles carried from the study
 
 - **Sparse top-level pages are fine because detail opens in drawers, not new pages** — decision **D30 / VF7**.
-- **Reserve the `Dashboard | Agent` mode-toggle shape but don't build Agent yet** — the reserved "Cler Agent · Soon" slot is exactly this (Searchable candidate #25).
+- **Reserve the `Dashboard | Agent` mode-toggle shape but don't build Agent yet** — the reserved "Adein · Soon" slot is exactly this (Searchable candidate #25).
 - **Competitors and Prompts stay first-class**, never buried in settings — Competitors is an Insights tab, Prompts is an Actions tab.
 
 > **Reconciliation notes.** (1) The brand switcher with per-brand visibility scores is the Peec/Searchable project-switcher pattern (Lens G / VF), and its **quota-gated + Add brand** row absorbs the quota-transparency decision (D5/F4). (2) Placing **Traffic (GA4)** as an Insights tab aligns with the study's GA4-not-Shopify direction (PART IV §4.2 / PART VI V1.5). (3) **Mentions** = the raw-response evidence view (D3/F3), which PART VI verified as URL-granular and buildable. (4) **Integrations = GA4 · Reddit only** confirms the narrow connector footprint (FR-7); Shopify catalogue is V1.5 and would join here later.
 
 ### V1 implementation status (built 2026-07-19)
 
-The IA above is **implemented and verified live**. Nav model in `lib/dashboard-ui.ts` (`NAV_ITEMS` + `HUB_TABS`); hubs render via `TabStrip` + a `?section=&tab=` URL scheme in `DashboardPageInner.tsx`. New views: `OverviewPanel`, `MentionsPanel` (+ `/api/workspace/mentions`), `BrandPanel`, `IntegrationsPanel`, `TeamPanel`. Top bar: `BrandSwitcher` (real current brand; "Add brand" gated to Studio/Agency, since V1 is one workspace per user) + `NotificationBell` (+ `/api/workspace/notifications`, derived). Orbit rebuilt in `LaunchScreen.tsx`. `brandName` added to `/api/workspace/me`. Deferred to the UX phase: dense Overview redesign, spacing/type system, drawer-detail pattern, working multi-brand Add-brand, and building the Cler Agent behind its reserved slot.
+The IA above is **implemented and verified live**. Nav model in `lib/dashboard-ui.ts` (`NAV_ITEMS` + `HUB_TABS`); hubs render via `TabStrip` + a `?section=&tab=` URL scheme in `DashboardPageInner.tsx`. New views: `OverviewPanel`, `MentionsPanel` (+ `/api/workspace/mentions`), `BrandPanel`, `IntegrationsPanel`, `TeamPanel`. Top bar: `BrandSwitcher` (real current brand; "Add brand" gated to Studio/Agency, since V1 is one workspace per user) + `NotificationBell` (+ `/api/workspace/notifications`, derived). Orbit rebuilt in `LaunchScreen.tsx`. `brandName` added to `/api/workspace/me`. Deferred to the UX phase: dense Overview redesign, spacing/type system, drawer-detail pattern, working multi-brand Add-brand, and building the Adein behind its reserved slot.
 
 ## 0.9 Build sequence (founder direction)
 
@@ -211,7 +211,7 @@ After these changes, **freeze the PRD and begin implementation.** Further polish
 
 ## Competitive Study & V1 Recommendations
 
-Advisory only. Study of six AEO/GEO competitors (Menttion, Peec AI, Otterly, Sixthshop, Searchable, HubSpot AEO) run against ClerAEO's 105 locked V1 features. Nothing here edits the locked tracker or DECISION_LOG — every item is a proposal the founder decides on. Boundary: methods/patterns/pricing are learned; no verbatim code, copy, or design is lifted.
+Advisory only. Study of six AEO/GEO competitors (Menttion, Peec AI, Otterly, Sixthshop, Searchable, HubSpot AEO) run against Adein's 105 locked V1 features. Nothing here edits the locked tracker or DECISION_LOG — every item is a proposal the founder decides on. Boundary: methods/patterns/pricing are learned; no verbatim code, copy, or design is lifted.
 
 ### 1. Executive Summary
 
@@ -238,9 +238,9 @@ Six things the study proves:
 
 Data-quality flags: Menttion + Peec = deep first-hand teardowns. Otterly = strong (full pricing + metric defs). Sixthshop = deepest technical/schema detail but is an adjacent (shopping) category, so borrow its *engineering* patterns, not its product scope. **Searchable = video-only (two founder screen recordings), so UI/workflow/pricing are high-confidence but there is NO API or schema visibility — borrow its *design and onboarding* patterns, not its architecture.** Five of its ten sidebar destinations were never opened on camera. **HubSpot AEO = live logged-in inspection with the best API visibility of the set (Chirp RPC method names + reporting architecture) and the best recommendation-quality evidence, but browser access was revoked mid-investigation** — six areas are marked `[GAP]`, the load-bearing one being whether its ICP/buyer-journey segmentation is substantive or cosmetic. No screenshot library exists for it.
 
-### 3. Capability Comparison Grid (ClerAEO vs field)
+### 3. Capability Comparison Grid (Adein vs field)
 
-| Capability | ClerAEO V1 (locked) | Menttion | Peec | Otterly | Sixthshop | Searchable | HubSpot | Delta |
+| Capability | Adein V1 (locked) | Menttion | Peec | Otterly | Sixthshop | Searchable | HubSpot | Delta |
 |---|---|---|---|---|---|---|---|---|
 | Visibility score | Composite 50/30/20, harmonic decay | Yes (mention 50 / citation 20 / pos) | Yes | Brand Coverage % | 0–100 sim score | Visibility Score % + branded/unbranded toggle | Brand visibility % gauge | Parity |
 | Sampling | Real, 2×/day, 4 LLMs, Batch API | Real, 9+ | Real, daily | Real, daily | SIMULATED | Real, **daily**, 3 base + 6 add-on | Real, **daily**, 3 engines | We're real (good) |
@@ -308,14 +308,14 @@ Data-quality flags: Menttion + Peec = deep first-hand teardowns. Otterly = stron
 
 #### Lens F — Visual & information design *(new lens — added with the Searchable study)*
 
-The existing Lens A–E taxonomy had no slot for how a product *communicates*. This lens exists because the founder's stated goal is to make ClerAEO **"more infographically strong and less content,"** and because Searchable is the field's clearest reference for it. Findings are IDed `VF#` to avoid collision with the `F#` feature IDs in §6.
+The existing Lens A–E taxonomy had no slot for how a product *communicates*. This lens exists because the founder's stated goal is to make Adein **"more infographically strong and less content,"** and because Searchable is the field's clearest reference for it. Findings are IDed `VF#` to avoid collision with the `F#` feature IDs in §6.
 
 - **VF1 (Searchable): The colour-annotated narrative — the single highest-value pattern in this study.** Analyst prose where every evaluative phrase is inline-underlined green (strength) or red (weakness), with a two-item legend, a provenance date, source count, and a per-model selector — sitting above a filterable **Claims table containing the same records**. Squint and it is a two-colour density chart; read it and you get specific, quotable reasons. **One data structure, two presentations: prose for the executive, table for the analyst.** This is how to become "less content" *without deleting the content* — you make the content itself scannable. Implementation is a generation-prompt change (emit `{phrase, polarity, source, model}`) plus span rendering, not a new component.
 - **VF2 (Searchable): Chips, badges and favicons replace sentences.** Status is never written out — `✓ Yes`/`✗ No`, `Positive`/`Negative`, `Owned`/`Earned`/`Social`. Identity is never spelled out — their Topic Rankings grid renders ranks #1–#10 using **only brand favicons**, own brand ringed green, so you read your competitive position across ten ranks without reading a single word. *A logo is recognised faster than a word is read.*
 - **VF3 (Searchable): Three-tier status vocabulary, never binary** — `Leading`/`Competitive`/behind, `Critical`/`Developing`/healthy. A two-colour system codes every non-win as failure and users stop trusting it; **the amber tier is what makes the green mean something.**
 - **VF4 (Searchable): One hero metric per panel, number set large and *outside* the chart**, with a signed+coloured delta beside it (and an en-dash, not `0.0%`, when flat). The chart never contains the answer — it contains the *shape* of the answer. A user who reads only the hero numbers has a complete status report.
 - **VF5 (Searchable): Tint the numeric tables you already have.** Their Position Distribution and Topic Rankings are technically tables with background-tinted cells. **The cheapest possible upgrade from "table" to "visualization" — a CSS function, no chart library.** They used this twice specifically to *avoid* building more chart types. Ship the ramp legend with an explicit direction note when the scale is inverted ("Lower position is better").
-- **VF6 (Searchable): Fit-to-purpose chart vocabulary, not one type reused** — 13 forms, each chosen because its geometry makes the specific comparison pre-attentive (funnel taper makes a starved stage self-evident; treemap encodes volume *and* performance in one mark). **For ClerAEO the lesson is the principle, not the count: build 4 forms in V1, prefer a tinted table for the 5th.**
+- **VF6 (Searchable): Fit-to-purpose chart vocabulary, not one type reused** — 13 forms, each chosen because its geometry makes the specific comparison pre-attentive (funnel taper makes a starved stage self-evident; treemap encodes volume *and* performance in one mark). **For Adein the lesson is the principle, not the count: build 4 forms in V1, prefer a tinted table for the 5th.**
 - **VF7 (Searchable + Peec C5): Drawers over navigation.** Detail opens as an overlay with the parent dimmed behind, internal breadcrumb, deep-linkable URL. The information-design payoff is the real point: **because drill-down is free and context is never lost, top-level views are permitted to be sparse.** We cannot reach "less content" on the dashboard without a cheap place to put what we removed. Upgrades C5 from a UI nicety to an architectural decision to make *before* building screens.
 - **VF8 (Searchable): Card subtitle = the metric's definition; card footer = the sample size.** Two lines of grey micro-copy per panel ("Where brands appear in AI responses"; "684 prompts · 15,720 responses"). In a category where metric names are not yet standardised, this **replaces a glossary and most "how is this calculated?" support** — and the sample size is what makes a small player's numbers credible.
 - **VF9 (Searchable): Density inversion.** Near-empty onboarding (one question per screen, no app chrome, huge margins) → dense dashboards once the user is productive. **Maximum focus while deciding, maximum information while working.** The whitespace is affordable only because the system pre-did the work (auto-detected brand, suggested competitors).
@@ -328,7 +328,7 @@ The existing Lens A–E taxonomy had no slot for how a product *communicates*. T
 Lens A–F assume a standalone competitor. HubSpot is a **platform incumbent shipping AEO as a feature**, which is a different threat model and needs its own slot.
 
 - **G1: Their moat is distribution and inherited data, not depth.** ICPs and Products/Services auto-populate from HubSpot's shared `brand identity` object; the customer never enters them. **This is structural and uncopyable — we have no CRM to inherit from. Do not try.** The correct response is to compete where their constraint binds, and on brands not already on HubSpot (which, for India-first D2C wellness/skincare, is most of them).
-- **G2: They built almost nothing, and that is the lesson.** Charts run on HubSpot's *generic* reporting/dataset engine; `See AI summary` is prompt-templating over the pre-existing Breeze Assistant; taxonomies are inherited. **The ClerAEO-scale analogue is to route every future qualitative surface through the already-built Brief Generator helper** rather than opening a new AI cost line — see the Improvement Study §7.
+- **G2: They built almost nothing, and that is the lesson.** Charts run on HubSpot's *generic* reporting/dataset engine; `See AI summary` is prompt-templating over the pre-existing Breeze Assistant; taxonomies are inherited. **The Adein-scale analogue is to route every future qualitative surface through the already-built Brief Generator helper** rather than opening a new AI cost line — see the Improvement Study §7.
 - **G3: Recommendation depth is our differentiator, now with proof rather than assertion.** Two separate pairs of HubSpot's net-new-content recommendations carry **byte-identical primary and secondary keyword sets** — keywords are generated per intent-cluster, not per item, and 16 recommendations collapsed to roughly 4 underlying clusters. FR-11 instructs leading with recommendation depth; this is the evidence for that claim.
 - **G4: The highest-value half of their engine has no tooling.** Outreach was **11 of 16 recommendations and growing fastest**, was the best-evidenced type, and ships with no email draft, no contact lookup, no sequence handoff — in a product that owns a CRM one module away. **The clearest product opening in the whole study.**
 - **G5: Their loop is theatre, which validates FR-5.** `Track URL` is a manual paste-back with no automatic attribution, against prompts sitting at 0% visibility — no baseline for a lift measurement to move against. Demoting our attribution to a leading indicator over a 60–90 day window is what keeps ours from becoming the same.
@@ -436,13 +436,13 @@ Searchable-specific unknowns that would change the above: whether their first re
 
 ---
 
-## ClerAEO — Improvement & Optimization Study
+## Adein — Improvement & Optimization Study
 
 **Date:** 2026-07-20
 **Sources mined:** Searchable teardown (754 lines) · HubSpot AEO teardown (515 lines)
-**De-duplicated against:** `ClerAEO_Baseline_Index_2026-07-20.md` — all 253 tracker rows, DECISION_LOG (P/V/M/LM/TV + FR-1→FR-13), existing study D1–D39 / F1–F9 / Lens A–F, and EXPENDITURES.md actuals
+**De-duplicated against:** `Adein_Baseline_Index_2026-07-20.md` — all 253 tracker rows, DECISION_LOG (P/V/M/LM/TV + FR-1→FR-13), existing study D1–D39 / F1–F9 / Lens A–F, and EXPENDITURES.md actuals
 
-> **Advisory only.** Nothing here edits `ClerAEO_Feature_Tracker.xlsx` or `DECISION_LOG.md`. Every rejection cites the row or decision ID that already covers it.
+> **Advisory only.** Nothing here edits `Adein_Feature_Tracker.xlsx` or `DECISION_LOG.md`. Every rejection cites the row or decision ID that already covers it.
 > **Cost authority: FR-3 / FR-4 only.** The old $5.50 / 81%-margin figures and decision **P20** are repudiated "fiction" and are cited nowhere except to name them as dead.
 > **Phase rule:** V1 only if genuinely near-zero build cost (protects FR-13's 6–8 week narrow launch).
 
@@ -469,7 +469,7 @@ Two consequences:
 ### 2. Executive summary — the five things worth acting on
 
 **1. Variance-adaptive sampling — the only large cost lever left, and it funds everything else.**
-Track per-prompt result variance; prompts whose rank/mention set is unchanged over N days drop to alternate-day sampling, volatile prompts keep full cadence. **Invisible to the user — P7's advertised daily cadence is preserved.** If 50–60% of prompts are stable, sampling falls ~25–30%: Pro ~$10–11 → **~$7.50–8.25**, Agency ~$82 → **~$60**. This is additional to FR-4 (which cuts cadence uniformly *by tier*; this cuts it *per prompt, by measured variance*). *Magnitude estimated — the stability ratio is unmeasured in ClerAEO data.*
+Track per-prompt result variance; prompts whose rank/mention set is unchanged over N days drop to alternate-day sampling, volatile prompts keep full cadence. **Invisible to the user — P7's advertised daily cadence is preserved.** If 50–60% of prompts are stable, sampling falls ~25–30%: Pro ~$10–11 → **~$7.50–8.25**, Agency ~$82 → **~$60**. This is additional to FR-4 (which cuts cadence uniformly *by tier*; this cuts it *per prompt, by measured variance*). *Magnitude estimated — the stability ratio is unmeasured in Adein data.*
 
 **2. Two live defects worth fixing before launch.**
 - **The `$2/workspace/month` brief cap collides with Agency.** 10 brands × $0.35–0.50 = **$3.50–5.00 against a $2 cap.** The cap binds mid-month and briefs stop — on the tier paying $299. Not a saving; a silent product failure.
@@ -611,7 +611,7 @@ Anchored to observed EXPENDITURES rates (panels 3–4 h, API routes 1–1.5 h, l
 
 ---
 
-### 7. Reuse-instead-of-build — the ClerAEO-scale analogue
+### 7. Reuse-instead-of-build — the Adein-scale analogue
 
 HubSpot's central lesson is that they built almost nothing. Three answers at our scale:
 
@@ -682,9 +682,9 @@ HubSpot's central lesson is that they built almost nothing. Three answers at our
 All ten per-feature build and running costs; six features at $0; 155–165 h total. Briefs $0.35–0.50/brand/mo with a $2/workspace cap; Prompt Intelligence $0.05–0.08; audit ~$0.028; onboarding $0.03–0.05. The Brief Generator's ~90% input caching (cache hit confirmed live). All tier COGS/margins from FR-3; all eight FR-4 commitments. **Derived, not assumed:** features = 4–6% of Pro COGS; the ~$5/brand/mo ceiling before Agency hits the floor; the $2-cap collision at 10 brands. Competitor facts: HubSpot's reporting-engine reuse, Breeze prompt-templating, brand-identity inheritance, daily cadence, greyed taxonomies, byte-identical keyword sets, 16-recs-to-4-clusters, `Learn AEO` at 0/11; Searchable's 24.7%→11.1% swing, 756/82/daily, full pricing table.
 
 **Inferred / estimated** — explicitly not grounded:
-Every saving magnitude in §5 items 1–3 — the stability ratio, intra-workspace overlap rate and branded-prompt share are **all unmeasured in ClerAEO data**. Mechanisms are sound; magnitudes are estimates. The near-linearity of sampling cost in engine count (§8.2) and prompt count (§3). The ~$0.35/prompt/month implied unit cost and the Searchable margin comparison (§8.4). All build-hour estimates in §6. The two-point-fit cost model in §3.
+Every saving magnitude in §5 items 1–3 — the stability ratio, intra-workspace overlap rate and branded-prompt share are **all unmeasured in Adein data**. Mechanisms are sound; magnitudes are estimates. The near-linearity of sampling cost in engine count (§8.2) and prompt count (§3). The ~$0.35/prompt/month implied unit cost and the Searchable margin comparison (§8.4). All build-hour estimates in §6. The two-point-fit cost model in §3.
 
-**Recommendation** — ClerAEO design choices, not competitor facts:
+**Recommendation** — Adein design choices, not competitor facts:
 The V1/V1.5 phase placements in §4; the 60–64 Pro cap rather than 80; sequencing the sampling optimization *before* the cap raise; closing D8 for P12; upholding LM10.
 
 **Open — needs resolving:**
@@ -707,11 +707,11 @@ The V1/V1.5 phase placements in §4; the 60–64 Pro cap rather than 80; sequenc
 
 ---
 
-## Searchable — Mined Candidates vs ClerAEO Locked Scope
+## Searchable — Mined Candidates vs Adein Locked Scope
 
-**Date:** 2026-07-20 · **Status:** Advisory only — does not edit `ClerAEO_Feature_Tracker.xlsx` or `DECISION_LOG.md`
+**Date:** 2026-07-20 · **Status:** Advisory only — does not edit `Adein_Feature_Tracker.xlsx` or `DECISION_LOG.md`
 **Source mined:** `Searchable/Searchable_Competitor_Teardown_2026-07-20.md` (754 lines)
-**De-duplicated against:** `study/ClerAEO_Baseline_Index_2026-07-20.md` — all 253 tracker rows, DECISION_LOG P/V/M/LM/TV + FR-1→FR-13, existing study D1–D39 / F1–F9 / Lens A–F incl. VF1–VF12, and the 10 built features in EXPENDITURES.md
+**De-duplicated against:** `study/Adein_Baseline_Index_2026-07-20.md` — all 253 tracker rows, DECISION_LOG P/V/M/LM/TV + FR-1→FR-13, existing study D1–D39 / F1–F9 / Lens A–F incl. VF1–VF12, and the 10 built features in EXPENDITURES.md
 
 **Result: 40 candidates — 27 genuinely new, 13 rejected with exact citations.**
 
@@ -732,21 +732,21 @@ The V1/V1.5 phase placements in §4; the 60–64 Pro cap rather than 80; sequenc
 
 Sorted by impact-to-cost.
 
-| # | Idea | Concretely | Why it matters for ClerAEO's ICP | Build | Running | Phase | Conf |
+| # | Idea | Concretely | Why it matters for Adein's ICP | Build | Running | Phase | Conf |
 |---|---|---|---|---|---|---|---|
 | 1 | **`Unbranded` toggle on the headline metric** | Boolean filter excluding prompts containing the brand name/alias, recomputing the hero visibility number. On Searchable it moves 24.7% → 11.1%. Deterministic — matches against the alias JSON (row 6 / V7). No LLM call. Store `is_branded` on the prompt row at create time. | The most credibility-building control in the teardown. A wellness brand tracking "best vitamin C serum India" alongside "is Minimalist good" has a flattered composite; the unbranded number predicts new-customer discovery. Honest-broker differentiator vs tools quoting the flattering figure. | LOW-MED | $0 | **V1** | High |
-| 2 | **Density-validation gate before building any borrowed visual** | Every Searchable pattern was designed at 756 prompts / 82 topics / 15,720 responses. ClerAEO Standard is 15 prompts, Pro 30 (P3/P4). Mock the heatmap, rankings grid and treemap at 15- and 30-prompt density first. A 15×4 matrix under LM4's ≥50-samples-per-cell gate may render mostly `—`. | Protects D27 (cell-tinting, tagged "V1 build — do first") and D33 (four chart forms) from being built against a density they'll never see. Can only remove work. | **ZERO** (half a day of static mocks) | $0 | **V1 — before D27** | High |
+| 2 | **Density-validation gate before building any borrowed visual** | Every Searchable pattern was designed at 756 prompts / 82 topics / 15,720 responses. Adein Standard is 15 prompts, Pro 30 (P3/P4). Mock the heatmap, rankings grid and treemap at 15- and 30-prompt density first. A 15×4 matrix under LM4's ≥50-samples-per-cell gate may render mostly `—`. | Protects D27 (cell-tinting, tagged "V1 build — do first") and D33 (four chart forms) from being built against a density they'll never see. Can only remove work. | **ZERO** (half a day of static mocks) | $0 | **V1 — before D27** | High |
 | 3 | **Ship no settings surface; three controls only** | Change brand, change competitors, link to Stripe portal. Nothing else. Not one settings screen appeared in 17 minutes of enterprise demo. | A scope *deletion* against FR-13. Also pre-empts V1.5 rows 84 (per-user scorecard prefs) and 231 (insight subscription) by making their absence a stated design position. | **NEGATIVE** | $0 | **V1** | High |
 | 4 | **Progress = the `Continue` button; thin top line; no step counter** | (a) `Continue` grey-until-valid as the *only* validation UI — no inline errors, no red borders; (b) thin top progress line with **no "Step 3 of 6"** (a counter makes 6 feel long, a mostly-full bar feels nearly done); (c) `Back` as plain text in fixed position. | (a) is in VF12; (b) and (c) are not. Together they delete the entire error-state design surface from onboarding. The built flow (Feature 1, 25–34h) absorbs them as CSS/copy. | LOW | $0 | **V1** | High |
 | 5 | **Reconciliation KPI tile** | In a 4-tile KPI row the fourth tile isn't a fourth metric — it's the sum proving the first three reconcile (`Positive 20 / Neutral 5 / Negative 4 / Total 29 across 3 platforms`). | Pure trust mechanic, disproportionately valuable for a small vendor whose numbers a buyer has no reason to believe. Applies to SoV components (Feature 2), citation-class counts (Feature 3), the 5 detector counts feeding the Opportunity Store (row 64). | LOW | $0 | **V1** | High |
 | 6 | **Per-topic `active \| proposed` counts as a quantified coverage gap** | Two numbers per topic in the rail. A topic reading `0 \| 30` is an arithmetic coverage gap — no detector, no scoring, no LLM. | Turns D32's already-accepted backlog into an analytical surface for free, and feeds Topic Visibility (rows 42–49, all V1) a gap signal costing one `GROUP BY`. For an agency running 5–15 wellness brands, "which topics have I never tracked" is the weekly question. | LOW | $0 | **V1** | High |
-| 7 | **Cross-surface handoff buttons** | Every analytical panel carries an explicit route to the action surface: `Go to Prompt Research ↗`, `Show Gap Analysis`. Analysis never dead-ends on a number. | ClerAEO's entire thesis is analysis → recommendation → brief → task. Cheapest possible reinforcement of the differentiator FR-11 says to lead with. | LOW | $0 | **V1** | High |
+| 7 | **Cross-surface handoff buttons** | Every analytical panel carries an explicit route to the action surface: `Go to Prompt Research ↗`, `Show Gap Analysis`. Analysis never dead-ends on a number. | Adein's entire thesis is analysis → recommendation → brief → task. Cheapest possible reinforcement of the differentiator FR-11 says to lead with. | LOW | $0 | **V1** | High |
 | 8 | **Show the scraped page body in the source drawer** | When drilling a cited URL, render the stored crawl body alongside the metrics — read the exact editorial shaping the AI answer about you. | We already crawl with self-hosted Playwright (row 98) and store one crawl per content hash (FR-4 item 8). **The content is already on disk; this is a read.** Serves the "sources depth over breadth" wedge; natural companion to the D3 response-evidence view. | LOW | $0 | **V1** | Med-High |
 | 9 | **Per-URL influence KPI strip with First/Last Seen** | Drilling one cited URL shows Source Type, Content Type, Sources 260, Citations 17, **Source Share 0.20%**, Prompts 70, **First Seen 7 days ago**, **Last Seen ~18 hours ago**. | Feature 3 (built) classifies sources but doesn't quantify per-URL influence or freshness. "This one Nykaa listicle drives 17 of your citations across 70 prompts" is the artifact a D2C brand forwards to its PR agency. First/Last Seen also feeds the Freshness/Decay detector (row 62). | LOW | $0 | **V1** | High |
 | 10 | **Mention × Citation as a 2×2 quadrant filter** | Mention and Citation are separate join entities, proven by the filter options `Mentioned, Not Cited` and `Cited, Not Mentioned`. Ship the seven-state filter; the mixed quadrants are the diagnostic ones. | `Cited, Not Mentioned` = your page feeds the answer while a competitor gets named. A *distinct, actionable* failure mode mapping to an existing rec type (On-Page Rewrite, row 176). **Cheap if both facts are stored separately from day one; expensive to retrofit if collapsed into one flag.** | LOW **if decided now**, MED if retrofitted | $0 | **V1 — schema decision** | High |
 | 11 | **Alias capture as a collapsed disclosure in onboarding** | `My brand has other names or spellings` sits collapsed under the brand-name field — aliases captured at the one moment the user is thinking about their brand name, without blocking the 95% who don't need it. | Row 6 / V7 lock the alias column but nothing says *where it gets populated*. Alias quality gates brand detection (row 11, V14, V1). **An empty alias list silently degrades the core metric**, and India-market brands routinely have spelling variants. Cheapest fix for the biggest V1 accuracy risk. | LOW | $0 | **V1** | High |
 | 12 | **Keep the scan step slow on purpose** | Animated loader, no percentage, no log. *"The wait IS the value demonstration — never make this instant even if it could be."* | Counterintuitive and free. Onboarding already runs a scan (row 97; Feature 1 built) — a sequencing and animation decision, not a build. Reframes unavoidable latency as competence rather than apology. | LOW | $0 | **V1** | Med-High |
-| 13 | **Instrument week-4 / week-12 return rate before building anything else** | AI-visibility tools risk "check once, panic, never return." Even Searchable's retention may rest on agency reporting cadence rather than genuine pull. | FR-11 launches narrow to design partners — exactly the cohort where a retention instrument is cheap and decisive. If a D2C marketer doesn't open ClerAEO in month 3, the weekly-cadence wedge (D35) has a ceiling nobody has proven through. **That changes pricing, not features.** | LOW | $0 | **V1** | High |
+| 13 | **Instrument week-4 / week-12 return rate before building anything else** | AI-visibility tools risk "check once, panic, never return." Even Searchable's retention may rest on agency reporting cadence rather than genuine pull. | FR-11 launches narrow to design partners — exactly the cohort where a retention instrument is cheap and decisive. If a D2C marketer doesn't open Adein in month 3, the weekly-cadence wedge (D35) has a ceiling nobody has proven through. **That changes pricing, not features.** | LOW | $0 | **V1** | High |
 | 14 | **"40 prompts that matter, chosen from 400" as the positioning line** | Don't compete on corpus size. Compete on prompt *quality* and **make the selection visible** — show the funnel from candidates considered to prompts tracked. | Converts an economic constraint into a marketing asset, and it's already true: Prompt Intelligence (Feature 10, built) runs a 5-source composite and semantic-dedups at ≥0.90. The funnel exists; it's just not shown. Answers the "only 15 prompts?" objection against Searchable's 756. | LOW | $0 | **V1** | Med-High |
 | 15 | **Speed-of-setup as a published, measurable claim** | 95 seconds to a running report is a benchmark we can beat and then advertise — measurable, demoable. | Zero build; a target plus a stopwatch on the flow already built. For a pre-launch product with no brand trust, a falsifiable speed claim is one of the few credible assertions available. | **ZERO** | $0 | **V1** | Med |
 | 16 | **Answer-first landing view** | Default view is not a tab console but "here's what changed and what to do about it" — one narrative and three numbers. Searchable has 7 tabs plus 5 surfaces its founder never opened. | The "infographic not content" instinct *as IA*, doubling as positioning. Overlaps FR-11 partially, but FR-11 is about the onboarding moment; this is the standing weekly view. | LOW-MED | $0 | **V1 — decide with D30** | Med-High |
@@ -819,13 +819,13 @@ The existing study recommends a ClickHouse OLAP tier; **P12** locks Postgres + p
 
 ---
 
-## ClerAEO — Final Consolidated Findings
+## Adein — Final Consolidated Findings
 
 **Date:** 2026-07-21
-**Scope:** All six competitors mined against ClerAEO's full locked scope — Menttion, Peec AI, Otterly, Sixthshop, Searchable, HubSpot AEO
-**De-duplicated against:** `ClerAEO_Baseline_Index_2026-07-20.md` (253 tracker rows, DECISION_LOG P/V/M/LM/TV + FR-1→FR-13, D1–D51, F1–F9, Lens A–G, EXPENDITURES cost baseline)
+**Scope:** All six competitors mined against Adein's full locked scope — Menttion, Peec AI, Otterly, Sixthshop, Searchable, HubSpot AEO
+**De-duplicated against:** `Adein_Baseline_Index_2026-07-20.md` (253 tracker rows, DECISION_LOG P/V/M/LM/TV + FR-1→FR-13, D1–D51, F1–F9, Lens A–G, EXPENDITURES cost baseline)
 
-> **Advisory only.** Does not edit `ClerAEO_Feature_Tracker.xlsx` or `DECISION_LOG.md`.
+> **Advisory only.** Does not edit `Adein_Feature_Tracker.xlsx` or `DECISION_LOG.md`.
 > **Cost authority:** FR-3 / FR-4 only. P20 and the $5.50/81% figures are repudiated.
 > **Every competitor has now had a systematic gap + cost pass.** Earlier rounds covered only Searchable and HubSpot; Peec, Sixthshop, Otterly and Menttion have now been mined to the same standard.
 
@@ -1045,9 +1045,9 @@ Four checks, all cheap, all capable of changing what gets built.
 
 ### 9. Confirmed / Inferred / Open
 
-**Confirmed:** all competitor observations (Menttion's M:N answer model, exposed metric formulas and connector tags; Otterly's India account data, pricing, quota architecture; Peec's `features[]`, scheduler design, override tables, 48-bot taxonomy; Sixthshop's public-feed usage and spend-meter shape; Searchable and HubSpot as previously documented). All ClerAEO cost figures from EXPENDITURES and FR-3/FR-4.
+**Confirmed:** all competitor observations (Menttion's M:N answer model, exposed metric formulas and connector tags; Otterly's India account data, pricing, quota architecture; Peec's `features[]`, scheduler design, override tables, 48-bot taxonomy; Sixthshop's public-feed usage and spend-meter shape; Searchable and HubSpot as previously documented). All Adein cost figures from EXPENDITURES and FR-3/FR-4.
 
-**Inferred / estimated:** all saving magnitudes (variance-adaptive %, intra-workspace overlap, branded share) — **unmeasured in ClerAEO data**; mechanisms sound, magnitudes estimated. Build-hour figures anchored to observed EXPENDITURES rates but not to scoped plans. The Shopify field-level breakdown is from platform knowledge, not the source documents — **worth 15 minutes verifying against current Shopify docs.**
+**Inferred / estimated:** all saving magnitudes (variance-adaptive %, intra-workspace overlap, branded share) — **unmeasured in Adein data**; mechanisms sound, magnitudes estimated. Build-hour figures anchored to observed EXPENDITURES rates but not to scoped plans. The Shopify field-level breakdown is from platform knowledge, not the source documents — **worth 15 minutes verifying against current Shopify docs.**
 
 **Open:** the four verifications in §2 · whether GA4 item-level data is reliably available in customer accounts · whether HubSpot's ICP/buyer-journey segmentation is substantive (still `[GAP]`, needs browser access) · Razorpay vs Shopify for the India ICP.
 
@@ -1064,13 +1064,13 @@ Four checks, all cheap, all capable of changing what gets built.
 
 ---
 
-## ClerAEO — Approved Additions from the Competitive Study
+## Adein — Approved Additions from the Competitive Study
 
 **Date:** 2026-07-21
 **Status:** Founder-approved phase placements arising from the six-competitor study
-**Derived from:** `ClerAEO_Improvement_and_Optimization_Study_2026-07-20.md`, `Competitive_Study_and_Recommendations.md` (D40–D51, Lens G), `Searchable_Mined_Candidates_2026-07-20.md`
+**Derived from:** `Adein_Improvement_and_Optimization_Study_2026-07-20.md`, `Competitive_Study_and_Recommendations.md` (D40–D51, Lens G), `Searchable_Mined_Candidates_2026-07-20.md`
 
-> **Boundary:** this is a decision record, not an edit. `ClerAEO_Feature_Tracker.xlsx` and `DECISION_LOG.md` remain unmodified — promote these into the tracker when you're ready.
+> **Boundary:** this is a decision record, not an edit. `Adein_Feature_Tracker.xlsx` and `DECISION_LOG.md` remain unmodified — promote these into the tracker when you're ready.
 > **Cost authority:** FR-3 / FR-4 only.
 
 ---
@@ -1207,7 +1207,7 @@ Shopify is an **integration**, not a tracked engine. It remains at **V1.5 per FR
 
 **Honest limitation.** The rigorous method — mining a teardown against all 253 tracker rows, every DECISION_LOG entry, FR-1→FR-13 and the real cost baseline, then placing each survivor in V1/V1.5/V2 — has only been applied to **Searchable** and **HubSpot AEO**.
 
-The four earlier competitors (**Menttion, Peec AI, Otterly, Sixthshop**) were studied *before* `ClerAEO_Baseline_Index_2026-07-20.md` existed. They produced D1–D24 and F1–F7, but were not systematically de-duplicated against the tracker, and no cost-lever pass was run over them at all.
+The four earlier competitors (**Menttion, Peec AI, Otterly, Sixthshop**) were studied *before* `Adein_Baseline_Index_2026-07-20.md` existed. They produced D1–D24 and F1–F7, but were not systematically de-duplicated against the tracker, and no cost-lever pass was run over them at all.
 
 **Likely consequences:** ideas already covered may have been re-proposed as new; genuinely new ideas may have been missed; and Peec and Sixthshop in particular — the two most technically detailed teardowns — were never mined for cost or architecture savings, which is where the largest wins have come from in this round.
 
@@ -1226,11 +1226,11 @@ The four earlier competitors (**Menttion, Peec AI, Otterly, Sixthshop**) were st
 
 ---
 
-## ClerAEO V1 — Delta PRD
+## Adein V1 — Delta PRD
 
 **Date:** 2026-07-21
 **Type:** Change specification, not a full product PRD
-**Supersedes:** nothing. **Complements:** the 11 `*_DeepDive.docx`, the 11 `Feature Plans/*_V1.pdf`, `ClerAEO_V1_EngineeringSpec.pdf`, and `DECISION_LOG.md`
+**Supersedes:** nothing. **Complements:** the 11 `*_DeepDive.docx`, the 11 `Feature Plans/*_V1.pdf`, `Adein_V1_EngineeringSpec.pdf`, and `DECISION_LOG.md`
 
 ---
 
@@ -1239,10 +1239,10 @@ The four earlier competitors (**Menttion, Peec AI, Otterly, Sixthshop**) were st
 Depth already exists — 11 feature DeepDives and 11 approved Feature Plans carry it. **This document only specifies what changes** as a result of the six-competitor study and the codebase verification of 2026-07-21. Where a feature already has a plan, this doc names the delta and points at that plan.
 
 **Evidence base:**
-- Six competitor teardowns, all mined against the full locked scope (`ClerAEO_Final_Consolidated_Findings_2026-07-21.md`)
+- Six competitor teardowns, all mined against the full locked scope (`Adein_Final_Consolidated_Findings_2026-07-21.md`)
 - **Four verifications run against the live codebase** — findings below are code-confirmed with `file:line` citations, not inferred
 
-**Boundary:** advisory. Promoting these into `ClerAEO_Feature_Tracker.xlsx` and `DECISION_LOG.md` is a separate, deliberate act.
+**Boundary:** advisory. Promoting these into `Adein_Feature_Tracker.xlsx` and `DECISION_LOG.md` is a separate, deliberate act.
 
 **Cost authority:** FR-3 / FR-4. Decision **P20** and the $5.50 / 81%-margin figures are repudiated and appear nowhere.
 
@@ -1502,12 +1502,12 @@ Deferred with reason. Depth belongs in feature plans when scheduled.
 
 ---
 
-## ClerAEO De-duplication Baseline Index
+## Adein De-duplication Baseline Index
 
 *Internal working artifact. Generated 2026-07-20 from four sources, read-only. No source file was modified.*
 
 **Sources indexed**
-1. `/Users/tejsuniverse/Claude Code/ClerAEO/docs/Competitive Intelligence/ClerAEO_Feature_Tracker.xlsx` — sheet `V1 Feature Tracker`, 253 feature rows, 12 category blocks
+1. `/Users/tejsuniverse/Claude Code/ClerAEO/docs/Competitive Intelligence/Adein_Feature_Tracker.xlsx` — sheet `V1 Feature Tracker`, 253 feature rows, 12 category blocks
 2. `/Users/tejsuniverse/Claude Code/ClerAEO/docs/DECISION_LOG.md` — 318 lines
 3. `/Users/tejsuniverse/Claude Code/ClerAEO/docs/Competitive Intelligence/study/Competitive_Study_and_Recommendations.md` — 190 lines
 4. `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/docs/costing/EXPENDITURES.md` — 174 lines
@@ -1937,7 +1937,7 @@ Source: `/Users/tejsuniverse/Claude Code/ClerAEO/docs/DECISION_LOG.md`. Note the
 *These are the GLOBAL changes from the 3-agent Opus final review + founder decisions. Cluster-specific changes live at the bottom of each cluster's deep-dive doc under "Changes After Final Review." This section holds only the project-wide ones.*
 
 **FR-1. Two old master docs RETIRED**
-`ClerAEO_V1_workflow.docx` and `Cleraeo Final stack.docx` are moved to `/docs/archive/` — they contradicted the deep-dives on scope, cost, cadence, build order. The 11 deep-dive docs + this DECISION_LOG are now the sole source of truth. See `archive/README.md`.
+`Adein_V1_workflow.docx` and `Adein Final stack.docx` are moved to `/docs/archive/` — they contradicted the deep-dives on scope, cost, cadence, build order. The 11 deep-dive docs + this DECISION_LOG are now the sole source of truth. See `archive/README.md`.
 
 **FR-2. LLM count: V1 = 4 LLMs (Copilot DROPPED), V1.5 = 9 LLMs**
 - **V1**: ChatGPT, Perplexity, Gemini, Claude (all have APIs).
@@ -2162,7 +2162,7 @@ Study's own framing: F1–F4 = cheap credibility/parity fixes; F5 = ICP-critical
 | VF3 | Three-tier status vocabulary, never binary — `Leading`/`Competitive`/behind, `Critical`/`Developing`/healthy; the amber tier is what makes the green mean something |
 | VF4 | One hero metric per panel, number set large and *outside* the chart, signed+coloured delta beside it (en-dash, not `0.0%`, when flat); the chart holds the shape of the answer, not the answer |
 | VF5 | Tint the numeric tables you already have — background-tinted cells are the cheapest upgrade from "table" to "visualization", a CSS function not a chart library; ship the ramp legend with a direction note when the scale is inverted |
-| VF6 | Fit-to-purpose chart vocabulary, not one type reused (Searchable: 13 forms); for ClerAEO the lesson is the principle — build 4 forms in V1, prefer a tinted table for the 5th |
+| VF6 | Fit-to-purpose chart vocabulary, not one type reused (Searchable: 13 forms); for Adein the lesson is the principle — build 4 forms in V1, prefer a tinted table for the 5th |
 | VF7 | Drawers over navigation — overlay with parent dimmed, internal breadcrumb, deep-linkable URL; because drill-down is free, top-level views are permitted to be sparse. Upgrades C5 from UI nicety to architectural decision made *before* building screens |
 | VF8 | Card subtitle = the metric's definition; card footer = the sample size — replaces a glossary and most "how is this calculated?" support; sample size is what makes a small player's numbers credible |
 | VF9 | Density inversion — near-empty onboarding (one question per screen, no chrome, huge margins) → dense dashboards once productive; whitespace affordable only because the system pre-did the work |

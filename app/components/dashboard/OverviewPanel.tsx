@@ -442,7 +442,7 @@ export function OverviewPanel({ viewData, dateRangeLabel, greetingBrand, onOpen 
           <button
             type="button"
             className="rd-link"
-            onClick={() => window.dispatchEvent(new CustomEvent("cleraeo:open-notifications"))}
+            onClick={() => window.dispatchEvent(new CustomEvent("adein:open-notifications"))}
           >
             All notifications
           </button>

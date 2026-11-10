@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1.5 · Engineering Deep-Dive · Reddit + Quora Continuous Monitoring · Two-Tier Detection with Attribution',
+    text: 'Adein V1.5 · Engineering Deep-Dive · Reddit + Quora Continuous Monitoring · Two-Tier Detection with Attribution',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

@@ -1,12 +1,12 @@
 # Video Series
 
-The operating manual for all ClerAEO video. Founder plan given **2026-08-25**, installed the
+The operating manual for all Adein video. Founder plan given **2026-08-25**, installed the
 same day. This note is the curated record; the full plan is the skill itself.
 
 | | |
 |---|---|
 | Full plan | `~/.claude/skills/cleraeo-video/SKILL.md` (29 sections, ~26KB) |
-| Agent name | **Cler**, the video-storytelling agent |
+| Agent name | **Adein**, the video-storytelling agent |
 | Scope | Video only. Never LinkedIn, Reddit, X, carousels or Instagram statics unless asked. |
 | Workspace | `/Users/tejsuniverse/Claude Code/ClerAEO/content/drafts/<slug>/video/` |
 | Related | [[Content Agent]] · [[Instagram Creative Director]] · [[Orbital Abstraction Visual System]] |
@@ -21,15 +21,15 @@ same day. This note is the curated record; the full plan is the skill itself.
 Saturday must work standalone for someone who never saw Wednesday.
 
 **Saturday structure:** Hook, human situation, conflict, escalation, discovery, reveal, AEO
-insight, ClerAEO/Cler moment, payoff.
+insight, Adein/Adein moment, payoff.
 
 **Wednesday structure:** Hook, strange moment, unresolved question, cut.
 
 ## The ordering rule
 
-> The story comes first. The insight comes second. Cler comes third. The CTA comes last.
+> The story comes first. The insight comes second. Adein comes third. The CTA comes last.
 
-Never open with "AEO stands for", "AI is changing search", "ClerAEO helps brands", a feature or
+Never open with "AEO stands for", "AI is changing search", "Adein helps brands", a feature or
 a dashboard. Open on a human situation, then a contradiction. The viewer must feel the problem
 before anything is explained.
 
@@ -38,11 +38,11 @@ in the same script.
 
 ## Cast
 
-Cler is the AI-search detective: calm, sharp, dry, observant, never cute, never salesy.
-**Cler speaks, sparingly**, and usually only delivers the investigation trigger, the reveal or
-the final insight. Cler never dominates dialogue.
+Adein is the AI-search detective: calm, sharp, dry, observant, never cute, never salesy.
+**Adein speaks, sparingly**, and usually only delivers the investigation trigger, the reveal or
+the final insight. Adein never dominates dialogue.
 
-**Core cast, first month:** Cler · CMO · SEO Person · D2C Founder · Agency Account Manager ·
+**Core cast, first month:** Adein · CMO · SEO Person · D2C Founder · Agency Account Manager ·
 AI Answer · Competitor.
 
 **Held back until 10 to 15 videos in:** Growth Marketer · Content Lead · Performance Marketer ·
@@ -64,7 +64,7 @@ Two cast rules carry real risk if broken:
 ## Workflow
 
 Given a topic or rough insight, produce **5 story directions** first, each with title, core
-insight, human situation, contradiction, AEO concept, psychological trigger, Cler's role,
+insight, human situation, contradiction, AEO concept, psychological trigger, Adein's role,
 Wednesday angle, Saturday angle, visual direction and a score out of 100. Recommend the top 2.
 **Reject anything under 75.** The founder selects one; only then write full scripts.
 
@@ -82,7 +82,7 @@ Start with 2 to 3 of these and keep the winners.
 
 **The animated fake group chat is retired.** Between 2026-08-22 and 2026-08-25 the format was an
 animated Slack/Teams thread at 90 to 180s, reverse-engineered frame by frame from three
-@orbi_the_alien reels, in which Cler never spoke aloud, stated the obvious flaw in text and
+@orbi_the_alien reels, in which Adein never spoke aloud, stated the obvious flaw in text and
 always lost. That is replaced by the plan above: a **30 to 90s story world** with speaking
 characters, shot lists and camera direction.
 
@@ -110,7 +110,7 @@ Consequences, all CONFIRMED:
   `content/brand/product-truth.md` or are marked `[VERIFY PRODUCT CLAIM]`. Every external
   statistic carries its source and an "as of" date.
 - **Never mock a named company.** AI engines may be named factually.
-- **Cler is never recoloured.** Founder: "only use the white one".
+- **Adein is never recoloured.** Founder: "only use the white one".
 - Log every run in `content/content-log.md` including devices used. Recurring characters are the
   point; recurring executions are not.
 

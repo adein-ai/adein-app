@@ -1,8 +1,8 @@
-# ClerAEO Design System v2 — "Executive Overview" (Turn 8b)
+# Adein Design System v2 — "Executive Overview" (Turn 8b)
 
 **Status:** Deployed. This file is the authoritative spec for the app's visual system as
 implemented in code. It supersedes the exploratory v1 spec (kept at
-`~/Claude Code/ClerAEO/docs/ClerAEO_Design_System.md`) wherever the two disagree.
+`~/Claude Code/ClerAEO/docs/Adein_Design_System.md`) wherever the two disagree.
 
 **Source of truth:** Claude Design project *"Dashboard design options review"*
 (`9c4f30cf-6ef2-448f-8540-75d4986fcc77`), file `Dashboard Options.dc.html`, block `#8a` —

@@ -1,5 +1,41 @@
 # Change History
 
+## 2026-11-10: product renamed ClerAEO → Adein (branch `rename/adein`, not committed or deployed)
+
+- Name: **Adein** inside the app (no suffix); **Adein AI** on the marketing site, with "AI" in the teal accent. Every earlier entry in this vault that says ClerAEO was rewritten to say Adein in the same pass; the product was called ClerAEO before this date.
+- Logo: the orbit mark is unchanged; only the wordmark text changed (Inter 600). Approved files are in `docs/brand/logo/`.
+- The "Cler" character is paused. The app's "Cler Agent" item now reads "Adein".
+- Backward compatibility: the crawler is now `AdeinBot`, but robots.txt rules written for `ClerAEOBot` still apply when a site has no AdeinBot rule (`lib/net/site-access.ts`). Domain verification issues `adein-verification` and still accepts the old `cleraeo-verification` record and tag (`lib/domain-verification.ts`). Saved browser settings (`cleraeo:*` and `cleraeo.*`) are copied to `adein:*` and `adein.*` on first load (`lib/legacy-storage.ts`).
+- Also renamed on branch `rename/adein`: `cleraeo-lp-react` (site pages) and `cleraeo-website` (site backend), the 10 brand skills (`cleraeo-*` → `adein-*`), and `CLAUDE.md` / `AGENTS.md`.
+- Unchanged until the new domain and mailboxes are live: cleraeoai.com URLs, the @cleraeo.com and @cleraeoai.com addresses, the GitHub repo and local folder names, the Supabase project, and binary files (PDF, XLSX, DOCX). The binary files were renamed but their contents still say ClerAEO.
+- Checks: `tsc`, 640/640 tests and `next build` pass.
+
+## 2026-11-06: repo backups and roadmap artifact
+
+- Daily mirror backup of `cleraeo-final` and `cleraeo-website` on the founder's Mac (`~/Backups/git`, launchd 9 pm, dated snapshots under `refs/snapshots/<date>/`). Weekly Supabase dump script installed; it skips until `~/Backups/.db.env` holds the connection string.
+- Access review: Ayush Paliwal (`ayushvpaliwal`) is a Write collaborator on both repos. GitHub Free does not enforce rulesets on private repos. Pending founder actions: Vercel auto-assign production domain off, cloud backup repo, DB connection string.
+- Editable roadmap artifact published (private): road with a truck that advances as monthly tasks are ticked. Source `docs/reports/roadmap-road.html`. Target dates not set.
+
+## 2026-10-21: manual-only trial grant (branch `feature/manual-only-trial`, not deployed)
+
+- New grant mode for a single tester: an allow-list row whose `addons` include `"manual-only"` writes grant reason `dry-run manual-only allowlist <email>`. The scheduler never plans scans for it; the onboarding scan and Run Now still work, with 1 to 20 prompts (normal dry-run brands still need exactly 20). Excluded from the dry-run status email. Why: Vercel Hobby Fluid Active CPU is at 100% (4h26m in 30 days, 99.7% cleraeo-final, almost all dry-run scan days); one scan costs about 5 min of CPU at 100 answers.
+- Checked: all 7 old dry-run workspaces already have `visibility_paused = true` (data kept); campaign not paused. pg_cron: `visibility-tick` `*/5 6-8 * * *`, `visibility-tick-hourly` `0 0,12,18 * * *`.
+- API check: Anthropic 200 (balance email says low), OpenAI 429 no credits, Gemini and Perplexity 200, Oxylabs job accepted, Bright Data token valid.
+
+## 2026-10-18 — Fresh founder working list created via Codex
+
+- Created [[Founder Working List]] as the new rolling capture list for ideas raised during Adein
+  work. It deliberately imports nothing from the older pending-work board or historical roadmap.
+- Added FW-001 for a quality-filtered, semi-automated platform and directory submission workflow,
+  with its product placement and safety boundaries left explicit.
+- Updated [[HOME]] to make the new list discoverable and label the older artifact as historical.
+
+## 2026-10-11: RankBuddy competitor teardown added
+
+- New note `06-knowledge/Competitor RankBuddy 2026-10.md`: onboarding, app structure, agent workflow, 13 services, 17 MCP tools, pricing, claims vs reality, how Adein competes.
+- Sales Knowledge Bank: dated entry on RankBuddy marketing AI visibility and scheduling its agent says it cannot do.
+- Docs only; no code, no deploy.
+
 ## 2026-10-09 — Recommendation release hardening via Codex
 
 - Closed direct status and brief API paths that could reveal or act on weekly-locked recommendations.
@@ -63,12 +99,12 @@
 ## 2026-10-08: SEO completion live on cleraeoai.com (Claude took over from Codex)
 
 - Live (both `main`s, founder-approved): marketing `cleraeo-lp-react` `a8d90c0`, backend `cleraeo-website` `ad4eedb`. Article titles and descriptions (file 12), six glossary expansions (13), neutral rewrites of best-aeo-tools-2026 and profound-vs-peec-vs-otterly (pages/11), remaining stale-claim fixes (14) plus 3 more "ChatGPT and Claude today" sentences, llms.txt engine and comparison lines, 1200x630 og-image, homepage PNG to WebP (about 1.8 MB to 0.5 MB), BreadcrumbList schema, rate limit (20/min/IP) and safe body parsing on the two checker APIs. Live checks passed: 404, 308 redirect, canonicals, sitemap (no best-geo), schema, both checker APIs.
-- Unresolved CONFIRMs published with safe wording: ClerAEO row in comparisons says price on request, prompts "Depends on plan", countries "Not stated" (Q6/Q7 open). llms.txt still claims twice-daily sampling and sentiment scoring; not verified.
+- Unresolved CONFIRMs published with safe wording: Adein row in comparisons says price on request, prompts "Depends on plan", countries "Not stated" (Q6/Q7 open). llms.txt still claims twice-daily sampling and sentiment scoring; not verified.
 - LIVE (verified 2026-10-08 on cleraeoai.com/resources, commit `fb8730a` on lp-react `main`): Article 8 upgrade (six causes) and new Article 9. Article 10, skincare data block and the data study wait for the dry run to end on Oct 11.
 
 ## 2026-10-08: domain verification removed as a gate for public pages (branch, not deployed)
 
-- Founder decision after a competitor check (Ahrefs and Semrush crawl unverified sites politely; Otterly, ClayHog, Searchable, Peec need no verification). Grounding, product facts and the Site Health audit now read public pages under robots.txt rules for an identified ClerAEOBot (`lib/net/site-access.ts`); verification is optional. Onboarding's verify step removed. Reverses the 2026-07-19 rule (commit `a76c977`).
+- Founder decision after a competitor check (Ahrefs and Semrush crawl unverified sites politely; Otterly, ClayHog, Searchable, Peec need no verification). Grounding, product facts and the Site Health audit now read public pages under robots.txt rules for an identified AdeinBot (`lib/net/site-access.ts`); verification is optional. Onboarding's verify step removed. Reverses the 2026-07-19 rule (commit `a76c977`).
 - Found and fixed on the way: the Site Health AI-bot matrix read wildcard rules like `Disallow: /*.pdf$` as a full block (existing bug), and a regex matcher that a hostile robots.txt could stall. Also on the branch: the citation-card fix ("Earned media" label, outreach steps, competitor-own-site rule).
 - Gates: tsc, 540/540 tests, lint 0 errors, build; adversarial rounds 5 to 9, round 9 zero confirmed.
 
@@ -143,7 +179,7 @@ by this one and kept as history.
 The consolidated V2 feature covers trending prompts, trending features and attributes (the dimension
 added by today's ruling), and the original Trend Radar scope of emerging topics, questions, products
 and themes. The honesty constraint carries over unchanged: nothing may be called trending from
-ClerAEO's own small prompt sample, so an external demand source with a recurring data-provider cost
+Adein's own small prompt sample, so an external demand source with a recurring data-provider cost
 and a source-quality decision is still required. Neither is authorized.
 
 ## 2026-09-18 — via Codex: Category Trend Radar added to V1.5
@@ -151,7 +187,7 @@ and a source-quality decision is still required. Neither is authorized.
 Founder requested a feature for current category trends. Added **Category Trend Radar** to
 [[Deferred - V1.5 and V2]]: it will surface genuinely rising category topics, questions, products
 and themes by market, connected to a brand's prompt opportunity. It must disclose its demand-data
-source, geography and time window, and cannot label a topic trending from ClerAEO's own small
+source, geography and time window, and cannot label a topic trending from Adein's own small
 prompt sample. No implementation or external-data spend was authorized.
 
 ## 2026-09-18: dry-run cadence finalised
@@ -275,7 +311,7 @@ Founder instruction: remove the old formula from everything and use the ruled on
     12:20 UTC.
   - The 2026-09-11 tick did run: it scheduled nothing and spent $0.
 - **Account cleanup prepared, not run:** an offline JSON export of 5 users and 3 workspaces is in
-  `ClerAEO/archive/accounts-removed-2026-09-12/` (outside the repo), together with
+  `Adein/archive/accounts-removed-2026-09-12/` (outside the repo), together with
   `delete-old-accounts.sql` for the founder to run. Run it only after a new founder account is
   the operator, because the current operator id (dummy03) is one of the accounts it removes.
 
@@ -461,7 +497,7 @@ New note [[Pricing Discussion]] in 01-product records the day's measured per-eng
 Stripe fee scenarios, Standard ($29, 30 prompts, weekly, pick 3 engines, 4th at +$19) at 77 to
 82% margin and Pro ($99, 80 prompts, every 3 days) at 67% with all seven engines and Claude
 model-only, or 49% with grounded Claude. Gemini via the Bright Data collector proposed (pending a
-free pilot). Competitor pricing verified and saved as [[Competitor Pricing 2026-09]]: ClerAEO is
+free pilot). Competitor pricing verified and saved as [[Competitor Pricing 2026-09]]: Adein is
 the cheapest like-for-like four-engine offer at both tiers. Open: Pro engine list, grounded
 Claude measurement, Gemini collector pilot, AI Overviews collector price, Stripe account country.
 
@@ -526,12 +562,12 @@ pilot sequence, cost optimisation, category intelligence, and staged services ma
 ## 2026-08-25, video format replaced; the founder's video plan became the agent
 
 The founder supplied a complete **video series plan** and it was installed as the operating
-manual for all ClerAEO video. Full record: [[Video Series]].
+manual for all Adein video. Full record: [[Video Series]].
 
-**What changed.** Video moves from the animated fake group chat (90 to 180s, Cler silent, held
+**What changed.** Video moves from the animated fake group chat (90 to 180s, Adein silent, held
 since 2026-08-22) to a **30 to 90s story world**, default 45 to 60s, with speaking characters,
 shot lists, camera and editing direction, thumbnail concepts and a 7 to 15s Wednesday teaser.
-Cler now speaks, sparingly, and delivers the investigation trigger, the reveal or the final
+Adein now speaks, sparingly, and delivers the investigation trigger, the reveal or the final
 insight.
 
 **What was installed.**
@@ -542,7 +578,7 @@ insight.
   collapsed for history. Weekly-contract row 8 corrected from "chat-thread, 90 to 180s" to the
   Saturday 30 to 90s video.
 
-**The cast is now specified in full.** Core seven for month one (Cler, CMO, SEO Person, D2C
+**The cast is now specified in full.** Core seven for month one (Adein, CMO, SEO Person, D2C
 Founder, Agency Account Manager, AI Answer, Competitor) and seven held back until 10 to 15
 videos in. Two rules carry real risk: the SEO Person is never made to look stupid, and AI Answer
 is never goofy. The Competitor never speaks.
@@ -587,7 +623,7 @@ not Instrument Serif; X and Reddit are text only with no canvas; a family must n
 nothing else can, or it is cut.
 
 **Deleted at founder instruction:** the third-party `instagram-carousel` skill (420x525px,
-Poppins, silently overrode the ClerAEO system) and the old thin `cleraeo-carousel`.
+Poppins, silently overrode the Adein system) and the old thin `cleraeo-carousel`.
 
 **Open conflict, needs a ruling.** The dry-run deck names **seven engines** in two places that
 read as measured monitoring, but FR-2 and [[Product Overview]] say **V1 monitors four**, with
@@ -638,7 +674,7 @@ longer exists. Its six conflicts were absorbed into the Master as resolutions (7
 decisions.
 
 ## 2026-08-22 — Content Operating System installed; 7 third-party skills added
-Founder issued the **ClerAEO Content Operating System v1.0** and a skill hierarchy:
+Founder issued the **Adein Content Operating System v1.0** and a skill hierarchy:
 **Master Skill = brain · installed skills = tools · platform rules = execution · human approval
 = publishing gate.** Built as `~/.claude/skills/cleraeo-content-os/` plus six sub-skills
 (`cleraeo-brand`, `-carousel`, `-linkedin`, `-x`, `-reddit`, `-video`), with brand truth split
@@ -646,7 +682,7 @@ into `content/brand/{visual-system,voice,characters,product-truth}.md` and conte
 `ideas/ approved/ published/ archive/`.
 
 **The Master resolves the open cast question** — Marketer · CMO · SEO person · AI · Competitor ·
-Cler. The Orbi-derived names are formally retired.
+Adein. The Orbi-derived names are formally retired.
 
 **Six conflicts logged** rather than silently resolved, in `cleraeo-content-os/CONFLICTS.md`:
 carousel length (Master 7–9 vs the 3–8 cadence lock) · quality gate (80 vs 75) · video (Master
@@ -696,7 +732,7 @@ classes were found and eliminated first — the decorative glow at `bottom:-300p
 gradient. **Video generation paused** at founder's request: scripts and specs only, no MP4,
 pending a separate video-director brief.
 
-**Visual system rebuilt to the brief, and Cler wired in.** `slides.css` replaced (old file
+**Visual system rebuilt to the brief, and Adein wired in.** `slides.css` replaced (old file
 kept as `slides-legacy.css`): neutral near-black ground, **one** accent (`#14e3d3`) marking the
 single most important thing per slide, every composition anchored top-and-base instead of
 centre-floated, a persistent progress rail replacing the counter that was failing contrast on
@@ -705,7 +741,7 @@ deck** (renderer warns above one). Two new slide types **draw** proportions inst
 them — `dots` (100 cells, N lit) and `bar` — which is the change that makes "1%" legible at
 thumbnail size.
 
-**Cler** arrived from the founder as `ClerAEO/assets/cler-mark.svg` — a full character (off-white
+**Adein** arrived from the founder as `Adein/assets/cler-mark.svg` — a full character (off-white
 body, teal halo and orbit dots, black face), not the orbital logo mark. Copied to
 `skills/cleraeo-content/assets/cler/cler-neutral.svg` with fixed width/height stripped and every
 part classed (`cler-body`, `cler-halo`, `cler-dots`, `cler-face`). A per-ground recolour was
@@ -725,17 +761,17 @@ the headline · `padding-right` failed to clear the mascot because padding stays
 border box, so the element still measured full width (fixed with `margin-right`).
 
 **New auditor check: `mascot-overlap`.** Stacking order settles which element paints on top; it
-does nothing for legibility. The check caught a story headline running straight through Cler's
+does nothing for legibility. The check caught a story headline running straight through Adein's
 body and then caught the padding-vs-margin bug on the retry. Regression is green across all six
-render paths — carousel vivid and editorial, stories, both with and without Cler, and light
+render paths — carousel vivid and editorial, stories, both with and without Adein, and light
 theme — **zero measured defects**.
 
-**Two founder calls, same day.** (1) **Cler the mascot stays; the cast changes.** Cler —
+**Two founder calls, same day.** (1) **Adein the mascot stays; the cast changes.** Adein —
 sphere, aperture, three orbiting dots, level ring, never speaks — is drawn as **deterministic
 SVG** extending the `.om-ring` / `.om-dot` mark already in `slides.css`. No mascot artwork
 exists anywhere on disk (verified) and none is needed, which is the same reason AI video was
 rejected for it in 2026-08. The Orbi-derived cast (Sandra, Marc, Megan, Brian) must **not** be
-reused — the brief bans copying characters, so an original ClerAEO cast gets proposed once and
+reused — the brief bans copying characters, so an original Adein cast gets proposed once and
 kept consistent. (2) **Instagram cadence: 1 carousel (3–8 slides) + 3 stories per week**, down
 from 8–10 slides and 2–3 stories. Propagated through `weekly.md`, `carousel.md`, `stories.md`,
 `channels.md`, `SKILL.md` and the binding `preferences.md`. Consequence flagged: stories expire,
@@ -774,7 +810,7 @@ rows) · D2 quadrant = Visibility × **Position Strength**, not sentiment (senti
 unusable: parseSentiment conflates "neutral" with "absent", workspace-data hardcodes it,
 visibility_samples.sentiment never written) · D3 SCORE_VERSION_V2 bumped; delete of 24
 fabricated `scan_platform_scores` rows (perplexity/gemini/copilot, prompt_count=0) approved
-but **not yet run** · D4 brand is "ClerAEO", orbital mark everywhere (Sidebar's letter "C"
+but **not yet run** · D4 brand is "Adein", orbital mark everywhere (Sidebar's letter "C"
 replaced) · D5 goals 5 → 7 (+ "Buyer Questions" → Prompts, "Citation Building" → Sources).
 
 **Shipped in the batch:** first-scan-free in run-now · no more fabricated 0.00 platform rows ·
@@ -798,7 +834,7 @@ client call). ⚠️ tree also carries ~106 pre-existing uncommitted marketing f
 not yet committed. → [[Onboarding]], [[Current Status]]
 
 ## 2026-08-14 — Competitive intelligence curated for re-audit, not for re-reading
-No product code. Second pass the same day, on the founder's call that the vault holds ClerAEO
+No product code. Second pass the same day, on the founder's call that the vault holds Adein
 material only and that consumed competitive detail is not worth keeping.
 
 - **Versioned what the vault points at.** The ClayHog folder — master teardown, UI/UX teardown
@@ -826,7 +862,7 @@ reconstructed from git and session transcripts. Two things surfaced:
   `checkout` or `stash` loses it. **Commit before anything else.** → [[Risks]]
 - The marketing site shipped **eleven commits on 08-10 → 08-12** that this vault had no record
   of, in the separate `cleraeo-website` repo. Recorded below. → [[Marketing Site]]
-- New open question #16: a standalone ClerAEO agent running outside Claude Code, on a local
+- New open question #16: a standalone Adein agent running outside Claude Code, on a local
   model plus the Claude API, to own the dailies and the dry runs. → [[Open Questions]]
 
 Working practice adopted the same day: the founder updates this vault **on request** ("update
@@ -841,7 +877,7 @@ Two claims on [[Marketing Site]] were wrong and have been fixed. The live market
 the **durable** `rateLimitShared()` limiter, not an in-process one, and its rows live in the
 `ycgzmcqzgkpupfjjqfbz` — the same database as everything else. The trap is the *display names*:
 the project shown as "Rusty29-Pipelined's Project" is the real one, and the project shown as
-"ClerAEO" (`znhtousavyecdkkuooys`) is unused and has no limiter table at all. Verified by
+"Adein" (`znhtousavyecdkkuooys`) is unused and has no limiter table at all. Verified by
 reading a live throttled row while unblocking the founder's own IP. Also recorded: blocked requests increment
 the counter (an IP reached 33 against a limit of 10 by retrying), and the window is fixed to
 the top of the hour rather than rolling.
@@ -851,7 +887,7 @@ the top of the hour rather than rolling.
 ## 2026-08-11 — Marketing site: competitor comparison pages removed
 Founder instruction: "remove the competitor head to head. We want to preach and educate, not
 the competition head on — we will end up inviting our customers to them." Deleted `/compare`,
-its four `[slug]` pages, `compare-data.ts`, the "ClerAEO AI vs the field" block on Resources,
+its four `[slug]` pages, `compare-data.ts`, the "Adein AI vs the field" block on Resources,
 both footer links and the sitemap entries. `/compare` 404s in production and no page on the
 site names a competitor. Same pass: pricing plan cards fixed in light mode (the featured price
 used a white→teal gradient that vanished on the light card), learn cards to a 2+2 grid, and the
@@ -869,7 +905,7 @@ iterations; they landed here.
   track, fix, measure. A rail pinned to the hero foot lists all seven engines from the shared
   `ENGINES` config, so it cannot drift from the pricing page. Scrolls under 1100px, hidden
   under 720px.
-- **"Why now" band** between hero and product story: Gartner stat, what ClerAEO does, who it is
+- **"Why now" band** between hero and product story: Gartner stat, what Adein does, who it is
   for, and a link into the GEO explainer.
 - **Presence section** leads with "This is what your buyer sees." and shows a real sample
   ChatGPT answer naming competitors ahead of you, with rank, share of voice, sentiment and
@@ -1014,7 +1050,7 @@ RLS-enabled-no-policy (service-role-only pattern, includes `rate_limits` by desi
 leaked-password protection disabled (dashboard toggle, founder's call).
 
 ## 2026-08-05 — Knowledge vault created
-This vault (`docs/brain/`) built from the repo, `product-docs/`, the external ClerAEO folders
+This vault (`docs/brain/`) built from the repo, `product-docs/`, the external Adein folders
 and 32 Claude Code session transcripts — 42 notes, 61 images, 436 internal links, all resolving.
 Verified all 27 migrations applied and both git remotes reachable. Found and logged 9
 [[Contradictions]].

@@ -1,4 +1,4 @@
-# ClerAEO — Decision Log
+# Adein — Decision Log
 
 *Running log of every locked decision across all features. Single source of truth for engineering.*
 
@@ -211,7 +211,7 @@ Pending for future clusters:
 *These are the GLOBAL changes from the 3-agent Opus final review + founder decisions. Cluster-specific changes live at the bottom of each cluster's deep-dive doc under "Changes After Final Review." This section holds only the project-wide ones.*
 
 ## FR-1. Two old master docs RETIRED
-`ClerAEO_V1_workflow.docx` and `Cleraeo Final stack.docx` are moved to `/docs/archive/` — they contradicted the deep-dives on scope, cost, cadence, build order. The 11 deep-dive docs + this DECISION_LOG are now the sole source of truth. See `archive/README.md`.
+`Adein_V1_workflow.docx` and `Adein Final stack.docx` are moved to `/docs/archive/` — they contradicted the deep-dives on scope, cost, cadence, build order. The 11 deep-dive docs + this DECISION_LOG are now the sole source of truth. See `archive/README.md`.
 
 ## FR-2. LLM count: V1 = 4 LLMs (Copilot DROPPED), V1.5 = 9 LLMs
 - **V1**: ChatGPT, Perplexity, Gemini, Claude (all have APIs).
@@ -310,9 +310,9 @@ Absent from all 16 docs. A paid multi-tier SaaS cannot launch without them:
 
 ## Related Docs
 
-- `~/Claude Code/ClerAEO/docs/ClerAEO_V1_EngineeringSpec.pdf` — master spec
+- `~/Claude Code/ClerAEO/docs/Adein_V1_EngineeringSpec.pdf` — master spec
 - `~/Claude Code/ClerAEO/docs/Visibility_DeepDive.docx` — full context for V-series decisions
 - `~/Claude Code/ClerAEO/docs/Metrics_DeepDive.docx` — full context for M-series decisions
 - `~/Claude Code/ClerAEO/docs/MatrixTopic_DeepDive.docx` — full context for LM-series + TV-series decisions
-- `~/Claude Code/ClerAEO/docs/ClerAEO_Feature_Tracker.xlsx` — 76-feature engineering tracker
+- `~/Claude Code/ClerAEO/docs/Adein_Feature_Tracker.xlsx` — 76-feature engineering tracker
 - `~/Claude Code/ClerAEO/PROJECT_MEMORY.md` — resume context for new sessions

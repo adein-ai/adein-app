@@ -88,7 +88,7 @@ No new paid scans were run for this investigation.
 
 ## Competitor evidence
 
-- [Profound — Is once a day enough?](https://www.tryprofound.com/blog/is-once-a-day-enough), July 8, 2026: reports a two-week study of 753 prompts across seven platforms comparing daily with ten-times-daily runs. Its broad aggregate visibility estimates were close, and it recommends daily tracking over time. The study explicitly distinguishes same-day randomness from platform drift. These are vendor-reported results from a large portfolio, not evidence that six prompts are precise or a guarantee for ClerAEO.
+- [Profound — Is once a day enough?](https://www.tryprofound.com/blog/is-once-a-day-enough), July 8, 2026: reports a two-week study of 753 prompts across seven platforms comparing daily with ten-times-daily runs. Its broad aggregate visibility estimates were close, and it recommends daily tracking over time. The study explicitly distinguishes same-day randomness from platform drift. These are vendor-reported results from a large portfolio, not evidence that six prompts are precise or a guarantee for Adein.
 - [Peec — introduction](https://docs.peec.ai/intro-to-peec-ai): describes daily collection and analysis of patterns over time because answers vary. [Performance documentation](https://docs.peec.ai/understanding-your-performance) defaults to the last seven days and permits equal-duration period comparisons.
 - [Otterly — brand report onboarding](https://help.otterly.ai/onboarding4): recommends monitoring daily and interpreting performance over a date range because single-day readings fluctuate.
 

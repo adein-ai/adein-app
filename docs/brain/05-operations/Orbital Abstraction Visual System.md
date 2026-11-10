@@ -1,6 +1,6 @@
 # Orbital Abstraction Visual System
 
-The visual system behind every ClerAEO carousel, story and social image. Built 2026-08-23,
+The visual system behind every Adein carousel, story and social image. Built 2026-08-23,
 finalised 2026-08-24. It sits **under** [[Instagram Creative Director]], which is the founder
 brief and still wins on creative direction; this note owns format, construction and the render
 path.
@@ -13,7 +13,7 @@ https://claude.ai/code/artifact/a460ca34-1126-4df5-a639-ea5b7da66e27
 
 The earlier `cleraeo-carousel` skill (a thin router) and a third-party `instagram-carousel`
 skill were both **deleted** on 2026-08-23 at founder instruction. The generic one imposed
-420x525px slides and Poppins, which silently overrode the ClerAEO system.
+420x525px slides and Poppins, which silently overrode the Adein system.
 
 ## The problem it solves
 
@@ -50,7 +50,7 @@ does not belong (this is why Eclipse was cut).
 
 A to O are **figure families**: the figure fills the frame, type sits in one corner.
 P to T are **container families**: content sits on a lifted panel with the orbit geometry
-running behind and cropped by the panel edge. That cropping is what keeps a card ClerAEO rather
+running behind and cropped by the panel edge. That cropping is what keeps a card Adein rather
 than generic.
 
 **Cut, so they are not reinvented:** Eclipse (no meaning of its own), Arc sweeps (covered by L
@@ -122,7 +122,7 @@ because checking only where a text block starts misses overflow into the footer.
 ## The ledger
 
 Novelty is guaranteed by state, not by chance. Every shipped frame is logged in
-`ClerAEO/content/content-log.md` under `## Carousel combinations`:
+`Adein/content/content-log.md` under `## Carousel combinations`:
 `date | slug | frame | family | anchor | theme | verdict`.
 
 Never repeat a (family + anchor) pair in consecutive posts, never repeat an exact triple. On
@@ -172,6 +172,6 @@ This is the same class of error as the Copilot tile flagged in [[Workspace Hub]]
 - Generators: `assets/build.py` (all families, both themes), `assets/deck9.py` (the 9-slide
   carousel, copy this for a real run), `assets/stories.py` (1080x1920)
 - Output: `assets/build/`, disposable, never edited by hand
-- First deck: `ClerAEO/content/drafts/ai-answers-are-not-rankings/`, dark and light plus stories
+- First deck: `Adein/content/drafts/ai-answers-are-not-rankings/`, dark and light plus stories
 
 Status of that deck: **DRY RUN, nothing published**, per [[Content Agent]] section 42.

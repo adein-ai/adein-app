@@ -13,7 +13,7 @@ Each term lives in `src/homepage/content/glossary.js` with `short`, `definition`
 - Keep existing facts that are sourced (the Ahrefs citation study on citation-share is kept as is).
 
 Rules applied: first sentence is a plain definition; worked examples use made-up round numbers and say so; "How
-ClerAEO measures it" states only what the Methodology page states; no em dashes; one [CONFIRM].
+Adein measures it" states only what the Methodology page states; no em dashes; one [CONFIRM].
 
 ---
 
@@ -45,8 +45,8 @@ Publish the pages buyers' questions actually need (comparisons, specs, pricing m
 with visible dates, put the key fact in the first lines under a clear heading, and make sure AI search crawlers can
 fetch them. Citation share moves slowly; track it monthly, not daily.
 
-### How ClerAEO measures it
-ClerAEO stores every answer with the sources the engine relied on, so you can see which pages each engine cited for
+### How Adein measures it
+Adein stores every answer with the sources the engine relied on, so you can see which pages each engine cited for
 each question and how often your own domain is among them.
 
 **example:** Across 40 answers, an engine cites 120 sources. 18 of them are pages on your site. Your citation share
@@ -102,7 +102,7 @@ of fixed percentage lifts with care. Schema cannot fix a page an engine cannot f
 of the web, or content that does not answer the question. Markup that disagrees with what the page shows can hurt
 trust.
 
-### How ClerAEO measures it
+### How Adein measures it
 The free scan checks whether a site publishes structured data that engines can read, as part of its AI-readiness
 checks.
 
@@ -164,7 +164,7 @@ User-agent: Google-Extended
 Disallow: /
 ```
 
-### How ClerAEO measures it
+### How Adein measures it
 The free scan checks crawler access as one of its AI-readiness checks, so you can see whether AI crawlers can reach
 your site.
 
@@ -205,8 +205,8 @@ rate you can trust and compare.
 Being named is not the same as being recommended. Read mention rate together with position (how early you appear),
 share of voice (how you compare with competitors) and the sources behind the answer.
 
-### How ClerAEO measures it
-ClerAEO asks your buyer questions without your brand in them, stores every answer, measures across up to seven
+### How Adein measures it
+Adein asks your buyer questions without your brand in them, stores every answer, measures across up to seven
 engines depending on your plan, reports each engine separately, and refreshes the questions on a schedule. See the
 Methodology page.
 
@@ -244,8 +244,8 @@ score very differently in two tools, and a small move may be noise rather than c
 3. How many answers does each period use, and how much does the score move by chance alone?
 4. Is the brand ever named inside the questions?
 
-### How ClerAEO measures it
-ClerAEO's headline visibility figure is built from mention rate on neutral buyer questions, with share of voice and
+### How Adein measures it
+Adein's headline visibility figure is built from mention rate on neutral buyer questions, with share of voice and
 position shown beside it rather than blended in, and every number traceable to the stored answers. [CONFIRM: wording
 matches the live dashboard headline]
 
@@ -292,8 +292,8 @@ Fix your own pages first, then the profiles you control, then ask third parties 
 same one-line description everywhere. Add `sameAs` links in Organization schema so engines can connect your
 profiles to one entity.
 
-### How ClerAEO measures it
-ClerAEO stores what each engine says about your brand and which sources it used, so you can see where engines
+### How Adein measures it
+Adein stores what each engine says about your brand and which sources it used, so you can see where engines
 describe you differently and which pages they relied on.
 
 **example:** Your site says "clean skincare for oily skin", your Amazon listing says "Ayurvedic beauty brand", and an

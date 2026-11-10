@@ -1,10 +1,10 @@
-# ClerAEO MCP Server (parked plan, V1.5)
+# Adein MCP Server (parked plan, V1.5)
 
 Status: PLANNED, NOT SCHEDULED. Nothing is built. Do not start before the V1.5 gate below is cleared.
 
 ## 1. Why
 
-Peec exposes its tracked data through an MCP server + API, and customers build their own agentic workflows in Claude, Cursor and n8n on top of it. That is cheap to build, keeps the vendor neutral, and makes the product sticky for power users and agencies. ClerAEO already computes everything an agent would want (visibility, SoV, citations, recommendations, briefs). An MCP server turns ClerAEO into the measurement layer inside the customer's own agents, and gives agencies (e.g. Unveilr-type GEO agencies) a neutral scorecard to plug in.
+Peec exposes its tracked data through an MCP server + API, and customers build their own agentic workflows in Claude, Cursor and n8n on top of it. That is cheap to build, keeps the vendor neutral, and makes the product sticky for power users and agencies. Adein already computes everything an agent would want (visibility, SoV, citations, recommendations, briefs). An MCP server turns Adein into the measurement layer inside the customer's own agents, and gives agencies (e.g. Unveilr-type GEO agencies) a neutral scorecard to plug in.
 
 ## 2. Gate before any work (standing rules)
 

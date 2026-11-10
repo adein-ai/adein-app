@@ -47,7 +47,7 @@ popularity alone. Manual approval only; approved candidates flow into
 - **Reddit (free, ~2 min):** create a "script" app at reddit.com/prefs/apps →
   set `REDDIT_CLIENT_ID` + `REDDIT_CLIENT_SECRET` in `.env.local`. Without
   them the Reddit source shows "unavailable" and the score renormalizes.
-- **Google search volume (deferred by founder decision):** create the ClerAEO
+- **Google search volume (deferred by founder decision):** create the Adein
   Google Ads Manager (MCC) account (~30 min, free) → apply for an API
   developer token (Google approval takes days–weeks) → implement the Keyword
   Planner lookup in `lib/discovery/volume.ts` + env keys. Then the metric

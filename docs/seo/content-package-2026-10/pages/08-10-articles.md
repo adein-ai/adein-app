@@ -94,7 +94,7 @@ in press coverage. Conflicts reduce confidence.
 
 ### How to know it worked
 Pick the buyer questions that matter, measure how often you are named before you change anything, then measure
-again over several checks after. One good day proves nothing. See How ClerAEO measures AI visibility.
+again over several checks after. One good day proves nothing. See How Adein measures AI visibility.
 
 ---
 

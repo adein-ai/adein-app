@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     const access = await getSiteAccess(websiteUrl);
     if (!access.allowed) {
       return NextResponse.json(
-        { error: "This site does not currently allow ClerAEOBot to read its public pages." },
+        { error: "This site does not currently allow AdeinBot to read its public pages." },
         { status: access.reason === "robots_blocked" ? 403 : 503 }
       );
     }

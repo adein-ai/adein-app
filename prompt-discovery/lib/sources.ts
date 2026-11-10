@@ -9,7 +9,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 const FAST_MODEL =
   process.env.ANTHROPIC_FAST_MODEL?.trim() || "claude-haiku-4-5-20251001";
 const SOURCE_VERSION = "v1";
-const USER_AGENT = "ClerAEO-discovery/1.0 (brand visibility research; contact@cleraeo.com)";
+const USER_AGENT = "Adein-discovery/1.0 (brand visibility research; contact@cleraeo.com)";
 
 export interface SourceResult<T> {
   ok: boolean;

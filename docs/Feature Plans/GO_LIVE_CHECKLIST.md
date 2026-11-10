@@ -1,4 +1,4 @@
-# ClerAEO AI — go-live checklist
+# Adein AI — go-live checklist
 
 Branch `feature/design-8b` @ `dc7465d` · build green · 103 static pages · 50 sitemap URLs.
 Everything below is the part that needs a human with account access.
@@ -107,6 +107,6 @@ outweighs everything else here.
    someone must run and email them manually, every day, from launch. Either
    staff that or soften the copy.
 2. **Legal entity** — `LEGAL.entity` in `app/components/site/site-config.ts` is
-   the placeholder "ClerAEO AI"; privacy and terms render it verbatim.
+   the placeholder "Adein AI"; privacy and terms render it verbatim.
 3. **Calendly** — `CALENDLY.url` is `null`, so the demo section shows an email
    fallback. Not broken, just weaker than a live scheduler.

@@ -1,4 +1,4 @@
-# ClerAEO — Product Knowledge Base (private)
+# Adein — Product Knowledge Base (private)
 
 Complete product documentation copied from `~/Claude Code/ClerAEO/`:
 

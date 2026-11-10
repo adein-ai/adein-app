@@ -25,7 +25,7 @@ What the data says:
   ChatGPT" (18 + 12 + 10 + 3 + 2 + 2 + 1 ... impressions, positions 85 to 96). The existing article
   `/resources/why-your-brand-doesnt-appear-in-chatgpt-answers` is the page Google is testing for them.
 - **Metric-definition searches:** "citation share" (11, pos 81), "what is citation share" (9 + 7), "citation share
-  metric", "share of answer", "brand mention rate", "visibility score". People search the vocabulary ClerAEO uses.
+  metric", "share of answer", "brand mention rate", "visibility score". People search the vocabulary Adein uses.
 - **Zero impressions** for any commercial, India, D2C, skincare or per-engine query. The money pages are invisible.
 - **Brand confusion:** "clera", "clera ai", "claryo", "clearo", "clero", "clearee", "getclera". People half-remember
   the name. Entity consistency across profiles matters (see founder questions).

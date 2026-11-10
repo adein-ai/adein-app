@@ -3,7 +3,7 @@
 **Status: LIVE on cleraeoai.com** (domain moved from cleraeo-website 2026-08-20)
 
 ## What it is
-A standalone React/Vite implementation of the ClerAEO marketing site, built from the
+A standalone React/Vite implementation of the Adein marketing site, built from the
 Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Routes (48 prerendered):
 
 | Route | Content |
@@ -59,4 +59,4 @@ Claude Design handoff bundle (`design_handoff_cleraeo_marketing_site`). Routes (
 
 ## Open items
 - Article/glossary slugs are duplicated in both repos (LP renders them, backend sitemap lists them) — keep in sync when adding posts.
-- Legal pages still carry the launch placeholders (entity "ClerAEO AI", jurisdiction India).
+- Legal pages still carry the launch placeholders (entity "Adein AI", jurisdiction India).

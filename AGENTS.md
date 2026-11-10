@@ -1,12 +1,12 @@
-# ClerAEO — Codex agent instructions
+# Adein — Codex agent instructions
 
-ClerAEO is an Answer Engine Optimization product: it tracks how visible a brand is inside AI
+Adein is an Answer Engine Optimization product: it tracks how visible a brand is inside AI
 assistant answers, recommends fixes, and measures what moved after the brand ships them.
 Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 
 ## Knowledge vault
 
-The shared ClerAEO knowledge vault is **`docs/brain/`** in this repo:
+The shared Adein knowledge vault is **`docs/brain/`** in this repo:
 `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO/docs/brain`.
 It is also an Obsidian vault. Do not move or rename anything inside it.
 
@@ -35,7 +35,7 @@ Check `docs/brain/06-knowledge/Contradictions.md` before trusting any older plan
 ## Vault recall behavior
 
 Whenever the user invokes **`$vault`**, says **"load the vault"**, types **`/vault`** as a normal
-message, or asks a ClerAEO question:
+message, or asks an Adein question:
 
 1. Read `docs/brain/START-HERE.md`.
 2. Read `docs/brain/01-product/Current Status.md`.
@@ -63,8 +63,9 @@ Work is not done until the relevant note is updated and a dated entry is added t
 
 ## Repo-specific rules
 
-The marketing site does NOT deploy from this repo. `cleraeoai.com` is served from the separate
-private repo `../cleraeo-website`; marketing-site changes go there.
+The marketing site does NOT deploy from this repo. Its pages come from `../cleraeo-lp-react`;
+`../cleraeo-website` is only its backend (audit API, lead endpoint, crawler files). Marketing
+changes go there.
 
 1. Every section gets an adversarial logic agent and an adversarial UI agent — both themes,
    edge cases, empty states → fix all confirmed findings → round-2 re-verify → done only at
@@ -99,3 +100,13 @@ npx tsc --noEmit && npm test && npm run build
 
 Dev server: use the preview tooling with `.claude/launch.json` (`theaeo-dev`) — not `npm run dev`
 in a raw shell.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

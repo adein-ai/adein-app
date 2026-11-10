@@ -57,7 +57,7 @@ export const LENGTH: Record<BriefKind, [number, number]> = {
 export function recipeFor(kind: BriefKind, brandName: string, changeCount: number): string {
   const [min, max] = LENGTH[kind];
   const steps = `a numbered list with exactly ${changeCount} item${changeCount === 1 ? "" : "s"}, one per CARD CHANGE, in the same order, each starting with that change in your own short words`;
-  const length = `Length: ${min} to ${max} words. For every recipe, product claims in publishable wording require listed fact tags. Page text locates the change only. If a recipe mentions placeholders, put them in a separate customer-confirmation instruction, never in Paste-ready copy. Keep each Paste-ready copy passage on the same line as its label. Do not write a closing sentence: ClerAEO adds the closing line for this card type.`;
+  const length = `Length: ${min} to ${max} words. For every recipe, product claims in publishable wording require listed fact tags. Page text locates the change only. If a recipe mentions placeholders, put them in a separate customer-confirmation instruction, never in Paste-ready copy. Keep each Paste-ready copy passage on the same line as its label. Do not write a closing sentence: Adein adds the closing line for this card type.`;
   switch (kind) {
     case "improve":
       return `RECIPE (improve an existing page): one or two opening sentences, then ${steps}. For each item say where on the CURRENT PAGE it goes (name the real title, H1 or heading). Put the exact wording on a separate line beginning "Paste-ready copy:", with product claims built only from listed product facts. Put missing evidence in a separate customer-confirmation instruction. No new page, no other changes. ${length}`;
@@ -66,7 +66,7 @@ export function recipeFor(kind: BriefKind, brandName: string, changeCount: numbe
     case "comparison":
       return `RECIPE (a comparison ${brandName} publishes itself): one or two opening sentences, then the page's first line on a separate line beginning "Paste-ready copy:", written exactly as "Disclosure: ${brandName} makes one of the products compared here." Put the exact first two sentences that answer the first BUYER PROMPT on another "Paste-ready copy:" line, built only with the FILL-IN PATTERN; with no listed product facts, write a "Customer confirmation required:" line asking for those sentences' proof points instead. Then ${steps}, with any other exact wording on its own "Paste-ready copy:" line. Describe competitors only with details stated in the task context; anything else about a competitor goes on a \"Customer confirmation required:\" line for the team to verify, never in Paste-ready copy. Be fair. The page never calls itself independent or unbiased. ${length}`;
     case "product_gap":
-      return `RECIPE (product gap, ClerAEO does not know whether ${brandName} sells this): one or two opening sentences, then ${steps}. Item 1 starts with "Only if ${brandName} sells" and says what that product's own page must answer, quoting the BUYER PROMPTS. Item 2 covers the case where it does not: record the demand, publish nothing about a product ${brandName} does not sell. Never write as if the product exists. ${length}`;
+      return `RECIPE (product gap, Adein does not know whether ${brandName} sells this): one or two opening sentences, then ${steps}. Item 1 starts with "Only if ${brandName} sells" and says what that product's own page must answer, quoting the BUYER PROMPTS. Item 2 covers the case where it does not: record the demand, publish nothing about a product ${brandName} does not sell. Never write as if the product exists. ${length}`;
     case "pick_page":
       return `RECIPE (two of the brand's pages fit equally): one or two opening sentences, then ${steps}. Item 1 helps the team choose, using what each CURRENT PAGE says it is for. Item 2 says what to change on the chosen page only, using only what that page already says. Never change both pages and never merge them. ${length}`;
     case "conditional_claim":
@@ -84,7 +84,7 @@ export function recipeFor(kind: BriefKind, brandName: string, changeCount: numbe
 
 export function earlySignalBlock(reason: string | null | undefined): string {
   if (!reason) return "";
-  return `EARLY SIGNAL: ClerAEO puts this card's "Early signal:" sentence at the top of the brief itself. Do not write an early-signal sentence or give a reason of your own; open with one sentence on what the team should check first, then follow the recipe. Never present the work as certain.`;
+  return `EARLY SIGNAL: Adein puts this card's "Early signal:" sentence at the top of the brief itself. Do not write an early-signal sentence or give a reason of your own; open with one sentence on what the team should check first, then follow the recipe. Never present the work as certain.`;
 }
 
 /** The fixed closing line per card type, added by code so it never drifts. */

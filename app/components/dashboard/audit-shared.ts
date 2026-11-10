@@ -2,7 +2,7 @@ import type { AuditResult } from "@/lib/geo-audit/types";
 
 // Last in-session audit result. Lets the Issues panel show fresh results even
 // when persistence is unavailable (migration not applied yet).
-const KEY = "cleraeo.audit.latest";
+const KEY = "adein.audit.latest";
 
 export function saveSessionAudit(audit: AuditResult): void {
   try {

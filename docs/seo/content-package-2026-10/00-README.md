@@ -1,4 +1,4 @@
-# ClerAEO SEO content package, October 2026
+# Adein SEO content package, October 2026
 
 Prepared by Claude, 2026-10-05, for founder approval. **Nothing here is published, submitted or sent.**
 No live website files were edited. Codex wires approved copy into the site (see
@@ -9,7 +9,7 @@ No live website files were edited. Codex wires approved copy into the site (see
 | 01-keyword-map.md | Search Console baseline, keyword universe, 18 priority searches, overlap/consolidation | Complete |
 | pages/01-india-d2c-pillar.md | India D2C pillar | Full first draft |
 | pages/02-skincare.md | Skincare page | Full first draft; data block after Oct 11 |
-| pages/03-methodology.md | How ClerAEO measures | Short principles version (founder: keep it light) |
+| pages/03-methodology.md | How Adein measures | Short principles version (founder: keep it light) |
 | pages/04-trust-page.md | About page | Full first draft; founder picks version A/B |
 | pages/05-07-engine-pages.md | ChatGPT, Gemini, Perplexity | Full first drafts |
 | pages/08-10-articles.md | Article 8 (upgrade, same URL), Articles 9 and 10 | Full first drafts; Article 10 data blocks after Oct 11 |

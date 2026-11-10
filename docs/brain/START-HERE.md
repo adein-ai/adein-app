@@ -1,6 +1,6 @@
 # START HERE (agent entry point)
 
-You are working on **ClerAEO**, an Answer Engine Optimization product. This vault is the
+You are working on **Adein**, an Answer Engine Optimization product. This vault is the
 curated knowledge base. Read selectively — never load the whole vault.
 
 ## How to use this vault

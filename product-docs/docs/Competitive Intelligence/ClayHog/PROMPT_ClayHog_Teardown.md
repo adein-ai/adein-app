@@ -11,12 +11,12 @@ Your job is to produce a complete, granular teardown of the product **from the i
 
 ## Who I am and why this matters
 
-I am the founder of **ClerAEO** (`cleraeoai.com`), a competing Answer Engine Optimization
+I am the founder of **Adein** (`cleraeoai.com`), a competing Answer Engine Optimization
 product, currently pre-launch and feature-complete. ClayHog is our closest new competitor:
 cheap, broad, ~7 months live, bootstrapped, shipping every 2–4 weeks. This is standard
 competitive product research on a paid trial I signed up for legitimately.
 
-**ClerAEO in one line, so you can judge relevance:** we track brand visibility inside AI
+**Adein in one line, so you can judge relevance:** we track brand visibility inside AI
 assistant answers (ChatGPT, Perplexity, Gemini, Claude — daily refresh), turn that into ranked
 deterministic recommendations, and then **measure what moved after the user ships a fix**
 (7-day window before vs 60 days after, reported as observed movement, never proven causation).
@@ -37,7 +37,7 @@ Do not create another brand — skip onboarding-by-doing and go straight to the 
 just don't complete it.)
 
 **Pilgrim is deliberately well chosen and you should exploit that.** It is almost exactly
-ClerAEO's ideal customer: a D2C brand, mid-size, non-US market. So judge the product twice —
+Adein's ideal customer: a D2C brand, mid-size, non-US market. So judge the product twice —
 once as "what does ClayHog do", and once as **"how well does ClayHog serve a brand like this"**.
 Specifically:
 
@@ -180,7 +180,7 @@ Match the structure of our existing Peec AI teardown exactly:
 ## 3.4 Known vs Inferred (data model)
 ## 3.5 Open questions
 
-# PART 4 — What ClerAEO Should Do
+# PART 4 — What Adein Should Do
 ## 4.1 Where ClayHog is genuinely ahead of us   (be honest, no flattery)
 ## 4.2 Where we are ahead                        (evidence, not assertion)
 ## 4.3 Steal list                                (ranked, with build-effort estimate)

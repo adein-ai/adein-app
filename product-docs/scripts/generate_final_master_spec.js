@@ -1,4 +1,4 @@
-// ClerAEO Final Master Spec (DOCX) — engineering-ready V1 spec
+// Adein Final Master Spec (DOCX) — engineering-ready V1 spec
 require('module').globalPaths.push('/Users/tejsuniverse/.nvm/versions/node/v24.14.1/lib/node_modules');
 
 const {
@@ -94,7 +94,7 @@ const children = [];
 // ═══ TITLE ═══
 children.push(new Paragraph({
   spacing: { after: 40 },
-  children: [new TextRun({ text: 'ClerAEO V1 — FINAL MASTER SPEC', font: 'Arial', size: 40, bold: true })],
+  children: [new TextRun({ text: 'Adein V1 — FINAL MASTER SPEC', font: 'Arial', size: 40, bold: true })],
 }));
 children.push(new Paragraph({
   spacing: { after: 80 },
@@ -114,7 +114,7 @@ children.push(new Paragraph({
 // ═══ 1. EXECUTIVE SUMMARY ═══
 children.push(h1('1. Executive Summary'));
 children.push(para(
-  'ClerAEO tracks brand visibility across 5 LLMs (ChatGPT, Perplexity, Gemini, Claude, Copilot) and ' +
+  'Adein tracks brand visibility across 5 LLMs (ChatGPT, Perplexity, Gemini, Claude, Copilot) and ' +
   'recommends actions to improve it. Target: D2C brands and D2C agencies. Pricing: $29 Standard / $59 Pro / ' +
   '$149 Studio / $299 Agency.'
 ));
@@ -717,11 +717,11 @@ children.push(h2('12.3 Robots.txt compliance (must-have V1)'));
 children.push(...code(
   '# Before every crawl:\n' +
   'robots = fetch_robots_txt(target_domain)\n' +
-  'if not robots.can_fetch(user_agent="ClerAEO-Audit/1.0", url=target_url):\n' +
+  'if not robots.can_fetch(user_agent="Adein-Audit/1.0", url=target_url):\n' +
   '    return {"skipped": True, "reason": "robots.txt disallow"}\n' +
   '\n' +
   '# Rate limit per domain: 1 req/sec by default\n' +
-  '# User-Agent: ClerAEO-Audit/1.0 (+https://cleraeo.com/bot)'
+  '# User-Agent: Adein-Audit/1.0 (+https://cleraeo.com/bot)'
 ));
 
 children.push(pagebreak());
@@ -767,7 +767,7 @@ children.push(...code(
   '    return "OK"\n' +
   '\n' +
   '# Global kill switch (env var):\n' +
-  'if os.environ.get("CLERAEO_KILL_SWITCH") == "true":\n' +
+  'if os.environ.get("ADEIN_KILL_SWITCH") == "true":\n' +
   '    logger.critical("KILL SWITCH ACTIVE — all LLM dispatch halted")\n' +
   '    sys.exit(0)'
 ));
@@ -958,7 +958,7 @@ children.push(makeTable([
   ['MatrixTopic_DeepDive.docx', 'Superseded — see Section 9'],
   ['DECISION_LOG.md', 'Still current + should be updated with the 25 fixes'],
   ['PROJECT_MEMORY.md', 'Still current for session-resume; add cost correction'],
-  ['ClerAEO_Feature_Tracker.xlsx', 'Should be trimmed to V1 items only'],
+  ['Adein_Feature_Tracker.xlsx', 'Should be trimmed to V1 items only'],
 ], [4000, 5360]));
 
 children.push(h2('16.4 Ready to build?'));

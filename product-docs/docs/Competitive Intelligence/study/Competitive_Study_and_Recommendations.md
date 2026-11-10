@@ -1,6 +1,6 @@
 # Competitive Study & V1 Recommendations
 
-Advisory only. Study of four AEO/GEO competitors (Menttion, Peec AI, Otterly, Sixthshop) run against ClerAEO's 105 locked V1 features. Nothing here edits the locked tracker or DECISION_LOG — every item is a proposal the founder decides on. Boundary: methods/patterns/pricing are learned; no verbatim code, copy, or design is lifted.
+Advisory only. Study of four AEO/GEO competitors (Menttion, Peec AI, Otterly, Sixthshop) run against Adein's 105 locked V1 features. Nothing here edits the locked tracker or DECISION_LOG — every item is a proposal the founder decides on. Boundary: methods/patterns/pricing are learned; no verbatim code, copy, or design is lifted.
 
 ## 1. Executive Summary
 
@@ -24,9 +24,9 @@ Five things the study proves:
 
 Data-quality flags: Menttion + Peec = deep first-hand teardowns. Otterly = strong (full pricing + metric defs). Sixthshop = deepest technical/schema detail but is an adjacent (shopping) category, so borrow its *engineering* patterns, not its product scope.
 
-## 3. Capability Comparison Grid (ClerAEO vs field)
+## 3. Capability Comparison Grid (Adein vs field)
 
-| Capability | ClerAEO V1 (locked) | Menttion | Peec | Otterly | Sixthshop | Delta |
+| Capability | Adein V1 (locked) | Menttion | Peec | Otterly | Sixthshop | Delta |
 |---|---|---|---|---|---|---|
 | Visibility score | Composite 50/30/20, harmonic decay | Yes (mention 50 / citation 20 / pos) | Yes | Brand Coverage % | 0–100 sim score | Parity |
 | Sampling | Real, 2×/day, 4 LLMs, Batch API | Real, 9+ | Real, daily | Real, daily | SIMULATED | We're real (good) |

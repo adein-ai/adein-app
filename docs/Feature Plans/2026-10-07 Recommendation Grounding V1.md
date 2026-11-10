@@ -4,7 +4,7 @@ Status: plan, not approved. Nothing built. Build starts only after the dry run e
 
 ## 1. Problem
 
-ClerAEO builds recommendations from AI answers and citations only. It never checks what the customer already has. On Onlinesurvey.ai the visibility diagnosis was right (named on 0 of 19 open questions), but the advice was wrong: "publish comparison pages" for a site with 47 comparison posts, product claims the site does not make, and no countable metric.
+Adein builds recommendations from AI answers and citations only. It never checks what the customer already has. On Onlinesurvey.ai the visibility diagnosis was right (named on 0 of 19 open questions), but the advice was wrong: "publish comparison pages" for a site with 47 comparison posts, product claims the site does not make, and no countable metric.
 
 ## 2. What the code check found (7 Oct 2026)
 
@@ -28,9 +28,9 @@ The team's 7 rules and pipeline are approved with these changes:
 2. **Strong match is a fixed rule.** Strong = competitor or topic term in the URL slug, title or H1, and a comparison word (vs, versus, alternative, alternatives, compare, comparison, best). Rival name alone = weak: logged, does not change the recommendation.
 3. **Claim check uses fact IDs, not text scanning.** The brief generator returns each product claim with a fact ID from the fact sheet. The validator checks every ID exists and is not stale. No LLM in the validator.
 4. **Sitemap fallback before holding.** Read robots.txt `Sitemap:` lines, then fall back to links on the homepage and the blog index. Hold create recs only if all of these fail.
-5. **Held recommendations are visible to ClerAEO admins only**, with the failure reason, in the existing admin area. Customers never see a held rec.
+5. **Held recommendations are visible to Adein admins only**, with the failure reason, in the existing admin area. Customers never see a held rec.
 6. **Inventory is cached for 7 days** and rebuilt on the next refresh after that.
-7. **GA4 is out of V1.** No V1 rec type claims signups or traffic, so rule 4 uses ClerAEO scan data only. The GA4 key-event check moves to V1.5.
+7. **GA4 is out of V1.** No V1 rec type claims signups or traffic, so rule 4 uses Adein scan data only. The GA4 key-event check moves to V1.5.
 8. **Monitoring recs** (prompt_recommendation, competitor_prompt_mining) carry metric "prompts added to tracking" with baseline = current tracked count, so they pass the validator honestly.
 9. **Reports are built only from validated rows.** Any customer report (like the Onlinesurvey.ai PDF) must take its recommendations from stored, validated opportunities, not be written by hand.
 

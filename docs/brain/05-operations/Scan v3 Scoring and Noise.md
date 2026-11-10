@@ -144,7 +144,7 @@ Basis is only three replicate pairs. The dry run must confirm it.
 | **Peec AI** | `mentions / total responses × 100`, pure mention rate | separate metric | once / 24h |
 | **Profound** | mention frequency over the period | separate metric | once / 24h |
 | **Semrush** | normalised 0 to 100 share of presence | separate | n/a |
-| **ClerAEO (current)** | blended 50/30/20 composite | **baked into headline** | 7-day cadence |
+| **Adein (current)** | blended 50/30/20 composite | **baked into headline** | 7-day cadence |
 
 Nobody blends position into the headline. Industry guidance is explicit that position weighting
 applied to **single runs** is statistically unstable and should be averaged over **at least 3 repeats**

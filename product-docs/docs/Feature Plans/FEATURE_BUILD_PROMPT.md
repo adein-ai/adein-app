@@ -1,10 +1,10 @@
-# ClerAEO Feature-Build Prompt (reusable template)
+# Adein Feature-Build Prompt (reusable template)
 
 Copy everything below the line, replace the [BRACKETS], and paste as the first message of a new Claude Code session.
 
 ---
 
-We are building the next feature chunk of ClerAEO: **[FEATURE NAME — e.g. Prompt Search / Competitor Analysis / Sources & Citations / Recommendations]**.
+We are building the next feature chunk of Adein: **[FEATURE NAME — e.g. Prompt Search / Competitor Analysis / Sources & Citations / Recommendations]**.
 
 Follow the exact same process we used for the Onboarding rebuild. Context first:
 
@@ -18,7 +18,7 @@ Follow the exact same process we used for the Onboarding rebuild. Context first:
 - Known environment facts: the Supabase MCP connector is a DIFFERENT account — never try to apply migrations remotely; write the migration file and give me the SQL to paste into the Supabase SQL editor (project szpramiskmycrjhawvzw). `NEXT_PUBLIC_API_URL` (Go backend) is disabled in `.env.local`; all routes are served by Next.js. Dev server runs via the preview tool (`theaeo-dev` launch config, autoPort).
 
 ## Process (follow in this order)
-1. **Study — our deep-dive is the baseline**: FIRST read our own spec for this feature: the matching `~/Claude Code/ClerAEO/docs/[Feature]_DeepDive.docx` (e.g. PromptDiscovery_DeepDive, Visibility_DeepDive, RecEngineCore_DeepDive…), plus `ClerAEO_V1_EngineeringSpec.pdf` and the feature tracker. THEN read the Peec, Otterly and Menttion teardown sections for the same feature and run this comparison — our deep-dive features vs their features:
+1. **Study — our deep-dive is the baseline**: FIRST read our own spec for this feature: the matching `~/Claude Code/ClerAEO/docs/[Feature]_DeepDive.docx` (e.g. PromptDiscovery_DeepDive, Visibility_DeepDive, RecEngineCore_DeepDive…), plus `Adein_V1_EngineeringSpec.pdf` and the feature tracker. THEN read the Peec, Otterly and Menttion teardown sections for the same feature and run this comparison — our deep-dive features vs their features:
    - what we can TAKE from them (patterns, workflows, metrics worth adopting),
    - what we can REMOVE (ours or theirs — anything too enterprise/complicated for our SME ICP),
    - what WORKAROUNDS make it simpler or achievable with our stack,

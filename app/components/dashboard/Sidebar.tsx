@@ -99,12 +99,12 @@ export function Sidebar({
         {onBackToOrbit ? (
           <button type="button" className="dash-brand dash-brand-btn" onClick={onBackToOrbit}>
             <OrbitMark size={24} />
-            <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
+            <span className="dash-logo-text">Adein</span>
           </button>
         ) : (
           <Link href="/" className="dash-brand">
             <OrbitMark size={24} />
-            <span className="dash-logo-text">Cler<span className="dash-logo-accent">AEO</span></span>
+            <span className="dash-logo-text">Adein</span>
           </Link>
         )}
         {onToggleCollapse ? (

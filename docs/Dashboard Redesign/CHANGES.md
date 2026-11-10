@@ -600,7 +600,7 @@ trafficSharePct, bySource, topPages, unknownAiLikeSources, fetchedAt) + `/api/wo
 ### T.1 What the live page is today (verified in-browser, Dot & Key)
 - Page is called Traffic but is four pages in one: Executive summary, AI search traffic (GA4),
   LLM ranking, Competitor weakness radar, Prompt performance ranking. Only the GA4 card is traffic.
-- Dot & Key has **no GA4 data**: the GA4 card reads "GA4 integration isn't configured on ClerAEO's
+- Dot & Key has **no GA4 data**: the GA4 card reads "GA4 integration isn't configured on Adein's
   side yet." (the local env has no `GA4_SERVICE_ACCOUNT_JSON`; `/api/workspace/ga4` returns
   `not_configured`). The connect form is not even reachable in this state. So the client's Traffic
   page today shows zero traffic.

@@ -29,7 +29,7 @@ close and both cited → differentiate; unscored pages → an honest "re-run the
 
 No copy-paste snippet, no guided pathway, no Task button on cannibalization pairs — **user
 decision**: the operator acts on their own here. Snippets/briefs and site-write automation are
-logged for later (V2 / "Cler Agent") in [[Deferred - V1.5 and V2]].
+logged for later (V2 / "Adein") in [[Deferred - V1.5 and V2]].
 
 This is a good example of the product's restraint: the analysis is complete, the automation is
 not, and that gap is a choice rather than an omission.

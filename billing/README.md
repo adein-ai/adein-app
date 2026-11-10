@@ -27,7 +27,7 @@ daily collector skips unentitled workspaces; `getWorkspacePlan` reads entitlemen
 (full lock) or grace/cancel banners; Billing nav always accessible.
 
 ## Stripe setup (one-time, ~15 min — required before live E2E)
-1. Stripe Dashboard → create products "ClerAEO Standard" ($29/mo) + "ClerAEO Pro" ($59/mo);
+1. Stripe Dashboard → create products "Adein Standard" ($29/mo) + "Adein Pro" ($59/mo);
    on each Price add **currency_options: INR** (₹2,400 / ₹4,900). Copy the two price IDs.
 2. Developers → Webhooks → add endpoint `https://<app>/api/billing/webhook` with events:
    checkout.session.completed, customer.subscription.created/updated/deleted,

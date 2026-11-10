@@ -253,7 +253,7 @@ export async function runGeoAudit(workspaceId: string): Promise<AuditResult> {
   } catch {
     // table missing pre-migration, keep the cited-first order
   }
-  // Public pages, no ownership step: robots.txt decides (ClerAEOBot). 4 at a time
+  // Public pages, no ownership step: robots.txt decides (AdeinBot). 4 at a time
   // keeps the 30-page audit inside the route's 60 s.
   const targets = (await discoverUrls(websiteUrl, ownedCitedUrls, matchedUrls, access)).filter((t) => access.allowsPath(t.url));
   const crawled = await crawlWithConcurrency(

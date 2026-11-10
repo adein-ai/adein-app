@@ -27,7 +27,7 @@ Entry: `refreshOpportunities` in `lib/opportunities/refresh.ts` calls `groundCan
 
 ## Security
 
-Public pages are read without domain verification, under robots.txt rules for ClerAEOBot (`lib/net/site-access.ts`). The same-host and allowed-path policy is applied to discovery requests, page requests and every redirect hop; a robots.txt 429 pauses reading. See [[Security Posture]].
+Public pages are read without domain verification, under robots.txt rules for AdeinBot (`lib/net/site-access.ts`). The same-host and allowed-path policy is applied to discovery requests, page requests and every redirect hop; a robots.txt 429 pauses reading. See [[Security Posture]].
 
 ## Storage
 
@@ -35,7 +35,7 @@ Migration `20261007120000_recommendation_grounding.sql`: `opportunities.groundin
 
 ## Known limits (V1)
 
-- A site whose robots.txt blocks ClerAEOBot, or does not respond, is not read; its content recs are held with that reason.
+- A site whose robots.txt blocks AdeinBot, or does not respond, is not read; its content recs are held with that reason.
 - Topic gaps ("Weak topic: X") and citation gaps ("Get cited on X") are not matched to pages: they do not name one page.
 - Matching reads slugs first; a page whose slug does not name the subject is found only if fetched for another reason.
 - The deterministic untagged-claim guard targets product assertions (offers, inclusions, support, integrations, prices, limits and regulated claims). Novel phrasing outside those patterns remains a model-output risk and must be added to the guard when observed.

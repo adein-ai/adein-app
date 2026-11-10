@@ -2,7 +2,7 @@
 
 - **URL:** `/ai-visibility-skincare-brands`
 - **Primary search:** AI visibility for skincare brands. Secondary: ChatGPT skincare brand recommendations India.
-- **Title (57):** AI Visibility for Indian Skincare Brands | ClerAEO
+- **Title (57):** AI Visibility for Indian Skincare Brands | Adein
 - **Meta (150):** What happens when shoppers ask ChatGPT and Gemini for a serum, sunscreen or moisturiser, and how skincare brands can measure if they are named.
 - **Links out:** India D2C pillar, data study (when live), Article 9, engine pages, /free-scan.
 - **Data dependency:** the strongest version of this page uses anonymised dry-run findings. Ship the evergreen
@@ -48,9 +48,9 @@ how often the measured brands were named across the four engines, how much answe
 source types were cited most. Every number must map to a file in dry-run/brands/*/series.json. No brand named
 without permission.]
 
-## How ClerAEO measures this for a skincare brand
+## How Adein measures this for a skincare brand
 
-You give us the questions your buyers ask and the competitors you care about. ClerAEO asks each engine those
+You give us the questions your buyers ask and the competitors you care about. Adein asks each engine those
 questions without naming you, stores the answers, and reports mention rate, share of voice, position and the
 sources cited, over repeated scans.
 

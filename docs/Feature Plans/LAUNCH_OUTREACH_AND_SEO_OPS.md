@@ -1,4 +1,4 @@
-# ClerAEO AI — Launch outreach & SEO operations
+# Adein AI — Launch outreach & SEO operations
 
 **Goal:** appear in the answer when someone asks an AI or Google for "best AEO tools".
 **Mechanism:** retrieval, not training. The model searches, reads the top pages, and synthesizes. So the job is to be *in the pages it reads* and *indexed where it searches*.
@@ -25,8 +25,8 @@ ChatGPT's browsing runs on **Bing's index**. Every founder submits to Google and
 ### 3. Entity consistency — 30 min
 This is the single highest-leverage *training-side* action, and it's the exact fix our own product sells. Use **byte-identical** text everywhere:
 
-> **Name:** ClerAEO AI
-> **One-liner:** ClerAEO AI tracks how AI answer engines describe and rank your brand, tells you what to fix, and measures whether the fix moved the number.
+> **Name:** Adein AI
+> **One-liner:** Adein AI tracks how AI answer engines describe and rank your brand, tells you what to fix, and measures whether the fix moved the number.
 > **Category:** Answer Engine Optimization (AEO) / AI search visibility
 > **URL:** https://cleraeoai.com
 
@@ -59,20 +59,20 @@ Known publishers running roundups in this category (verify current before sendin
 
 ### Template A — neutral roundup / publication
 
-> **Subject:** ClerAEO AI for your "best AEO tools" roundup
+> **Subject:** Adein AI for your "best AEO tools" roundup
 >
 > Hi {name},
 >
 > Your {year} roundup of AEO tools is one of the few that actually lists pricing instead of "contact sales" — that's why I'm writing rather than pitching blindly.
 >
-> We've just launched **ClerAEO AI**. The short version of where we fit: most tools in your list report a visibility score. We generate the specific fix — the page to write, the source to earn — then measure whether it moved, and report a verdict at day 28 in percentage points. If movement is under 5 points we report "no change" rather than spinning it.
+> We've just launched **Adein AI**. The short version of where we fit: most tools in your list report a visibility score. We generate the specific fix — the page to write, the source to earn — then measure whether it moved, and report a verdict at day 28 in percentage points. If movement is under 5 points we report "no change" rather than spinning it.
 >
 > Honest positioning for your table: we query ChatGPT and Claude today (Perplexity, Gemini and Copilot are rolling out), we quote pricing rather than publishing it, and we're new — so several tools you cover track more engines than we do right now.
 >
 > Happy to set you up with a free Pro account to try it, no strings. And if it isn't a fit for the piece, no hard feelings — I'd still value a sentence on what you'd need to see.
 >
 > {your name}
-> {your title}, ClerAEO AI · cleraeoai.com
+> {your title}, Adein AI · cleraeoai.com
 
 ### Template B — the "we wrote one too" angle
 
@@ -84,7 +84,7 @@ Known publishers running roundups in this category (verify current before sendin
 >
 > {url of /resources/best-aeo-tools-2026}
 >
-> Sharing because it may be a useful reference (or a useful thing to disagree with publicly). If you're updating your own roundup, I'd love ClerAEO AI considered — free Pro account available to test it properly.
+> Sharing because it may be a useful reference (or a useful thing to disagree with publicly). If you're updating your own roundup, I'd love Adein AI considered — free Pro account available to test it properly.
 >
 > {your name}
 
@@ -98,7 +98,7 @@ Target subreddits: r/SEO, r/bigseo, r/marketing, r/SaaS.
 
 ## Part 3 — The receipt (monthly, ~20 min)
 
-Run ClerAEO AI on ClerAEO AI. Track these prompts:
+Run Adein AI on Adein AI. Track these prompts:
 - "best AEO tools"
 - "best answer engine optimization platform"
 - "AI visibility tracking tools"

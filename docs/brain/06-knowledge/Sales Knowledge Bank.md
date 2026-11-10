@@ -2,19 +2,19 @@
 
 **Started:** 2026-09-27. **Purpose:** raw material for sales messages, the methodology page, pitch decks and objection handling. Keep adding to it.
 
-**Rule for anything taken from here into a customer-facing message:** use only lines marked VERIFIED or CLERAEO DATA as stated facts. SECONDARY and INFERENCE lines are context, not claims. Check brand truth and voice first ([[cleraeo-brand]] skill); no em dashes.
+**Rule for anything taken from here into a customer-facing message:** use only lines marked VERIFIED or ADEIN DATA as stated facts. SECONDARY and INFERENCE lines are context, not claims. Check brand truth and voice first ([[cleraeo-brand]] skill); no em dashes.
 
-Evidence labels: **VERIFIED** = primary source read. **SECONDARY** = reputable third party. **INFERENCE** = reasoning, not documented. **CLERAEO DATA** = our own measurements.
+Evidence labels: **VERIFIED** = primary source read. **SECONDARY** = reputable third party. **INFERENCE** = reasoning, not documented. **ADEIN DATA** = our own measurements.
 
 ---
 
 ## 1. Claims we can and cannot make
 
 **Safe to say**
-- "AI answers change from run to run and month to month. A single check tells you almost nothing." (SECONDARY: SparkToro, Ahrefs, Profound all agree; CLERAEO DATA agrees.)
+- "AI answers change from run to run and month to month. A single check tells you almost nothing." (SECONDARY: SparkToro, Ahrefs, Profound all agree; ADEIN DATA agrees.)
 - "We measure repeated answers and show your real position, with the sample behind every number."
 - "Engines that search the web can pick up new pages within days to weeks; what a model learned in training changes only at a new model release."
-- "We read the actual consumer websites buyers use, not just the developer APIs, which often answer differently." (CLERAEO DATA, §5.)
+- "We read the actual consumer websites buyers use, not just the developer APIs, which often answer differently." (ADEIN DATA, §5.)
 
 **Never say**
 - "Results in N weeks" or any fixed timeline.
@@ -27,7 +27,7 @@ Evidence labels: **VERIFIED** = primary source read. **SECONDARY** = reputable t
 
 **Answer in one line:** individual answers are random, but the average is not, and the average tells you what to do.
 
-1. **Noise in single answers is not the absence of signal.** Like a poll: one voter tells you nothing, 1,000 give a result within a few points. CLERAEO DATA: a 24-answer batch swung 62.5% to 33.3% in 10 minutes with nothing changed; three 120-answer rounds landed within 2.5 points of each other.
+1. **Noise in single answers is not the absence of signal.** Like a poll: one voter tells you nothing, 1,000 give a result within a few points. ADEIN DATA: a 24-answer batch swung 62.5% to 33.3% in 10 minutes with nothing changed; three 120-answer rounds landed within 2.5 points of each other.
 2. **The volatility is the reason to buy.** Today a marketing head types one question into ChatGPT and reacts to noise. We replace guesses with the real number.
 3. **What monitoring tells them to do:**
 
@@ -50,7 +50,7 @@ Evidence labels: **VERIFIED** = primary source read. **SECONDARY** = reputable t
 - Same prompt gives the same brand list less than 1% of the time (SECONDARY: SparkToro/Gumshoe, ~3,000 runs; Gumshoe sells tracking).
 - 40 to 60% of domains cited by AI answers are different a month later; by engine: AI Overviews 59.3%, ChatGPT 54.1%, Copilot 53.4%, Perplexity 40.5% (SECONDARY: Profound, ~80k prompts per platform, own data).
 - AI Overview text changes 70% of the time between observations and 45.5% of cited sources are new, but meaning stays ~0.95 similar (SECONDARY: Ahrefs, 43k keywords).
-- CLERAEO DATA: same configuration agrees with itself ~0.54 on brand sets; Gemini gave the same yes/no mention verdict across 4 runs only 60 to 65% of the time.
+- ADEIN DATA: same configuration agrees with itself ~0.54 on brand sets; Gemini gave the same yes/no mention verdict across 4 runs only 60 to 65% of the time.
 
 **Case 1, make changes:** depends on where each engine's answer comes from.
 
@@ -66,7 +66,7 @@ Evidence labels: **VERIFIED** = primary source read. **SECONDARY** = reputable t
 
 - No engine documents the time from a content change to appearing in answers. Realistic expectation (INFERENCE): little clear change in weeks 1 to 2, retrieval engines move over ~2 to 8 weeks, trained knowledge unchanged until a release.
 - **The SEO comparison:** "keywords show in a day or two" is indexing, not ranking. Google: crawling takes "a few days to a few weeks" and a crawl request "does not guarantee inclusion" (VERIFIED). AI engines are at least as slow, plus the page must be retrieved and picked by the model on a noisy draw.
-- **How to judge movement:** rolling windows of 2 to 4 weeks with ~200+ answers per headline. Rough 95% noise band between two periods near 50%: ±28 pts at 24 answers, ±14 at 96, ±9 at 240, ±6 at 480 (CLERAEO DATA planning math; real noise is larger).
+- **How to judge movement:** rolling windows of 2 to 4 weeks with ~200+ answers per headline. Rough 95% noise band between two periods near 50%: ±28 pts at 24 answers, ±14 at 96, ±9 at 240, ±6 at 480 (ADEIN DATA planning math; real noise is larger).
 
 ## 4. Competitors
 
@@ -99,7 +99,7 @@ Every "X% uplift in Y weeks" claim in the market is marketing. **Our edge:** pub
 
 **Pricing landscape:** see [[Competitor Pricing 2026-09]].
 
-## 5. ClerAEO proof points (our own measurements)
+## 5. Adein proof points (our own measurements)
 
 - **ChatGPT, website vs API, same 40 prompts:** brand mentioned 75.0% via the collector vs 32.5% via the API; API and website agree on 51% of brands and 40% of top picks. (2026-09-09)
 - **Gemini, website vs API, 20 Dot & Key prompts:** Dot & Key mentioned unprompted 40 to 45% on the website (two independent collectors) vs **0%** via the API. The two collectors agree with each other more than with the API; they share only 1 to 2% of cited sites with the API. (2026-09-26, `dry-run/cost-probe/2026-09-26-collector-vs-api/analysis.md`)
@@ -110,7 +110,7 @@ Every "X% uplift in Y weeks" claim in the market is marketing. **Our edge:** pub
 
 **What they are:** when a buyer asks a shopping question, ChatGPT's website shows product cards (product, price, rating, reviews, merchant) above or beside the written answer. A brand can win a card without being named in the text, or appear only as a merchant.
 
-**What we already have (CLERAEO DATA, code):**
+**What we already have (ADEIN DATA, code):**
 - The ChatGPT collector captures cards; the API returns none. 266 products across two 40-prompt rounds (2026-09-09); in India the cards showed INR prices, ratings, review counts and merchants such as "Purplle.com + others".
 - Every answer's cards are stored, and the analysis records whether the brand and each competitor appear in a card (`lib/visibility/v3/analysis/deterministic.ts`, "card presence" signal). Not yet shown on the dashboard beyond the methodology page.
 
@@ -161,11 +161,20 @@ Related: [[Latest Feature Changes]], [[Pricing Discussion]], [[Competitor Pricin
   AgriciDaniel/claude-seo (~9.4k stars, 26 sub-skills incl. llms.txt, schema, AI crawlers),
   zubair-trabzada/geo-seo-claude (citability scoring, AI crawler analysis; its author teaches agencies to sell these audits).
 - **Implication (inference):** a one-off GEO audit is no longer a differentiator; agencies can hand them out free.
-  ClerAEO's /free-scan is a lead magnet, not the product. Sell the ongoing part these skills do not do:
+  Adein's /free-scan is a lead magnet, not the product. Sell the ongoing part these skills do not do:
   repeated neutral-prompt measurement across engines over time, competitor share of voice, trend + what-changed, India/D2C prompts.
-- **Objection to expect:** "I can get a GEO audit free from Claude/an agency." Answer: an audit is a snapshot; ClerAEO measures whether AI engines actually mention you, week after week, against competitors.
+- **Objection to expect:** "I can get a GEO audit free from Claude/an agency." Answer: an audit is a snapshot; Adein measures whether AI engines actually mention you, week after week, against competitors.
 
 ## 2026-10-09: Onlinesurvey.ai, first client report from the V2 engine
-- **Finding (verified, ClerAEO scan 2026-10-08):** on 17 buyer prompts across ChatGPT, Claude, Gemini and Perplexity, Onlinesurvey.ai was named in 0 of 68 answers; AI named Qualtrics, SurveyMonkey and Typeform and cited guideflow.com (21), sprig.com (9), learn.g2.com (8) and pollfish.com (7).
+- **Finding (verified, Adein scan 2026-10-08):** on 17 buyer prompts across ChatGPT, Claude, Gemini and Perplexity, Onlinesurvey.ai was named in 0 of 68 answers; AI named Qualtrics, SurveyMonkey and Typeform and cited guideflow.com (21), sprig.com (9), learn.g2.com (8) and pollfish.com (7).
 - **Finding (verified by reading the live page):** the client already has the right page (`/blog/ai-survey-tools-compared-2026`) and already discloses it is one of the platforms compared, but the highlighted summary box at the top never names it. A leftover editing note ("Confirm current figures before publishing") is visible on the live page.
 - **Implication (inference):** the strongest first wins for content-rich B2B clients are often small edits to pages they already own, not new pages. That is a cheap, fast story to sell: "the page you have, fixed where AI reads first".
+
+## 2026-10-11: RankBuddy (rankbuddy.io) markets AI visibility it cannot measure
+- **Finding (VERIFIED, hands-on trial 2026-10-11):** RankBuddy ($29/$49/$79 per month, 100/200/400 credits) lists "AI visibility in ChatGPT, Gemini, Perplexity... checked against live answers" on its pricing and feature pages. Asked to do it, its agent replied it has no AI visibility tool and "can't query ChatGPT, Gemini or Perplexity", used Google SERPs as a proxy, and told the user to run 20 to 30 prompts by hand each month.
+- **Finding (VERIFIED, same trial):** "Run a rank check every Monday", the example on their SEO Automation page, returned "I can't schedule anything to run on its own." Asked for its 13 agents: "I'm a single assistant."
+- **Finding (VERIFIED, rankbuddy.io/mcp):** data is DataForSEO + Ahrefs Domain Rating + PageSpeed + Google Search Console; 17 MCP tools, none for AI answers. Their home page lists Otterly ($29) as the AI-visibility tool they "replace".
+- **Implication (INFERENCE):** low-cost AI SEO agents are bundling "AI visibility" as a checkbox without a measurement engine. Buyers comparing on price will see it listed; the counter is a live test.
+- **Message block:** "RankBuddy's own agent tells you to check ChatGPT by hand. Adein asks ChatGPT, Claude, Gemini and Perplexity your buyers' questions every week and shows who gets named."
+- **Objection:** "RankBuddy is $29 and includes AI visibility." Answer: ask it to check ChatGPT for your brand; it says it can't.
+- Full teardown: [[Competitor RankBuddy 2026-10]].

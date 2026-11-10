@@ -1,4 +1,4 @@
-"""Generate minimalistic workflow diagram for ClerAEO V1 spec."""
+"""Generate minimalistic workflow diagram for Adein V1 spec."""
 
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
@@ -62,13 +62,13 @@ def arrow(x1, y1, x2, y2, label=None, style="-|>", lw=1.2):
         ax.text(mx + 1, my, label, fontsize=7.5, color=MUTED, style='italic')
 
 # ── Title ──────────────────────────────────────────────────────────────────
-ax.text(50, 137, "ClerAEO Recommendation Engine — Workflow",
+ax.text(50, 137, "Adein Recommendation Engine — Workflow",
         ha='center', fontsize=13, fontweight='bold', color=TEXT)
 ax.text(50, 135, "V1 — daily refresh, lazy brief generation, 5 dashboard outputs",
         ha='center', fontsize=8.5, color=MUTED, style='italic')
 
 # ── Layer 1: Existing Dashboard ────────────────────────────────────────────
-box(28, 124, 44, 5.5, "Existing ClerAEO Dashboard",
+box(28, 124, 44, 5.5, "Existing Adein Dashboard",
     sub="Visibility • Citations • LLM Matrix • Competitors", fontsize=10)
 
 arrow(50, 123.5, 50, 119.5, label="reads")

@@ -3,14 +3,14 @@
 ## Purpose
 A 5-page, 16:9 (1280x720 px per page) infographic PDF that a prospect (Dot & Key's marketing lead) reads in under three minutes. It shows (1) where the brand stands in AI answers today, (2) the fixes that follow from the data, (3) how progress is measured over the next 14 days. Every number and quote must come from the data files listed below. No invented numbers, no estimates presented as measurements.
 
-## Hard rules (from ClerAEO product-truth and voice)
+## Hard rules (from Adein product-truth and voice)
 - No claimed customers, results, logos or testimonials. No ranking promises. No unbuilt feature promoted.
 - Engines measured in this run: ChatGPT and Claude only. Say exactly that. Never say 4, 5 or 7 engines for the visibility scan.
 - The public AI-readiness audit (ai-readiness.json) is a static site check with per-engine readiness estimates; label it as "site readiness", separate from the measured visibility scan.
 - Voice: a smart operator explaining something to another operator. Specific, unhurried, plain. No hype, no "landscape", no "unlock", no "game-changing". No emoji anywhere. Sentence case headings. No em dashes (use commas, colons or full stops).
 - Separate fact from interpretation: measured numbers are facts; recommendations are interpretations and are worded as "what the data suggests", never as guarantees.
 - Single-scan caveat must appear once, plainly: this is a one-day snapshot; the 14-day tracking is what turns it into a trend.
-- Wordmark: ClerAEO (one word, capital C, capital AEO). Palette: background #0B1210 to #101917 dark; identity teal #138A7E; signal #21BCA9 for primary accents and bars; mint #A9DED6 for accent text; metric accent #14E3D3 only for data bars; text #E8F0EE; muted #8FA8A2; danger/miss #E06C6C used sparingly for "not mentioned". Fonts: Inter (Google Fonts link allowed) with system fallback; mono for eyebrows.
+- Wordmark: Adein (one word, capital C, capital AEO). Palette: background #0B1210 to #101917 dark; identity teal #138A7E; signal #21BCA9 for primary accents and bars; mint #A9DED6 for accent text; metric accent #14E3D3 only for data bars; text #E8F0EE; muted #8FA8A2; danger/miss #E06C6C used sparingly for "not mentioned". Fonts: Inter (Google Fonts link allowed) with system fallback; mono for eyebrows.
 
 ## Page plan
 1. Cover: "Dot & Key in AI answers", date, market India, 20 buyer prompts, engines ChatGPT + Claude, one-line finding (the headline number).

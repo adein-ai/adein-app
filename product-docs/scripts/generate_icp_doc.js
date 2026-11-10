@@ -76,7 +76,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO · Market Research · India, USA, UAE/Qatar · 2026-07-08',
+    text: 'Adein · Market Research · India, USA, UAE/Qatar · 2026-07-08',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));
@@ -144,7 +144,7 @@ children.push(h2('5.2 Validated facts about the agency market'));
 children.push(makeTable([
   ['Fact', 'Detail'],
   ['Category-specialized agencies exist and are rankable', 'HavStrategy, Sqroot, Intent Farm, Bigeye, Pennock — real, named, targetable wellness/skincare-focused agencies, not a hypothetical niche.'],
-  ['Typical agency client load', '10-20 active brand accounts per agency — validates ClerAEO\'s Studio (5 brands) / Agency (10 brands) tier sizing.'],
+  ['Typical agency client load', '10-20 active brand accounts per agency — validates Adein\'s Studio (5 brands) / Agency (10 brands) tier sizing.'],
   ['CMO AEO spending intent', '94% of CMOs plan to increase AEO spending this year (Conductor report).'],
   ['Agencies already sell AEO as a service', 'Packaged as a $1,000-$25,000/month retainer add-on. Agencies need tooling to deliver a service they are already selling — demand already exists.'],
   ['US market saturation', 'US AEO agency space already crowding ("every SEO agency slapping AEO on their page"). India and GCC are less saturated — genuine first-mover room.'],

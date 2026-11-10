@@ -4,7 +4,7 @@
 Source: browser-agent session, tokens read via `getComputedStyle` (ground truth, not eyeballed).*
 
 > **⚠️ TRUNCATED.** The source paste ends mid-word in §5 at *"...and complete visib"*. Sections
-> 6–10 (Motion & loading states, Theme handling, Scorecard vs ClerAEO principles, Steal list,
+> 6–10 (Motion & loading states, Theme handling, Scorecard vs Adein principles, Steal list,
 > Anti-patterns) were never received. Screenshot IDs are referenced but the images were not
 > transferred — treat `ss_*` refs as pointers to a session we no longer hold.
 
@@ -365,7 +365,7 @@ competitor insights, and complete visib…" *[TRUNCATED]*
 
 ## §§6–10 NOT RECEIVED
 
-Motion & loading states · Theme handling · Scorecard vs ClerAEO's 5 principles · Steal list ·
+Motion & loading states · Theme handling · Scorecard vs Adein's 5 principles · Steal list ·
 Anti-patterns. Partial substitutes exist inline above (loader and 404 in §4; theme default in §1).
 
 **Still unanswered:** whether the dark theme is reachable in the UI at all, its quality, and any

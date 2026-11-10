@@ -74,7 +74,7 @@ async function api(path, { method = "GET", body, token } = {}) {
 }
 
 async function main() {
-  console.log("=== CleraEO E2E flow test ===\n");
+  console.log("=== Adein E2E flow test ===\n");
 
   // 1) Ensure dummy user exists
   const { data: created, error: createError } = await admin.auth.admin.createUser({

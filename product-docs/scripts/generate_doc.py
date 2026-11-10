@@ -1,4 +1,4 @@
-"""ClerAEO Recommendation Engine — V1 Engineering Spec PDF generator."""
+"""Adein Recommendation Engine — V1 Engineering Spec PDF generator."""
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -10,7 +10,7 @@ from reportlab.platypus import (
     PageBreak, KeepTogether
 )
 
-OUTPUT = "/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/ClerAEO_V1_EngineeringSpec.pdf"
+OUTPUT = "/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/Adein_V1_EngineeringSpec.pdf"
 
 # Minimal palette — black, white, grays only
 BLACK = colors.HexColor("#000000")
@@ -27,7 +27,7 @@ doc = SimpleDocTemplate(
     rightMargin=1.8*cm,
     topMargin=1.8*cm,
     bottomMargin=1.8*cm,
-    title="ClerAEO V1 Engineering Spec",
+    title="Adein V1 Engineering Spec",
     author="Product",
 )
 
@@ -103,13 +103,13 @@ def table(data, col_widths, header=True, first_col_bold=False):
 story = []
 
 # ─── Title ──────────────────────────────────────────────────────────────────
-story.append(Paragraph("ClerAEO Recommendation Engine", title_style))
+story.append(Paragraph("Adein Recommendation Engine", title_style))
 story.append(Paragraph("V1 Engineering Specification — Internal Document", subtitle_style))
 
 # ─── 1. Overview ────────────────────────────────────────────────────────────
 story.append(Paragraph("1. Overview", h1))
 story.append(Paragraph(
-    "Recommendation engine built on top of the existing ClerAEO dashboard. "
+    "Recommendation engine built on top of the existing Adein dashboard. "
     "Surfaces ranked opportunities, paragraph-level briefs, per-page audit scores, "
     "and attribution data. Plugs into existing dashboard sections "
     "(<b>Opportunities, Articles, Site Health, Issues, Tasks, Prompt Research</b>) — "

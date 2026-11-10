@@ -5,7 +5,7 @@ import "../launchpad.css";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "CleraEO, AI Visibility Dashboard",
+    absolute: "Adein, AI Visibility Dashboard",
   },
   description:
     "Track how your brand appears across ChatGPT, Perplexity, Gemini, Claude, and Copilot.",

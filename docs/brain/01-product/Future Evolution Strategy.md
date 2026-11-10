@@ -1,11 +1,11 @@
-# ClerAEO — Future Evolution Strategy
+# Adein — Future Evolution Strategy
 
 **Status: proposed strategy; not yet a locked product decision.**
 
-ClerAEO starts as an evidence-backed AI visibility platform and evolves into a category
+Adein starts as an evidence-backed AI visibility platform and evolves into a category
 intelligence and software-led services business. The core loop is: capture real AI answers,
 preserve evidence, identify repeated visibility gaps, diagnose the cause, recommend the best
-action, route the work to ClerAEO or a specialist vendor, measure the outcome, and learn what
+action, route the work to Adein or a specialist vendor, measure the outcome, and learn what
 works by category.
 
 ## Trustworthy measurement foundation
@@ -13,7 +13,7 @@ works by category.
 The product foundation must be trustworthy measurement. For neutral buyer prompts, the AI engine
 receives only the buyer question, market, language, and approved search settings. It must never
 receive the customer’s brand, aliases, domain, competitors, or visibility-analysis instructions.
-ClerAEO stores the complete raw answer and actual citations before a separate analysis step checks
+Adein stores the complete raw answer and actual citations before a separate analysis step checks
 whether a brand appeared, where it appeared, sentiment, competitors, and sources.
 
 Branded comparison prompts count in the Visibility score like every prompt, and are also shown
@@ -50,7 +50,7 @@ Every significant signal should link to the actual previous and current answers 
 
 ## Recommendations and outcomes
 
-Recommendations are the main Pro differentiator. ClerAEO should not generate a new recommendation
+Recommendations are the main Pro differentiator. Adein should not generate a new recommendation
 after every scan or daily signal. The flow should be:
 
 `daily signal → repeated pattern across completed cycles → confirmed opportunity → evidence bundle
@@ -75,7 +75,7 @@ analysis cost, and cache reuse. See [[Cost Economics]].
 
 The biggest future cost optimisation is a shared neutral answer bank. The same neutral answer for
 the same prompt, engine, market, language, search mode, model, and time window can be reused across
-eligible brands. This only becomes valuable once ClerAEO has a canonical prompt library by
+eligible brands. This only becomes valuable once Adein has a canonical prompt library by
 category. Bespoke prompts created separately for every brand will have low cache reuse.
 
 Analysis should be parser-first: exact names, aliases, domains, citations, and list positions are
@@ -99,7 +99,7 @@ preserve raw evidence.
 
 ## Category intelligence and services
 
-Long term, ClerAEO becomes a category intelligence system. It collects structured data on brands,
+Long term, Adein becomes a category intelligence system. It collects structured data on brands,
 products, ingredients or claims, price bands, competitors, buyer intents, AI answers, citations,
 content formats, recommendations, customer actions, vendors, and outcomes.
 
@@ -107,16 +107,16 @@ This enables insights such as which product attributes AI engines reward, which 
 recommendations, which competitors are gaining visibility, which buyer questions are growing, and
 where content or citation gaps exist.
 
-Once enough trustworthy category-specific outcome data exists, ClerAEO can predict likely
+Once enough trustworthy category-specific outcome data exists, Adein can predict likely
 visibility changes, competitor momentum, emerging buyer intents, likely recommendation success,
 expected cost and time-to-result, source opportunities, and service demand. This is a
 category-specific prediction and recommendation system trained on real evidence and observed
-outcomes—not AGI. ClerAEO can forecast visibility with its own data, but it can predict business
+outcomes—not AGI. Adein can forecast visibility with its own data, but it can predict business
 or product performance honestly only when customers connect commercial data such as Shopify,
 GA4, Search Console, product feeds, reviews, or sales outcomes.
 
 The services business is the larger revenue opportunity. SaaS is the onboarding, diagnosis,
-evidence, intelligence, and measurement layer; services are the execution layer. ClerAEO should
+evidence, intelligence, and measurement layer; services are the execution layer. Adein should
 begin with measurable services it can diagnose and verify: comparison-content briefs, schema and
 technical fixes, product-feed optimisation, citation and source outreach, authority strategy,
 claim-evidence improvements, and competitor comparison assets. It should not become a generic
@@ -124,10 +124,10 @@ marketplace for every service at the beginning.
 
 The marketplace should evolve in stages:
 
-1. ClerAEO delivers services internally or through tightly managed partners.
-2. ClerAEO builds a curated network of content, technical, PR, product-feed, and category
+1. Adein delivers services internally or through tightly managed partners.
+2. Adein builds a curated network of content, technical, PR, product-feed, and category
    specialists.
-3. ClerAEO becomes a performance-informed marketplace that can rank vendors by category
+3. Adein becomes a performance-informed marketplace that can rank vendors by category
    expertise, price, speed, satisfaction, visibility lift, traffic or conversion impact, and
    repeat performance.
 

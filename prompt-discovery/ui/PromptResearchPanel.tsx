@@ -369,7 +369,7 @@ export function PromptResearchPanel() {
 
         {data && summary && data.quotas ? (
           <p className="dash-page-sub" style={{ marginTop: 12 }}>
-            Tracking {data.quotas.used}/{data.quotas.quota} prompts. ClerAEO
+            Tracking {data.quotas.used}/{data.quotas.quota} prompts. Adein
             surfaces the highest-priority candidates up to your plan limit —
             lower-ranked and duplicate candidates are filtered automatically.
           </p>

@@ -5,8 +5,8 @@
 // Guardrails (the reason this is safe without verification):
 //   - every fetch goes through safeFetch (private IPs, redirects, size, time)
 //   - same host as the brand's own website only (lib/geo-audit/sitemap.ts)
-//   - we identify ourselves as ClerAEOBot (lib/geo-audit/crawl.ts)
-//   - robots.txt is obeyed: a site that disallows ClerAEOBot (or *) at the root
+//   - we identify ourselves as AdeinBot (lib/geo-audit/crawl.ts)
+//   - robots.txt is obeyed: a site that disallows AdeinBot (or *) at the root
 //     is not read, and disallowed paths are skipped
 //   - small, cached reads: 500 sitemap URLs, ~15 pages a refresh (2 at a time), 30 per audit (4 at a time)
 // Domain verification stays as an optional proof for future private-data features.
@@ -14,7 +14,18 @@
 import { fetchRaw } from "@/lib/geo-audit/crawl";
 import { matchingGroup, parseRobots, ruleMatches, type RobotsGroup } from "@/lib/geo-audit/robots";
 
-export const CLERAEO_BOT = "ClerAEOBot";
+export const ADEIN_BOT = "AdeinBot";
+/** Our crawler's name before the 2026-11 rename. A robots.txt written for it
+ *  still speaks for us: if a site has a group for AdeinBot that wins, else a
+ *  group naming the old bot applies, else the "*" group. */
+export const LEGACY_BOT = "ClerAEOBot";
+
+function botFor(groups: RobotsGroup[]): string {
+  const named = (name: string) => groups.some((g) => g.agents.includes(name.toLowerCase()));
+  if (named(ADEIN_BOT)) return ADEIN_BOT;
+  if (named(LEGACY_BOT)) return LEGACY_BOT;
+  return ADEIN_BOT;
+}
 
 export interface SiteAccess {
   allowed: boolean;
@@ -64,8 +75,8 @@ export function siteAccessFromRobots(robotsTxt: string | null): SiteAccess {
   // Blocked = the whole site is disallowed for us. "Disallow: /*.pdf$" or
   // "Disallow: /admin" leave the site readable; those paths are skipped instead.
   // ("Disallow: /$" blocks only the homepage, so an inner page is probed too.)
-  const allowed =
-    robotsAllowsPath(groups, CLERAEO_BOT, "/") || robotsAllowsPath(groups, CLERAEO_BOT, "/cleraeo-access-probe");
+  const bot = botFor(groups);
+  const allowed = robotsAllowsPath(groups, bot, "/") || robotsAllowsPath(groups, bot, "/adein-access-probe");
   return {
     allowed,
     reason: allowed ? null : "robots_blocked",
@@ -73,7 +84,7 @@ export function siteAccessFromRobots(robotsTxt: string | null): SiteAccess {
       if (!allowed) return false;
       try {
         const u = new URL(url);
-        return robotsAllowsPath(groups, CLERAEO_BOT, `${u.pathname}${u.search}`);
+        return robotsAllowsPath(groups, bot, `${u.pathname}${u.search}`);
       } catch {
         return false;
       }

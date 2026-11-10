@@ -1,4 +1,4 @@
-# ClerAEO — Feature Expenditures / Costing
+# Adein — Feature Expenditures / Costing
 
 One section per feature. Every build session adds rows to its feature's section and updates that
 feature's subtotal AND the grand total at the bottom.
@@ -248,7 +248,7 @@ all from the 2026-08-09 competitive teardown. Branch `feature/clayhog-exploits`.
 | 2026-08-10 | Invisible-prompt callout with "See what to fix →" into Recommendations (`YourPromptsPanel` + tokens-only CSS) | 1 h | $0 | $0 |
 | 2026-08-10 | Narrated loaders (`NarratedLoading.tsx`) on Run-now scan + brief generation | 1 h | $0 | $0 |
 | 2026-08-10 | Topic filter shows real per-topic visibility % (null ≠ zero) | 0.5 h | $0 | $0 |
-| 2026-08-10 | Brand-voice pass: em dashes stripped from all user-facing copy + banned in 5 LLM generation prompts; loading circles replaced with rotating ClerAEO C mark | 1 h | $0 | $0 |
+| 2026-08-10 | Brand-voice pass: em dashes stripped from all user-facing copy + banned in 5 LLM generation prompts; loading circles replaced with rotating Adein C mark | 1 h | $0 | $0 |
 
 **Feature subtotal: ~6 h build · $0 one-time · ~$0 running**
 
@@ -463,3 +463,10 @@ Work cards from buyer intent, content-based reading of cited pages, ownership ru
 | 2026-10-08 | Brief V2 release hardening: per-card recipes and stored page context, fail-closed deterministic and semantic card consistency, stale-card fingerprinting, optimistic persistence, direct API quota enforcement, UI retry/accessibility fixes, two adversarial review tracks and full gates | Not time-tracked | $0; deterministic local tests and advisory query only | Each successful draft adds up to two short Sonnet scope-review calls (300 output-token cap each), counted in the existing ledger and $2/workspace/month cap. Total paid calls are capped at five per request and the existing $0.30 conservative reservation remains above the bounded worst case |
 
 **Feature 29 subtotal: effort unmeasured · under ~$0.70 one-time · under ~$0.02 per brand per month.** No new vendors or keys.
+
+## Rename: ClerAEO → Adein (2026-11-10)
+
+| Date | Work item | Build effort | One-time cost | Running cost |
+|---|---|---|---|---|
+| 2026-11-10 | Rename across app, marketing site, docs and skills; compatibility for the old crawler, verification and storage names; new logo files | ~5 h | $0 (in-house) | $0 |
+| pending | Domains: adein.ai (main), adeinai.com (backup); the founder is buying them | none | Registrar price, to be recorded once paid (no number is assumed here) | Annual renewal, same |

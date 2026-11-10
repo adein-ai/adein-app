@@ -1,10 +1,10 @@
-"""ClerAEO Feature Tracker - simple 3-column engineering tracker."""
+"""Adein Feature Tracker - simple 3-column engineering tracker."""
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-OUTPUT = "/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/ClerAEO_Feature_Tracker.xlsx"
+OUTPUT = "/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/Adein_Feature_Tracker.xlsx"
 
 wb = Workbook()
 ws = wb.active
@@ -123,7 +123,7 @@ sections = [
 
 # ── Title row ───────────────────────────────────────────────────────────────
 ws.merge_cells('A1:C1')
-ws['A1'] = 'ClerAEO V1 — Feature Tracker'
+ws['A1'] = 'Adein V1 — Feature Tracker'
 ws['A1'].font = TITLE_FONT
 ws['A1'].alignment = CENTER
 

@@ -1,5 +1,9 @@
 # Contradictions
 
+## 2026-11-10 — Which repo serves the marketing pages
+
+- `CLAUDE.md` and `AGENTS.md` said `cleraeo-website` serves the marketing site. The code says otherwise: `cleraeo-website/app/layout.tsx` describes itself as the backend only (audit API, lead endpoint, crawler files), and the pages come from `cleraeo-lp-react`, which proxies those paths to it. Both files were corrected during the Adein rename.
+
 ## 2026-09-11
 
 - [[Change History]] 2026-09-10 says "Ledger now 31, matching the 31 files". Production now has
@@ -34,18 +38,22 @@ deleting its entry here.
 
 ---
 
-### 1. Engine count: 4 or 5? ⚠️ **needs a decision before launch copy is final**
+### 1. Engine count: historic launch copy vs current v3 roster ⚠️ **resolved for capability; plan-specific public copy remains required**
 
-- `DECISION_LOG.md` **FR-2**: V1 = **4 engines**, Copilot dropped (no API, scraping risk).
-- `PROJECT_MEMORY.md` and much older copy: **5 LLMs including Copilot**.
-- `UI_Fixes.md` 2026-07-28: a **Copilot tile was added** to Integrations *"matching the 'all
-  5 LLMs' promise"*.
-- Code reality: `getTrackedPlatforms()` returns **enabled** platforms only, and the B3 bug was
-  caused by counting 5 roster platforms when 2 were connected.
+- Historic sources conflict: `DECISION_LOG.md` **FR-2** described a four-engine V1; older
+  materials described five engines including Copilot.
+- **Code reality, verified 2026-10-16:** v3 defines seven engine IDs: ChatGPT, Gemini,
+  Perplexity, Claude, Google AI Overviews, Google AI Mode and Copilot. The first four use API
+  adapters; AI Overviews, AI Mode and Copilot use the configured browser collector.
+- Entitlements are plan-specific: Standard includes ChatGPT, Gemini and Perplexity; Pro includes
+  those plus Claude; Google AI Overviews, AI Mode and Copilot are Pro add-ons. The roster removes
+  any engine whose vendor credentials or collector dataset are not configured.
 
-**Impact:** marketing claims, the integrations page, and `llmCoverage` all depend on the answer.
-Claiming 5 while sampling 4 is exactly the kind of thing an adversarial reviewer would catch
-publicly. → [[Product Overview]], [[Visibility Score]]
+**Public-copy rule:** Adein may accurately say that the product can scan the seven named
+surfaces. It must not say that every customer or every plan receives all seven, or that an engine
+is active for a customer whose required vendor configuration is absent. Use “up to seven,
+depending on plan and enabled configuration” where plan coverage matters. Older four/five-engine
+launch copy is stale. → [[Product Overview]], [[Visibility Score]]
 
 ---
 
@@ -73,7 +81,7 @@ derived from them are wrong. → [[Pricing and Plans]]
 
 - Feature READMEs (onboarding, competitor-analysis): `szpramiskmycrjhawvzw` — **does not exist**.
 - Actual active project: `ycgzmcqzgkpupfjjqfbz` (us-west-2). ✅
-- A second project literally named "ClerAEO": `znhtousavyecdkkuooys` (Tokyo) — **INACTIVE**.
+- A second project literally named "Adein": `znhtousavyecdkkuooys` (Tokyo) — **INACTIVE**.
 
 **Risk:** someone follows a README and pastes SQL into the wrong project, or reactivates the
 Tokyo one. → [[Database Schema]]

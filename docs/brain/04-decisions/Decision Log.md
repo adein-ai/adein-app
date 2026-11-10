@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-11-10: rename to Adein (founder ruling)
+
+- The product is renamed from ClerAEO to **Adein** (from the Welsh *adain*, "wing"). Trademark depth is deferred: the company is very early, and the founder will revisit it.
+- The app shows "Adein"; the website and logo show "Adein AI". The orbit mark stays exactly the same.
+- The "Cler" character is paused, not redesigned.
+- Old crawler, verification and storage names keep working so no existing customer or robots rule breaks.
+
 ## 2026-10-09: Recommendations are never held back (founder ruling)
 
 Supersedes the V1 and V2 "held" rule (cards that failed a check were hidden from the customer).
@@ -145,7 +152,7 @@ decisions**. If an older document disagrees with an FR item, the FR item wins.
 
 | # | Decision |
 |---|---|
-| **FR-1** | Two old master docs (`ClerAEO_V1_workflow.docx`, `Cleraeo Final stack.docx`) **retired** to `/docs/archive/` — they contradicted the deep-dives. The 11 deep-dives + the decision log are the sole source of truth. |
+| **FR-1** | Two old master docs (`Adein_V1_workflow.docx`, `Adein Final stack.docx`) **retired** to `/docs/archive/` — they contradicted the deep-dives. The 11 deep-dives + the decision log are the sole source of truth. |
 | **FR-2** | **V1 = 4 engines. Copilot dropped** (no API). V1.5 = 9 engines. Every "5 LLMs" reference should read "4 in V1". |
 | **FR-3** | **Every tier holds ≥50–60% margin.** Old margin numbers were fiction — corrected in [[Cost Economics]]. |
 | **FR-4** | 8 must-build cost optimizations — not optional. |
@@ -180,7 +187,7 @@ decisions**. If an older document disagrees with an FR item, the FR item wins.
 | Hard gate: **≥75/100** on ten axes, else rewrite | Founder brief; replaces "looks fine to me" as the ship test |
 | Feed balance 40 editorial / 30 character / 20 culture / 10 product | Founder brief — the product must not dominate the feed |
 | **Video generation paused; scripts and specs only** | Founder call 2026-08-22, pending a separate video-director brief. **The brief arrived 2026-08-25** (see Video locks below). Rendering stays paused; only the format was settled |
-| **Cler the mascot stays; the cast changes** | Founder call 2026-08-22. **REVISITED 2026-08-25 → Cler speaks, sparingly** (see Video locks below); everything else stands. Cler = sphere, aperture, three orbiting dots, level ring, never speaks — drawn as deterministic SVG extending the existing `.om-*` mark, so it costs nothing and never goes off-model. No artwork exists on disk and none is needed. The Orbi-derived cast (Sandra, Marc, Megan, Brian) must **not** be reused — the brief bans copying characters |
+| **Adein the mascot stays; the cast changes** | Founder call 2026-08-22. **REVISITED 2026-08-25 → Adein speaks, sparingly** (see Video locks below); everything else stands. Adein = sphere, aperture, three orbiting dots, level ring, never speaks — drawn as deterministic SVG extending the existing `.om-*` mark, so it costs nothing and never goes off-model. No artwork exists on disk and none is needed. The Orbi-derived cast (Sandra, Marc, Megan, Brian) must **not** be reused — the brief bans copying characters |
 | **Instagram cadence: 1 carousel (3–8 slides) + 3 stories per week** | Founder call 2026-08-22. Was 8–10 slides and 2–3 stories. Stories expire, so the carousel is the only grid tile — one per week |
 | Carousel ships only at **zero measured render defects** | `assets/audit.mjs` gate; character counting was a guess and shipped a 2.97:1 hero stat |
 
@@ -192,8 +199,8 @@ Full record: [[Video Series]].
 | Decision | Rationale |
 |---|---|
 | **Format: 30-90s story world, default 45-60s.** Wednesday teaser 7-15s | Founder plan 2026-08-25. **Supersedes** the animated fake group chat at 90-180s that was reverse-engineered from the Orbi reels and held from 2026-08-22 |
-| **Cler speaks, sparingly** | Founder plan 2026-08-25. **Reverses** the 2026-08-22 "never speaks" lock. Cler delivers the investigation trigger, the reveal or the final insight, and never dominates dialogue |
-| Ordering is fixed: **story, then insight, then Cler, then CTA** | Founder plan §3 and §28. The single most repeated rule in the document |
+| **Adein speaks, sparingly** | Founder plan 2026-08-25. **Reverses** the 2026-08-22 "never speaks" lock. Adein delivers the investigation trigger, the reveal or the final insight, and never dominates dialogue |
+| Ordering is fixed: **story, then insight, then Adein, then CTA** | Founder plan §3 and §28. The single most repeated rule in the document |
 | **One video teaches exactly one idea** | Founder plan §12. Prevents the AEO-plus-GEO-plus-citations explainer that reads as a SaaS explainer |
 | Core cast of seven for month one; seven more held until 10-15 videos in | Founder plan §6.1 and §7. Recurring characters build the world; too many at once builds none |
 | **The SEO Person is never made to look stupid** | Founder plan §6.3. The conflict is traditional search logic against AI-search reality. Our audience includes SEO professionals |

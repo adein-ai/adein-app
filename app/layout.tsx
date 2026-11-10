@@ -32,8 +32,8 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: "CleraEO",
-    template: "%s | CleraEO",
+    default: "Adein",
+    template: "%s | Adein",
   },
   description:
     "Track and improve how your brand appears across AI search engines.",

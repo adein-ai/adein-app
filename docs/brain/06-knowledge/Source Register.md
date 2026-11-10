@@ -1,6 +1,6 @@
 # Source Register
 
-Every place ClerAEO knowledge lives. **Originals were never moved or modified** — this vault
+Every place Adein knowledge lives. **Originals were never moved or modified** — this vault
 curates from them.
 
 ## Inside the repo (versioned)
@@ -10,7 +10,7 @@ curates from them.
 | `docs/brain/` | **This vault** | Curated, current |
 | `docs/UI_Fixes.md` | 406-line running log of every change and decision since 2026-07-26 | **Live — keep appending** |
 | `docs/costing/EXPENDITURES.md` | Per-feature build effort + running costs | **Live — standing rule** |
-| `docs/ClerAEO_Design_System_v2.md` | Authoritative design spec (Turn 8b) | Live |
+| `docs/Adein_Design_System_v2.md` | Authoritative design spec (Turn 8b) | Live |
 | `docs/V2_Parking_Lot.md` | Deferred features | Live |
 | `docs/BUILD_BRIEF_2026-07-27.md`, `..._07-28_WORKSPACE.md` | Scheduled-run briefs + standing rules | Historical, rules still apply |
 | `docs/visibility-v2-contract.md`, `visibility-v2-ops.md` | v2 sample pipeline contract + ops | Live |
@@ -19,7 +19,7 @@ curates from them.
 | `product-docs/docs/DECISION_LOG.md` | 318 lines, every locked decision + FR series | **Authoritative, but stale after the section-rebuild era** |
 | `product-docs/PROJECT_MEMORY.md` | Original planning memory | ⚠️ **STALE** — says engineering not started |
 | `product-docs/docs/*.docx` (18) | Per-cluster deep-dives + PRD updates | Authoritative for mechanics |
-| `product-docs/docs/ClerAEO_V1_EngineeringSpec.pdf` | Master spec | Historical |
+| `product-docs/docs/Adein_V1_EngineeringSpec.pdf` | Master spec | Historical |
 | `product-docs/docs/Feature Plans/screenshots/` (12) | Per-chunk verification screenshots | Evidence |
 | `product-docs/assets/` (28) | Architecture + pipeline diagrams | Evidence |
 | `product-docs/docs/Competitive Intelligence/` | Competitor teardowns. **Complete as of 2026-08-14**: ClayHog (master + UI/UX + both re-run prompts), Searchable (teardown, frame log, 47 app screenshots), HubSpot AEO, Peec AI, plus the `study/` set. The audit prompts are tracked deliberately — they are what makes a re-audit repeatable | → [[Competitive Landscape]] |
@@ -31,7 +31,7 @@ curates from them.
 
 | Location | Contents |
 |---|---|
-| `~/Cleraeo AI/` | Original PRDs, engineering spec PDFs, workflow docs, pitch decks, brand assets, logos, standalone dashboard HTML, `Competitive Intelligence/`, `ClerAEO LP React/` |
+| `~/Cleraeo AI/` | Original PRDs, engineering spec PDFs, workflow docs, pitch decks, brand assets, logos, standalone dashboard HTML, `Competitive Intelligence/`, `Adein LP React/` |
 | `~/Claude Code/ClerAEO/` | Feature tracker, `docs/`, `content/`, `assets/`, `scripts/` (PDF/DOCX/diagram generators). *Its `docs/Competitive Intelligence/` was the only copy of the Searchable and HubSpot teardowns until 2026-08-14; those are now versioned in the repo. What remains here is `.docx` conversions of tracked markdown — duplicates, not unique loss* |
 | `~/Desktop/cleraeo-immersive/` | Separate Next.js experiment |
 | `~/.claude/projects/*/` | **32 Claude Code session transcripts** (~228MB) — the real decision history → [[Session History]] |

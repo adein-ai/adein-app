@@ -15,7 +15,7 @@ interface IntegrationsPanelProps {
 
 type GaState = "loading" | "unavailable" | "not_configured" | "connected";
 
-/* "wired" = ClerAEO holds an API integration for the engine (S.3: 4 wired,
+/* "wired" = Adein holds an API integration for the engine (S.3: 4 wired,
    3 unwired). ENGINE_IDS is already ordered API engines first, so no
    re-sorting is needed. "Connected" = entitled and wired, never "answered
    recently" (S.5.5): a tile that is neither an add-on, kill-switched, nor

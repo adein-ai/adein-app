@@ -1,10 +1,10 @@
 /* ─────────────────────────────────────────────────────────────────
-   ClerAEO Design System v2 — "Calm Paper / Quiet Depth" (Turn 8b)
+   Adein Design System v2 — "Calm Paper / Quiet Depth" (Turn 8b)
    Light = warm cream canvas; Dark = layered warm-black (default).
    Legacy token names are kept so every existing dash-* class reskins
    automatically; values are transcribed verbatim from the locked
    Claude Design palette. Do NOT tweak colors here without updating
-   docs/ClerAEO_Design_System_v2.md.
+   docs/Adein_Design_System_v2.md.
    ───────────────────────────────────────────────────────────────── */
 :root {
   --accent: #138a7e;

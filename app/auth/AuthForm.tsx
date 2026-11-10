@@ -204,7 +204,7 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
           <div className={styles.brandBar}>
             <OrbitMark size={34} durationSeconds={9} />
             <span className={styles.wordmark}>
-              Cler<em>AEO</em>
+              Adein
             </span>
           </div>
 
@@ -212,7 +212,7 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
             Know how AI answers describe your brand.
           </h2>
           <p className={styles.pitchSub}>
-            Buyers ask an assistant before they ask you. ClerAEO tracks what
+            Buyers ask an assistant before they ask you. Adein tracks what
             comes back.
           </p>
 
@@ -359,7 +359,7 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
           </form>
 
           <p className={styles.switchNote}>
-            {isLogin ? "New to ClerAEO?" : "Already have an account?"}
+            {isLogin ? "New to Adein?" : "Already have an account?"}
             <button
               type="button"
               className={styles.switchBtn}

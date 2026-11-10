@@ -36,7 +36,7 @@ export interface StoredInventory {
 
 export interface GroundingDeps {
   now: Date;
-  /** Public-site access (robots.txt for ClerAEOBot). Replaces domain verification for public reads. */
+  /** Public-site access (robots.txt for AdeinBot). Replaces domain verification for public reads. */
   siteAccess: () => Promise<SiteAccess>;
   loadInventory: () => Promise<StoredInventory | null>;
   saveInventory: (inv: StoredInventory) => Promise<void>;

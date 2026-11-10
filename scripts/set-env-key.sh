@@ -14,7 +14,7 @@ if [ ! -f "$ENV_FILE" ]; then
 fi
 
 KEY=$(osascript -e "try
-  set r to display dialog \"Paste your $LABEL:\" default answer \"\" with title \"ClerAEO setup\" with hidden answer buttons {\"Cancel\",\"Save\"} default button \"Save\"
+  set r to display dialog \"Paste your $LABEL:\" default answer \"\" with title \"Adein setup\" with hidden answer buttons {\"Cancel\",\"Save\"} default button \"Save\"
   return text returned of r
 on error
   return \"\"

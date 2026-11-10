@@ -238,7 +238,7 @@ export async function scrapeCompetitorQueries(
   let robotsStatus: ScrapeOutcome["robotsStatus"] = "unknown";
   try {
     const res = await fetch(`${origin}/robots.txt`, {
-      headers: { "User-Agent": "ClerAEO-discovery/1.0" },
+      headers: { "User-Agent": "Adein-discovery/1.0" },
       signal: AbortSignal.timeout(8000),
     });
     if (res.ok) {

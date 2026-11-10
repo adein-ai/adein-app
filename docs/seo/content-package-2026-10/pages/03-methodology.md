@@ -1,18 +1,18 @@
-# Page 3: How ClerAEO Measures AI Visibility (short version)
+# Page 3: How Adein Measures AI Visibility (short version)
 
 Founder decision 2026-10-05: keep this page short, not a detailed technical document. It states the principles
 buyers and Google need to trust the numbers. No vendor names, no internal test figures, no formulas that may change.
 
 - **URL:** `/methodology`
 - **Primary search:** how is AI visibility measured. Secondary: AI share of voice, brand mention rate.
-- **Title (52):** How ClerAEO Measures AI Visibility | Methodology
-- **Meta (150):** Neutral buyer questions, every answer stored, repeated scans across up to seven AI engines. The principles behind ClerAEO's numbers, in plain words.
+- **Title (52):** How Adein Measures AI Visibility | Methodology
+- **Meta (150):** Neutral buyer questions, every answer stored, repeated scans across up to seven AI engines. The principles behind Adein's numbers, in plain words.
 - **Schema:** WebPage + BreadcrumbList.
 - **Links out:** glossary (mention rate, share of voice, citation share), engine pages, "what we get wrong" article.
 
 ---
 
-## H1: How ClerAEO measures AI visibility
+## H1: How Adein measures AI visibility
 
 Any number about AI answers is only as good as the method behind it. Here is ours, in five points.
 
@@ -29,7 +29,7 @@ back to the words the engine actually wrote.
 Mode and Copilot, depending on your plan. Each engine is reported separately.
 
 **5. We measure more than once.** AI answers change from one run to the next, so a single check is a sample, not a
-verdict. ClerAEO refreshes your questions on a schedule and shows trends over time.
+verdict. Adein refreshes your questions on a schedule and shows trends over time.
 
 ## What you see
 

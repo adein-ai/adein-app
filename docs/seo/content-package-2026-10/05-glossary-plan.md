@@ -13,7 +13,7 @@ evidence. Expand only where Search Console shows demand or where the term is cor
 | visibility-score | [GSC] "visibility score" 30; "brand visibility score"; "visibility score business" | Define honestly; why composite scores mislead; link Methodology |
 | entity-consistency | [GSC] pos 10.9 (term or article) | Checklist of where facts must match; link the article |
 
-Each expansion: plain definition first sentence, a worked example, "how ClerAEO measures it" (live features only),
+Each expansion: plain definition first sentence, a worked example, "how Adein measures it" (live features only),
 2 to 4 related terms linked, 1 FAQ. Write for the query, not a word count.
 
 ## Leave short but link better (16)

@@ -1,7 +1,7 @@
-# ClerAEO Website — Content, Positioning & SEO Plan
+# Adein Website — Content, Positioning & SEO Plan
 
 **Status:** awaiting approval · **Date:** 2026-07-28 · **Branch:** `feature/design-8b`
-**Design source:** Claude Design project `f756808b` — *CleraEO Website (Motion)*, Pricing, Compare, Customers, Resources, First Scan
+**Design source:** Claude Design project `f756808b` — *Adein Website (Motion)*, Pricing, Compare, Customers, Resources, First Scan
 **Build target:** `app/(marketing)/preview/*` in `theAEO` (Next.js 16 App Router), promoted to `/` at go-live
 
 ---
@@ -10,7 +10,7 @@
 
 | Decision | Answer |
 |---|---|
-| Brand spelling | **ClerAEO** (capital AEO) — everywhere, including `<title>`, schema, legal |
+| Brand spelling | **Adein** (capital AEO) — everywhere, including `<title>`, schema, legal |
 | Primary CTA | **Free scan** first · Book a demo second |
 | Pricing | **On request** — no public numbers, "Get a quote" buttons |
 | Logo wall / testimonials | **Kept**, using invented names only (see §3.3) |
@@ -50,7 +50,7 @@ That last pair is the real moat. Competitors sell a score. We can sell **a fix w
 
 ### 1.3 The positioning statement
 
-> **Every AI-visibility tool gives you a score. ClerAEO gives you the fix — and the proof it worked.**
+> **Every AI-visibility tool gives you a score. Adein gives you the fix — and the proof it worked.**
 
 Three-beat product story, used as the spine of the whole site:
 
@@ -93,15 +93,15 @@ Derived from the repo audit (`product-ground-truth.md`). **This table is binding
 
 ---
 
-## 3. Copy deck — Home (`CleraEO Website (Motion)`)
+## 3. Copy deck — Home (`Adein Website (Motion)`)
 
 Section order and layout are unchanged from the design. Only words change.
 
 ### 3.1 Hero
 
-- **Eyebrow:** `CLERAEO / ANSWER ENGINE OPTIMIZATION`
+- **Eyebrow:** `ADEIN / ANSWER ENGINE OPTIMIZATION`
 - **H1:** **Be the answer.** *(keep — it is short, ownable, and no competitor uses it)*
-- **Lead:** *Every AI-visibility tool hands you a score. ClerAEO hands you the fix — the page to write, the source to earn, the prompt to win — then measures whether it moved.*
+- **Lead:** *Every AI-visibility tool hands you a score. Adein hands you the fix — the page to write, the source to earn, the prompt to win — then measures whether it moved.*
 - **Pillar strip:** `SEE · FIX · PROVE` *(replaces `VISIBILITY · CITATIONS · SENTIMENT · ACTION`, which is the saturated four-noun pattern)*
 - **CTAs:** `Run your first scan ↗` (solid, primary) · `Book a demo` (ghost, secondary) — **note the design has these reversed; primary CTA is now the scan**
 
@@ -122,11 +122,11 @@ Section order and layout are unchanged from the design. Only words change.
 
 **Presence — "See the whole answer landscape."**
 Eyebrow: `ONE VIEW, EVERY ANSWER ENGINE WE TRACK`
-Body: *Every question your buyers ask an AI is a place you're either named or missing. ClerAEO asks those questions on a schedule, reads the answers, and maps the mentions, citations, sources and competitors shaping your position.*
+Body: *Every question your buyers ask an AI is a place you're either named or missing. Adein asks those questions on a schedule, reads the answers, and maps the mentions, citations, sources and competitors shaping your position.*
 
 **Memory — "Shape what AI says next."**
 Eyebrow: `FROM VISIBILITY TO AUTHORITY`
-Body: *Seeing the gap is the easy half. ClerAEO turns it into a short list: the pages to write, the sources to earn, the prompts where you move from unseen to recommended — each one tracked as a task, each one measured after it ships.*
+Body: *Seeing the gap is the easy half. Adein turns it into a short list: the pages to write, the sources to earn, the prompts where you move from unseen to recommended — each one tracked as a task, each one measured after it ships.*
 
 ### 3.3 Proof strip (logo wall)
 
@@ -165,7 +165,7 @@ Three boards, mapped to the SEE/FIX/PROVE spine:
 
 1. **Visibility overview** *(SEE)* — Presence, share of voice and sentiment across every engine we track, in one scoreboard, sampled twice daily.
 2. **Prompt explorer** *(FIX)* — Open any query to see the answer returned, the sources cited, where you rank, and the specific gap to close.
-3. **Measured outcomes** *(PROVE)* — Ship a fix, and ClerAEO watches the prompts it touched. Day 28 gives an interim read, day 60 the verdict — in percentage points, or "no change" if it didn't move.
+3. **Measured outcomes** *(PROVE)* — Ship a fix, and Adein watches the prompts it touched. Day 28 gives an interim read, day 60 the verdict — in percentage points, or "no change" if it didn't move.
 
 Board 3 is the new one, and it is the most important section on the page. It is the claim no competitor makes.
 
@@ -206,14 +206,14 @@ Demo section unchanged in structure. Sub-copy: *Tell us about your brand and gra
 ### 4.1 `/pricing` — already correct
 The design ships **"On request"** across all three tiers (Growth / Scale / Enterprise), a "Why we quote" rationale, and a pricing FAQ. This matches the decision exactly and needs only claims cleanup: **remove email digests, Slack exports, SSO and SOC 2** until they exist.
 
-Strategic note, recorded not acted on: 6–8 of 14 competitors publish real prices, and "on request" forfeits comparison-intent search traffic ("ClerAEO pricing", "X alternative"), which is the highest-converting cluster in the category. The rationale copy on the page is a good mitigation. Worth revisiting after launch.
+Strategic note, recorded not acted on: 6–8 of 14 competitors publish real prices, and "on request" forfeits comparison-intent search traffic ("Adein pricing", "X alternative"), which is the highest-converting cluster in the category. The rationale copy on the page is a good mitigation. Worth revisiting after launch.
 
 ### 4.2 `/compare` — the biggest SEO asset
 The design's comparison page is strong and already carries the right disclaimer (`PRICING & FEATURES FROM PUBLIC SOURCES · VERIFIED JUL 2026`). Corrections required before publishing, because the matrix currently overstates us:
 
 | Row | Design says | Must say |
 |---|---|---|
-| AI engines tracked (ClerAEO) | "ChatGPT, Perplexity, Gemini, Google AI +" | "ChatGPT, Claude (2 live)" |
+| AI engines tracked (Adein) | "ChatGPT, Perplexity, Gemini, Google AI +" | "ChatGPT, Claude (2 live)" |
 | Free instant scan | ✓ for us, — for all four rivals | AthenaHQ, Otterly, Ahrefs and Semrush **all** ship free scans. Change to ✓/✓ and win the row on *depth*, not existence |
 | Entry positioning | "Full-stack" | Banned word. Use "Fix + proof" |
 

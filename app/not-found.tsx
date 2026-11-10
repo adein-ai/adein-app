@@ -17,10 +17,10 @@ export default function NotFound() {
         <p style={{ margin: 0, color: "#8d9aa5" }}>404</p>
         <h1 style={{ margin: "0.5rem 0" }}>Page not found</h1>
         <p style={{ color: "#aab4bc" }}>
-          This address does not exist in the ClerAEO application.
+          This address does not exist in the Adein application.
         </p>
         <Link href="/" style={{ color: "#66e3c4" }}>
-          Return to ClerAEO
+          Return to Adein
         </Link>
       </div>
     </main>

@@ -15,7 +15,7 @@ Baseline before test: 3 users / 3 workspaces (Minimalist, Avvatar Protein, Acme 
 | 7. Competitor suggestions (auto after analyze) | 200 | 6.6 s | POST suggest-competitors 200 |
 
 ## dummy02 (2026-09-03, Dot & Key attempt 1)
-- Signup 200 → founder clicked link → `email_confirmed_at` 21:34:09Z (~20 s). Founder landed on the OLD deployed site again: Supabase rejected `redirect_to` and fell back to Site URL. Diagnosis: allow-list edited on the wrong project (the active project is `ycgzmcqzgkpupfjjqfbz`, "Rusty29-Pipelined's Project"; the project named "ClerAEO" is inactive) and/or entry lacks the `/**` wildcard; Site URL itself still points at the old deployment. Run abandoned before onboarding.
+- Signup 200 → founder clicked link → `email_confirmed_at` 21:34:09Z (~20 s). Founder landed on the OLD deployed site again: Supabase rejected `redirect_to` and fell back to Site URL. Diagnosis: allow-list edited on the wrong project (the active project is `ycgzmcqzgkpupfjjqfbz`, "Rusty29-Pipelined's Project"; the project named "Adein" is inactive) and/or entry lacks the `/**` wildcard; Site URL itself still points at the old deployment. Run abandoned before onboarding.
 
 ## dummy03 (2026-09-03, Dot & Key full rerun)
 - Marketing surface removed from the app in commit `ced03c5`; `app/page.tsx` now forwards a stray `?code=` to `/auth/callback` and routes by session state. 13 empty leftover directories under `app/(marketing)` deleted.

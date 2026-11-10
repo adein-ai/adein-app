@@ -1,4 +1,4 @@
-# ClerAEO Dashboard UI — Decisions and Change Record
+# Adein Dashboard UI — Decisions and Change Record
 
 **Date:** 2026-09-14  
 **Status:** Working branch only. Nothing in this record is a production deployment approval.

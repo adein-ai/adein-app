@@ -18,7 +18,7 @@ Not an analyst. Not an enterprise SEO team. Features that only an analyst would 
 > **"Profound features. Otterly Starter pricing."**
 
 Profound is enterprise-priced and out of reach. Otterly is affordable but weak on
-recommendations and refreshes weekly. ClerAEO sits in the gap: daily refresh, real
+recommendations and refreshes weekly. Adein sits in the gap: daily refresh, real
 recommendations, at a starter price. See [[Competitive Landscape]] and [[Pricing and Plans]].
 
 ## Claimed moats — and which are real at V1

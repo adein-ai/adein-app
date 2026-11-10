@@ -49,7 +49,7 @@
 
 ## Phase 1 findings to fix (live audit 2026-10-05)
 
-1. Money-page titles/h1s target no searched phrase (home "ClerAEO, AI search visibility"; pricing "Pricing";
+1. Money-page titles/h1s target no searched phrase (home "Adein, AI search visibility"; pricing "Pricing";
    free-scan "Free AI Readiness Scan"). Claude supplies the new copy; Codex wires it.
 2. No Open Graph / Twitter tags on any page. Add per-route og:title, og:description, og:url, og:image (1200x630),
    twitter:card in `prerender.mjs`.

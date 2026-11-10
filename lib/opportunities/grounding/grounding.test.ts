@@ -311,7 +311,7 @@ test("R1: foreign-host sitemap URLs never enter the inventory or get crawled", a
 test("R2: a cached inventory is not used or crawled once access is gone", async () => {
   const first = fakeDeps();
   await run(inputFor([]), first);
-  const second = fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /"), loadInventory: async () => first.saved[0] });
+  const second = fakeDeps({ siteAccess: async () => siteAccessFromRobots("User-agent: AdeinBot\nDisallow: /"), loadInventory: async () => first.saved[0] });
   const { inventory } = await run(inputFor([]), second);
   assert.equal(second.fetched.length, 0);
   assert.equal(second.saved.length, 0);
@@ -546,16 +546,16 @@ test("R6: billing period worded anywhere, negation kinds, European thousands", (
 
 // ── Site access without domain verification (robots.txt policy) ──────────────
 
-test("S1: robots.txt decides access for ClerAEOBot; no robots.txt means allowed", () => {
+test("S1: robots.txt decides access for AdeinBot; no robots.txt means allowed", () => {
   assert.equal(siteAccessFromRobots(null).allowed, true);
   assert.equal(siteAccessFromRobots("").allowed, true);
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow:").allowed, true);
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /").allowed, false);
-  assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /").allowed, false);
+  assert.equal(siteAccessFromRobots("User-agent: AdeinBot\nDisallow: /").allowed, false);
   // A rule for another bot does not block us
   assert.equal(siteAccessFromRobots("User-agent: GPTBot\nDisallow: /").allowed, true);
   // Our own group beats the wildcard
-  assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /\n\nUser-agent: ClerAEOBot\nAllow: /").allowed, true);
+  assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /\n\nUser-agent: AdeinBot\nAllow: /").allowed, true);
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /").reason, "robots_blocked");
 });
 
@@ -565,7 +565,7 @@ test("S2: disallowed paths are skipped, longest rule wins, Allow wins ties", () 
   assert.equal(a.allowsPath("https://x.com/admin/settings"), false);
   assert.equal(a.allowsPath("https://x.com/blog/private/secret"), false);
   assert.equal(a.allowsPath("https://x.com/blog/private/ok/page"), true);
-  assert.equal(robotsAllowsPath(parseRobots("User-agent: *\nDisallow: /*.pdf$"), "ClerAEOBot", "/a.pdf"), false);
+  assert.equal(robotsAllowsPath(parseRobots("User-agent: *\nDisallow: /*.pdf$"), "AdeinBot", "/a.pdf"), false);
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /").allowsPath("https://x.com/"), false);
   // Wildcard rules block only what they match, never the whole site
   const pdf = siteAccessFromRobots("User-agent: *\nDisallow: /*.pdf$\nDisallow: /*?sort=");
@@ -610,7 +610,7 @@ test("S5: hostile robots.txt cannot stall us; groups merge; encoding normalised"
   assert.equal(ruleMatches("/a*b*c", "/aXXbYYcZZ"), true);
   assert.equal(ruleMatches("/a*b*c$", "/aXXbYYcZZ"), false);
   // RFC 9309: repeated groups for the same agent are merged
-  assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /a\n\nUser-agent: ClerAEOBot\nDisallow: /b").allowsPath("https://x.com/b"), false);
+  assert.equal(siteAccessFromRobots("User-agent: AdeinBot\nDisallow: /a\n\nUser-agent: AdeinBot\nDisallow: /b").allowsPath("https://x.com/b"), false);
   // percent-encoding
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /p%C3%A9").allowsPath("https://x.com/p%c3%a9"), false);
   assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /p%C3%A9").allowsPath("https://x.com/p\u00e9"), false);
@@ -622,7 +622,7 @@ test("S5: hostile robots.txt cannot stall us; groups merge; encoding normalised"
 });
 
 test("S6: site fetch policy blocks foreign-host and robots-disallowed redirect hops", () => {
-  const access = siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /private");
+  const access = siteAccessFromRobots("User-agent: AdeinBot\nDisallow: /private");
   const policy = siteFetchPolicy("https://www.example.com", access);
   assert.equal(policy("https://example.com/public"), true);
   assert.equal(policy("https://www.example.com/private/report"), false);
@@ -641,7 +641,7 @@ test("S7: robots 429 pauses crawling while ordinary missing-file 4xx allows it",
 test("S8: discovery never fetches robots-disallowed sitemap or fallback paths", async () => {
   const fetched: string[] = [];
   const access = siteAccessFromRobots(
-    "User-agent: ClerAEOBot\nDisallow: /sitemap.xml\nDisallow: /blog"
+    "User-agent: AdeinBot\nDisallow: /sitemap.xml\nDisallow: /blog"
   );
   const fetcher = async (url: string, policy?: (value: string) => boolean) => {
     assert.equal(policy?.(url), true, `policy rejected a URL after it was selected: ${url}`);
@@ -655,4 +655,15 @@ test("S8: discovery never fetches robots-disallowed sitemap or fallback paths", 
   };
   await discoverSiteUrls("https://example.com", undefined, access, fetcher);
   assert.deepEqual(fetched, ["https://example.com/robots.txt", "https://example.com"]);
+});
+
+test("S1b: a robots.txt written for the old ClerAEOBot name still applies after the rename", () => {
+  assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /").allowed, false);
+  assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /\n\nUser-agent: ClerAEOBot\nAllow: /").allowed, true);
+  // A group for the new name wins over one for the old name.
+  assert.equal(
+    siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /\n\nUser-agent: AdeinBot\nAllow: /").allowed,
+    true
+  );
+  assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /private").allowsPath("https://x.com/private/a"), false);
 });

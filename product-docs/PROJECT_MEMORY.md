@@ -1,10 +1,10 @@
-# ClerAEO — Project Memory
+# Adein — Project Memory
 
 *Concise context for resuming work in a fresh session. Paste this as the first message in a new Claude chat.*
 
 ---
 
-## What ClerAEO Is
+## What Adein Is
 
 An AEO (Answer Engine Optimization) tool that tracks brand visibility across 5 LLMs (ChatGPT, Perplexity, Gemini, Claude, Copilot) and recommends actions to improve it.
 
@@ -107,7 +107,7 @@ Key comparisons (as of research):
 - **Profound** — enterprise-priced ($2,500+), hourly refresh, real prompt volume data (licensed panels)
 - **Otterly** — $29 starter (weekly refresh!), $99 Pro, add-on pricing trap
 - **Semrush AI Toolkit** — $99 + $130 base = $229, 289M+ prompt database
-- **Goodie AI** — $99–$299, has attribution loop (probabilistic, not per-rec deterministic — this is the key differentiator ClerAEO can beat)
+- **Goodie AI** — $99–$299, has attribution loop (probabilistic, not per-rec deterministic — this is the key differentiator Adein can beat)
 - **Listable Labs** — $15–$400
 - **Peec AI** — $89+
 
@@ -133,10 +133,10 @@ All artifacts in `~/Claude Code/ClerAEO/`:
 ~/Claude Code/ClerAEO/
 ├── PROJECT_MEMORY.md                    (this file)
 ├── docs/
-│   ├── ClerAEO_V1_EngineeringSpec.pdf   (master spec)
-│   ├── ClerAEO_V1_workflow.docx         (workflow doc, user-edited)
-│   ├── Cleraeo Final stack.docx         (user-edited stack doc)
-│   ├── ClerAEO_Feature_Tracker.xlsx     (76-feature tracker, 3 cols)
+│   ├── Adein_V1_EngineeringSpec.pdf   (master spec)
+│   ├── Adein_V1_workflow.docx         (workflow doc, user-edited)
+│   ├── Adein Final stack.docx         (user-edited stack doc)
+│   ├── Adein_Feature_Tracker.xlsx     (76-feature tracker, 3 cols)
 │   └── Visibility_DeepDive.docx         (Cluster 1 done)
 ├── scripts/
 │   ├── generate_doc.py                  (PDF gen)

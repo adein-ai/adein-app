@@ -12,7 +12,7 @@ Share of Voice, full brand leaderboard, head-to-head and the competitor-gap sign
   index in the answer's list).
 - **W/W on SoV** — "—" unless ≥14 distinct data days, previous > 0, and |change| ≥ 5%.
 - **Name matching** — case-insensitive, punctuation and legal suffixes stripped, leading-word
-  match ("Plum" ↔ "Plum Goodness"). Alias-aware: "ClerAEO" / "Cler AEO" / "cler-aeo" resolve
+  match ("Plum" ↔ "Plum Goodness"). Alias-aware: "Adein" / "Adein" / "cler-aeo" resolve
   to one canonical entity via `lib/visibility/strings.ts`.
 - **Detected brands** need ≥2 mentions to surface (LLM-noise filter).
 - Deterministic tie sort: SoV desc → mentions desc → brand name asc.

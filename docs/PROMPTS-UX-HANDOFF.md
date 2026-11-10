@@ -15,7 +15,7 @@ The live Prompts UI is currently driven from:
 Use the existing dashboard tokens and existing dark/light theme behaviour.
 Do **not** introduce a new blue/teal background, gradients, new shadows, or a
 new sidebar treatment. The screenshots generated during exploration are not a
-colour reference; the live ClerAEO UI is.
+colour reference; the live Adein UI is.
 
 ## Product model
 
@@ -152,7 +152,7 @@ free plans, a quiet locked bridge:
 
 ```text
 Recommended next move
-ClerAEO can turn this signal into a prioritized content recommendation.
+Adein can turn this signal into a prioritized content recommendation.
 [ Unlock recommendations with Pro ]
 ```
 

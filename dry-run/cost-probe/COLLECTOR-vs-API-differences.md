@@ -34,7 +34,7 @@ Evidence: the one good collector record (`2026-09-06-brightdata-check/bd-variant
 | Latency | 8 s | About 2 minutes per job, sync cap 20 inputs | Free onboarding first scan cannot run on the collector synchronously | High |
 | Failure modes | HTTP 429, recoverable | Anti-bot, UI change breaking the parser, silent null fields, input-error billing | Collector fails silently more often than loudly; schema-check every record | High |
 | Evidence and storage | 5 KB | 763 KB with HTML, 36 KB without | Storage cost and retention decision | Medium |
-| Terms exposure | OpenAI API terms | OpenAI Terms of Use prohibit programmatic extraction except via the API (UNVERIFIED verbatim); Bright Data license: client solely responsible, Israeli law, indemnity, Bright Data may retain and reuse data | Contractual risk sits with ClerAEO. Peec and Profound carry the same risk, which is a comfort, not a defence | High |
+| Terms exposure | OpenAI API terms | OpenAI Terms of Use prohibit programmatic extraction except via the API (UNVERIFIED verbatim); Bright Data license: client solely responsible, Israeli law, indemnity, Bright Data may retain and reuse data | Contractual risk sits with Adein. Peec and Profound carry the same risk, which is a comfort, not a defence | High |
 | Data residency | OpenAI US, Supabase | Indian residential exit IP, control plane Israel/EU/US, snapshots kept 30 days and reusable by vendor | Customer prompts visible to a third party; disclose in privacy policy | Medium |
 | India law | None specific | DPDP 2023 exempts public data; MeitY has argued scrapers still owe obligations (secondary sources) | Low direct exposure; the exposure is contractual | Low |
 | Vendor concentration | Commodity API | Bright Data only; Apify official actor has no country input; Grok already blocked on Bright Data June 2026 | One vendor outage or KYC gate stops ChatGPT collection | High |
@@ -65,7 +65,7 @@ Cannot: which model answered; whether OpenAI A/B tests anonymous users; how a lo
 
 ## Peec and Profound
 
-Peec (docs.peec.ai/understanding-chats): one prompt, one model, one location, one day per chat; per-chat flags for Ads, Maps, Web Search, Shopping, Product Comparison; position = mention order across detected brands; citations = sources referenced in visible text; read trends over weeks. Profound (blog): argues consumer engines diverge from API answers and monitors the front end; no numbers, no logged-in state disclosed. ClerAEO's hybrid matches both; the opening is to be more explicit about model and logged-out state than either.
+Peec (docs.peec.ai/understanding-chats): one prompt, one model, one location, one day per chat; per-chat flags for Ads, Maps, Web Search, Shopping, Product Comparison; position = mention order across detected brands; citations = sources referenced in visible text; read trends over weeks. Profound (blog): argues consumer engines diverge from API answers and monitors the front end; no numbers, no logged-in state disclosed. Adein's hybrid matches both; the opening is to be more explicit about model and logged-out state than either.
 
 ## Labelling
 

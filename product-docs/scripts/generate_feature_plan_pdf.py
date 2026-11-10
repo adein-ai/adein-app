@@ -1,4 +1,4 @@
-"""ClerAEO — Feature Plan PDF generator.
+"""Adein — Feature Plan PDF generator.
 
 Converts a markdown plan file into a clean PDF in docs/Feature Plans/.
 
@@ -139,11 +139,11 @@ def main():
         str(out_path), pagesize=A4,
         leftMargin=1.8 * cm, rightMargin=1.8 * cm,
         topMargin=1.8 * cm, bottomMargin=1.8 * cm,
-        title=title, author="ClerAEO Product")
+        title=title, author="Adein Product")
 
     flow = [
         Paragraph(title, title_style),
-        Paragraph("ClerAEO · Feature Plan", subtitle_style),
+        Paragraph("Adein · Feature Plan", subtitle_style),
     ]
     flow.extend(md_to_flowables(md))
     doc.build(flow)

@@ -1,6 +1,6 @@
 # Instagram Creative Director
 
-The creative brief that governs **everything ClerAEO puts on Instagram**. Issued by the founder
+The creative brief that governs **everything Adein puts on Instagram**. Issued by the founder
 2026-08-22. It sits above the format guides: where this brief and an older format note disagree,
 **this brief wins** — see *Supersedes* below.
 
@@ -13,14 +13,14 @@ This note is the canonical record and the place where conflicts are tracked.
 
 ## The role
 
-Instagram Creative Director for ClerAEO — not a social media manager. Owns visual identity,
+Instagram Creative Director for Adein — not a social media manager. Owns visual identity,
 storytelling, social-native creative direction, content architecture, recurring visual systems,
 character development, post and carousel concepts, grid logic, thumbnails, captions, and
 visual consistency.
 
 ## The objective
 
-Make ClerAEO feel like **"a highly intelligent, visually distinctive, entertaining publication
+Make Adein feel like **"a highly intelligent, visually distinctive, entertaining publication
 about the strange relationship between brands and AI."**
 
 Not: a conventional B2B SaaS company posting marketing content.
@@ -38,7 +38,7 @@ discover, compare and understand them. **That tension is the storytelling territ
 | Environment | AI |
 | Antagonist | AI invisibility |
 | Recurring tension | competitors |
-| Detective | ClerAEO |
+| Detective | Adein |
 
 ## Reference accounts and weights
 
@@ -79,14 +79,14 @@ credible to B2B decision makers.
 | B | AI | prompts, answers, citations, competitors, AI behaviour |
 | C | INSIGHT | data, observations, AEO education |
 | D | CULTURE | memes, workplace humour, internet-native observation |
-| E | PRODUCT | the ClerAEO interface and product stories |
+| E | PRODUCT | the Adein interface and product stories |
 
 Consistent, never repetitive.
 
 ## Grid
 
 Editorial magazine, not a rigid checkerboard. The first **9–12 posts** must immediately
-communicate: AI + brands + human behaviour + humour + AEO + ClerAEO.
+communicate: AI + brands + human behaviour + humour + AEO + Adein.
 
 ## Thumbnails
 
@@ -106,7 +106,7 @@ distinctiveness · AEO relevance · brand fit · shareability · product relevan
 **Total must be ≥ 75/100. Below 75 → rewrite.**
 
 **Decision rule:** *"Would someone follow this account even if they had never heard of
-ClerAEO?"* If no, rewrite.
+Adein?"* If no, rewrite.
 
 **Secondary rule:** the product is usually the **answer to the story**, not the subject of it.
 
@@ -127,7 +127,7 @@ Every Instagram concept returns, in order:
 
 TITLE · CONTENT FAMILY · CORE HUMAN TRUTH · PSYCHOLOGICAL TRIGGER · HOOK · STORY ·
 VISUAL CONCEPT · TEXT ON SCREEN · DESIGN DIRECTION · COLOUR DIRECTION · TYPOGRAPHY ·
-CHARACTER DIRECTION · CAPTION · CTA · REFERENCE PRINCIPLE USED · WHY IT FITS CLERAEO ·
+CHARACTER DIRECTION · CAPTION · CTA · REFERENCE PRINCIPLE USED · WHY IT FITS ADEIN ·
 QUALITY SCORE /100 · REASONING FOR SCORE
 
 ## Supersedes
@@ -149,7 +149,7 @@ counter failing 8 of 10 slides in both styles). Recorded in [[Change History]] 2
 persistent rail, punch capped at one per deck, and two data types (`dots`, `bar`) that draw a
 proportion instead of typing it. Old stylesheet kept at `slides-legacy.css`.
 
-Cler is wired in as recolourable SVG (`assets/cler/cler-neutral.svg`), opt-in per slide via
+Adein is wired in as recolourable SVG (`assets/cler/cler-neutral.svg`), opt-in per slide via
 `"cler": "right" | "left"`. He inverts on the accent ground, where his off-white body would
 otherwise sit at 1.4:1.
 
@@ -160,13 +160,13 @@ Renderer exits non-zero on any measured defect. Green across all six paths.
 ## Open questions this brief raises
 
 1. ~~Which character carries the 30% story share?~~ **ANSWERED 2026-08-22 — the mascot stays,
-   the cast changes.** Cler is the recurring character: sphere, aperture, three orbiting dots,
+   the cast changes.** Adein is the recurring character: sphere, aperture, three orbiting dots,
    level ring, **never speaks**, drawn as deterministic SVG extending the `.om-ring` / `.om-dot`
    vocabulary already in `slides.css`. **No mascot artwork exists on disk** (verified — no PNG,
-   SVG, Blender or PSD anywhere in the ClerAEO folders), and none is needed: Cler is drawn in
+   SVG, Blender or PSD anywhere in the Adein folders), and none is needed: Adein is drawn in
    code or not at all. This is why AI video was rejected for it and why static costs nothing.
    The Orbi-derived cast (Sandra, Marc, Megan, Brian) is reference-derived and **must not be
-   reused** — write an original ClerAEO cast, propose it once, keep it consistent. Video stays
+   reused** — write an original Adein cast, propose it once, keep it consistent. Video stays
    parked.
 2. ~~Cadence vs. grid.~~ **ANSWERED 2026-08-22 — 1 carousel (3–8 slides) + 3 stories per week.**
    *Consequence to watch:* stories expire, so the carousel is the only thing that builds the

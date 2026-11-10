@@ -8,14 +8,14 @@ Reconstructed from **32 Claude Code session transcripts** (~228MB) spanning 2026
 
 ---
 
-## Phase 1 — Before ClerAEO (May–June 2026)
+## Phase 1 — Before Adein (May–June 2026)
 
 Agent experiments that shaped how the founder works: a Reddit monitoring agent (RSS fallback
 after Reddit API access failed), a LinkedIn/Google AEO-job crawler, a JARVIS-style voice
 finance agent, and lead-generation sweeps for another product (onlinesurvey.ai).
 
 **Why it matters:** the working pattern established here — spin up agents, demand real output,
-push back hard on fluff — is the pattern the whole ClerAEO build ran on.
+push back hard on fluff — is the pattern the whole Adein build ran on.
 
 ## Phase 2 — Product definition (2026-06-24 → 07-08)
 
@@ -74,8 +74,8 @@ a deliberate trust differentiator. → [[Visibility Score]]
 ## Phase 6 — Website and go-to-market (2026-07-27 → 08-05)
 
 cleraeoai.com content and SEO, positioned to rank for AEO-tool queries *and* be citable by the
-LLMs themselves. In parallel: the ClerAEO content agent skill (LinkedIn/tweets/carousels/video),
-a mascot concept ("Cler", inspired by orbi_the_alien) for B2B engagement, and outreach work.
+LLMs themselves. In parallel: the Adein content agent skill (LinkedIn/tweets/carousels/video),
+a mascot concept ("Adein", inspired by orbi_the_alien) for B2B engagement, and outreach work.
 → [[Marketing Site]]
 
 ## Phase 7 — Knowledge system (2026-08-04 → 08-05)
@@ -122,7 +122,7 @@ Key moments:
   login wall blocked analysis. Frame-by-frame extraction revealed the format was an **animated
   fake group chat**, not the live-action office sketch that had been assumed and written up.
   The format guide was rewritten from evidence.
-- **Cler mascot decoupled and parked.** Production research concluded Blender over AI video
+- **Adein mascot decoupled and parked.** Production research concluded Blender over AI video
   (a rigid sphere with three orbiting dots is exactly what AI video cannot hold), then the
   chat-thread discovery removed the dependency entirely.
 - **A ChatGPT-authored rebuild spec was rejected** — SQLite, a web UI, provider interfaces and

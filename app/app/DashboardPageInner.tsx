@@ -146,7 +146,7 @@ export default function DashboardPageInner() {
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem("cleraeo:sidebar") === "collapsed") {
+      if (window.localStorage.getItem("adein:sidebar") === "collapsed") {
         setSideCollapsed(true);
       }
     } catch {
@@ -158,7 +158,7 @@ export default function DashboardPageInner() {
     setSideCollapsed((prev) => {
       const next = !prev;
       try {
-        window.localStorage.setItem("cleraeo:sidebar", next ? "collapsed" : "open");
+        window.localStorage.setItem("adein:sidebar", next ? "collapsed" : "open");
       } catch {
         // storage unavailable
       }
@@ -507,7 +507,7 @@ export default function DashboardPageInner() {
   useEffect(() => {
     try {
       setGoalBarDismissed(
-        window.localStorage.getItem("cleraeo:goalbar-dismissed") === "1"
+        window.localStorage.getItem("adein:goalbar-dismissed") === "1"
       );
     } catch {
       setGoalBarDismissed(false);
@@ -1136,7 +1136,7 @@ export default function DashboardPageInner() {
                         setGoalBarDismissed(true);
                         try {
                           window.localStorage.setItem(
-                            "cleraeo:goalbar-dismissed",
+                            "adein:goalbar-dismissed",
                             "1"
                           );
                         } catch {

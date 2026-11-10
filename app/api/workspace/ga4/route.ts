@@ -119,7 +119,7 @@ export async function PUT(request: Request) {
     const result = await fetchAiTraffic(propertyId);
     if ("error" in result) {
       const messages: Record<string, string> = {
-        not_configured: "GA4 is not configured on ClerAEO's side yet.",
+        not_configured: "GA4 is not configured on Adein's side yet.",
         no_access: `No access — add ${ga4ServiceAccountEmail() ?? "our service account"} as a Viewer on this GA4 property.`,
         bad_property: "Property not found — check the numeric property ID.",
         api_error: "Google Analytics is temporarily unavailable. Try again shortly.",

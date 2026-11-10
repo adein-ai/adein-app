@@ -22,7 +22,7 @@ export function NotificationBell({ workspaceKey }: { workspaceKey: string }) {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-  const seenKey = `cleraeo:notif-seen:${workspaceKey || "ws"}`;
+  const seenKey = `adein:notif-seen:${workspaceKey || "ws"}`;
 
   const load = useCallback(async () => {
     try {
@@ -58,9 +58,9 @@ export function NotificationBell({ workspaceKey }: { workspaceKey: string }) {
       localStorage.setItem(seenKey, String(Date.now()));
       setUnread(0);
     }
-    window.addEventListener("cleraeo:open-notifications", onOpenRequest);
+    window.addEventListener("adein:open-notifications", onOpenRequest);
     return () =>
-      window.removeEventListener("cleraeo:open-notifications", onOpenRequest);
+      window.removeEventListener("adein:open-notifications", onOpenRequest);
   }, [seenKey]);
 
   function toggle() {

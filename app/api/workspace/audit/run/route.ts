@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     }
 
     // No ownership step: the audit reads public pages only, obeys robots.txt for
-    // ClerAEOBot, same host, 4 requests at a time (lib/net/site-access.ts).
+    // AdeinBot, same host, 4 requests at a time (lib/net/site-access.ts).
     const audit = await runGeoAudit(workspace.workspaceId);
     return NextResponse.json({ audit });
   } catch (err) {
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
         {
           error: "robots_blocked",
           message:
-            "Your robots.txt blocks ClerAEOBot, so we can't read your site. Allow ClerAEOBot (or remove the block for all bots) and run the audit again.",
+            "Your robots.txt blocks AdeinBot, so we can't read your site. Allow AdeinBot (or remove the block for all bots) and run the audit again.",
         },
         { status: 403 }
       );

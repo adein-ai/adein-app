@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Standalone OLD vs NEW scoring comparison for ClerAEO scan v3.
+// Standalone OLD vs NEW scoring comparison for Adein scan v3.
 // Reads the retained local Supabase data. Writes no product code, changes no rows.
 // Usage: node formula-compare.mjs > REPORT.md
 

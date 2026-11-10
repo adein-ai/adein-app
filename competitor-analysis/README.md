@@ -58,7 +58,7 @@ Changes applied:
 - **Alias-aware counting everywhere**: `canonicalBrandKey`/`matchesTrackedName` moved to
   `lib/visibility/strings.ts` (copy: `lib/visibility-strings.ts`) and the sample parser's
   `competitorMentionedInSample` now uses them — counting and analysis resolve
-  "ClerAEO" / "Cler AEO" / "cler-aeo" / "Dot & Key Skincare" to one canonical entity.
+  "Adein" / "Adein" / "cler-aeo" / "Dot & Key Skincare" to one canonical entity.
 - **API contract**: every leaderboard row now includes `entityId`, `entityName`,
   `entityType` ("brand" | "competitor") alongside the existing fields; route also returns
   `mentionTotals { totalMentions, eligibleResponses }`.

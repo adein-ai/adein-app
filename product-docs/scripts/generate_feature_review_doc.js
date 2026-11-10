@@ -1,4 +1,4 @@
-// ClerAEO — Master Feature Inventory for Keep/Remove Decision
+// Adein — Master Feature Inventory for Keep/Remove Decision
 require('module').globalPaths.push('/Users/tejsuniverse/.nvm/versions/node/v24.14.1/lib/node_modules');
 
 const {
@@ -97,7 +97,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 160 },
   children: [new TextRun({
-    text: 'ClerAEO · Consolidated from all 11 cluster deep-dives + DECISION_LOG.md · 2026-07-10',
+    text: 'Adein · Consolidated from all 11 cluster deep-dives + DECISION_LOG.md · 2026-07-10',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

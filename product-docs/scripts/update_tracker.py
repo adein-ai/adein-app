@@ -4,7 +4,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 
 SRC_MD = '/private/tmp/claude-501/-Users-tejsuniverse-Applications-Chrome-Apps-localized/8392888c-6548-4ebb-99da-4aaab44744f9/scratchpad/cleraeo_master_inventory.md'
 OLD_XLSX = '/Users/tejsuniverse/Claude Code/ClerAEO/CleraEO V1 Feature Tracker (1).xlsx'
-OUT_XLSX = '/Users/tejsuniverse/Claude Code/ClerAEO/docs/ClerAEO_Feature_Tracker.xlsx'
+OUT_XLSX = '/Users/tejsuniverse/Claude Code/ClerAEO/docs/Adein_Feature_Tracker.xlsx'
 
 with open('/tmp/old_progress.json') as f:
     old_progress = json.load(f)
@@ -62,7 +62,7 @@ ws.column_dimensions['E'].width = 14
 ws.column_dimensions['F'].width = 60
 
 r = 1
-ws.cell(r, 1, 'ClerAEO V1 — Feature Tracker (updated 2026-07-10)').font = TITLE_FONT
+ws.cell(r, 1, 'Adein V1 — Feature Tracker (updated 2026-07-10)').font = TITLE_FONT
 for c in range(1, 5):
     ws.cell(r, c).fill = TITLE_FILL
 ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=4)

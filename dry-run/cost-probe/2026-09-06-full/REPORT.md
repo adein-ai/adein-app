@@ -1,4 +1,4 @@
-# ClerAEO engine cost benchmark, 2026-09-06
+# Adein engine cost benchmark, 2026-09-06
 
 Benchmark ID `cost-probe-2026-09-06-full`. 30 neutral buyer prompts x 4 engines x 3 independent repetitions = 360 answers, plus a separate Haiku analysis pass over every stored answer. Total calculated spend $6.57 against a $25 limit. Raw data: `attempts.jsonl` (602 attempts incl. retries), `analyses.jsonl`, `results.json`, `config.json`, `../prices.json`, `../prompts.json`. No secrets in any file.
 

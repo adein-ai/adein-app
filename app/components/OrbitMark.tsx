@@ -24,7 +24,7 @@ export const ORBIT = {
   inkColor: "#FAFAFB",
 } as const;
 
-/** The ClerAEO orbit mark — the one logo, on every surface: static ring +
+/** The Adein orbit mark — the one logo, on every surface: static ring +
  *  accent core, three satellites on a spin. In the app it doubles as the
  *  loading indicator (founder call 2026-08-10: no anonymous circles — the
  *  brand does the waiting). Colors are token-aware, not hardcoded: the ring

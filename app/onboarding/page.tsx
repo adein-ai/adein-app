@@ -34,7 +34,7 @@ function BrandMark({ thinking = false }: { thinking?: boolean }) {
         <OrbitMark size={42} durationSeconds={thinking ? 1.6 : 9} />
       </div>
       <span className={styles.wordmark}>
-        Cler<em>AEO</em>
+        Adein
       </span>
     </div>
   );

@@ -15,8 +15,12 @@ import { resolveTxt } from "node:dns/promises";
  * homepage. The token is derived per workspace and is stable across checks.
  */
 
-export const TXT_RECORD_PREFIX = "cleraeo-verification=";
-export const META_TAG_NAME = "cleraeo-verification";
+export const TXT_RECORD_PREFIX = "adein-verification=";
+export const META_TAG_NAME = "adein-verification";
+/** Names issued before the 2026-11 rename. Still accepted so a customer who
+ *  already added the old record or tag stays verified. */
+const LEGACY_TXT_RECORD_PREFIX = "cleraeo-verification=";
+const LEGACY_META_TAG_NAME = "cleraeo-verification";
 
 export interface DomainVerificationState {
   websiteUrl: string;
@@ -124,7 +128,7 @@ async function checkDnsTxt(domain: string, token: string): Promise<boolean> {
     const records = await resolveTxt(domain);
     return records
       .map((parts) => parts.join("").trim())
-      .some((value) => value === `${TXT_RECORD_PREFIX}${token}`);
+      .some((value) => value === `${TXT_RECORD_PREFIX}${token}` || value === `${LEGACY_TXT_RECORD_PREFIX}${token}`);
   } catch {
     return false;
   }
@@ -134,19 +138,15 @@ async function checkMetaTag(websiteUrl: string, token: string): Promise<boolean>
   try {
     const res = await safeFetch(websiteUrl, {
       timeoutMs: 10_000,
-      headers: { "User-Agent": "ClerAEO-verification/1.0", Accept: "text/html" },
+      headers: { "User-Agent": "Adein-verification/1.0", Accept: "text/html" },
     });
     if (!res.ok) return false;
     const html = (await res.text()).slice(0, 200_000);
-    const pattern = new RegExp(
-      `<meta[^>]+name=["']${META_TAG_NAME}["'][^>]+content=["']${token}["']`,
-      "i"
-    );
-    const reversed = new RegExp(
-      `<meta[^>]+content=["']${token}["'][^>]+name=["']${META_TAG_NAME}["']`,
-      "i"
-    );
-    return pattern.test(html) || reversed.test(html);
+    return [META_TAG_NAME, LEGACY_META_TAG_NAME].some((name) => {
+      const pattern = new RegExp(`<meta[^>]+name=["']${name}["'][^>]+content=["']${token}["']`, "i");
+      const reversed = new RegExp(`<meta[^>]+content=["']${token}["'][^>]+name=["']${name}["']`, "i");
+      return pattern.test(html) || reversed.test(html);
+    });
   } catch {
     return false;
   }

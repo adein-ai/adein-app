@@ -11,7 +11,7 @@ interface LaunchScreenProps {
   onEnter: () => void;
 }
 
-/** Post-login transition: the ClerAEO mark spins briefly, then the dashboard opens on
+/** Post-login transition: the Adein mark spins briefly, then the dashboard opens on
  *  Overview. There is nothing to pick here, the sidebar already lists every page. */
 export function LaunchScreen({ state, onEnter }: LaunchScreenProps) {
   useEffect(() => {
@@ -29,7 +29,7 @@ export function LaunchScreen({ state, onEnter }: LaunchScreenProps) {
       aria-hidden={isHidden}
     >
       <OrbitMark size={110} spin durationSeconds={1.6} />
-      <p className="lp-agent-soon">Cler Agent — coming soon</p>
+      <p className="lp-agent-soon">Adein — coming soon</p>
     </section>
   );
 }

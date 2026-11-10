@@ -1,10 +1,10 @@
 # Product Overview
 
-**ClerAEO** is an Answer Engine Optimization (AEO) product. It tracks how visible a brand is
+**Adein** is an Answer Engine Optimization (AEO) product. It tracks how visible a brand is
 inside AI assistant answers, explains why, tells the brand what to fix, and then measures what
 moved after they shipped the fix.
 
-Public name: **ClerAEO AI** · domain **cleraeoai.com** · see [[Marketing Site]].
+Public name: **Adein AI** · domain **cleraeoai.com** · see [[Marketing Site]].
 
 ## The loop (this is the product)
 

@@ -1,4 +1,4 @@
-// ClerAEO cost probe: neutral generation across 4 engines, per-attempt usage logging.
+// Adein cost probe: neutral generation across 4 engines, per-attempt usage logging.
 // Usage: node run.mjs --pilot | --full | --analyze   (env: PROBE_DIR overrides output dir)
 // Never prints keys. Writes JSONL to dry-run/cost-probe/<date>/attempts.jsonl
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";

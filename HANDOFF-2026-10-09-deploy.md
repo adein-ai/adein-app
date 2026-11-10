@@ -22,7 +22,7 @@ Start here in the new chat. Supersedes `HANDOFF-2026-10-09-brief-generator.md` a
 
 ## What changed this session (briefs)
 
-- Briefs are now STRUCTURED recommendations, no ready-made copy (founder decision: ClerAEO recommends,
+- Briefs are now STRUCTURED recommendations, no ready-made copy (founder decision: Adein recommends,
   the client writes, no guarantees). `lib/briefs/structured.ts` (`structured_v2`) is the live path,
   called from `generateBrief` in `lib/briefs/generator.ts`.
 - Fixed layout: Recommendation (title + priority line), Early signal (if any), Visibility gap, Target page

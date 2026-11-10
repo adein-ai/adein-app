@@ -25,7 +25,7 @@ sweeps and multi-agent analysis. The source documents are versioned in
 | **Semrush AI Toolkit** | $99 + $130 base = $229 | 289M+ prompt database | Bolted onto an SEO suite; expensive |
 | **Goodie AI** | $99–$299 | Has an attribution loop — **probabilistic**, not per-rec | Not deterministic per recommendation — the exact gap we beat |
 | **Listable Labs** | $15–$400 | Broad tier ladder | — |
-| **Menttion** | — | Predictive "citation probability", 3 menu items per capability with proprietary names (Helix, Why They Win) | Built by a former teammate who copied the ClerAEO concept and competitors' UI. No attribution loop. |
+| **Menttion** | — | Predictive "citation probability", 3 menu items per capability with proprietary names (Helix, Why They Win) | Built by a former teammate who copied the Adein concept and competitors' UI. No attribution loop. |
 | **Searchable** | Enterprise | YC-built, strong fix-list UX (grouped by rule) | Enterprise level — we take reference, not parity |
 | **ClayHog** | €29 / €129 / €299 | Live since Jan 2026 (ex-GeoNudge), bootstrapped. Breadth: content creator + Storyblok publishing, crawler logs, domain authority, YouTube/Reddit, topic volume, MCP + API, multi-language, named agents (Hogbert/Globby/Sparky), unlimited seats, 7-day no-CC trial, strong /learn content engine | **No measurement step** — loop ends at "publish", never "did it work". **Claude gated to €299**. Reports + alerts still "coming soon". "No caps" is a credit meter that pauses tracking |
 
@@ -144,7 +144,7 @@ baseline — they either get fixed or they do not, and either way it changes not
 
 ## On Menttion specifically
 
-A former team member replicated the ClerAEO concept and shipped a copy assembled from
+A former team member replicated the Adein concept and shipped a copy assembled from
 competitor UIs. No legal route was available (no access to our stack; access was revoked
 immediately). Founder's position, recorded because it drives strategy: *focus on the product —
 execution decides this.* The practical consequence is the parking-lot rule: protect focus,

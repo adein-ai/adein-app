@@ -34,7 +34,7 @@ export function matchesTrackedName(raw: string, tracked: string): boolean {
   const b = canonicalBrandKey(tracked);
   if (a.length === 0 || b.length === 0) return false;
   if (a === b) return true;
-  // Space-insensitive match for compact spellings ("Cler AEO" ↔ "ClerAEO").
+  // Space-insensitive match for compact spellings ("Adein" ↔ "Adein").
   if (a.replace(/ /g, "") === b.replace(/ /g, "")) return true;
   // Leading-word match for shortened names ("Plum" ↔ "Plum Goodness").
   const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];

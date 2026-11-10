@@ -14,7 +14,7 @@ We ran [M] buyer questions for [N] Indian D2C brands across four AI assistants, 
 naming any brand in the question. Three findings: [finding 1 with number], [finding 2], [finding 3].
 Full method and data notes are here: [link]. Happy to share the dataset summary or a founder comment for a story on
 D2C discovery.
-[Name], ClerAEO
+[Name], Adein
 
 ## 2. D2C publications and newsletters (D2C Insider, Indian marketing newsletters)
 
@@ -29,14 +29,14 @@ one-line bio at the end. Outline: [3 bullets]. Would that fit [newsletter]?
 **Subject:** AI answer data for your D2C clients
 
 Hi [Name], your agency runs [service] for D2C brands like [example]. Clients are starting to ask whether ChatGPT
-recommends them. ClerAEO measures that across four assistants with neutral buyer prompts. Would a 20-minute look at
+recommends them. Adein measures that across four assistants with neutral buyer prompts. Would a 20-minute look at
 a sample report for one of your categories be useful? [Partner terms: CONFIRM before offering any commission.]
 
 ## 4. Journalists covering AI or marketing (general)
 
 **Subject:** Source for AI search / D2C discovery stories
 
-Hi [Name], I run ClerAEO, which measures how AI assistants recommend brands. If you cover AI search, I can offer
+Hi [Name], I run Adein, which measures how AI assistants recommend brands. If you cover AI search, I can offer
 data from repeated scans across ChatGPT, Gemini, Perplexity and Claude, and plain explanations of how these
 answers are built. Two recent findings: [..]. Available on short notice.
 
@@ -45,18 +45,18 @@ answers are built. Two recent findings: [..]. Available on short notice.
 **Template A: expert explanation**
 [Answer the exact question in the first sentence.] [One specific example or observation, dated.] [One practical
 step the reader can take.] [One caveat.]
-[Name], founder, ClerAEO (AI search visibility). cleraeoai.com
+[Name], founder, Adein (AI search visibility). cleraeoai.com
 
 **Template B: data point**
 From our scans of [N] buyer questions across ChatGPT, Gemini, Perplexity and Claude ([dates], India market):
 [finding]. Method: brand never named in the question; each question repeated [n] times. Limitation: [one line].
-Happy to share more detail. [Name], ClerAEO
+Happy to share more detail. [Name], Adein
 
 Rules: answer only requests you can genuinely help with; 2 per week; never claim customers or results that do not exist.
 
 ## 6. Community post outlines
 
-Rules for all: post as yourself, disclose you build ClerAEO if asked or if you link it; give the full answer in
+Rules for all: post as yourself, disclose you build Adein if asked or if you link it; give the full answer in
 the post; no link in the first post unless the subreddit allows it; never pose as an independent user; follow each
 community's self-promotion rules (check sidebar before posting).
 

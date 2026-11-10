@@ -11,7 +11,7 @@ body {
   min-height: 100%;
 }
 
-/* Orbit mark — the ClerAEO logo (app/components/OrbitMark.tsx).
+/* Orbit mark — the Adein logo (app/components/OrbitMark.tsx).
    It lives here rather than in dashboard.css because globals.css is the only
    stylesheet loaded on every route (app/layout.tsx:3) and the mark renders on
    all of them: dashboard, onboarding, launchpad, marketing site.

@@ -1,6 +1,6 @@
 export const ONBOARDING_PROMPT_QUOTA = 25;
 
-export const STORAGE_KEY = "cleraeo.onboarding.v1";
+export const STORAGE_KEY = "adein.onboarding.v1";
 
 // Every goal here must land on a page that already works: the goal is what
 // picks the dashboard's first screen, so a goal without a real destination

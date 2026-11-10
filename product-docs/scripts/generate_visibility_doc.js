@@ -1,4 +1,4 @@
-// ClerAEO Visibility — Engineering Deep-Dive (DOCX)
+// Adein Visibility — Engineering Deep-Dive (DOCX)
 require('module').globalPaths.push('/Users/tejsuniverse/.nvm/versions/node/v24.14.1/lib/node_modules');
 
 const {
@@ -145,7 +145,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Internal · For engineering implementation',
+    text: 'Adein V1 · Internal · For engineering implementation',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));
@@ -153,7 +153,7 @@ children.push(new Paragraph({
 // ── 1. What Visibility Is ──────────────────────────────────────────────────
 children.push(h1('1. What Visibility Is'));
 children.push(para(
-  'Visibility is the headline metric on the ClerAEO dashboard. It answers a single question: ' +
+  'Visibility is the headline metric on the Adein dashboard. It answers a single question: ' +
   '"How well does this brand appear in LLM-generated answers across our tracked prompts?"'
 ));
 children.push(para('It is displayed on the dashboard in 4 places — all derived from the same underlying data, just filtered differently.'));

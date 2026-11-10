@@ -39,7 +39,7 @@ site shows `hello@cleraeoai.com` in three places; anything sent there bounces. R
 - [ ] Claim the same handle everywhere (`@cleraeo` or closest), even unused platforms
 - [ ] LinkedIn company page + polish founder profile (founder profile is the main channel)
 - [ ] LinkedIn newsletter (launch here: LinkedIn invites all followers on day one)
-- [ ] X, Instagram, YouTube (for the Cler video series), personal Reddit account
+- [ ] X, Instagram, YouTube (for the Adein video series), personal Reddit account
 
 | Platform | Rhythm |
 |---|---|
@@ -86,7 +86,7 @@ queries, AI referrals (ChatGPT, Perplexity, Copilot, Gemini), leads by source.
 ## 5. After the dry run (from 2026-10-11)
 
 - Technical SEO: browser title on SPA page change, IndexNow on every deploy, GSC indexing requests,
-  run ClerAEO on cleraeoai.com as a case study
+  run Adein on cleraeoai.com as a case study
 - Existing post-dry-run list (Latest Feature Changes, evidence-based recommendations, Calendly)
 - **Free signups: decide the model first.** Conflicts with the locked "hard paywall, no
   self-serve trial" ([[Pricing and Plans]]) and "design partners, not self-serve" ([[Launch Plan]]);
@@ -126,13 +126,13 @@ Merchant of Record and Razorpay as fallbacks.**
   to export services without 18% IGST.
 
 **Steps:**
-- [ ] Current bank account in founder's name / trade name "ClerAEO"
+- [ ] Current bank account in founder's name / trade name "Adein"
 - [ ] Udyam registration (free, online)
 - [ ] Request a Stripe India invite as a sole proprietor (needs Udyam/GST proof + current account)
 - [ ] Fallbacks: apply to a Merchant of Record (Dodo Payments) and Razorpay
 - [ ] Claude: integrate the chosen vendor(s) into the app billing (after dry run; needs a plan)
 - [ ] Claude: legal pages: real seller name, refund policy (vendors require one), DPDP Act 2023 wording
-- [ ] Trademark "ClerAEO" in India, classes 42 and 35 (cheap; do when cash allows)
+- [ ] Trademark "Adein" in India, classes 42 and 35 (cheap; do when cash allows)
 - [ ] IP assignment from anyone else who contributed code or content
 - Later: Pvt Ltd when raising money or at scale
 

@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · 8 V1 Rec Types + 4 V1.5 Rec Types · All 12 Documented on Same Scale',
+    text: 'Adein V1 · Engineering Deep-Dive · 8 V1 Rec Types + 4 V1.5 Rec Types · All 12 Documented on Same Scale',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

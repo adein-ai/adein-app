@@ -7,7 +7,7 @@ already been considered and consciously parked. The narrow launch ships the loop
 ## Deferred (added 2026-10-02): date-range picker for visibility, V1.5
 
 Founder call 2026-10-02: park for V1.5, nothing built. Competitors (Peec, Profound, Otterly) default
-to a 7-day window with a preset or custom date range; ClerAEO shows a fixed plan window (28 days
+to a 7-day window with a preset or custom date range; Adein shows a fixed plan window (28 days
 Standard, 14 Pro) and dry-run brands show the newest completed scan only.
 
 - History: a 7/30/90 Overview picker and a Competitors 7d/30d toggle existed and were removed on
@@ -210,9 +210,9 @@ or when analysis cost becomes annoying. Not before.
     This is the dimension the 2026-09-19 ruling added over the original Trend Radar scope.
   - Emerging topics, questions, products and themes (the original Trend Radar scope).
 
-  **Honesty constraint, load-bearing:** never call something "trending" from ClerAEO's own small
+  **Honesty constraint, load-bearing:** never call something "trending" from Adein's own small
   customer prompt set. The feature must show its source, geography, observation window and trend
-  direction. The likely input is an external current-demand source joined with ClerAEO's prompt
+  direction. The likely input is an external current-demand source joined with Adein's prompt
   and visibility data, which carries a **recurring data-provider cost** and a source-quality
   decision. Neither has been authorized.
 
@@ -226,7 +226,7 @@ or when analysis cost becomes annoying. Not before.
 - **Simulator-lite** ("Influence Simulator") — ~70% already exists via estimated impact
 - **Sidebar naming pass** — depth should *sound* like breadth; rename post-launch with
   positioning input → [[Competitive Landscape]]
-- Cannibalization snippets / briefs / site-write automation ("Cler Agent")
+- Cannibalization snippets / briefs / site-write automation ("Adein")
 - CMS auto-publish · agentic auto-execution · no-code workflow builder · ML ranker
   (needs 3 months of feedback data) · public API · multi-language UI · mobile polish ·
   YouTube monitoring · industry baseline benchmarks · trend forecasting · alerting infra ·

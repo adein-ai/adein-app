@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · 3 Zero-Cost Features Leveraging Existing Data + V1.5 Roadmap for 3 More',
+    text: 'Adein V1 · Engineering Deep-Dive · 3 Zero-Cost Features Leveraging Existing Data + V1.5 Roadmap for 3 More',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));
@@ -126,7 +126,7 @@ children.push(h1('1. What This Feature Is'));
 children.push(para(
   'The AI Insights tab is a dedicated section in the dashboard where customers see summary and context ' +
   'about their AEO performance — separate from Opportunities (which is where actions live). All V1 free ' +
-  'features here leverage data ClerAEO already collects, adding zero net-new LLM cost.'
+  'features here leverage data Adein already collects, adding zero net-new LLM cost.'
 ));
 children.push(para(
   'Purpose: help customers understand WHAT is happening in their AI visibility landscape, complementing ' +

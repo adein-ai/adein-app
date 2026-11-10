@@ -110,7 +110,7 @@ export default async function BrandReportPage({ params }: { params: Promise<{ id
 
         <h2>How to read this</h2>
         <p>Visibility is the share of answers, across the engines listed, in which the brand is named, blended by prompt type: Discovery 80%, Comparison 10%, Branded 10%. Each prompt is asked the same way to every engine. Position is where the brand appears in the answer&apos;s list when it appears at all. Numbers are observations from stored answers over the period shown; they are not projections.</p>
-        <div className="foot">Generated {r.generatedAt.slice(0, 16).replace("T", " ")} UTC by ClerAEO · window {r.windowDays} days{r.websiteUrl ? ` · ${r.websiteUrl}` : ""}</div>
+        <div className="foot">Generated {r.generatedAt.slice(0, 16).replace("T", " ")} UTC by Adein · window {r.windowDays} days{r.websiteUrl ? ` · ${r.websiteUrl}` : ""}</div>
       </article>
     </AdminShell>
   );

@@ -108,7 +108,7 @@ export function ProfilePanel({ brandName, plan, userEmail }: ProfilePanelProps) 
       <div className="rd-ttl">
         <div>
           <h1>My profile</h1>
-          <p>Your sign-in details for ClerAEO.</p>
+          <p>Your sign-in details for Adein.</p>
         </div>
       </div>
 

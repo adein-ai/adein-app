@@ -8,10 +8,10 @@ import "../dashboard.css";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Sign in to ClerAEO",
+    absolute: "Sign in to Adein",
   },
   description:
-    "Log in or create your ClerAEO workspace to track how AI answer engines describe your brand.",
+    "Log in or create your Adein workspace to track how AI answer engines describe your brand.",
 };
 
 export default function AuthLayout({

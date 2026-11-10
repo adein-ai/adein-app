@@ -93,7 +93,7 @@ const children = [];
 // ═══ TITLE ═══
 children.push(new Paragraph({
   spacing: { after: 40 },
-  children: [new TextRun({ text: 'ClerAEO — Final Fixes and Optimization', font: 'Arial', size: 40, bold: true })],
+  children: [new TextRun({ text: 'Adein — Final Fixes and Optimization', font: 'Arial', size: 40, bold: true })],
 }));
 children.push(new Paragraph({
   spacing: { after: 240 },
@@ -562,7 +562,7 @@ children.push(...code(
   '    return "OK"\n' +
   '\n' +
   '# Global kill switch:\n' +
-  'if os.environ.get("CLERAEO_KILL_SWITCH") == "true":\n' +
+  'if os.environ.get("ADEIN_KILL_SWITCH") == "true":\n' +
   '    logger.critical("KILL SWITCH ACTIVE")\n' +
   '    sys.exit(0)'
 ));

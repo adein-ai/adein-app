@@ -12,7 +12,7 @@ conclude, and makes no promises.
 - Every number comes from `series.json`, the day folders' `data/*.json`, or stored scan data. Any
   missing day is shown as missing, never interpolated.
 - `claims.md` maps every number and quote to its file and JSON path.
-- Voice: plain, specific, no hype, sentence case, no em dashes, no emoji. ClerAEO palette and
+- Voice: plain, specific, no hype, sentence case, no em dashes, no emoji. Adein palette and
   wordmark as in the brand skill.
 
 ## Pages

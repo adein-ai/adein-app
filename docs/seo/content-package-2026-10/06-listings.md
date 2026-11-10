@@ -6,14 +6,14 @@ All features below must be live at submission time. [CONFIRM] items before submi
 
 ## Master copy
 
-- **Name:** ClerAEO
+- **Name:** Adein
 - **URL:** https://cleraeoai.com
 - **Tagline (60):** See what AI assistants say about your brand
 - **Category:** AI search visibility / Generative engine optimization (GEO) / Brand monitoring
-- **Short (155):** ClerAEO measures whether ChatGPT, Gemini, Perplexity, Claude and Google's AI answers name your brand when buyers ask for recommendations, against the competitors you choose.
+- **Short (155):** Adein measures whether ChatGPT, Gemini, Perplexity, Claude and Google's AI answers name your brand when buyers ask for recommendations, against the competitors you choose.
 
 - **Medium (about 80 words):**
-  ClerAEO tracks how AI assistants answer the questions your buyers ask. It sends neutral buyer prompts to up to seven AI
+  Adein tracks how AI assistants answer the questions your buyers ask. It sends neutral buyer prompts to up to seven AI
   engines, including ChatGPT, Gemini, Perplexity and Claude, without naming your brand, stores every answer, and reports how often you are
   named, your share of voice against chosen competitors, your position in the answer and the sources cited. Built
   in India with support for Indian buyer questions. A free audit checks whether AI crawlers can read your site.
@@ -21,15 +21,15 @@ All features below must be live at submission time. [CONFIRM] items before submi
 - **Long (about 180 words):**
   Shoppers increasingly ask AI assistants what to buy. The answer names a few brands, and most companies have no
   idea whether they are one of them.
-  ClerAEO measures it. You add the questions your buyers ask and the competitors you care about. ClerAEO asks
+  Adein measures it. You add the questions your buyers ask and the competitors you care about. Adein asks
   up to seven AI engines (ChatGPT, Gemini, Perplexity, Claude, Google AI Overviews, Google AI Mode and Copilot) those questions without mentioning your brand, so the answer is not biased
   towards you, and keeps every answer so each number can be checked.
   You see your mention rate, share of voice, position and the sources each engine cited, per engine and over time.
-  Because AI answers vary from one run to the next, ClerAEO refreshes prompts on a schedule and reports trends
+  Because AI answers vary from one run to the next, Adein refreshes prompts on a schedule and reports trends
   rather than single snapshots.
-  ClerAEO was built in India and supports Indian market settings and buyer phrasing. A free website audit shows
+  Adein was built in India and supports Indian market settings and buyer phrasing. A free website audit shows
   whether AI crawlers can access and understand your pages.
-  ClerAEO measures and recommends. It does not promise placement in AI answers.
+  Adein measures and recommends. It does not promise placement in AI answers.
 
 - **Key features (bullets):** neutral buyer prompts; up to 7 engines (ChatGPT, Gemini, Perplexity, Claude, Google AI Overviews, Google AI Mode and Copilot); mention rate and
   share of voice vs competitors; cited sources; per-engine trends; India market support [CONFIRM]; free AI crawler

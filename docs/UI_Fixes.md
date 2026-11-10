@@ -238,7 +238,7 @@ now says **"Neutral"** rather than 0.
   (green/red cards with score + cited facts), plain-English why. Both-strong
   pairs get an amber differentiate verdict. No copy-paste snippet, no pathway,
   no Task button per user decision — user acts on their own. Snippets/briefs
-  and site-write automation logged for later (V2 / Cler Agent).
+  and site-write automation logged for later (V2 / Adein).
 - Winner logic deterministic: higher audit score; near-ties broken by cited
   status; close + both cited → differentiate; unscored pages → honest re-run note.
 

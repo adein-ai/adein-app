@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · Bulk Scan + Entity Check + llms.txt + Cannibalization',
+    text: 'Adein V1 · Engineering Deep-Dive · Bulk Scan + Entity Check + llms.txt + Cannibalization',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));

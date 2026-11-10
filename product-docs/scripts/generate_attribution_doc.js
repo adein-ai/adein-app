@@ -116,7 +116,7 @@ children.push(new Paragraph({
 children.push(new Paragraph({
   spacing: { after: 200 },
   children: [new TextRun({
-    text: 'ClerAEO V1 · Engineering Deep-Dive · Task Lifecycle Management + Pre/Day-28 Visibility Lift Measurement',
+    text: 'Adein V1 · Engineering Deep-Dive · Task Lifecycle Management + Pre/Day-28 Visibility Lift Measurement',
     font: 'Arial', size: 18, color: '666666', italics: true,
   })],
 }));
