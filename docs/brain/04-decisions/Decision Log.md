@@ -170,7 +170,7 @@ decisions**. If an older document disagrees with an FR item, the FR item wins.
 
 | Decision | Rationale |
 |---|---|
-| adein.ai = `cleraeo-lp-react`; `cleraeo-website` = backend only | One UI codebase in the new design; the audit API/leads/crawler files stay where they were built |
+| adein.ai = `adein-lp-react`; `adein-website` = backend only | One UI codebase in the new design; the audit API/leads/crawler files stay where they were built |
 | Every route prerendered (SSG) | A GEO company's site must be readable without JS; client-rendered React would have hidden the articles from the very engines we sell into |
 | Dark theme default | Founder call |
 | Real vendor logos for engines | Founder call (nominative use, simple-icons, inlined for CSP) |

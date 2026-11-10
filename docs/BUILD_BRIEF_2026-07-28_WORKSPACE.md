@@ -2,7 +2,7 @@
 
 Authorized by Tejanshu in chat (2026-07-28, full design + build authority, user away;
 report read later). Work in `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO`,
-branch `feature/design-8b`. Push to `origin` (Rusty29-Pipelined/cleraeo-final) ONLY —
+branch `feature/design-8b`. Push to `origin` (Rusty29-Pipelined/adein-final) ONLY —
 NEVER the `shubham` remote. Dev server: preview `theaeo-dev` (port 58677 if still up;
 otherwise start via launch.json). Test login cleraeo.e2e.0719@gmail.com / E2eTest!20260719.
 Test workspace: brand Minimalist, domain beminimalist.co (domain_verified_at set in dev DB).

@@ -59,7 +59,7 @@ All in `docs/seo/content-package-2026-10/`:
       301 `/scan` and `/first-scan` to `/free-scan`; trailing-slash 308; JSON-LD (Organization, WebSite,
       SoftwareApplication, Breadcrumb, FAQ where visible); WebP + LCP preload; browser title on SPA navigation;
       internal links; font/favicon (low).
-- [ ] Backend repo `cleraeo-website`: llms.txt `/first-scan` link to `/free-scan`; real sitemap lastmod; remove merged page from sitemap.
+- [ ] Backend repo `adein-website`: llms.txt `/first-scan` link to `/free-scan`; real sitemap lastmod; remove merged page from sitemap.
 - [ ] Consolidation: 301 `/resources/best-geo-tools-generative-engine-optimization` to `/resources/best-aeo-tools-2026`.
 - [ ] Build new routes for approved pages (pillar, skincare, methodology, about, 3 engine pages, articles 9 and 10).
 - [ ] GitHub Actions: build/prerender check, Lighthouse CI, lychee, sitemap 200 check, redirect + 404 checks, IndexNow after deploy.
@@ -90,7 +90,7 @@ All in `docs/seo/content-package-2026-10/`:
 - 2026-10-01 to 04: GSC/Bing confirmed, IndexNow, GA4 + events, Calendly, Workspace email.
 - 2026-10-05: audit, plan, roles, Codex handoff, content package v1, engine count 7.
 - 2026-10-06: methodology shortened, 50-brand claim restriction, consolidation decided, pages 5 to 10 drafted, this status page.
-- 2026-10-06: Codex "Add technical SEO foundation" LIVE on adein.ai (commit `0613dec`, cleraeo-lp-react main).
+- 2026-10-06: Codex "Add technical SEO foundation" LIVE on adein.ai (commit `0613dec`, adein-lp-react main).
   First push `836bb45` was Blocked by Vercel (author email not on GitHub account); recommitted as
   `285291664+Rusty29-Pipelined@users.noreply.github.com`. Live check by Claude: JSON-LD (Organization, WebSite,
   SoftwareApplication, FAQPage), canonical, real 404, `/first-scan` 301 to `/free-scan`, all 46 sitemap URLs 200,

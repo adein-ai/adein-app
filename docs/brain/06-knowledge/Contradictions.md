@@ -2,7 +2,7 @@
 
 ## 2026-11-10 — Which repo serves the marketing pages
 
-- `CLAUDE.md` and `AGENTS.md` said `cleraeo-website` serves the marketing site. The code says otherwise: `cleraeo-website/app/layout.tsx` describes itself as the backend only (audit API, lead endpoint, crawler files), and the pages come from `cleraeo-lp-react`, which proxies those paths to it. Both files were corrected during the Adein rename.
+- `CLAUDE.md` and `AGENTS.md` said `adein-website` serves the marketing site. The code says otherwise: `adein-website/app/layout.tsx` describes itself as the backend only (audit API, lead endpoint, crawler files), and the pages come from `adein-lp-react`, which proxies those paths to it. Both files were corrected during the Adein rename.
 
 ## 2026-09-11
 

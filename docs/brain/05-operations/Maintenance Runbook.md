@@ -59,7 +59,7 @@ sparkline, or a metric without its explanation.
 
 Two independent layers watch the live marketing site, and they cover different failures:
 
-- **GitHub Action health check** (`scripts/healthcheck.sh` in `cleraeo-website`), twice daily.
+- **GitHub Action health check** (`scripts/healthcheck.sh` in `adein-website`), twice daily.
   Covers all sitemap pages, the crawler files, a live scan, both SSRF blocks and the four
   security headers. Failure emails through GitHub. This catches *correctness* — a broken page,
   a scan returning nonsense, a header that got dropped.

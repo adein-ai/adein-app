@@ -60,7 +60,7 @@ site shows `hello@adein.ai` in three places; anything sent there bounces. Resend
 - [ ] Bing Webmaster Tools, Settings, generate API key
 - [ ] Founder stores keys as routine secrets. Never paste keys into chat.
 
-**Step 2, Claude:** `scripts/seo-weekly.mjs` in cleraeo-lp-react, one report from GSC + Bing + GA:
+**Step 2, Claude:** `scripts/seo-weekly.mjs` in adein-lp-react, one report from GSC + Bing + GA:
 top queries and pages, pages at positions 8 to 20, impressions with no clicks, new and lost
 queries, AI referrals (ChatGPT, Perplexity, Copilot, Gemini), leads by source.
 

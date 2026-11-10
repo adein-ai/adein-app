@@ -7,7 +7,7 @@ Everything below is the part that needs a human with account access.
 
 ## Step 1 — Create the Vercel project (5 min)
 
-1. vercel.com → **Add New… → Project** → import `Rusty29-Pipelined/cleraeo-final`
+1. vercel.com → **Add New… → Project** → import `Rusty29-Pipelined/adein-final`
 2. Framework preset: **Next.js** (auto-detected)
 3. **Production Branch: `feature/design-8b`** — under Settings → Git
 

@@ -10,7 +10,7 @@
 
 **Start with `HANDOFF-2026-09-27.md` at the repo root.** Supersedes the 2026-09-19 six-brand entry below.
 
-**Production now:** `main` = `1d83c24` (parallel engines + onboarding allows 25 prompts), live and Ready on Vercel. The app is served at **`app.adein.ai`**; `cleraeo-final.vercel.app` 307-redirects there; preview deployments sit behind Vercel SSO.
+**Production now:** `main` = `1d83c24` (parallel engines + onboarding allows 25 prompts), live and Ready on Vercel. The app is served at **`app.adein.ai`**; `adein-final.vercel.app` 307-redirects there; preview deployments sit behind Vercel SSO.
 
 **Dry run, as agreed with the founder (2026-09-26/27):**
 - **7 brands**, 25 prompts each, 4 engines (ChatGPT, Gemini, Perplexity, Claude), no plan limits.
@@ -22,7 +22,7 @@
 
 **Order of work:** (1) fix the app URL settings after the domain move, (2) clean slate, (3) Gemini to Bright Data, (4) dry-run override, capture script, report generator, isolation check, (5) Day 0. Then the founder's parked changes in [[Latest Feature Changes]].
 
-**Open risks from the domain move (not yet checked):** `NEXT_PUBLIC_APP_URL` in Vercel Production still reads `https://cleraeo-final.vercel.app`, which now redirects; Oxylabs callbacks and auth email links may use it. Supabase Auth Site URL and redirect allow-list likely still list the old domain.
+**Open risks from the domain move (not yet checked):** `NEXT_PUBLIC_APP_URL` in Vercel Production still reads `https://adein-final.vercel.app`, which now redirects; Oxylabs callbacks and auth email links may use it. Supabase Auth Site URL and redirect allow-list likely still list the old domain.
 
 **Clean slate (founder's action; Claude's delete was blocked by the safety classifier):** delete users `cleraeo.e2e.0719@gmail.com`, `shuklatejanshu+pilot01@gmail.com`, `dummy.cleraeo.test@example.com`, `shuklatejanshu+dummy01@gmail.com`, `shuklatejanshu+dummy02@gmail.com` and workspaces Minimalist, Avvatar Protein, Acme Corp. **Minimalist is unpaused and still spending on scheduled scans.** Keep Dot & Key (paused, grant reason renamed to `archived Dot & Key pilot ...` so the dry-run override skips it) and the admin `iamtejanshu@gmail.com`.
 
@@ -130,7 +130,7 @@ origin/main              ced03c5   production. 27 migrations applied. UNCHANGED.
             (same commit as the local `feature/scoring-v3`, which is retained as a local alias)
 ```
 
-Pushed to `origin` (Rusty29-Pipelined/cleraeo-final) only. The `shubham` remote was deliberately
+Pushed to `origin` (Rusty29-Pipelined/adein-final) only. The `shubham` remote was deliberately
 not written to.
 
 **Gates re-run immediately before the push, at `34526db`:** `tsc --noEmit` exit 0; `npm test`
@@ -290,7 +290,7 @@ predate the fix batch.
 
 | | |
 |---|---|
-| Repo | `Rusty29-Pipelined/cleraeo-final` (private) |
+| Repo | `Rusty29-Pipelined/adein-final` (private) |
 | Working copy | `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO` |
 | Active branch | `feature/design-8b` — head `4f3fa9f`, in sync with origin |
 | Other branch | `feature/v1-chunks` — the earlier chunk work, merge target once approved |
@@ -320,7 +320,7 @@ day-one banners, ultrawide cap, score-breakdown strip). Detail in [[Change Histo
 | **Live GA4 E2E** | Google Cloud service account + `GA4_SERVICE_ACCOUNT_JSON` | Tejanshu |
 | **Reddit source in discovery** | Free Reddit OAuth app (~2 min), else degrades gracefully | Tejanshu |
 | **Google Ads volume anchor** | MCC account + developer token (days–weeks approval) | unassigned — see [[Open Questions]] |
-| **Marketing site** | LIVE in the new design on adein.ai (`cleraeo-lp-react`); old repo is backend only — see [[Marketing LP React Site]] | done |
+| **Marketing site** | LIVE in the new design on adein.ai (`adein-lp-react`); old repo is backend only — see [[Marketing LP React Site]] | done |
 | **End-to-end proof of live scan feed** | Deferred to the first dry-run scan | with the dry run |
 | Spacing / density pass | Open UI item | — |
 

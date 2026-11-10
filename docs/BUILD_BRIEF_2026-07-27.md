@@ -2,7 +2,7 @@
 
 Authorized by Tejanshu (full design + build authority granted in chat, 2026-07-27).
 Work in `/Users/tejsuniverse/Claude Code/ClerAEO/Codes/theAEO`, branch `feature/design-8b`.
-Push to `origin` (Rusty29-Pipelined/cleraeo-final) ONLY — never to the `shubham` remote.
+Push to `origin` (Rusty29-Pipelined/adein-final) ONLY — never to the `shubham` remote.
 Dev server: preview `theaeo-dev`; test login cleraeo.e2e.0719@gmail.com / E2eTest!20260719.
 
 ## Standing rules (memory: cleraeo-verification-rule + this chat)

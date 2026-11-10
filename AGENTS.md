@@ -63,15 +63,15 @@ Work is not done until the relevant note is updated and a dated entry is added t
 
 ## Repo-specific rules
 
-The marketing site does NOT deploy from this repo. Its pages come from `../cleraeo-lp-react`;
-`../cleraeo-website` is only its backend (audit API, lead endpoint, crawler files). Marketing
+The marketing site does NOT deploy from this repo. Its pages come from `../adein-lp-react`;
+`../adein-website` is only its backend (audit API, lead endpoint, crawler files). Marketing
 changes go there.
 
 1. Every section gets an adversarial logic agent and an adversarial UI agent — both themes,
    edge cases, empty states → fix all confirmed findings → round-2 re-verify → done only at
    zero bugs. `npx tsc --noEmit`, `npm test` and `npm run build` must pass. Full detail:
    `docs/brain/05-operations/Verification Standard.md`.
-2. Push to `origin` only (`Rusty29-Pipelined/cleraeo-final`). Never push to `shubham`.
+2. Push to `origin` only (`Rusty29-Pipelined/adein-final`). Never push to `shubham`.
 3. Every feature updates `docs/costing/EXPENDITURES.md` in the same session.
 4. Feature plans are saved as PDFs in `docs/Feature Plans/`.
 5. No dummy data in the live app, ever. Mockups go to PNG in `docs/` and are referenced in the

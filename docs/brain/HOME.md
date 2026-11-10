@@ -57,7 +57,7 @@ verification status, code paths and screenshots.
 | [[Billing and Entitlements]] | Stripe, access states, capability gating |
 | [[Workspace Hub]] | Brand, Team, Billing, Integrations |
 | [[Marketing Site]] | adein.ai — public site + /ai-readiness magnet |
-| [[Marketing LP React Site]] | LIVE at cleraeo-lp-react.vercel.app — React/Vite LP, dark+light, 4 pages |
+| [[Marketing LP React Site]] | LIVE at adein-lp-react.vercel.app — React/Vite LP, dark+light, 4 pages |
 
 ## Architecture
 

@@ -15,7 +15,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "../cleraeo-lp-react",
+        "../adein-lp-react",
         "run",
         "preview",
         "--",

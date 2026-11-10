@@ -7,8 +7,8 @@ Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 ## The marketing site does NOT deploy from this repo
 
 The public site (still at `adein.ai` until the Adein domain is live) is two other private
-repos: the pages come from **`Rusty29-Pipelined/cleraeo-lp-react`** (local: `../cleraeo-lp-react`),
-and **`Rusty29-Pipelined/cleraeo-website`** (local: `../cleraeo-website`) is now only its backend
+repos: the pages come from **`Rusty29-Pipelined/adein-lp-react`** (local: `../adein-lp-react`),
+and **`Rusty29-Pipelined/adein-website`** (local: `../adein-website`) is now only its backend
 (free audit API, lead endpoint, robots/sitemap/llms.txt). The `app/(marketing)/` tree still
 present here is the pre-split copy and is no longer wired to anything — editing it changes
 nothing on the live site. Repo and folder names keep "cleraeo" after the 2026-11-10 rename.
@@ -51,7 +51,7 @@ old planning document.
    agent — both themes, edge cases, empty states → fix all confirmed findings → round-2
    re-verify → done only at **zero bugs**. `npx tsc --noEmit`, `npm test` and `npm run build`
    must pass. Full detail: `05-operations/Verification Standard.md`.
-2. **Push to `origin` only** (`Rusty29-Pipelined/cleraeo-final`). **Never** push to `shubham`.
+2. **Push to `origin` only** (`Rusty29-Pipelined/adein-final`). **Never** push to `shubham`.
    Work on a branch; current branch is `feature/design-8b`.
 3. **Costing rule.** Every feature updates `docs/costing/EXPENDITURES.md` in the same session.
 4. **Feature plans** are saved as PDFs in `docs/Feature Plans/`.

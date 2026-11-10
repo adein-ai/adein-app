@@ -6,19 +6,19 @@
 - Logo: the orbit mark is unchanged; only the wordmark text changed (Inter 600). Approved files are in `docs/brand/logo/`.
 - The "Cler" character is paused. The app's "Cler Agent" item now reads "Adein".
 - Backward compatibility: the crawler is now `AdeinBot`, but robots.txt rules written for `ClerAEOBot` still apply when a site has no AdeinBot rule (`lib/net/site-access.ts`). Domain verification issues `adein-verification` and still accepts the old `cleraeo-verification` record and tag (`lib/domain-verification.ts`). Saved browser settings (`cleraeo:*` and `cleraeo.*`) are copied to `adein:*` and `adein.*` on first load (`lib/legacy-storage.ts`).
-- Also renamed on branch `rename/adein`: `cleraeo-lp-react` (site pages) and `cleraeo-website` (site backend), the 10 brand skills (`cleraeo-*` → `adein-*`), and `CLAUDE.md` / `AGENTS.md`.
+- Also renamed on branch `rename/adein`: `adein-lp-react` (site pages) and `adein-website` (site backend), the 10 brand skills (`cleraeo-*` → `adein-*`), and `CLAUDE.md` / `AGENTS.md`.
 - Domain (same day): the founder bought **adein.ai** and is retiring cleraeoai.com. adein.ai, www.adein.ai (308 to adein.ai) and app.adein.ai were added in Vercel, and DNS was set in Namecheap. Every cleraeoai.com URL and @cleraeo / @cleraeoai address in code, docs and internal files was switched to adein.ai. Still named cleraeo: the GitHub repos, local folders, the Supabase project and the `*.vercel.app` hostnames. Binary files (PDF, XLSX, DOCX) were renamed, but their contents still say ClerAEO.
 - Checks: `tsc`, 640/640 tests and `next build` pass.
 
 ## 2026-11-06: repo backups and roadmap artifact
 
-- Daily mirror backup of `cleraeo-final` and `cleraeo-website` on the founder's Mac (`~/Backups/git`, launchd 9 pm, dated snapshots under `refs/snapshots/<date>/`). Weekly Supabase dump script installed; it skips until `~/Backups/.db.env` holds the connection string.
+- Daily mirror backup of `adein-final` and `adein-website` on the founder's Mac (`~/Backups/git`, launchd 9 pm, dated snapshots under `refs/snapshots/<date>/`). Weekly Supabase dump script installed; it skips until `~/Backups/.db.env` holds the connection string.
 - Access review: Ayush Paliwal (`ayushvpaliwal`) is a Write collaborator on both repos. GitHub Free does not enforce rulesets on private repos. Pending founder actions: Vercel auto-assign production domain off, cloud backup repo, DB connection string.
 - Editable roadmap artifact published (private): road with a truck that advances as monthly tasks are ticked. Source `docs/reports/roadmap-road.html`. Target dates not set.
 
 ## 2026-10-21: manual-only trial grant (branch `feature/manual-only-trial`, not deployed)
 
-- New grant mode for a single tester: an allow-list row whose `addons` include `"manual-only"` writes grant reason `dry-run manual-only allowlist <email>`. The scheduler never plans scans for it; the onboarding scan and Run Now still work, with 1 to 20 prompts (normal dry-run brands still need exactly 20). Excluded from the dry-run status email. Why: Vercel Hobby Fluid Active CPU is at 100% (4h26m in 30 days, 99.7% cleraeo-final, almost all dry-run scan days); one scan costs about 5 min of CPU at 100 answers.
+- New grant mode for a single tester: an allow-list row whose `addons` include `"manual-only"` writes grant reason `dry-run manual-only allowlist <email>`. The scheduler never plans scans for it; the onboarding scan and Run Now still work, with 1 to 20 prompts (normal dry-run brands still need exactly 20). Excluded from the dry-run status email. Why: Vercel Hobby Fluid Active CPU is at 100% (4h26m in 30 days, 99.7% adein-final, almost all dry-run scan days); one scan costs about 5 min of CPU at 100 answers.
 - Checked: all 7 old dry-run workspaces already have `visibility_paused = true` (data kept); campaign not paused. pg_cron: `visibility-tick` `*/5 6-8 * * *`, `visibility-tick-hourly` `0 0,12,18 * * *`.
 - API check: Anthropic 200 (balance email says low), OpenAI 429 no credits, Gemini and Perplexity 200, Oxylabs job accepted, Bright Data token valid.
 
@@ -98,7 +98,7 @@
 
 ## 2026-10-08: SEO completion live on adein.ai (Claude took over from Codex)
 
-- Live (both `main`s, founder-approved): marketing `cleraeo-lp-react` `a8d90c0`, backend `cleraeo-website` `ad4eedb`. Article titles and descriptions (file 12), six glossary expansions (13), neutral rewrites of best-aeo-tools-2026 and profound-vs-peec-vs-otterly (pages/11), remaining stale-claim fixes (14) plus 3 more "ChatGPT and Claude today" sentences, llms.txt engine and comparison lines, 1200x630 og-image, homepage PNG to WebP (about 1.8 MB to 0.5 MB), BreadcrumbList schema, rate limit (20/min/IP) and safe body parsing on the two checker APIs. Live checks passed: 404, 308 redirect, canonicals, sitemap (no best-geo), schema, both checker APIs.
+- Live (both `main`s, founder-approved): marketing `adein-lp-react` `a8d90c0`, backend `adein-website` `ad4eedb`. Article titles and descriptions (file 12), six glossary expansions (13), neutral rewrites of best-aeo-tools-2026 and profound-vs-peec-vs-otterly (pages/11), remaining stale-claim fixes (14) plus 3 more "ChatGPT and Claude today" sentences, llms.txt engine and comparison lines, 1200x630 og-image, homepage PNG to WebP (about 1.8 MB to 0.5 MB), BreadcrumbList schema, rate limit (20/min/IP) and safe body parsing on the two checker APIs. Live checks passed: 404, 308 redirect, canonicals, sitemap (no best-geo), schema, both checker APIs.
 - Unresolved CONFIRMs published with safe wording: Adein row in comparisons says price on request, prompts "Depends on plan", countries "Not stated" (Q6/Q7 open). llms.txt still claims twice-daily sampling and sentiment scoring; not verified.
 - LIVE (verified 2026-10-08 on adein.ai/resources, commit `fb8730a` on lp-react `main`): Article 8 upgrade (six causes) and new Article 9. Article 10, skincare data block and the data study wait for the dry run to end on Oct 11.
 
@@ -131,16 +131,16 @@
 
 ## 2026-09-27: app URL moved everywhere; Gemini to Bright Data live
 
-- **App URL:** Vercel Production `NEXT_PUBLIC_APP_URL` changed from `https://cleraeo-final.vercel.app` to `https://app.adein.ai` (feeds Oxylabs and Bright Data callbacks, signup email links, Stripe return links); production redeployed. Supabase Auth Site URL changed to `https://app.adein.ai` and `https://app.adein.ai/auth/callback` added to the redirect allow-list (it had not been done).
+- **App URL:** Vercel Production `NEXT_PUBLIC_APP_URL` changed from `https://adein-final.vercel.app` to `https://app.adein.ai` (feeds Oxylabs and Bright Data callbacks, signup email links, Stripe return links); production redeployed. Supabase Auth Site URL changed to `https://app.adein.ai` and `https://app.adein.ai/auth/callback` added to the redirect allow-list (it had not been done).
 - **Bright Data was never configured in production:** `BRIGHT_DATA_API_TOKEN` was missing, so Gemini had always run on the API, scheduled scans included. The first attempt saved it under the wrong name (`BRIGHT_DATA_API_TOKEN_Gemini`, which the code does not read); re-added as `BRIGHT_DATA_API_TOKEN` (Production, Secret), wrong one deleted. `BRIGHT_DATA_WEBHOOK_SECRET` added. Supabase redirect list trimmed to the one `app.adein.ai` callback.
-- **Scan tick was dead (found 2026-09-27):** every pg_cron call to `/api/cron/visibility-tick` returned 401 (all 360 responses in the 6-hour `net._http_response` window). Two causes: the job still called `cleraeo-final.vercel.app` (now a redirect), and the Vault secret `visibility_tick_secret` matched neither `VISIBILITY_CRON_SECRET` nor `CRON_SECRET`. Fixed: `cron.alter_job` to `https://app.adein.ai/api/cron/visibility-tick`; a new random secret set in both Vault and Vercel `VISIBILITY_CRON_SECRET` (founder pasted, value never displayed); production redeployed. First 200 at 21:16 UTC. Unknown how long it had been failing: scheduled scans may not have run for days.
+- **Scan tick was dead (found 2026-09-27):** every pg_cron call to `/api/cron/visibility-tick` returned 401 (all 360 responses in the 6-hour `net._http_response` window). Two causes: the job still called `adein-final.vercel.app` (now a redirect), and the Vault secret `visibility_tick_secret` matched neither `VISIBILITY_CRON_SECRET` nor `CRON_SECRET`. Fixed: `cron.alter_job` to `https://app.adein.ai/api/cron/visibility-tick`; a new random secret set in both Vault and Vercel `VISIBILITY_CRON_SECRET` (founder pasted, value never displayed); production redeployed. First 200 at 21:16 UTC. Unknown how long it had been failing: scheduled scans may not have run for days.
 - **Dry-run hardening after external review + two adversarial rounds (2026-09-27):** exactly 20 scannable prompts per dry-run brand or no scan (Run Now shows the count; onboarding reads the grant strictly); capture needs exactly 7 valid unique accounts, today's scan of the expected kind (scheduled; onboarding on Day 0) and no open batch, runs all 7 in parallel at 10:00 UTC (90-min wait); status email moved to 12:00 UTC, lists all 4 engines ("did not run"), pages spend, shows unreadable data as unknown/ATTENTION, flags Run Now, off-day scans and staggered Day 0s, and emails even when the report cannot be built. `dry-run/day0/check-prompts.mts` counts prompts the app's way (READY / NOT READY), verified read-only against production. Round-1 "status route is POST-only" finding was wrong (GET is exported). Gates: tsc, 442/442 tests, lint 0 errors, build.
 - **Dry-run build, branch `feat/dry-run-override` (not pushed):** `lib/visibility/v3/dry-run.ts` + scheduler branch: grants whose reason starts with `dry-run` get every prompt on Days 2, 4, 6, 8, 10, 12 after the first onboarding run, nothing before Day 0 or on other days; normal plans and the archived Dot & Key grant unchanged. Daily status email `/api/cron/dry-run-status` (Vercel cron 09:00 UTC, Resend via `RESEND_API_KEY` + `DRY_RUN_STATUS_EMAIL`; no send when unset). `dry-run/day0/grant-dry-run.sql` (manual grant, Claude add-on, active to 2026-10-31, $20 brand cap; 7 x $20 = the $140 fleet ceiling), EXPLAIN-checked against production. Capture runner `dry-run/tools/capture-all.mjs`, series builder `aggregate-brand.mjs`, report brief `report-brief-dry-run.md`. Isolation review: every workspace route derives the workspace from the caller's membership; every client-supplied record id is filtered by that workspace (tasks, opportunities, prompts, discovery, alerts, scan progress, dashboard and Run Now slugs). Gates: tsc, 427/427 tests, lint 0 errors, build.
 - **Gemini routing (`lib/visibility/v3/roster.ts`):** onboarding and Run Now now send Gemini to Bright Data like ChatGPT goes to Oxylabs; the Gemini API is the fallback. Founder call: no Oxylabs fallback for Gemini (supersedes the 2026-09-26 "Oxylabs fallback" line). Gates: tsc, 417/417 tests, lint 0 errors, build. Controlled check through the production code path (`dry-run/cost-probe/2026-09-27-gemini-pipeline/`): 2/2 delivered in 55 s, status ok, model Flash-Lite, about $0.003.
 
 ## 2026-09-26/27: domain, production push, collector test, plan decisions
 
-- **`app.adein.ai` live** (2026-09-25). Added to Vercel project `cleraeo-final` (Production); GoDaddy DNS: CNAME `app` -> `601447fc4f9c5fff.vercel-dns-017.com.` plus a `_vercel` TXT verification record (now removable). Let's Encrypt certificate issued. `cleraeo-final.vercel.app` set to a 307 redirect to `app.adein.ai`. Deployment Protection (Vercel Authentication, Standard) was already on, verified: preview URLs redirect to Vercel SSO. All domains are in the one Hobby account; `adein.ai` and `www` belong to project `cleraeo-lp-react`. Cost $0.
+- **`app.adein.ai` live** (2026-09-25). Added to Vercel project `adein-final` (Production); GoDaddy DNS: CNAME `app` -> `601447fc4f9c5fff.vercel-dns-017.com.` plus a `_vercel` TXT verification record (now removable). Let's Encrypt certificate issued. `adein-final.vercel.app` set to a 307 redirect to `app.adein.ai`. Deployment Protection (Vercel Authentication, Standard) was already on, verified: preview URLs redirect to Vercel SSO. All domains are in the one Hobby account; `adein.ai` and `www` belong to project `adein-lp-react`. Cost $0.
 - **Pushed to production (`main` = `1d83c24`, founder ran the push, Vercel Ready):** `perf/parallel-engines` fast-forwarded (`545ba9d` parallel engines and live engine cards, `7a185b6` docs) and `1d83c24` onboarding prompt cap 20 -> 25 (`app/onboarding/state.ts`; server Standard cap 30 and branded cap 6 unchanged). Gates: tsc 0 errors, 417/417 tests, lint 0 errors, build pass. The cap change applies to every new signup, not only the dry run.
 - **Dot & Key:** `visibility_paused = true`; grant reason renamed to `archived Dot & Key pilot, kept as reference (was: dry-run ...)` so a `dry-run` override cannot pick it up. Founder approved.
 - **Collector test, Gemini and Perplexity, API vs Bright Data vs Oxylabs** (20 Dot & Key prompts, market IN, API 1 run, collectors up to 4 runs with a 5-minute cap, $0.92 total). Gemini: Bright Data 80/80 delivered in 82 to 221 s, Oxylabs 60/60 in full runs; Dot & Key mentioned unprompted 40% (Bright Data) and 45% (Oxylabs) vs 0% on the API; India-localised 89% / 66% vs 50%; cost per answer $0.0015 / $0.00135 vs $0.0288. Perplexity: Bright Data 0/60 (never finished inside 5 minutes), Oxylabs 21/80 (Oxylabs faulted most jobs; some parsed "answers" were the prompt echoed back). Decision: Gemini to Bright Data with Oxylabs fallback; Perplexity stays on the API. Scripts and data in `dry-run/cost-probe/` (`collector-vs-api.mjs`, `oxylabs-run.mjs`, `collector-reps.mjs`, `analyze-collectors.mjs`, `2026-09-26-collector-vs-api/`). Two script bugs found and fixed during the test (Oxylabs Perplexity field names; Bright Data snapshot downloaded before it was ready); the partial run 2 was discarded.
@@ -782,11 +782,11 @@ unless batched.
 
 ## 2026-08-20 — New-design marketing site LIVE on adein.ai; old UI retired
 The Claude Design handoff (homepage light+dark, pricing, resources, free scan) was implemented as
-a React/Vite site (`cleraeo-lp-react`) and took over **adein.ai** the same day. Then the
+a React/Vite site (`adein-lp-react`) and took over **adein.ai** the same day. Then the
 rest of the site was rebuilt in the new design too — 17 articles, 22 glossary terms, privacy,
 terms, a `/demo` page, and the **real GEO audit at `/scan`** against the existing API — with
 **every route prerendered to static HTML** (titles, meta, canonicals, Article/FAQPage/DefinedTerm
-JSON-LD) so crawlers and answer engines get full content. `cleraeo-website` was cut down to
+JSON-LD) so crawlers and answer engines get full content. `adein-website` was cut down to
 **backend only** (APIs, robots/sitemap/llms.txt, healthcheck). Details: [[Marketing LP React Site]].
 
 **Founder decisions:** dark default · real engine logos instead of dots · demo form off the
@@ -861,7 +861,7 @@ reconstructed from git and session transcripts. Two things surfaced:
   (tsc, 13/13 tests, build) but unversioned, on no branch history, in no diff. A stray
   `checkout` or `stash` loses it. **Commit before anything else.** → [[Risks]]
 - The marketing site shipped **eleven commits on 08-10 → 08-12** that this vault had no record
-  of, in the separate `cleraeo-website` repo. Recorded below. → [[Marketing Site]]
+  of, in the separate `adein-website` repo. Recorded below. → [[Marketing Site]]
 - New open question #16: a standalone Adein agent running outside Claude Code, on a local
   model plus the Claude API, to own the dailies and the dry runs. → [[Open Questions]]
 
@@ -897,7 +897,7 @@ our own domain and the exact thing we tell customers to ship.
 ---
 
 ## 2026-08-12 — Marketing site: narrative rework, engine rail, one type scale
-`cleraeo-website` (separate repo, `main`, pushed). The founder review on 08-11 drove the hero
+`adein-website` (separate repo, `main`, pushed). The founder review on 08-11 drove the hero
 iterations; they landed here.
 
 - **Hero** — NEW badge and eyebrow dropped, headline lowered, explanation presented as an
@@ -926,7 +926,7 @@ iterations; they landed here.
 ---
 
 ## 2026-08-10 — Marketing site: explanatory homepage, evidence pills, learn hub
-`cleraeo-website`, seven commits. Explanatory homepage rebuild, evidence pills, a 50-chip hero
+`adein-website`, seven commits. Explanatory homepage rebuild, evidence pills, a 50-chip hero
 pool that reshuffles on every page load, the learn hub, and the compare-SEO page. Founder
 review pass: seven copy and layout changes, testimonial names swapped to non-Indian
 placeholders, testimonials now name their companies, badge moved back inside the card, and the
@@ -954,7 +954,7 @@ steals from the 2026-08-09 ClayHog teardown. `tsc` clean, 13/13 tests, `next bui
   values deliberately KEPT, null ≠ zero) and a no-em-dash rule added to all 5 LLM system
   prompts that produce user-visible text (brief boilerplate rule 13b, 3 onboarding suggestion
   prompts, geo-audit entity check). Loading circles replaced with the **website's orbital
-  logo**, ported as `app/components/OrbitMark.tsx` (same SVG as cleraeo-website's
+  logo**, ported as `app/components/OrbitMark.tsx` (same SVG as adein-website's
   `SiteChrome.OrbitMark`, tokens-only colors, `durationSeconds` prop: 9s calm / 1.6s working) —
   used in both onboarding spinners and the BrandMark analyze loader; spin keyframes in
   dashboard.css. tsc + 13/13 tests + build re-verified green.

@@ -32,14 +32,14 @@
 
 ## Systems map
 
-- **Repo:** GitHub `Rusty29-Pipelined/cleraeo-lp-react` (private), local `~/Cleraeo AI/ClerAEO LP React`.
+- **Repo:** GitHub `Rusty29-Pipelined/adein-lp-react` (private), local `~/Cleraeo AI/ClerAEO LP React`.
   Vite + React SPA, prerendered per route by `scripts/prerender.mjs` (title/meta/JSON-LD per route).
   Build: `npm run build`. 47 prerendered routes.
-- **Hosting:** Vercel project `cleraeo-lp-react` serves `adein.ai` (www 308 to apex).
+- **Hosting:** Vercel project `adein-lp-react` serves `adein.ai` (www 308 to apex).
   `vercel.json` holds security headers (strict CSP) and rewrites.
-- **Proxied to backend project `cleraeo-website`:** `/api/*`, `/robots.txt`, `/llms.txt`, `/sitemap.xml`, `/icon.svg`.
-  So robots, sitemap and llms.txt are edited in the `cleraeo-website` repo, not here.
-- **The app** (`app.adein.ai`, project `cleraeo-final`) is separate. Do not touch it.
+- **Proxied to backend project `adein-website`:** `/api/*`, `/robots.txt`, `/llms.txt`, `/sitemap.xml`, `/icon.svg`.
+  So robots, sitemap and llms.txt are edited in the `adein-website` repo, not here.
+- **The app** (`app.adein.ai`, project `adein-final`) is separate. Do not touch it.
 - **Analytics:** GA4 `G-0KLD8WYVQE` via `public/ga.js`; SPA page_view in `src/App.jsx`; events `scan_complete`,
   `generate_lead` (lead_source `free_scan` | `demo_request`). CSP already allows googletagmanager / google-analytics.
 - **IndexNow:** key file `public/a0f4612f3a3da7b6751453fa1a0ffd23.txt`; `node scripts/indexnow.mjs` submits the
@@ -55,12 +55,12 @@
    twitter:card in `prerender.mjs`.
 3. Soft 404: unknown paths return 200 with the homepage. Serve a real 404.
 4. `/scan` (200, self-canonical, not in sitemap) and `/first-scan` (200) duplicate `/free-scan`: 301 to `/free-scan`.
-   Fix the `/first-scan` link in llms.txt (in `cleraeo-website`).
+   Fix the `/first-scan` link in llms.txt (in `adein-website`).
 5. `/pricing/` returns 200: enforce no trailing slash (308).
 6. No JSON-LD on home, pricing, free-scan, resources, glossary index: add Organization, WebSite,
    SoftwareApplication (price on request), Breadcrumb, FAQPage only where an FAQ is visible. Truthful claims only.
 7. 15 of 17 article titles exceed 60 chars; 8 meta descriptions exceed 160. (Claude supplies shortened copy.)
-8. Sitemap lastmod: 29 URLs share one build timestamp; use real content dates (in `cleraeo-website`).
+8. Sitemap lastmod: 29 URLs share one build timestamp; use real content dates (in `adein-website`).
 9. Homepage preloads ~990 KB of PNGs: WebP/AVIF, preload only the LCP image, lazy-load the rest.
 10. Browser title does not update on client-side navigation: per-route `document.title`.
 11. Internal links: articles to glossary terms and `/free-scan`; homepage to top articles; weakly linked glossary terms.
