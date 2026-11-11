@@ -6,12 +6,11 @@ Pre-launch, feature-complete. Next.js + TypeScript + Supabase.
 
 ## The marketing site does NOT deploy from this repo
 
-The public site (still at `adein.ai` until the Adein domain is live) is two other private
-repos: the pages come from **`Rusty29-Pipelined/adein-lp-react`** (local: `../adein-lp-react`),
+The public site (`adein.ai`) is two other private repos: the pages come from **`Rusty29-Pipelined/adein-lp-react`** (local: `../adein-lp-react`),
 and **`Rusty29-Pipelined/adein-website`** (local: `../adein-website`) is now only its backend
 (free audit API, lead endpoint, robots/sitemap/llms.txt). The `app/(marketing)/` tree still
 present here is the pre-split copy and is no longer wired to anything — editing it changes
-nothing on the live site. Repo and folder names keep "cleraeo" after the 2026-11-10 rename.
+nothing on the live site. Repos, Vercel projects and local folders were renamed to adein-* on 2026-11-10.
 
 This has already cost real time once: the free AI readiness check was built here, worked
 locally, and returned 404 on the live domain for as long as it existed, because production was
