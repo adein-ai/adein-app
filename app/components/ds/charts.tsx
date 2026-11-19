@@ -2,7 +2,7 @@
 
 import { DASH, ordinal } from "@/app/components/ds/ui";
 import { layoutQuadrantLabels } from "@/lib/visibility/quadrant-labels";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 /*
  * Charts from the approved Overview (design-system/reference/overview.dc.html):
@@ -163,19 +163,6 @@ export function LineChart({
               <line key={t} x1={X0} y1={yAt(t)} x2={712} y2={yAt(t)} vectorEffect="non-scaling-stroke" />
             ))}
           </g>
-          <g className="ds-chart__axis">
-            {scale.ticks.map((t) => (
-              <text key={t} x={t === 0 ? 8 : 0} y={yAt(t) + 4}>
-                {Number.isInteger(t) ? t : t.toFixed(1)}
-                {unit}
-              </text>
-            ))}
-            {xLabels.map((i) => (
-              <text key={i} x={Math.min(xAt(i), W - 40)} y={226} textAnchor={n <= 1 ? "middle" : undefined}>
-                {dates[i]}
-              </text>
-            ))}
-          </g>
           {series.map((s, k) =>
             s.you
               ? paths[k].areas.map((d, j) => <path key={`a${j}`} d={d} fill="url(#ds-you-fill)" fillOpacity={lineStyle(s).o} />)
@@ -200,21 +187,51 @@ export function LineChart({
                 ));
               })}
           </g>
-          {/* Lone points (a series with one reading, or isolated by gaps) still show as dots. */}
-          {series.map((s) =>
-            s.values.map((v, i) => {
-              if (v === null) return null;
-              const prev = i > 0 ? s.values[i - 1] : null;
-              const next = i < n - 1 ? s.values[i + 1] : null;
-              if (prev !== null && prev !== undefined) return null;
-              if (next !== null && next !== undefined) return null;
-              return <circle key={`${s.id}-p${i}`} cx={xAt(i)} cy={yAt(v)} r={3.5} fill={s.color} fillOpacity={lineStyle(s).o} />;
-            })
-          )}
-          {lastYou && lastYou[0] !== null ? (
-            <circle cx={xAt(lastYou[1])} cy={yAt(lastYou[0])} r={3.5} fill="var(--teal)" fillOpacity={you ? lineStyle(you).o : 1} stroke="var(--dot-ring)" strokeWidth={1.5} />
-          ) : null}
         </svg>
+        {/* Lone points and your latest reading, as HTML so they stay round at any width. */}
+        {series.map((s) =>
+          s.values.map((v, i) => {
+            if (v === null) return null;
+            const prev = i > 0 ? s.values[i - 1] : null;
+            const next = i < n - 1 ? s.values[i + 1] : null;
+            if ((prev !== null && prev !== undefined) || (next !== null && next !== undefined)) return null;
+            return (
+              <span
+                key={`${s.id}-p${i}`}
+                className="ds-chart__pt"
+                aria-hidden="true"
+                style={{ left: `${(xAt(i) / W) * 100}%`, top: `${(yAt(v) / H) * 100}%`, background: s.color, opacity: lineStyle(s).o }}
+              />
+            );
+          })
+        )}
+        {lastYou && lastYou[0] !== null ? (
+          <span
+            className="ds-chart__pt ds-chart__pt--end"
+            aria-hidden="true"
+            style={{ left: `${(xAt(lastYou[1]) / W) * 100}%`, top: `${(yAt(lastYou[0]) / H) * 100}%`, opacity: you ? lineStyle(you).o : 1 }}
+          />
+        ) : null}
+        {/* Axis labels are HTML so they never stretch with the plot on wide screens. */}
+        {scale.ticks.map((t) => (
+          <span key={`y${t}`} className="ds-chart__ylabel" style={{ top: `${(yAt(t) / H) * 100}%` }} aria-hidden="true">
+            {Number.isInteger(t) ? t : t.toFixed(1)}
+            {unit}
+          </span>
+        ))}
+        {xLabels.map((i, k) => (
+          <span
+            key={`x${i}`}
+            className="ds-chart__xlabel"
+            style={{
+              left: `${(xAt(i) / W) * 100}%`,
+              transform: n <= 1 ? "translateX(-50%)" : k === 0 ? "none" : k === xLabels.length - 1 ? "translateX(-100%)" : "translateX(-50%)",
+            }}
+            aria-hidden="true"
+          >
+            {dates[i]}
+          </span>
+        ))}
         {pill ? (
           <>
             <div className="ds-chart__cursor" aria-hidden="true" style={{ transform: `translateX(${pill.left})` }}>
@@ -361,38 +378,54 @@ export interface ScatterPoint {
   color: string;
 }
 
-const QW = 720;
 const QH = 400;
 const QX0 = 48;
-const QX1 = 708;
 const QY0 = 12;
 const QY1 = 356;
-const QPW = QX1 - QX0;
 const QPH = QY1 - QY0;
 const clampPct = (v: number) => Math.max(0, Math.min(100, v));
-const sx = (v: number) => QX0 + (clampPct(v) / 100) * QPW;
-const sy = (v: number) => QY1 - (clampPct(v) / 100) * QPH;
-const CORNER_BOXES = [
-  { x: QX0 + 6, y: QY0 + 6, w: 110, h: 22 },
-  { x: QX1 - 90, y: QY0 + 6, w: 84, h: 22 },
-  { x: QX0 + 6, y: QY1 - 28, w: 80, h: 22 },
-  { x: QX1 - 100, y: QY1 - 28, w: 94, h: 22 },
-];
 
 export function cornerName(x: number, y: number): string {
   if (y >= 50) return x >= 50 ? "Leaders" : "Niche players";
   return x >= 50 ? "Contenders" : "Laggers";
 }
 
+/** Measured width of an element, so SVG text renders at its real size (no scaling). */
+function useWidth<T extends HTMLElement>(fallback: number) {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setWidth(Math.max(320, Math.round(el.getBoundingClientRect().width)));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, width };
+}
+
 export function QuadrantChart({ points, ariaLabel }: { points: ScatterPoint[]; ariaLabel: string }) {
+  const { ref, width: QW } = useWidth<HTMLDivElement>(720);
+  const QX1 = QW - 12;
+  const QPW = QX1 - QX0;
+  const sx = (v: number) => QX0 + (clampPct(v) / 100) * QPW;
+  const sy = (v: number) => QY1 - (clampPct(v) / 100) * QPH;
+  const cornerBoxes = [
+    { x: QX0 + 6, y: QY0 + 6, w: 110, h: 22 },
+    { x: QX1 - 90, y: QY0 + 6, w: 84, h: 22 },
+    { x: QX0 + 6, y: QY1 - 28, w: 80, h: 22 },
+    { x: QX1 - 100, y: QY1 - 28, w: 94, h: 22 },
+  ];
   const ordered = [...points].sort((a, b) => Number(Boolean(a.you)) - Number(Boolean(b.you)));
   const labels = layoutQuadrantLabels(
     ordered.map((p) => ({ key: p.name, text: p.name, px: sx(p.x), py: sy(p.y), priority: p.you })),
-    { bounds: { x: QX0 + 4, y: QY0 + 4, w: QPW - 8, h: QPH - 8 }, obstacles: CORNER_BOXES, charWidth: 6.8, padX: 10 }
+    { bounds: { x: QX0 + 4, y: QY0 + 4, w: QPW - 8, h: QPH - 8 }, obstacles: cornerBoxes, charWidth: 6.8, padX: 10 }
   );
   return (
-    <div style={{ position: "relative" }}>
-      <svg width="100%" viewBox={`0 0 ${QW} ${QH}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible" }}>
+    <div ref={ref} style={{ position: "relative", width: "100%" }}>
+      <svg width={QW} height={QH} viewBox={`0 0 ${QW} ${QH}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible", maxWidth: "100%" }}>
         <rect x={sx(50)} y={QY0} width={QX1 - sx(50)} height={sy(50) - QY0} fill="var(--teal-row)" />
         <rect x={QX0} y={QY0} width={QPW} height={QPH} rx={8} fill="none" stroke="var(--line)" />
         {[25, 75].map((t) => (

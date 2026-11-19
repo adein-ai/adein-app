@@ -739,7 +739,10 @@ export default function DashboardPageInner() {
 
   const engineControl = {
     value: platform as string,
-    options: buildPlatformFilterOptions(engineRoster, v3FilterRoster ?? undefined).map((o) => ({
+    // Engines that are not connected are not filters; they stay out of the chip row.
+    options: buildPlatformFilterOptions(engineRoster, v3FilterRoster ?? undefined)
+      .filter((o) => !o.disabled || o.value === platform)
+      .map((o) => ({
       value: o.value as string,
       label: o.value === "all" ? "All engines" : o.label,
       disabled: o.disabled,

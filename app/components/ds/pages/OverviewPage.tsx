@@ -178,7 +178,7 @@ export function OverviewPage({ data, compare, windowDays, periodLabel, workspace
         <EmptyState
           size="page"
           icon="eye"
-          title="Your first check is on its way"
+          title="No answers in this period yet"
           action={
             <PrimaryButton icon="refresh" onClick={onRunCheck} disabled={runBusy}>
               {runBusy ? "Checking" : "Run a fresh check"}
