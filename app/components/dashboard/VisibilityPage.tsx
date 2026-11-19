@@ -830,7 +830,7 @@ function buildSourceRows(viewData: DashboardPayload): { rows: BarRow[]; caption:
 }
 
 /* Competitor x engine matrix: printed numbers, tint never replaces them. */
-function Matrix({ viewData }: { viewData: DashboardPayload }) {
+export function Matrix({ viewData }: { viewData: DashboardPayload }) {
   const { matrix, matrixReady } = viewData;
   const v3 = viewData.v3 ?? null;
   const columns = useMemo(() => {
@@ -928,7 +928,7 @@ function cornerFor(visibility: number, strength: number): string {
   return visibility >= 50 ? "Contenders" : "Laggers";
 }
 
-function Quadrant({ quadrant }: { quadrant: DashboardQuadrantRow[] }) {
+export function Quadrant({ quadrant }: { quadrant: DashboardQuadrantRow[] }) {
   const plotted = useMemo(
     () =>
       quadrant

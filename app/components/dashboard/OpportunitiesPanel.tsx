@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import { pasteReadyPassages } from "@/lib/briefs/presentation";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
@@ -1488,46 +1489,35 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
         </div>
       ) : (
         <>
-          <div className="rc-kp">
-            {loading ? (
-              [0, 1, 2, 3].map((i) => (
-                <div key={i} className="rd-cd rc-kc" aria-hidden="true">
-                  <span className="rd-sk" style={{ width: 60 }} />
-                  <span className="rd-sk" style={{ width: 48, height: 28 }} />
-                  <span className="rd-sk" style={{ width: "70%" }} />
-                </div>
-              ))
-            ) : (
-              <>
-                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-vis)" }}>
-                  <div className="rc-kh"><span><i className="rc-mk" />Open</span></div>
-                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? openRows.length : "–"}</div>
-                  <div className="rc-ks">{kpiReady ? `Across ${plural(summary.types, "type")} of change` : "Could not load"}</div>
-                </div>
-                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-rank)" }}>
-                  <div className="rc-kh">
-                    <span><i className="rc-mk" />Critical</span>
-                    {kpiReady && summary.critical.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("critical")}>View</button> : null}
-                  </div>
-                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.critical.length : "–"}</div>
-                  <div className="rc-ks">The biggest share of what you can win back</div>
-                </div>
-                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-sov)" }}>
-                  <div className="rc-kh">
-                    <span><i className="rc-mk" />Strategic</span>
-                    {kpiReady && summary.strategic.length > 0 ? <button type="button" className="rd-link" onClick={() => goToList("strategic")}>View</button> : null}
-                  </div>
-                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? summary.strategic.length : "–"}</div>
-                  <div className="rc-ks">Next after the critical ones</div>
-                </div>
-                <div className="rd-cd rc-kc" style={{ ["--rc-mk" as string]: "var(--rd-cit)" }}>
-                  <div className="rc-kh"><span><i className="rc-mk" />Done</span></div>
-                  <div className={`rc-kv${kpiReady ? "" : " is-none"}`}>{kpiReady ? tabCounts.done : "–"}</div>
-                  <div className="rc-ks">Measured 28 days after you mark one done</div>
-                </div>
-              </>
-            )}
-          </div>
+          <section className="ds-kpi-grid" aria-label="Key metrics" aria-busy={loading || undefined}>
+            <KpiCard
+              label="Open"
+              icon="bulb"
+              value={!loading && kpiReady ? String(openRows.length) : null}
+              baseline={!loading && kpiReady ? plural(summary.types, "type") : null}
+              title={kpiReady ? `Open recommendations across ${plural(summary.types, "type")} of change.` : "Could not load"}
+            />
+            <KpiCard
+              label="Critical"
+              icon="spark"
+              value={!loading && kpiReady ? String(summary.critical.length) : null}
+              title="The biggest share of what you can win back. Click to list them."
+              onClick={kpiReady && summary.critical.length > 0 ? () => goToList("critical") : undefined}
+            />
+            <KpiCard
+              label="Strategic"
+              icon="trend"
+              value={!loading && kpiReady ? String(summary.strategic.length) : null}
+              title="Next after the critical ones. Click to list them."
+              onClick={kpiReady && summary.strategic.length > 0 ? () => goToList("strategic") : undefined}
+            />
+            <KpiCard
+              label="Done"
+              icon="check"
+              value={!loading && kpiReady ? String(tabCounts.done) : null}
+              title="Measured 28 days after you mark one done."
+            />
+          </section>
 
           {kpiReady && summary.start.length > 0 ? (
             <div className="rd-s">

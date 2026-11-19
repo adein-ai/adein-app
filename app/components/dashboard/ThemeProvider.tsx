@@ -37,17 +37,18 @@ export function useDashTheme(): ThemeContextValue {
  * the choice persists per browser. Renders the `.dashboard-page` wrapper so
  * the `data-theme` attribute and the token layer live on the same element.
  */
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<DashTheme>("dark");
+export function ThemeProvider({ children, forced }: { children: ReactNode; /** Pin the theme (the signed-in app is dark only). */ forced?: DashTheme }) {
+  const [theme, setTheme] = useState<DashTheme>(forced ?? "dark");
 
   useEffect(() => {
+    if (forced) return;
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored === "light" || stored === "dark") setTheme(stored);
     } catch {
       // storage unavailable, stay on default
     }
-  }, []);
+  }, [forced]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -63,7 +64,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      <div className="dashboard-page" data-theme={theme}>
+      <div className="dashboard-page" data-theme={forced ?? theme}>
         {children}
       </div>
     </ThemeContext.Provider>

@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import {
   HeadToHead,
   PromptsSkeleton,
@@ -204,54 +205,53 @@ export function CompetitorsPanel() {
         </div>
       ) : (
         <>
-          {/* Headline band */}
+          {/* Performance: wordless KPI cards (design-system/), explanations in tooltips */}
           {you ? (
-            <div className="cp-head">
-              <div className="cp-head-main">
-                <span className="cp-head-rank">#{you.rank}</span>
-                <span className="cp-head-of">of {plural(leaderboard.length, "tracked brand")}</span>
-              </div>
-              <div className="cp-facts">
-                <span>{you.sov !== null ? `${you.sov}% share of voice` : "Share of voice: no data"}</span>
-                {totals && totals.totalMentions > 0 ? (
-                  <span>
-                    {plural(totals.totalMentions, "mention")} across {plural(totals.eligibleResponses, "AI response")}
-                  </span>
-                ) : null}
-                <span>
-                  {youWw !== null && youWw !== 0 ? (
-                    <>
-                      <i className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`} aria-hidden="true">
-                        {youWw < 0 ? "▼" : "▲"}
-                      </i>{" "}
-                      {Math.abs(youWw)} pts week over week
-                    </>
-                  ) : (
-                    "No earlier scan to compare yet"
-                  )}
-                </span>
-              </div>
+            <section className="ds-kpi-grid" aria-label="Key metrics">
+              <KpiCard
+                label="Rank"
+                icon="position"
+                value={`#${you.rank}`}
+                baseline={`of ${plural(leaderboard.length, "brand")}`}
+                title="Your place among tracked brands by share of voice."
+              />
+              <KpiCard
+                label="Share of voice"
+                icon="pie"
+                value={you.sov !== null ? `${you.sov}%` : null}
+                change={youWw}
+                unit="pts"
+                baseline={youWw !== null ? "week over week" : null}
+                title="Your mentions as a share of all tracked-brand mentions."
+              />
+              <KpiCard
+                label="Mentions"
+                icon="at"
+                value={totals && totals.totalMentions > 0 ? String(totals.totalMentions) : null}
+                baseline={totals && totals.eligibleResponses > 0 ? `in ${plural(totals.eligibleResponses, "answer")}` : null}
+                title="Times any tracked brand was named across the analysed answers."
+              />
               {threat ? (
-                <button
-                  type="button"
-                  className="cp-threat"
+                <KpiCard
+                  label="Most often ahead"
+                  icon="users"
+                  value={threat.competitor}
+                  baseline={`in ${plural(threat.theyWin, "answer")}`}
+                  title="The competitor that ranks ahead of you most often. Click to compare head to head."
                   onClick={() => {
                     setSelected(threat.competitor);
                     h2hRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }}
-                >
-                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
-                  <span>
-                    Most often ahead of you: <b>{threat.competitor}</b>, in {plural(threat.theyWin, "answer")} →
-                  </span>
-                </button>
-              ) : hasBattleEntries ? (
-                <p className="cp-fact-line">
-                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
-                  No competitor ranks ahead of you in any tracked answer
-                </p>
-              ) : null}
-            </div>
+                />
+              ) : (
+                <KpiCard
+                  label="Most often ahead"
+                  icon="users"
+                  value={hasBattleEntries ? "None" : null}
+                  title={hasBattleEntries ? "No competitor ranks ahead of you in any tracked answer." : "Appears once answers name competitors."}
+                />
+              )}
+            </section>
           ) : null}
 
           {/* Share of voice */}

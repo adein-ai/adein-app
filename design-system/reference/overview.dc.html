@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adein — Overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Motion tokens (charles-ux-animation): one set of curves and durations, used everywhere. */
+:root{--ease-out:cubic-bezier(0.32,0.72,0,1);--ease-in:cubic-bezier(0.55,0,1,0.45);--ease-in-out:cubic-bezier(0.77,0,0.175,1);--t-press:150ms;--t-hover:180ms;--t-menu-in:160ms;--t-menu-out:120ms;--t-move:220ms;--t-swap:240ms}
+body{margin:0;background:#0F1110}
+a{color:#5CCFB4;text-decoration:none}a:hover{color:#8EE3CF}
+.tnum{font-variant-numeric:tabular-nums}
+a:focus-visible,button:focus-visible{outline:2px solid #5CCFB4;outline-offset:2px}
+/* Hover & colour: 150ms */
+.nav,.row,.mi,.pal{transition:background-color var(--t-press) ease}
+.nav:hover{background:rgba(255,255,255,.04);color:#EDF0EF}
+.row:hover{background:rgba(255,255,255,.025)}
+.mi:hover{background:rgba(255,255,255,.06)}
+.pal:hover{background:rgba(255,255,255,.05)}
+.btn{transition:background-color var(--t-press) ease,border-color var(--t-press) ease,scale var(--t-press) var(--ease-out)}
+.btn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+/* Press: small controls scale to .96; wide surfaces (cards, rows) don't. */
+.btn:active,.chip:active,.cta:active{scale:.96}
+/* Cards: raised glass. Lift on hover with a real pointer only. */
+.card{position:relative;background-color:rgba(22,25,24,.62);background-image:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 38%);border:1px solid rgba(255,255,255,.08);border-radius:14px;-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 1px rgba(0,0,0,.3),0 6px 14px -6px rgba(0,0,0,.5),0 18px 36px -18px rgba(0,0,0,.6);transition:transform var(--t-hover) var(--ease-out),box-shadow var(--t-hover) var(--ease-out),border-color var(--t-press) ease,background-color var(--t-press) ease}
+.cta{position:relative;overflow:hidden;transition:transform var(--t-press) var(--ease-out),box-shadow var(--t-hover) var(--ease-out),scale var(--t-press) var(--ease-out)}
+.cta-arrow{transition:transform var(--t-hover) var(--ease-out)}
+.roll-in{display:flex;flex-direction:column;transition:transform 280ms var(--ease-in-out)}
+.cta:focus-visible .roll-in{transform:translateY(-18px)}
+@media (hover:hover) and (pointer:fine){
+.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 2px rgba(0,0,0,.3),0 16px 30px -12px rgba(0,0,0,.6),0 34px 64px -26px rgba(0,0,0,.7)}
+/* keep the hover zone still while the card lifts, so its bottom edge doesn't flicker */
+.card:hover::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+.kpi:hover{color:#EDF0EF;transform:translateY(-5px) scale(1.015);border-color:rgba(255,255,255,.16)}
+.cta:hover{color:#0B1F1A;transform:translateY(-1px);box-shadow:0 0 0 4px rgba(92,207,180,.16),0 10px 28px -10px rgba(92,207,180,.7)}
+.cta:hover .cta-arrow{transform:translateX(3px)}
+.cta:hover .roll-in{transform:translateY(-18px)}
+}
+/* Menus: grow from their trigger (160ms in), fade back quicker (120ms out). Mounted always, inert when closed. */
+.menu{transform-origin:top right;opacity:0;transform:translateY(-4px) scale(.95);visibility:hidden;pointer-events:none;transition:opacity var(--t-menu-out) var(--ease-in),transform var(--t-menu-out) var(--ease-in),visibility 0s linear var(--t-menu-out)}
+.menu.open{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity var(--t-menu-in) var(--ease-out),transform var(--t-menu-in) var(--ease-out),visibility 0s}
+/* Chart view swap (Visibility <-> Share of voice): soft rise + clearing blur, only after a switch. */
+@keyframes swap-in{from{opacity:0;transform:translateY(6px);filter:blur(2px)}to{opacity:1;transform:none;filter:blur(0)}}
+.swap-in{animation:swap-in var(--t-swap) var(--ease-out) both}
+.swap-in-2{animation:swap-in var(--t-swap) var(--ease-out) 60ms both}
+/* Reduced motion: everything off, end states identical. */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition-duration:0ms!important;transition-delay:0ms!important;animation:none!important}.card:hover,.kpi:hover,.cta:hover{transform:none}}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EDF0EF; background: #0F1110; min-height: 100vh; display: flex; flex-wrap: wrap; font-size: 14px; line-height: 20px">
+
+<!-- Sidebar -->
+<aside style="flex: 1 1 232px; box-sizing: border-box; background: #0B0D0C; border-right: 1px solid rgba(255,255,255,.06); padding: 20px 12px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 8px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5CCFB4" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#5CCFB4" stroke="none"/></svg>
+<span style="font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em">Adein</span>
+</div>
+<button aria-label="Collapse sidebar" class="btn" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 8px; color: #87908D; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+</div>
+
+<button class="btn" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; color: #EDF0EF; font: inherit; cursor: pointer; text-align: left">
+<span style="width: 28px; height: 28px; border-radius: 7px; background: #1F2E2A; color: #5CCFB4; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">C</span>
+<span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500">Communal</span><span style="font-size: 12px; line-height: 16px; color: #87908D">Standard plan</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>
+</button>
+
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 10px 8px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Monitor</span>
+<a href="#overview" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; background: rgba(92,207,180,.08); color: #EDF0EF; font-weight: 500; box-shadow: inset 0 0 0 1px rgba(92,207,180,.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5CCFB4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+<a href="#visibility" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Visibility</a>
+<a href="#prompts" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Prompts</a>
+<a href="#competitors" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Competitors</a>
+<a href="#mentions" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>Mentions</a>
+<a href="#sources" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Sources</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 10px 8px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Improve</span>
+<a href="#recommendations" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span style="flex: 1">Recommendations</span><span class="tnum" style="font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 9px; background: #1F2E2A; color: #5CCFB4">2</span></a>
+<a href="#tasks" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Tasks</a>
+<a href="#site-health" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Site health</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 10px 8px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Measure</span>
+<a href="#traffic" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>AI traffic</a>
+</div>
+</nav>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px">
+<a href="#settings" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
+<a href="#upgrade" class="nav" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: #A6AEAB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Upgrade plan</a>
+</div>
+</aside>
+
+<!-- Main -->
+<main style="flex: 999 1 560px; min-width: 0; position: relative; overflow: hidden; box-sizing: border-box">
+
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 20; background: transparent; border: 0; cursor: default"></button>
+</sc-if>
+
+<!-- Wallpaper: dusk dunes + grain -->
+<sc-if value="{{wallpaper}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 1200 2000" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+<defs>
+<radialGradient id="glowTeal" cx="12%" cy="0%" r="55%"><stop offset="0" stop-color="#5CCFB4" stop-opacity="0.13"/><stop offset="1" stop-color="#5CCFB4" stop-opacity="0"/></radialGradient>
+<radialGradient id="glowSand" cx="70%" cy="110%" r="85%"><stop offset="0" stop-color="#D9A86C" stop-opacity="0.09"/><stop offset="0.45" stop-color="#D9A86C" stop-opacity="0.04"/><stop offset="1" stop-color="#D9A86C" stop-opacity="0"/></radialGradient>
+<linearGradient id="duneFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A86C" stop-opacity="0"/><stop offset="0.35" stop-color="#D9A86C" stop-opacity="0.025"/><stop offset="1" stop-color="#D9A86C" stop-opacity="0.045"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs>
+<rect width="1200" height="2000" fill="url(#glowTeal)"/>
+<rect width="1200" height="2000" fill="url(#glowSand)"/>
+<path d="M0 1380 C 240 1310 430 1440 690 1370 S 1060 1290 1200 1340 L1200 2000 L0 2000 Z" fill="url(#duneFade)"/>
+<path d="M0 1560 C 220 1500 520 1610 780 1540 S 1100 1480 1200 1520 L1200 2000 L0 2000 Z" fill="url(#duneFade)"/>
+<path d="M0 1740 C 330 1680 590 1780 880 1720 S 1130 1700 1200 1715 L1200 2000 L0 2000 Z" fill="url(#duneFade)"/>
+<path d="M0 260 C 280 200 520 300 820 240 S 1100 190 1200 220" fill="none" stroke="#5CCFB4" stroke-opacity="0.06" stroke-width="1"/>
+<path d="M0 300 C 300 240 560 340 860 280 S 1120 230 1200 260" fill="none" stroke="#5CCFB4" stroke-opacity="0.04" stroke-width="1"/>
+<rect width="1200" height="2000" filter="url(#grain)" opacity="0.07"/>
+</svg>
+</sc-if>
+
+<div style="position: relative; box-sizing: border-box; padding: 20px 40px 64px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+
+<!-- Header (option B): title row, then the switches people use most -->
+<header style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em">Overview</h1>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 18px; color: #87908D"><span style="width: 7px; height: 7px; border-radius: 4px; background: #6FD6A0; box-shadow: 0 0 0 3px rgba(111,214,160,.15)"></span>Updated 2h ago</span>
+<button aria-label="Notifications, 6 unread" class="btn" style="position: relative; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #EDF0EF; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span style="position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; border-radius: 4px; background: {{accent}}; box-shadow: 0 0 0 2px #151817"></span></button>
+<sc-if value="{{hasRecs}}" hint-placeholder-val="{{ true }}">
+<a href="#recommendations" class="cta" aria-label="{{ctaAria}}" style="height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px; background: {{accent}}; color: #0B1F1A; font-size: 13px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.35)"><span class="tnum" style="min-width: 18px; height: 18px; border-radius: 9px; background: rgba(11,31,26,.16); display: flex; align-items: center; justify-content: center; font-size: 11px">{{recCount}}</span><span style="display: block; height: 18px; line-height: 18px; overflow: hidden"><span class="roll-in"><span style="height: 18px">{{restLabel}}</span><span class="tnum" aria-hidden="true" style="height: 18px">{{rollLabel}}</span></span></span><svg class="cta-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</sc-if>
+<sc-if value="{{caughtUp}}" hint-placeholder-val="{{ false }}">
+<span style="height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); box-sizing: border-box; color: #A6AEAB; font-size: 13px; font-weight: 500"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6FD6A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>All caught up</span>
+</sc-if>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div role="group" aria-label="Date range" style="display: flex; padding: 3px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 10px">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+<button class="chip" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="height: 28px; padding: 0 12px; background: {{r.bg}}; box-shadow: {{r.ring}}; transition: background-color var(--t-press) ease, color var(--t-press) ease, box-shadow var(--t-press) ease, scale var(--t-press) var(--ease-out); border: 0; border-radius: 7px; color: {{r.color}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{r.name}}</button>
+</sc-for>
+</div>
+<span style="width: 1px; height: 20px; background: rgba(255,255,255,.1)"></span>
+<div role="group" aria-label="Engines" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{engines}}" as="e" hint-placeholder-count="5">
+<button class="chip" aria-pressed="{{e.on}}" onClick="{{e.pick}}" style="transition: background-color var(--t-press) ease, color var(--t-press) ease, box-shadow var(--t-press) ease, scale var(--t-press) var(--ease-out); height: 32px; padding: 0 12px; background: {{e.bg}}; box-shadow: {{e.ring}}; border: 0; border-radius: 16px; color: {{e.color}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{e.name}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="position: relative">
+<button class="btn" aria-expanded="{{oTopic}}" onClick="{{tTopic}}" style="height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer"><span style="color: #87908D">Topic</span>All<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<div role="menu" class="{{topicMenu.cls}}" aria-hidden="{{topicMenu.hidden}}" style="position: absolute; top: 44px; right: 0; z-index: 30; width: 220px; padding: 6px; background: rgba(24,28,27,.97); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; box-shadow: 0 24px 60px -16px rgba(0,0,0,.7)">
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: rgba(92,207,180,.08); border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left"><span style="flex: 1">All topics</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CCFB4" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer; text-align: left">Acne cleansers</button>
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer; text-align: left">Sunscreen</button>
+<div style="height: 1px; margin: 6px 4px; background: rgba(255,255,255,.07)"></div>
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #A6AEAB; font: inherit; font-size: 13px; cursor: pointer; text-align: left">Manage topics…</button>
+</div>
+</div>
+<button class="btn" onClick="{{toggleCmp}}" aria-pressed="{{cmp}}" style="height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer">vs previous<span style="width: 28px; height: 16px; border-radius: 8px; background: {{cmpTrack}}; position: relative; transition: background .15s ease"><span style="position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 6px; background: #0F1110; transform: translateX({{cmpKnob}}); transition: transform 200ms var(--ease-in-out)"></span></span></button>
+<div style="position: relative">
+<button class="btn" aria-label="More actions" aria-expanded="{{oMore}}" onClick="{{tMore}}" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #A6AEAB; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+<div role="menu" class="{{moreMenu.cls}}" aria-hidden="{{moreMenu.hidden}}" style="position: absolute; top: 44px; right: 0; z-index: 30; width: 220px; padding: 6px; background: rgba(24,28,27,.97); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; box-shadow: 0 24px 60px -16px rgba(0,0,0,.7)">
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>Run a fresh check</button>
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Export this view</button>
+<button class="mi" onClick="{{closeAll}}" style="width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: #EDF0EF; font: inherit; font-size: 13px; cursor: pointer; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Custom date range…</button>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<!-- ───────── Performance ───────── -->
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Performance</h2><span style="flex: 1; height: 1px; background: rgba(255,255,255,.06)"></span></div>
+
+<section aria-label="Key metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<a href="#trend" class="card kpi" onClick="{{pickVis}}" title="Share of tracked prompts that mention Communal. Click to chart it." style="background-color: {{visTile.bg}}; border-color: {{visTile.border}}; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 18px; color: #EDF0EF">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 500; color: #D3D9D7">Visibility</span><span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; color: #A6AEAB"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></span>
+<span class="tnum" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em">34.2%</span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-bottom: 3px; font-size: 12px; line-height: 16px"><span style="padding: 1px 6px; border-radius: 5px; background: rgba(111,214,160,.12); color: #6FD6A0; font-weight: 500; white-space: nowrap">▲ 4.1 pts</span><span style="color: #87908D; white-space: nowrap">vs 30.1%</span></span></span>
+</a>
+<a href="#competitors" class="card kpi" title="Your average place in an AI answer when you are mentioned. Lower is better." style="display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 18px; color: #EDF0EF">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 500; color: #D3D9D7">Average position</span><span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; color: #A6AEAB"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-6h5v6M9.5 21V9h5v12M15 21v-9h5v9"/></svg></span></span>
+<span class="tnum" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em">2.8</span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-bottom: 3px; font-size: 12px; line-height: 16px"><span style="padding: 1px 6px; border-radius: 5px; background: rgba(111,214,160,.12); color: #6FD6A0; font-weight: 500; white-space: nowrap">▲ 0.4 better</span><span style="color: #87908D; white-space: nowrap">vs 3.2</span></span></span>
+</a>
+<a href="#trend" class="card kpi" onClick="{{pickSov}}" title="Your mentions as a share of all mentions across 5 tracked brands. Click to chart it." style="background-color: {{sovTile.bg}}; border-color: {{sovTile.border}}; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 18px; color: #EDF0EF">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 500; color: #D3D9D7">Share of voice</span><span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; color: #A6AEAB"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span></span>
+<span class="tnum" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em">18.6%</span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-bottom: 3px; font-size: 12px; line-height: 16px"><span style="padding: 1px 6px; border-radius: 5px; background: rgba(111,214,160,.12); color: #6FD6A0; font-weight: 500; white-space: nowrap">▲ 1.2 pts</span><span style="color: #87908D; white-space: nowrap">vs 17.4%</span></span></span>
+</a>
+<a href="#sources" class="card kpi" title="AI answers that link to your own site" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 18px; color: #EDF0EF">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 500; color: #D3D9D7">Owned citations</span><span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; color: #A6AEAB"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span></span>
+<span class="tnum" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em">46</span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-bottom: 3px; font-size: 12px; line-height: 16px"><span style="padding: 1px 6px; border-radius: 5px; background: rgba(111,214,160,.12); color: #6FD6A0; font-weight: 500; white-space: nowrap">▲ 9</span><span style="color: #87908D; white-space: nowrap">vs 37</span></span></span>
+</a>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section id="trend" class="card" style="flex: 2 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">{{chartTitle}}</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">{{chartSub}}</p>
+</div>
+<div role="group" aria-label="Metric" style="display: flex; gap: 2px; padding: 3px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.07); border-radius: 9px">
+<sc-for list="{{metrics}}" as="mt" hint-placeholder-count="2">
+<button class="chip" aria-pressed="{{mt.on}}" onClick="{{mt.pick}}" style="height: 26px; padding: 0 10px; background: {{mt.bg}}; box-shadow: {{mt.ring}}; border: 0; border-radius: 6px; color: {{mt.color}}; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color var(--t-press) ease, color var(--t-press) ease, box-shadow var(--t-press) ease, scale var(--t-press) var(--ease-out)">{{mt.name}}</button>
+</sc-for>
+</div>
+</div>
+
+<!-- Visibility: lines -->
+<sc-if value="{{isVis}}" hint-placeholder-val="{{ true }}">
+<div class="{{swapCls}}" onMouseLeave="{{chartLeave}}" style="position: relative; height: 232px">
+<svg style="position: absolute; inset: 0" width="100%" height="232" viewBox="0 0 720 232" preserveAspectRatio="none" role="img" aria-label="Line chart: Communal visibility rose from 26% to 34% over 28 days and moved from 4th to 3rd. Minimalist leads near 51%, Dot and Key near 41%, Plum near 29%, Mama Earth near 21%.">
+<defs><linearGradient id="youFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{accent}}" stop-opacity="0.16"/><stop offset="1" stop-color="{{accent}}" stop-opacity="0"/></linearGradient></defs>
+<g stroke="rgba(255,255,255,.06)" stroke-width="1">
+<line x1="40" y1="20" x2="712" y2="20" vector-effect="non-scaling-stroke"/><line x1="40" y1="80" x2="712" y2="80" vector-effect="non-scaling-stroke"/><line x1="40" y1="140" x2="712" y2="140" vector-effect="non-scaling-stroke"/><line x1="40" y1="200" x2="712" y2="200" vector-effect="non-scaling-stroke"/>
+</g>
+<g fill="#87908D" font-size="11" font-family="Inter, sans-serif">
+<text x="0" y="24">60%</text><text x="0" y="84">40%</text><text x="0" y="144">20%</text><text x="8" y="204">0%</text>
+<text x="40" y="226">15 Oct</text><text x="291" y="226">25 Oct</text><text x="542" y="226">4 Nov</text><text x="672" y="226">11 Nov</text>
+</g>
+<path d="M40 122 L124 119 L207 113 L291 116 L375 110 L459 107 L542 101 L626 104 L710 98 L710 200 L40 200 Z" fill="url(#youFill)" fill-opacity="{{ls.you.o}}"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M40 56 L124 59 L207 53 L291 50 L375 53 L459 47 L542 50 L626 44 L710 47" stroke="#8FA6BD" stroke-opacity="{{ls.min.o}}" stroke-width="{{ls.min.w}}" vector-effect="non-scaling-stroke" style="transition: stroke-opacity var(--t-press) ease"/>
+<path d="M40 86 L124 83 L207 89 L291 86 L375 80 L459 83 L542 77 L626 80 L710 77" stroke="#A99CCB" stroke-opacity="{{ls.dk.o}}" stroke-width="{{ls.dk.w}}" vector-effect="non-scaling-stroke" style="transition: stroke-opacity var(--t-press) ease"/>
+<path d="M40 110 L124 113 L207 107 L291 110 L375 113 L459 110 L542 116 L626 113 L710 113" stroke="#C48FA6" stroke-opacity="{{ls.plum.o}}" stroke-width="{{ls.plum.w}}" vector-effect="non-scaling-stroke" style="transition: stroke-opacity var(--t-press) ease"/>
+<path d="M40 134 L124 131 L207 134 L291 128 L375 131 L459 134 L542 131 L626 134 L710 137" stroke="#BFA67E" stroke-opacity="{{ls.mama.o}}" stroke-width="{{ls.mama.w}}" vector-effect="non-scaling-stroke" style="transition: stroke-opacity var(--t-press) ease"/>
+<path d="M40 122 L124 119 L207 113 L291 116 L375 110 L459 107 L542 101 L626 104 L710 98" stroke="{{accent}}" stroke-opacity="{{ls.you.o}}" stroke-width="{{ls.you.w}}" vector-effect="non-scaling-stroke" style="transition: stroke-opacity var(--t-press) ease"/>
+</g>
+<circle cx="710" cy="98" r="3.5" fill="{{accent}}" fill-opacity="{{ls.you.o}}" stroke="#151817" stroke-width="1.5"/>
+</svg>
+<sc-if value="{{hasHover}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; transform: translateX({{hov.left}}); transition: transform var(--t-move) var(--ease-out)"><div style="position: absolute; left: 0; top: 8%; bottom: 14%; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.22) 45%, rgba(255,255,255,0))"></div></div>
+<div style="position: absolute; inset: 0; pointer-events: none; transform: translate({{hov.left}}, {{hov.top}}); transition: transform var(--t-move) var(--ease-out)">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; background: {{hov.color}}; box-shadow: 0 0 0 5px {{hov.halo}}; transition: background-color var(--t-press) ease"></div>
+<div class="tnum" style="position: absolute; left: 0; top: 0; transform: translate({{hov.shift}}, -170%); display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: {{hov.bg}}; box-shadow: inset 0 0 0 1px {{hov.ring}}; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #EDF0EF; font-size: 12px; line-height: 16px; white-space: nowrap; transition: transform var(--t-move) var(--ease-out), background-color var(--t-press) ease"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{hov.color}}"></span><span style="font-weight: 500">{{hov.name}}</span><span style="font-weight: 600">{{hov.value}}</span><span style="color: #A6AEAB">{{hov.rank}}</span><span style="color: #87908D">{{hov.date}}</span></div>
+</div>
+</sc-if>
+<div onMouseMove="{{chartMove}}" style="position: absolute; inset: 0"></div>
+</div>
+<div class="{{swapCls2}}" style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; line-height: 16px; color: #A6AEAB" onMouseLeave="{{chartLeave}}">
+<sc-for list="{{legend}}" as="lg" hint-placeholder-count="5">
+<span onMouseEnter="{{lg.enter}}" style="display: flex; align-items: center; gap: 6px; color: {{lg.text}}; font-weight: {{lg.weight}}; cursor: default; transition: color var(--t-press) ease"><span style="width: 14px; height: 3px; border-radius: 2px; background: {{lg.color}}"></span>{{lg.name}}</span>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- Share of voice: donut + ranked shares -->
+<sc-if value="{{isSov}}" hint-placeholder-val="{{ false }}">
+<div class="{{swapCls}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 32px; min-height: 232px">
+<div style="position: relative; width: 200px; height: 200px; flex: none; margin: 0 auto">
+<svg width="200" height="200" viewBox="0 0 180 180" role="img" aria-label="Donut chart: Communal holds 18.6% of mentions; Minimalist 27.9%, Dot and Key 22.4%, Plum 15.8%, Mama Earth 11.5%, others 3.8%.">
+<g fill="none" transform="rotate(-90 90 90)">
+<circle cx="90" cy="90" r="70" stroke="rgba(255,255,255,.04)" stroke-width="18"/>
+<circle cx="90" cy="90" r="70" stroke="#8FA6BD" stroke-width="16" stroke-dasharray="120.71 439.82" stroke-dashoffset="-81.81"/>
+<circle cx="90" cy="90" r="70" stroke="#A99CCB" stroke-width="16" stroke-dasharray="96.52 439.82" stroke-dashoffset="-204.52"/>
+<circle cx="90" cy="90" r="70" stroke="#C48FA6" stroke-width="16" stroke-dasharray="67.49 439.82" stroke-dashoffset="-303.04"/>
+<circle cx="90" cy="90" r="70" stroke="#BFA67E" stroke-width="16" stroke-dasharray="48.58 439.82" stroke-dashoffset="-372.53"/>
+<circle cx="90" cy="90" r="70" stroke="#3E4643" stroke-width="16" stroke-dasharray="14.71 439.82" stroke-dashoffset="-423.11"/>
+<circle cx="90" cy="90" r="70" stroke="{{accent}}" stroke-width="22" stroke-dasharray="79.81 439.82" stroke-dashoffset="0"/>
+</g>
+</svg>
+<div class="tnum" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none">
+<span style="font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em">18.6%</span>
+<span style="font-size: 12px; line-height: 16px; color: #5CCFB4; font-weight: 500">is yours</span>
+</div>
+</div>
+<div class="tnum" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; font-size: 13px; line-height: 18px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 10px 8px; font-size: 12px; line-height: 16px; color: #87908D; border-bottom: 1px solid rgba(255,255,255,.06)"><span style="flex: 1">Brand</span><span style="width: 52px; text-align: right">Share</span><span style="width: 52px; text-align: right">Change</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #8FA6BD; flex: none"></span><span style="flex: 1">Minimalist</span><span style="width: 52px; text-align: right">27.9%</span><span style="width: 52px; text-align: right; color: #6FD6A0">▲ 0.6</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #A99CCB; flex: none"></span><span style="flex: 1">Dot &amp; Key</span><span style="width: 52px; text-align: right">22.4%</span><span style="width: 52px; text-align: right; color: #FF9F43">▼ 0.3</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px; border-radius: 8px; background: rgba(92,207,180,.09); box-shadow: inset 0 0 0 1px rgba(92,207,180,.2); font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{accent}}; flex: none"></span><span style="flex: 1">Communal <span style="margin-left: 4px; font-size: 11px; font-weight: 500; color: #5CCFB4">You</span></span><span style="width: 52px; text-align: right">18.6%</span><span style="width: 52px; text-align: right; color: #6FD6A0">▲ 1.2</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #C48FA6; flex: none"></span><span style="flex: 1">Plum</span><span style="width: 52px; text-align: right">15.8%</span><span style="width: 52px; text-align: right; color: #FF9F43">▼ 0.9</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #BFA67E; flex: none"></span><span style="flex: 1">Mama Earth</span><span style="width: 52px; text-align: right">11.5%</span><span style="width: 52px; text-align: right; color: #FF9F43">▼ 0.6</span></div>
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px; color: #87908D"><span style="width: 8px; height: 8px; border-radius: 4px; background: #3E4643; flex: none"></span><span style="flex: 1">Other brands</span><span style="width: 52px; text-align: right">3.8%</span><span style="width: 52px; text-align: right">—</span></div>
+</div>
+</div>
+</sc-if>
+</section>
+
+<section class="card" style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">By engine</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">Your visibility · checked daily</p>
+</div>
+<a href="#visibility" style="font-size: 13px; line-height: 18px; font-weight: 500">Details</a>
+</div>
+<div class="tnum" style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #A6AEAB">Pe</span><span style="flex: 1; font-weight: 500">Perplexity</span><span style="font-weight: 600">41%</span><span style="width: 44px; text-align: right; font-size: 12px; color: #6FD6A0">▲ 6.0</span></div>
+<div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 41%; height: 6px; border-radius: 3px; background: {{accent}}"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #A6AEAB">Ch</span><span style="flex: 1; font-weight: 500">ChatGPT</span><span style="font-weight: 600">38%</span><span style="width: 44px; text-align: right; font-size: 12px; color: #6FD6A0">▲ 5.0</span></div>
+<div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 38%; height: 6px; border-radius: 3px; background: {{accent}}"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #A6AEAB">Ge</span><span style="flex: 1; font-weight: 500">Gemini</span><span style="font-weight: 600">31%</span><span style="width: 44px; text-align: right; font-size: 12px; color: #6FD6A0">▲ 3.0</span></div>
+<div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 31%; height: 6px; border-radius: 3px; background: {{accent}}"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #A6AEAB">Cl</span><span style="flex: 1; font-weight: 500; display: flex; align-items: center; gap: 8px">Claude<span style="font-size: 11px; line-height: 18px; font-weight: 500; padding: 0 6px; border-radius: 5px; background: rgba(255,159,67,.14); color: #FF9F43">Dropping</span></span><span style="font-weight: 600">27%</span><span style="width: 44px; text-align: right; font-size: 12px; color: #FF9F43">▼ 1.0</span></div>
+<div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 27%; height: 6px; border-radius: 3px; background: {{accent}}"></div></div>
+</div>
+</div>
+<div style="margin: auto 0 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; color: #87908D"><span title="Change in points vs the previous 28 days. Every prompt is re-run weekly.">Change vs previous 28 days</span><a href="#visibility" style="font-weight: 500; color: #FF9F43">Why is Claude down?</a></div>
+</section>
+</div>
+</div>
+
+<!-- ───────── Competition ───────── -->
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Competition</h2><span style="flex: 1; height: 1px; background: rgba(255,255,255,.06)"></span></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section class="card" style="flex: 2 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 0 8px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 0 24px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">Where you stand</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">You rank 3rd of 5 tracked brands</p>
+</div>
+<a href="#competitors" style="font-size: 13px; line-height: 18px; font-weight: 500">All competitors</a>
+</div>
+<div style="overflow-x: auto">
+<table class="tnum" style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; line-height: 18px">
+<thead>
+<tr style="color: #87908D; font-size: 12px; line-height: 16px; text-align: left">
+<th scope="col" style="font-weight: 500; padding: 8px 8px 8px 24px; width: 32px; border-bottom: 1px solid rgba(255,255,255,.06)">#</th>
+<th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(255,255,255,.06)">Brand</th>
+<th scope="col" aria-sort="descending" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(255,255,255,.06); width: 34%"><button style="background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: #EDF0EF; cursor: pointer">Visibility ↓</button></th>
+<th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right">Share of voice</th>
+<th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right">Avg. position</th>
+<th scope="col" style="font-weight: 500; padding: 8px 24px 8px 8px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="row">
+<td style="height: 48px; padding: 0 8px 0 24px; color: #87908D; border-bottom: 1px solid rgba(255,255,255,.045)">1</td>
+<td style="padding: 0 8px; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,.045)">Minimalist</td>
+<td style="padding: 0 8px; border-bottom: 1px solid rgba(255,255,255,.045)"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 51%; height: 6px; border-radius: 3px; background: #5E6764"></div></div><span style="width: 36px; text-align: right">51%</span></div></td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">27.9%</td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">1.9</td>
+<td style="padding: 0 24px 0 8px; text-align: right; color: #6FD6A0; border-bottom: 1px solid rgba(255,255,255,.045)">▲ 1.0</td>
+</tr>
+<tr class="row">
+<td style="height: 48px; padding: 0 8px 0 24px; color: #87908D; border-bottom: 1px solid rgba(255,255,255,.045)">2</td>
+<td style="padding: 0 8px; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,.045)">Dot &amp; Key</td>
+<td style="padding: 0 8px; border-bottom: 1px solid rgba(255,255,255,.045)"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 41%; height: 6px; border-radius: 3px; background: #5E6764"></div></div><span style="width: 36px; text-align: right">41%</span></div></td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">22.4%</td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">2.4</td>
+<td style="padding: 0 24px 0 8px; text-align: right; color: #6FD6A0; border-bottom: 1px solid rgba(255,255,255,.045)">▲ 0.6</td>
+</tr>
+<tr style="background: rgba(92,207,180,.07)">
+<td style="height: 48px; padding: 0 8px 0 24px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.045)">3</td>
+<td style="padding: 0 8px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.045)">Communal <span style="margin-left: 6px; font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 6px; border-radius: 4px; background: #1F2E2A; color: #5CCFB4">You</span></td>
+<td style="padding: 0 8px; border-bottom: 1px solid rgba(255,255,255,.045)"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 34%; height: 6px; border-radius: 3px; background: {{accent}}"></div></div><span style="width: 36px; text-align: right; font-weight: 600">34%</span></div></td>
+<td style="padding: 0 8px; text-align: right; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.045)">18.6%</td>
+<td style="padding: 0 8px; text-align: right; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.045)">2.8</td>
+<td style="padding: 0 24px 0 8px; text-align: right; color: #6FD6A0; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,.045)">▲ 4.1</td>
+</tr>
+<tr class="row">
+<td style="height: 48px; padding: 0 8px 0 24px; color: #87908D; border-bottom: 1px solid rgba(255,255,255,.045)">4</td>
+<td style="padding: 0 8px; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,.045)">Plum</td>
+<td style="padding: 0 8px; border-bottom: 1px solid rgba(255,255,255,.045)"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 29%; height: 6px; border-radius: 3px; background: #5E6764"></div></div><span style="width: 36px; text-align: right">29%</span></div></td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">15.8%</td>
+<td style="padding: 0 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.045)">3.1</td>
+<td style="padding: 0 24px 0 8px; text-align: right; color: #FF9F43; border-bottom: 1px solid rgba(255,255,255,.045)">▼ 0.8</td>
+</tr>
+<tr class="row">
+<td style="height: 48px; padding: 0 8px 0 24px; color: #87908D">5</td>
+<td style="padding: 0 8px; font-weight: 500">Mama Earth</td>
+<td style="padding: 0 8px"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.06)"><div style="width: 21%; height: 6px; border-radius: 3px; background: #5E6764"></div></div><span style="width: 36px; text-align: right">21%</span></div></td>
+<td style="padding: 0 8px; text-align: right">11.5%</td>
+<td style="padding: 0 8px; text-align: right">3.6</td>
+<td style="padding: 0 24px 0 8px; text-align: right; color: #FF9F43">▼ 1.2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="card" style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 24px 24px 8px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">Citation gaps</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">Cited for competitors, not you</p>
+</div>
+<a href="#sources" style="font-size: 13px; line-height: 18px; font-weight: 500">All sources</a>
+</div>
+<div class="tnum" style="display: flex; flex-direction: column; font-size: 13px; line-height: 18px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #87908D; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06)"><span>Domain</span><span>Citations</span></div>
+<a href="#sources" class="row" style="height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 7px; color: #EDF0EF"><span style="display: flex; gap: 10px"><span style="flex: 1">reddit.com</span><span style="color: #A6AEAB">128</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M9 6l6 6-6 6"/></svg></span><span style="height: 3px; border-radius: 2px; background: rgba(255,255,255,.06)"><span style="display: block; width: 100%; height: 3px; border-radius: 2px; background: {{signal}}; opacity: .8"></span></span></a>
+<a href="#sources" class="row" style="height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 7px; color: #EDF0EF"><span style="display: flex; gap: 10px"><span style="flex: 1">nykaa.com</span><span style="color: #A6AEAB">96</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M9 6l6 6-6 6"/></svg></span><span style="height: 3px; border-radius: 2px; background: rgba(255,255,255,.06)"><span style="display: block; width: 75%; height: 3px; border-radius: 2px; background: {{signal}}; opacity: .8"></span></span></a>
+<a href="#sources" class="row" style="height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 7px; color: #EDF0EF"><span style="display: flex; gap: 10px"><span style="flex: 1">youtube.com</span><span style="color: #A6AEAB">74</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M9 6l6 6-6 6"/></svg></span><span style="height: 3px; border-radius: 2px; background: rgba(255,255,255,.06)"><span style="display: block; width: 58%; height: 3px; border-radius: 2px; background: {{signal}}; opacity: .8"></span></span></a>
+<a href="#sources" class="row" style="height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 7px; color: #EDF0EF"><span style="display: flex; gap: 10px"><span style="flex: 1">femina.in</span><span style="color: #A6AEAB">41</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M9 6l6 6-6 6"/></svg></span><span style="height: 3px; border-radius: 2px; background: rgba(255,255,255,.06)"><span style="display: block; width: 32%; height: 3px; border-radius: 2px; background: {{signal}}; opacity: .8"></span></span></a>
+<a href="#sources" class="row" style="height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 7px; color: #EDF0EF"><span style="display: flex; gap: 10px"><span style="flex: 1">vogue.in</span><span style="color: #A6AEAB">33</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px"><path d="M9 6l6 6-6 6"/></svg></span><span style="height: 3px; border-radius: 2px; background: rgba(255,255,255,.06)"><span style="display: block; width: 26%; height: 3px; border-radius: 2px; background: {{signal}}; opacity: .8"></span></span></a>
+</div>
+</section>
+</div>
+</div>
+
+<!-- ───────── Next steps ───────── -->
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Next steps</h2><span style="flex: 1; height: 1px; background: rgba(255,255,255,.06)"></span></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<section class="card" style="flex: 2 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 24px 8px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">Recommended</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">By expected impact</p>
+</div>
+<a href="#recommendations" style="font-size: 13px; line-height: 18px; font-weight: 500">All recommendations</a>
+</div>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-weight: 500">Improve the niacinamide face wash page for acne cleanser questions</span>
+<span style="font-size: 12px; line-height: 16px; color: #87908D">/products/glow-enhancing-niacinamide-face-wash · Content</span>
+</div>
+<span style="width: 96px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 500; border-radius: 6px; background: rgba(255,159,67,.14); color: #FF9F43">High impact</span>
+<a href="#recommendations" class="btn" style="width: 76px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; color: #EDF0EF; font-size: 13px; font-weight: 500">Review</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-weight: 500">Improve the SPF 50 sunscreen page for sunscreen questions</span>
+<span style="font-size: 12px; line-height: 16px; color: #87908D">/products/sunscreen-spf-50 · Content</span>
+</div>
+<span style="width: 96px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 500; border-radius: 6px; background: rgba(255,255,255,.06); color: #A6AEAB">Medium impact</span>
+<a href="#recommendations" class="btn" style="width: 76px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; color: #EDF0EF; font-size: 13px; font-weight: 500">Review</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-weight: 500">Review new prompt suggestions</span>
+<span style="font-size: 12px; line-height: 16px; color: #87908D">New suggestions · Prompts</span>
+</div>
+<span style="width: 96px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 500; border-radius: 6px; background: rgba(255,255,255,.06); color: #A6AEAB">Setup</span>
+<a href="#prompts" class="btn" style="width: 76px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; color: #EDF0EF; font-size: 13px; font-weight: 500">Review</a>
+</div>
+</div>
+</section>
+
+<section class="card" style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600">Activity</h3>
+<p style="margin: 0; font-size: 13px; line-height: 18px; color: #87908D">Latest updates</p>
+</div>
+<a href="#notifications" style="font-size: 13px; line-height: 18px; font-weight: 500">View all</a>
+</div>
+<ol style="list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-direction: column; gap: 0; position: relative">
+<li style="display: flex; gap: 12px; padding-bottom: 16px"><span style="margin-top: 6px; width: 8px; height: 8px; border-radius: 4px; background: {{accent}}; box-shadow: 0 0 0 3px rgba(92,207,180,.15); flex: none"></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>Weekly prompt refresh finished</span><span style="font-size: 12px; line-height: 16px; color: #87908D">All 4 engines · today</span></div></li>
+<li style="display: flex; gap: 12px; padding-bottom: 16px"><span style="margin-top: 6px; width: 8px; height: 8px; border-radius: 4px; background: #4A5350; flex: none"></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>New prompt suggestions to review</span><span style="font-size: 12px; line-height: 16px; color: #87908D">2 days ago</span></div></li>
+<li style="display: flex; gap: 12px; padding-bottom: 16px"><span style="margin-top: 6px; width: 8px; height: 8px; border-radius: 4px; background: #4A5350; flex: none"></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>2 new content recommendations</span><span style="font-size: 12px; line-height: 16px; color: #87908D">9 days ago</span></div></li>
+<li style="display: flex; gap: 12px"><span style="margin-top: 6px; width: 8px; height: 8px; border-radius: 4px; background: #4A5350; flex: none"></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span>Goal set to Citation building</span><span style="font-size: 12px; line-height: 16px; color: #87908D">12 days ago</span></div></li>
+</ol>
+</section>
+</div>
+</div>
+
+</div>
+</div>
+</main>
+
+<!-- ⌘K command palette -->
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; box-sizing: border-box">
+<button aria-label="Close command palette" onClick="{{closePalette}}" style="position: absolute; inset: 0; background: rgba(6,8,7,.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 0; cursor: default"></button>
+<div role="dialog" aria-label="Command palette" style="position: relative; width: 100%; max-width: 600px; background: rgba(24,28,27,.86); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden">
+<label style="display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 56px; border-bottom: 1px solid rgba(255,255,255,.07)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</span>
+<input placeholder="Search pages, prompts, brands, actions…" onKeyDown="{{onKey}}" style="flex: 1; height: 54px; background: transparent; border: 0; outline: none; color: #EDF0EF; font: inherit; font-size: 16px">
+<kbd style="font: inherit; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); color: #A6AEAB">esc</kbd>
+</label>
+<div style="padding: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto">
+<span style="padding: 8px 10px 4px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Actions</span>
+<a href="#recommendations" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; background: rgba(92,207,180,.09); box-shadow: inset 0 0 0 1px rgba(92,207,180,.16); color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5CCFB4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span style="flex: 1">Start top recommendation</span><kbd style="font: inherit; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 4px; background: rgba(255,255,255,.06); color: #A6AEAB">↵</kbd></a>
+<a href="#run" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg><span style="flex: 1">Run a fresh check</span></a>
+<a href="#competitors" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span style="flex: 1">Add a competitor</span></a>
+<a href="#export" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span style="flex: 1">Export this view</span></a>
+<span style="padding: 12px 10px 4px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #87908D">Jump to</span>
+<a href="#visibility" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span style="flex: 1">Visibility</span><span style="font-size: 12px; color: #87908D">G then V</span></a>
+<a href="#competitors" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span style="flex: 1">Competitors</span><span style="font-size: 12px; color: #87908D">G then C</span></a>
+<a href="#sources" class="pal" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #EDF0EF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#87908D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span style="flex: 1">Sources</span><span style="font-size: 12px; color: #87908D">G then S</span></a>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; line-height: 16px; color: #87908D">
+<span>↑↓ to move</span><span>↵ to open</span><span style="margin-left: auto">esc to close</span>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5CCFB4","options":["#5CCFB4","#7FB2F0","#B9A4F2","#E8B86B"]},"signal":{"editor":"color","default":"#FF9F43","options":["#FF9F43","#E8B872","#F5B83D","#F7A872"]},"wallpaper":{"editor":"boolean","default":true},"recScenario":{"editor":"enum","default":"Two recommendations","options":["Two recommendations","One recommendation","All caught up"]},"$preview":{"width":1440,"height":2060}}'>
+class Component extends DCLogic {
+renderVals() {
+const open = !!(this.state && this.state.open);
+const s = this.state || {};
+const m = s.menu || '';
+const t = (id) => () => this.setState({ menu: m === id ? '' : id });
+const eng = s.eng || 'All engines';
+const range = s.range || '28 days';
+const cmp = s.cmp !== false;
+// Dummy recommendations data — in the product this comes from the API.
+const scenario = this.props.recScenario ?? 'Two recommendations';
+const all = [
+{ page: 'niacinamide face wash', gain: null },
+{ page: 'SPF 50 sunscreen', gain: null }
+];
+let recs = all;
+if (scenario === 'One recommendation') recs = [all[0]];
+if (scenario === 'All caught up') recs = [];
+const n = recs.length;
+const hasGain = n > 0 && recs.every((r) => typeof r.gain === 'number');
+const total = recs.reduce((a, r) => a + (r.gain || 0), 0);
+let rollLabel = '';
+if (hasGain) rollLabel = 'Gain ~' + Math.round(total) + ' pts visibility';
+else if (n === 1) rollLabel = 'Fix ' + recs[0].page.split(' ').slice(-2).join(' ') + ' page';
+else if (n > 1) rollLabel = 'Fix ' + n + ' pages';
+// Chart data (sample). y = position in the 720x232 chart; value = visibility %.
+const X = [5.56, 17.22, 28.75, 40.42, 52.08, 63.75, 75.28, 86.94, 98.61];
+const DATES = ['15 Oct', '18 Oct', '22 Oct', '25 Oct', '28 Oct', '1 Nov', '4 Nov', '8 Nov', '11 Nov'];
+const accentC = this.props.accent ?? '#5CCFB4';
+const BR = [
+{ id: 'you', name: 'You', color: accentC, y: [122, 119, 113, 116, 110, 107, 101, 104, 98] },
+{ id: 'min', name: 'Minimalist', color: '#8FA6BD', y: [56, 59, 53, 50, 53, 47, 50, 44, 47] },
+{ id: 'dk', name: 'Dot & Key', color: '#A99CCB', y: [86, 83, 89, 86, 80, 83, 77, 80, 77] },
+{ id: 'plum', name: 'Plum', color: '#C48FA6', y: [110, 113, 107, 110, 113, 110, 116, 113, 113] },
+{ id: 'mama', name: 'Mama Earth', color: '#BFA67E', y: [134, 131, 134, 128, 131, 134, 131, 134, 137] }
+];
+const val = (b, i) => Math.round((200 - b.y[i]) / 3);
+const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
+const rankOf = (b, i) => ORD[BR.map((x) => val(x, i)).sort((p, q) => q - p).indexOf(val(b, i))];
+const hi = (typeof s.hov === 'number') ? s.hov : null;
+const focus = s.brand || null;
+const hb = BR.find((b) => b.id === (focus || 'you'));
+const hpI = hi === null ? 8 : hi;
+const ls = {};
+BR.forEach((b) => {
+const isYou = b.id === 'you';
+ls[b.id] = {
+o: focus ? (b.id === focus ? 1 : 0.22) : (isYou ? 1 : 0.85),
+w: focus === b.id ? (isYou ? 3 : 2.5) : (isYou ? 2.5 : 1.75)
+};
+});
+const youHov = hb.id === 'you';
+const metric = s.metric || 'vis';
+const teal = { bg: 'rgba(92,207,180,.13)', ring: 'inset 0 0 0 1px rgba(92,207,180,.32)', color: '#EDF0EF' };
+const off = { bg: 'transparent', ring: 'none', color: '#A6AEAB' };
+const tile = (on) => on ? { bg: 'rgba(92,207,180,.09)', border: 'rgba(92,207,180,.35)' } : { bg: 'rgba(22,25,24,.62)', border: 'rgba(255,255,255,.08)' };
+const fmtGain = (r) => (r && typeof r.gain === 'number') ? '+' + r.gain.toFixed(1) + ' pts' : '';
+return {
+hasHover: hi !== null,
+chartLeave: () => this.setState({ hov: null, brand: null }),
+chartMove: (e) => {
+const r = e.currentTarget.getBoundingClientRect();
+const fx = (e.clientX - r.left) / r.width * 100;
+const fy = (e.clientY - r.top) / r.height * 100;
+let i = 0;
+X.forEach((x, k) => { if (Math.abs(x - fx) < Math.abs(X[i] - fx)) i = k; });
+let best = BR[0];
+BR.forEach((b) => { if (Math.abs(b.y[i] / 2.32 - fy) < Math.abs(best.y[i] / 2.32 - fy)) best = b; });
+if (i !== s.hov || best.id !== s.brand) this.setState({ hov: i, brand: best.id });
+},
+ls: ls,
+legend: BR.map((b) => ({
+name: b.id === 'you' ? 'Communal (you)' : b.name,
+color: b.color,
+text: focus === b.id || (!focus && b.id === 'you') ? '#EDF0EF' : '#A6AEAB',
+weight: b.id === 'you' || focus === b.id ? 500 : 400,
+enter: () => this.setState({ brand: b.id, hov: null })
+})),
+hov: {
+left: X[hpI] + '%',
+top: (hb.y[hpI] / 2.32).toFixed(1) + '%',
+shift: hpI === 0 ? '-12px' : (hpI >= 7 ? 'calc(-100% + 12px)' : '-50%'),
+name: hb.name,
+value: val(hb, hpI) + '%',
+rank: rankOf(hb, hpI),
+date: DATES[hpI],
+color: hb.color,
+halo: youHov ? 'rgba(92,207,180,.2)' : 'rgba(255,255,255,.08)',
+bg: youHov ? 'rgba(92,207,180,.15)' : 'rgba(24,28,27,.72)',
+ring: youHov ? 'rgba(92,207,180,.25)' : 'rgba(255,255,255,.12)'
+},
+isVis: metric === 'vis',
+isSov: metric === 'sov',
+chartTitle: metric === 'vis' ? 'Visibility over time' : 'Share of voice',
+chartSub: metric === 'vis' ? 'You vs 4 competitors · hover a line' : 'Your slice of all brand mentions',
+metrics: [['vis', 'Visibility'], ['sov', 'Share of voice']].map(([id, name]) => {
+const on = metric === id; const st = on ? teal : off;
+return { name: name, on: on, bg: st.bg, ring: st.ring, color: st.color, pick: () => { if (id !== metric) this.setState({ metric: id, hov: null, brand: null, switched: true }); } };
+}),
+pickVis: () => { if (metric !== 'vis') this.setState({ metric: 'vis', hov: null, brand: null, switched: true }); },
+pickSov: () => { if (metric !== 'sov') this.setState({ metric: 'sov', hov: null, brand: null, switched: true }); },
+visTile: tile(metric === 'vis'),
+sovTile: tile(metric === 'sov'),
+hasRecs: n > 0,
+caughtUp: n === 0,
+recCount: n,
+restLabel: n === 1 ? 'Recommendation' : 'Recommendations',
+rollLabel: rollLabel,
+ctaAria: n + (n === 1 ? ' recommendation: ' : ' recommendations: ') + recs.map((r) => 'fix the ' + r.page + ' page').join(' and ') + (hasGain ? ', estimated +' + total.toFixed(1) + ' points visibility' : ''),
+gainA: fmtGain(recs[0]),
+gainB: fmtGain(recs[1]),
+anyOpen: m !== '',
+closeAll: () => this.setState({ menu: '' }),
+oTopic: m === 'topic', oMore: m === 'more',
+topicMenu: { cls: m === 'topic' ? 'menu open' : 'menu', hidden: m === 'topic' ? 'false' : 'true' },
+moreMenu: { cls: m === 'more' ? 'menu open' : 'menu', hidden: m === 'more' ? 'false' : 'true' },
+swapCls: s.switched ? 'swap-in' : '',
+swapCls2: s.switched ? 'swap-in-2' : '',
+tTopic: t('topic'), tMore: t('more'),
+cmp: cmp,
+cmpTrack: cmp ? '#5CCFB4' : 'rgba(255,255,255,.18)',
+cmpKnob: cmp ? '12px' : '0px',
+toggleCmp: () => this.setState({ cmp: !cmp }),
+ranges: ['7 days', '28 days', '90 days'].map((n) => ({
+name: n, on: n === range,
+bg: n === range ? teal.bg : 'transparent',
+ring: n === range ? teal.ring : 'none',
+color: n === range ? '#EDF0EF' : '#A6AEAB',
+pick: () => this.setState({ range: n })
+})),
+engines: ['All engines', 'ChatGPT', 'Gemini', 'Perplexity', 'Claude'].map((n) => ({
+name: n, on: n === eng,
+bg: n === eng ? 'rgba(92,207,180,.10)' : 'rgba(255,255,255,.03)',
+ring: n === eng ? 'inset 0 0 0 1px rgba(92,207,180,.3)' : 'inset 0 0 0 1px rgba(255,255,255,.07)',
+color: n === eng ? '#EDF0EF' : '#A6AEAB',
+pick: () => this.setState({ eng: n })
+})),
+accent: this.props.accent ?? '#5CCFB4',
+wallpaper: this.props.wallpaper ?? true,
+signal: this.props.signal ?? '#FF9F43',
+open: open,
+openPalette: () => this.setState({ open: true }),
+closePalette: () => this.setState({ open: false }),
+onKey: (e) => { if (e.key === 'Escape') this.setState({ open: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

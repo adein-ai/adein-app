@@ -1,0 +1,132 @@
+/* ──────────────────────────────────────────────────────────────
+ * Adein design tokens — dark "calm glass" theme
+ * Source of truth for colour, type, spacing, radius, depth, motion.
+ * Every component reads these. Never hard-code a value a token covers.
+ * ────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Surfaces ───────────────────────────────────────────── */
+  --bg-page:          #0F1110;
+  --bg-sidebar:       #0B0D0C;
+  --surface-card:     rgba(22, 25, 24, 0.62);   /* frosted glass over the wallpaper */
+  --surface-menu:     rgba(24, 28, 27, 0.97);
+  --surface-control:  rgba(255, 255, 255, 0.035); /* buttons, selects, segmented tracks */
+  --surface-sunken:   rgba(0, 0, 0, 0.25);        /* inner wells: metric toggle track */
+  --surface-hover:    rgba(255, 255, 255, 0.06);
+  --surface-row-hover:rgba(255, 255, 255, 0.025);
+
+  /* ── Lines ──────────────────────────────────────────────── */
+  --line-subtle:      rgba(255, 255, 255, 0.045); /* table row dividers */
+  --line:             rgba(255, 255, 255, 0.06);  /* section dividers, chart grid */
+  --border:           rgba(255, 255, 255, 0.08);  /* card + control borders */
+  --border-strong:    rgba(255, 255, 255, 0.14);  /* hover */
+
+  /* ── Text ───────────────────────────────────────────────── */
+  --text-1:     #EDF0EF;  /* numbers, titles, primary copy */
+  --text-label: #D3D9D7;  /* KPI card labels */
+  --text-2:     #A6AEAB;  /* secondary copy, inactive controls */
+  --text-3:     #87908D;  /* captions, axis labels, overlines (4.5:1 on cards) */
+  --text-faint: #4A5350;  /* separators, empty values */
+
+  /* ── Brand: teal = YOUR data + selection + primary action ─ */
+  --teal:        #5CCFB4;
+  --teal-hover:  #8EE3CF;
+  --teal-ink:    #0B1F1A;                    /* text on a teal fill */
+  --teal-tint:   rgba(92, 207, 180, 0.13);   /* selected chip / segment / tile fill */
+  --teal-ring:   rgba(92, 207, 180, 0.32);   /* selected outline (inset 1px) */
+  --teal-soft:   #1F2E2A;                    /* "You" tag, count badges */
+  --teal-glow:   rgba(92, 207, 180, 0.16);
+
+  /* ── Signal: tangerine = going down, gaps, high impact. Highlights only. ── */
+  --alert:       #FF9F43;
+  --alert-tint:  rgba(255, 159, 67, 0.14);
+
+  /* ── Up ─────────────────────────────────────────────────── */
+  --up:          #6FD6A0;
+  --up-tint:     rgba(111, 214, 160, 0.12);
+
+  /* ── Competitor series (charts, donut, legend). You are always --teal. ── */
+  --series-1:    #8FA6BD;  /* slate blue   */
+  --series-2:    #A99CCB;  /* lavender     */
+  --series-3:    #C48FA6;  /* dusty rose   */
+  --series-4:    #BFA67E;  /* sand         */
+  --series-5:    #7FA9A0;  /* sage — 5th competitor if needed */
+  --series-other:#3E4643;  /* "other brands" */
+  --series-neutral-bar: #5E6764; /* competitor bars in tables */
+
+  /* ── Wallpaper (main content area only) ─────────────────── */
+  --wall-teal-glow: rgba(92, 207, 180, 0.13);
+  --wall-sand:      #D9A86C;
+  --wall-grain:     0.07;
+
+  /* ── Type ───────────────────────────────────────────────── */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* size / line-height / weight */
+  --fs-page-title: 28px;  --lh-page-title: 36px;  /* 600, -0.02em */
+  --fs-kpi:        30px;  --lh-kpi:        36px;  /* 600, -0.03em, tabular */
+  --fs-donut:      28px;  --lh-donut:      34px;
+  --fs-card-title: 15px;  --lh-card-title: 22px;  /* 600 */
+  --fs-kpi-label:  15px;  --lh-kpi-label:  22px;  /* 500, --text-label */
+  --fs-body:       14px;  --lh-body:       20px;
+  --fs-small:      13px;  --lh-small:      18px;
+  --fs-caption:    12px;  --lh-caption:    16px;
+  --fs-overline:   11px;  --lh-overline:   16px;  /* 500, uppercase, 0.08em */
+
+  /* ── Spacing (4px base) ─────────────────────────────────── */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-16: 64px;
+  --content-max: 1160px;
+  --sidebar-w:   232px;
+
+  /* ── Radius ─────────────────────────────────────────────── */
+  --r-card: 14px;  --r-menu: 12px;  --r-control: 10px;  --r-segment: 7px;
+  --r-tag: 6px;    --r-badge: 5px;  --r-pill: 999px;
+
+  /* ── Depth: raised glass ────────────────────────────────── */
+  --card-blur: blur(18px) saturate(130%);
+  --card-sheen: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 38%);
+  --shadow-card:
+    inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.4),
+    0 1px 1px rgba(0,0,0,.3), 0 6px 14px -6px rgba(0,0,0,.5), 0 18px 36px -18px rgba(0,0,0,.6);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.4),
+    0 2px 2px rgba(0,0,0,.3), 0 16px 30px -12px rgba(0,0,0,.6), 0 34px 64px -26px rgba(0,0,0,.7);
+  --shadow-menu: 0 24px 60px -16px rgba(0,0,0,.7);
+
+  /* ── Motion (see ui-motion-library) ─────────────────────── */
+  --ease-out:    cubic-bezier(0.32, 0.72, 0, 1);    /* appearing */
+  --ease-in:     cubic-bezier(0.55, 0, 1, 0.45);    /* leaving */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* moving in place */
+  --t-press:    150ms;  /* press, hover colour */
+  --t-hover:    180ms;  /* card lift */
+  --t-menu-in:  160ms;
+  --t-menu-out: 120ms;
+  --t-move:     220ms;  /* chart hover glide */
+  --t-swap:     240ms;  /* view swap */
+  --t-roll:     280ms;  /* CTA label roll */
+}
+
+/* ── Base ───────────────────────────────────────────────── */
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+a { color: var(--teal); text-decoration: none; }
+a:hover { color: var(--teal-hover); }
+:where(a, button, [tabindex]):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* ── Reduced motion: everything off, end states identical ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+    animation: none !important;
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/app/components/dashboard/ThemeProvider";
 import "../dashboard.css";
+import "../ds.css";
 import "../launchpad.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,8 @@ export default function AppLayout({
       {/* Vendored locally (public/tabler), the CDN link was blocked by our
           CSP (style-src 'self'), which silently disabled every ti-* icon. */}
       <link rel="stylesheet" href="/tabler/tabler-icons.min.css" />
-      <ThemeProvider>{children}</ThemeProvider>
+      {/* The approved design system (design-system/) is dark only. */}
+      <ThemeProvider forced="dark">{children}</ThemeProvider>
     </>
   );
 }
