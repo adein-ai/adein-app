@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/auth-client";
 import type { CitationGapRow } from "@/lib/citation-analysis";
 import type { OpportunityRow } from "@/lib/opportunities/store";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /*
  * Read-only data the new shell needs on more than one surface (header CTA, sidebar badge, Overview
@@ -46,7 +46,11 @@ function toRecommendation(row: OpportunityRow): Recommendation {
 /** Open (to do + in progress), unlocked recommendations, highest impact first. */
 export function useRecommendations(workspaceKey: string, refreshKey: unknown = null) {
   const [state, setState] = useState<Loadable<Recommendation[]>>({ status: "loading" });
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    // Only the newest request may write: a slow answer for an older workspace or scan is dropped.
+    const mine = ++seq.current;
+    setState({ status: "loading" });
     try {
       const res = await apiFetch("/api/workspace/opportunities");
       if (!res.ok) throw new Error("status");
@@ -55,9 +59,9 @@ export function useRecommendations(workspaceKey: string, refreshKey: unknown = n
         .filter((r) => OPEN_STATUSES.has(r.status) && !r.locked)
         .sort((a, b) => (b.critical === a.critical ? b.impact - a.impact : b.critical ? 1 : -1))
         .map(toRecommendation);
-      setState({ status: "ok", data: rows });
+      if (mine === seq.current) setState({ status: "ok", data: rows });
     } catch {
-      setState({ status: "error" });
+      if (mine === seq.current) setState({ status: "error" });
     }
   }, []);
   useEffect(() => {

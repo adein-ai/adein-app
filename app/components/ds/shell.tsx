@@ -283,7 +283,15 @@ export function useNotifications(workspaceKey: string) {
     } catch {
       // per-browser convenience only
     }
+    window.dispatchEvent(new CustomEvent("adein:notifications-seen", { detail: now }));
   }, [seenKey]);
+
+  // Every copy of this hook (header bell, Overview activity) shares one "seen" time.
+  useEffect(() => {
+    const onSeen = (e: Event) => setLastSeen((e as CustomEvent<number>).detail);
+    window.addEventListener("adein:notifications-seen", onSeen);
+    return () => window.removeEventListener("adein:notifications-seen", onSeen);
+  }, []);
 
   const unread = (items ?? []).filter((i) => new Date(i.at).getTime() > lastSeen).length;
   return { items, error, unread, lastSeen, markSeen, reload: load };
@@ -460,8 +468,10 @@ export function CommandPalette({ actions }: { actions: PaletteAction[] }) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        returnFocus.current = document.activeElement as HTMLElement | null;
-        setOpen((o) => !o);
+        setOpen((o) => {
+          if (!o) returnFocus.current = document.activeElement as HTMLElement | null;
+          return !o;
+        });
         setQuery("");
         setActive(0);
       }
@@ -506,7 +516,7 @@ export function CommandPalette({ actions }: { actions: PaletteAction[] }) {
               if (e.key === "Escape") setOpen(false);
               else if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActive((i) => Math.min(shown.length - 1, i + 1));
+                setActive((i) => Math.max(0, Math.min(shown.length - 1, i + 1)));
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActive((i) => Math.max(0, i - 1));

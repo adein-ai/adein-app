@@ -59,6 +59,7 @@ export function VisibilityPageDs({
   periodLabel,
   scanError,
   onDemandText,
+  onDismissScanError,
   onOpen,
   onOpenTopic,
 }: {
@@ -67,6 +68,7 @@ export function VisibilityPageDs({
   periodLabel: string;
   scanError: string | null;
   onDemandText: string | null;
+  onDismissScanError: () => void;
   onOpen: (hub: string, tab: string) => void;
   onOpenTopic: (topic: string) => void;
 }) {
@@ -112,6 +114,9 @@ export function VisibilityPageDs({
             That check didn&apos;t run: {scanError}
             {onDemandText ? ` (${onDemandText})` : ""}
           </span>
+          <button type="button" className="ds-page-alert__close" aria-label="Dismiss" onClick={onDismissScanError}>
+            ×
+          </button>
         </div>
       ) : null}
 

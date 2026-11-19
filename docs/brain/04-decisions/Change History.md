@@ -1,5 +1,11 @@
 # Change History
 
+## 2026-11-20: design system revamp built (local branch, not pushed)
+
+- Implemented the approved Claude Design pack (`design-system/`): the new shell, header, components, and the rebuilt Overview and Visibility pages. Every other page now runs inside the new shell with a legacy skin layer. See [[Design System]].
+- Dark only; the earlier light-theme attempt is kept on local branch `design/attempt-2026-11-15`.
+- Gaps kept honest: no competitor history lines, no share-of-voice change. See the note.
+
 ## 2026-11-10: fresh analytics and Search Console for adein.ai
 
 - The founder chose a fresh start over carrying old search history. Google Analytics: the account was renamed ClerAEO → Adein, and a new property **Adein AI** (id 563510071, India time, INR) was created. Its web stream is `https://adein.ai` with Measurement ID **G-GMS3P75HHE**. History-based page views are off because the site sends its own `page_view` on client-side page swaps (`adein-lp-react/src/App.jsx`). The old ClerAEO property (557083944, G-0KLD8WYVQE) was moved to GA's Trash Can on 2026-11-11 at the founder's request. It can be restored for 35 days, then it is deleted for good.

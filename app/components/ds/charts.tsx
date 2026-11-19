@@ -397,7 +397,7 @@ function useWidth<T extends HTMLElement>(fallback: number) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setWidth(Math.max(320, Math.round(el.getBoundingClientRect().width)));
+    const update = () => setWidth(Math.max(240, Math.round(el.getBoundingClientRect().width)));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -425,7 +425,7 @@ export function QuadrantChart({ points, ariaLabel }: { points: ScatterPoint[]; a
   );
   return (
     <div ref={ref} style={{ position: "relative", width: "100%" }}>
-      <svg width={QW} height={QH} viewBox={`0 0 ${QW} ${QH}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible", maxWidth: "100%" }}>
+      <svg width={QW} height={QH} viewBox={`0 0 ${QW} ${QH}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible", maxWidth: "100%", height: "auto" }}>
         <rect x={sx(50)} y={QY0} width={QX1 - sx(50)} height={sy(50) - QY0} fill="var(--teal-row)" />
         <rect x={QX0} y={QY0} width={QPW} height={QPH} rx={8} fill="none" stroke="var(--line)" />
         {[25, 75].map((t) => (

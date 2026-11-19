@@ -169,7 +169,9 @@ export function OverviewPage({ data, compare, windowDays, periodLabel, workspace
   const rankedBrands = data ? data.ranking.filter((r) => r.visibility !== null) : [];
   const myPlace = me && me.visibility !== null ? [...rankedBrands].sort((a, b) => (b.visibility ?? 0) - (a.visibility ?? 0)).indexOf(me) + 1 : 0;
 
-  const gaps = useCitationGaps(measured ? workspaceKey : "", windowDays);
+  const gapsState = useCitationGaps(measured ? workspaceKey : "", windowDays);
+  // Not measured: nothing to compare, so the card shows its empty state instead of loading forever.
+  const gaps: typeof gapsState = measured ? gapsState : { status: "ok", data: { gaps: [] } };
   const activity = useNotifications(workspaceKey);
 
   if (!data) {

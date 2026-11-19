@@ -470,3 +470,4 @@ Work cards from buyer intent, content-based reading of cited pages, ownership ru
 |---|---|---|---|---|
 | 2026-11-10 | Rename across app, marketing site, docs and skills; compatibility for the old crawler, verification and storage names; new logo files | ~5 h | $0 (in-house) | $0 |
 | pending | Domains: adein.ai (main), adeinai.com (backup); the founder is buying them | none | Registrar price, to be recorded once paid (no number is assumed here) | Annual renewal, same |
+| 2026-11-20 | Design system revamp (dark calm glass shell, Overview and Visibility rebuilt, legacy panels reskinned), UI only | ~1 night | $0 (in-house) | $0 (no new services, no new dependencies) |

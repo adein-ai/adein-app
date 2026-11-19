@@ -834,6 +834,9 @@ export default function DashboardPageInner() {
 
   async function handleRunNow() {
     if (!workspaceSlug) return;
+    // Every entry point (menu, palette, empty states) shares the menu's guard: no run while one is
+    // open or the on-demand quota is used up.
+    if (scanning || activeBatchId || onDemandCopy(data?.v3?.onDemand ?? null)?.exhausted) return;
     setScanning(true);
     setScanError(null);
     try {
@@ -1081,6 +1084,7 @@ export default function DashboardPageInner() {
             periodLabel={dateRangeLabel}
             scanError={scanError}
             onDemandText={onDemand?.text ?? null}
+            onDismissScanError={() => setScanError(null)}
             onOpen={openHubTab}
             onOpenTopic={openTopicDetails}
           />
