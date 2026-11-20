@@ -812,8 +812,8 @@ button.ds-ranked-row { cursor: pointer; }
   --rd-on-btn: var(--teal-ink);
   --rd-vis: var(--teal);
   --rd-rank: var(--series-2);
-  --rd-sov: var(--series-neutral-bar);
-  --rd-cit: var(--series-neutral-bar);
+  --rd-sov: var(--teal);
+  --rd-cit: var(--teal);
   --rd-pos: var(--up);
   --rd-neg: var(--alert);
   --rd-warn: var(--alert);
@@ -877,7 +877,7 @@ button.ds-ranked-row { cursor: pointer; }
 
 /* Bars */
 .ds-legacy .rd-bar { height: 6px; border-radius: 3px; background: var(--line); }
-.ds-legacy .rd-bar i { border-radius: 3px; background: var(--series-neutral-bar); }
+.ds-legacy .rd-bar i { border-radius: 3px; background: var(--teal); }
 .ds-legacy .rd-bar.you i, .ds-legacy .rd tr.you .rd-bar i { background: var(--teal); }
 
 /* KPI tiles */
@@ -935,14 +935,14 @@ button.ds-ranked-row { cursor: pointer; }
 }
 
 .ds-legacy .rd .cp-track { height: 6px; border-radius: 3px; }
-.ds-legacy .rd .cp-track i { border-radius: 3px; }
+.ds-legacy .rd .cp-track i { border-radius: 3px; background: var(--series-neutral-bar); }
+.ds-legacy .rd .cp-r.you .cp-track i { background: var(--teal); }
 .ds-legacy .rd .cp-r.you { background: var(--teal-row); }
 .ds-legacy .rd .cp-r.you .cp-lab { font-weight: 600; }
 .ds-legacy .ds-kpi-grid + .rd-s { margin-top: 32px; }
 
 .ds-legacy .rd .sr-track { height: 6px; border-radius: 3px; }
 .ds-legacy .rd .sr-track i { border-radius: 3px; }
-.ds-legacy .rd .sr-track.is-you i { background: var(--teal); }
 
 /* Inputs */
 .ds-legacy .rd input[type="text"], .ds-legacy .rd input[type="search"], .ds-legacy .rd input[type="email"],
