@@ -14,6 +14,7 @@ import {
   type Option,
 } from "@/app/components/ds/ui";
 import { apiFetch } from "@/lib/auth-client";
+import { useDashTheme } from "@/app/components/dashboard/ThemeProvider";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 /*
@@ -350,6 +351,18 @@ export function NotificationButton({ workspaceKey }: { workspaceKey: string }) {
   );
 }
 
+/* Theme toggle (dark is the default; the choice is remembered per browser). */
+
+function ThemeButton() {
+  const { theme, toggleTheme } = useDashTheme();
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  return (
+    <button type="button" className="ds-btn ds-btn--icon" aria-label={label} title={label} onClick={toggleTheme}>
+      <Icon name={theme === "dark" ? "sun" : "moon"} />
+    </button>
+  );
+}
+
 /* Page header */
 
 export type PeriodControl =
@@ -407,6 +420,7 @@ export function PageHeader({
               Updated {ago}
             </span>
           ) : null}
+          <ThemeButton />
           <NotificationButton workspaceKey={workspaceKey} />
           {!hasFilters ? <MoreMenu items={menu} /> : null}
           {primary ?? null}

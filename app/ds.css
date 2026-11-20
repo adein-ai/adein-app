@@ -198,6 +198,103 @@
   -webkit-font-smoothing: antialiased;
 }
 
+
+/* ── Light theme: same meanings (teal = you / selection / primary, tangerine = drops and gaps),
+   values tuned for a pale page. Text and signal colours keep 4.5:1 on cards. ── */
+.dashboard-page[data-theme="light"] .ds-app {
+  --bg-page: #F3F5F4;
+  --bg-sidebar: #ECEFEE;
+  --surface-card: rgba(255, 255, 255, 0.78);
+  --surface-menu: rgba(255, 255, 255, 0.98);
+  --surface-control: rgba(16, 24, 22, 0.035);
+  --surface-sunken: rgba(16, 24, 22, 0.06);
+  --surface-hover: rgba(16, 24, 22, 0.06);
+  --surface-row-hover: rgba(16, 24, 22, 0.03);
+  --surface-nav-hover: rgba(16, 24, 22, 0.05);
+  --surface-chip: rgba(255, 255, 255, 0.7);
+  --surface-mark: rgba(16, 24, 22, 0.06);
+  --surface-icon: linear-gradient(180deg, rgba(16, 24, 22, 0.06), rgba(16, 24, 22, 0.025));
+  --surface-pill: rgba(255, 255, 255, 0.85);
+  --surface-scrim: rgba(16, 24, 22, 0.28);
+  --surface-dialog: rgba(255, 255, 255, 0.92);
+
+  --line-subtle: rgba(16, 24, 22, 0.06);
+  --line: rgba(16, 24, 22, 0.08);
+  --line-menu: rgba(16, 24, 22, 0.08);
+  --border: rgba(16, 24, 22, 0.10);
+  --border-chip: rgba(16, 24, 22, 0.10);
+  --border-btn: rgba(16, 24, 22, 0.12);
+  --border-divider: rgba(16, 24, 22, 0.12);
+  --border-hover: rgba(16, 24, 22, 0.16);
+  --border-strong: rgba(16, 24, 22, 0.18);
+  --border-kpi-hover: rgba(16, 24, 22, 0.2);
+  --highlight: rgba(255, 255, 255, 0.8);
+  --switch-off: rgba(16, 24, 22, 0.2);
+  --chart-rule: rgba(16, 24, 22, 0.25);
+
+  --text-1: #121816;
+  --text-label: #2A3330;
+  --text-2: #4A5552;
+  --text-3: #5F6A67;
+  --text-faint: #A3ACA9;
+
+  --teal: #0F8A6E;
+  --teal-hover: #0B6F58;
+  --teal-ink: #FFFFFF;
+  --teal-tint: rgba(15, 138, 110, 0.10);
+  --teal-ring: rgba(15, 138, 110, 0.35);
+  --teal-soft: #DDF1EB;
+  --teal-glow: rgba(15, 138, 110, 0.14);
+  --teal-nav: rgba(15, 138, 110, 0.09);
+  --teal-nav-ring: rgba(15, 138, 110, 0.18);
+  --teal-chip: rgba(15, 138, 110, 0.09);
+  --teal-chip-ring: rgba(15, 138, 110, 0.32);
+  --teal-tile: rgba(15, 138, 110, 0.07);
+  --teal-tile-border: rgba(15, 138, 110, 0.4);
+  --teal-row: rgba(15, 138, 110, 0.06);
+  --teal-row-ring: rgba(15, 138, 110, 0.22);
+  --teal-pill: rgba(221, 241, 235, 0.92);
+  --teal-pill-ring: rgba(15, 138, 110, 0.3);
+  --teal-halo: rgba(15, 138, 110, 0.18);
+  --teal-cta-shadow: rgba(15, 138, 110, 0.45);
+  --teal-count: rgba(255, 255, 255, 0.22);
+  --teal-cta-sheen: rgba(255, 255, 255, 0.25);
+
+  --alert: #C25E0C;
+  --alert-tint: rgba(232, 125, 30, 0.13);
+  --up: #1E8A52;
+  --up-tint: rgba(30, 138, 82, 0.11);
+  --up-halo: rgba(30, 138, 82, 0.15);
+
+  --series-1: #5B7A99;
+  --series-2: #8170B3;
+  --series-3: #B0607F;
+  --series-4: #A2834F;
+  --series-5: #4F8A7E;
+  --series-other: #C4CBC8;
+  --series-neutral-bar: #A9B2AF;
+  --donut-track: rgba(16, 24, 22, 0.05);
+  --pill-halo: rgba(16, 24, 22, 0.08);
+  --pill-ring: rgba(16, 24, 22, 0.12);
+  --dot-ring: #FFFFFF;
+
+  --wall-sand: #C9934F;
+  --wall-grain: 0.035;
+
+  --card-sheen: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 45%);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 1px rgba(16, 24, 22, .04),
+    0 6px 14px -8px rgba(16, 24, 22, .12), 0 18px 36px -22px rgba(16, 24, 22, .16);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 2px rgba(16, 24, 22, .05),
+    0 16px 30px -14px rgba(16, 24, 22, .18), 0 34px 64px -30px rgba(16, 24, 22, .22);
+  --shadow-menu: 0 24px 60px -16px rgba(16, 24, 22, .25);
+  --shadow-dialog: 0 30px 80px -20px rgba(16, 24, 22, .3), inset 0 1px 0 rgba(255, 255, 255, .8);
+  --shadow-icon: inset 0 1px 0 rgba(255, 255, 255, .8);
+
+  color-scheme: light;
+}
+
 .ds-app *, .ds-app *::before, .ds-app *::after { box-sizing: border-box; }
 .ds-app .tnum, .ds-tnum { font-variant-numeric: tabular-nums; }
 .ds-app a { color: var(--teal); text-decoration: none; }

@@ -22,8 +22,7 @@ export default function AppLayout({
       {/* Vendored locally (public/tabler), the CDN link was blocked by our
           CSP (style-src 'self'), which silently disabled every ti-* icon. */}
       <link rel="stylesheet" href="/tabler/tabler-icons.min.css" />
-      {/* The approved design system (design-system/) is dark only. */}
-      <ThemeProvider forced="dark">{children}</ThemeProvider>
+      <ThemeProvider>{children}</ThemeProvider>
     </>
   );
 }
