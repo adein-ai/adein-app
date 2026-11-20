@@ -1,7 +1,7 @@
 "use client";
 
-import { LineChart, QuadrantChart, cornerName, seriesColor, type LineSeries } from "@/app/components/ds/charts";
-import { Matrix } from "@/app/components/dashboard/VisibilityPage";
+import { LineChart, type LineSeries } from "@/app/components/ds/charts";
+import { Matrix, Quadrant } from "@/app/components/dashboard/VisibilityPage";
 import {
   BarCell,
   Card,
@@ -276,7 +276,9 @@ export function VisibilityPageDs({
           <Card still>
             <CardHead title="Engine matrix" sub="Visibility per brand and engine" />
             <div className="ds-legacy">
-              <Matrix viewData={data} />
+              <div className="rd">
+                <Matrix viewData={data} />
+              </div>
             </div>
           </Card>
         ) : null}
@@ -286,29 +288,12 @@ export function VisibilityPageDs({
         <Group label="Where you sit">
           <Card still>
             <CardHead title="Visibility vs position" sub="Every tracked brand" action={<CardLink onClick={() => onOpen("insights", "competitors")}>All competitors</CardLink>} />
-            {(() => {
-              let k = 0;
-              const pts = data.quadrant
-                .filter((r) => r.visibility !== null && r.positionStrength !== null)
-                .map((r) => ({
-                  name: r.name,
-                  x: r.visibility as number,
-                  y: r.positionStrength as number,
-                  you: r.isBrand,
-                  color: r.isBrand ? "var(--teal)" : seriesColor(k++),
-                }));
-              const meP = pts.find((p) => p.you);
-              const omitted = data.quadrant.length - pts.length;
-              return (
-                <>
-                  <QuadrantChart points={pts} ariaLabel="Scatter chart: visibility across, position strength up, split into Niche players, Leaders, Laggers and Contenders." />
-                  <div className="ds-card__foot">
-                    <span>{meP ? `You: ${cornerName(meP.x, meP.y)}` : "You are not plotted yet"}</span>
-                    {omitted > 0 ? <span title="A brand missing a visibility or position reading stays off the chart; missing is not zero.">{omitted} not plotted</span> : null}
-                  </div>
-                </>
-              );
-            })()}
+            {/* The original quadrant, unchanged; it styles itself under an .rd root. */}
+            <div className="ds-legacy">
+              <div className="rd">
+                <Quadrant quadrant={data.quadrant} />
+              </div>
+            </div>
           </Card>
         </Group>
       ) : null}
