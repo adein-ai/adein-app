@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import type { Ga4Traffic } from "@/lib/ga4";
 import type { DashboardPayload } from "@/lib/types";
 import { formatScorePercent } from "@/lib/visibility/v3/ui-labels";
@@ -451,38 +452,32 @@ export function InsightsPanel({ viewData, dateRangeLabel, onOpen }: InsightsPane
             </div>
           ) : null}
 
-          {/* KPI row */}
-          <div className="rd-kp">
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>AI visits</span></div>
-              <div className="rd-kv tv-kv" title={num(traffic.visits)}>{num(traffic.visits)}</div>
-              <DeltaLine visits={traffic.visits} previous={traffic.previousVisits} pct={traffic.momChangePct} />
-              <div className="rd-ks">Last 30 days</div>
-            </div>
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>Users</span></div>
-              <div className="rd-kv tv-kv" title={num(traffic.users)}>{num(traffic.users)}</div>
-              <div className="rd-ks">Last 30 days</div>
-            </div>
-            {traffic.trafficSharePct !== null ? (
-              <div className="rd-cd tv-kc">
-                <div className="rd-kh"><span>Share of all traffic</span></div>
-                <div className="rd-kv tv-kv">{traffic.trafficSharePct}%</div>
-                <div className="rd-ks">Of all visits to your site</div>
-              </div>
-            ) : null}
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>Top assistant</span></div>
-              <div className={`rd-kv tv-kv${topAssistant ? "" : " is-none"}`} title={topAssistant?.name}>
-                {topAssistant ? topAssistant.name : "None"}
-              </div>
-              <div className="rd-ks">
-                {topAssistant && traffic.visits > 0
-                  ? `${Math.round((topAssistant.visits / traffic.visits) * 100)}% of AI visits`
-                  : "No AI visits in this period"}
-              </div>
-            </div>
-          </div>
+          {/* KPI row: design-system cards; the 30-day scope lives in the tooltips */}
+          <section className="ds-kpi-grid" aria-label="Key metrics">
+            <KpiCard
+              label="AI visits"
+              icon="trend"
+              value={num(traffic.visits)}
+              change={traffic.previousVisits !== null && traffic.previousVisits !== undefined ? traffic.visits - traffic.previousVisits : null}
+              digits={0}
+              baseline={traffic.previousVisits !== null && traffic.previousVisits !== undefined ? `vs ${num(traffic.previousVisits)}` : "30 days"}
+              title="Visits from AI assistants in the last 30 days, from Google Analytics."
+            />
+            <KpiCard label="Users" icon="user" value={num(traffic.users)} baseline="30 days" title="People who arrived from AI assistants in the last 30 days." />
+            <KpiCard
+              label="Share of all traffic"
+              icon="pie"
+              value={traffic.trafficSharePct !== null ? `${traffic.trafficSharePct}%` : null}
+              title="AI visits as a share of all visits to your site."
+            />
+            <KpiCard
+              label="Top assistant"
+              icon="message"
+              value={topAssistant ? topAssistant.name : null}
+              baseline={topAssistant && traffic.visits > 0 ? `${Math.round((topAssistant.visits / traffic.visits) * 100)}% of visits` : null}
+              title={topAssistant ? "The assistant sending the most visits." : "No AI visits in this period."}
+            />
+          </section>
 
           {threeCounts}
 

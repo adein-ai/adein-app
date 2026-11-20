@@ -1,5 +1,7 @@
 "use client";
 
+import { KpiCard } from "@/app/components/ds/ui";
+
 import type {
   PortfolioPromptRow,
   PromptPortfolio,
@@ -637,6 +639,14 @@ export function YourPromptsPanel({
   return (
     <div className="pr-panel">
       {loading ? <PromptsSkeleton /> : null}
+      {!loading && total > 0 ? (
+        <section className="ds-kpi-grid" aria-label="Key metrics" style={{ marginBottom: 32 }}>
+          <KpiCard label="Prompts" icon="message" value={String(total)} baseline={`of ${promptQuota}`} title="Tracked prompts on your plan." />
+          <KpiCard label="Strong presence" icon="check" value={String(counts.strong)} title="Prompts where engines reliably name you." />
+          <KpiCard label="Need attention" icon="bulb" value={String(counts.partial + counts.limited)} baseline={counts.limited > 0 ? `${counts.limited} limited` : null} title="Prompts with partial or limited presence." />
+          <KpiCard label="Measuring" icon="pulse" value={String(counts.measuring)} title="Prompts without enough answers yet." />
+        </section>
+      ) : null}
 
       {!loading && loadError && !portfolio ? (
         <div className="rd-cd rd-err" style={{ marginTop: 16 }}>
@@ -764,10 +774,9 @@ export function YourPromptsPanel({
             ) : null}
           </div>
 
-          <p className="pr-sum">
-            {segment === "attention" ? "Review the gaps that deserve attention. " : ""}
-            {summaryLine}
-          </p>
+          {segment === "attention" ? (
+            <p className="pr-sum">Review the gaps that deserve attention. {summaryLine}</p>
+          ) : null}
           {portfolio.scansCount === 0 && total > 0 ? (
             <p className="rd-note" style={{ marginTop: 4 }}>
               No completed scan yet. Presence and positions appear after your first scan.

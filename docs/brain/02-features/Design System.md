@@ -6,7 +6,7 @@
 
 ## What is in the app
 
-- `app/ds.css`: tokens and component styles copied 1:1 from the pack, scoped to `.ds-app` (the signed-in app only). Dark only: the approved design has no light theme, so `/app` pins `ThemeProvider forced="dark"`.
+- `app/ds.css`: tokens and component styles copied 1:1 from the pack, scoped to `.ds-app` (the signed-in app only). Dark is the default; a light theme (same colour meanings) is one override block in `ds.css`, switched by the sun/moon button in every page header and remembered per browser.
 - A **bridge layer** in the same file re-points the legacy tokens (`--ink-*`, `--rd-*`) and the shared `rd-*` building blocks (cards, tables, buttons, segmented controls, KPI tiles) onto the new system. Pages not rebuilt line by line still read as the same product.
 - `app/components/ds/`: the shell (`shell.tsx`: sidebar Monitor / Improve / Measure, wallpaper, two-row page header, notifications, ⌘K palette), the primitives (`ui.tsx`), the charts (`charts.tsx`: line chart with the nearest-line hover pill, donut, quadrant), the data hooks (`data.ts`), and the pages (`pages/OverviewPage.tsx`, `pages/VisibilityPage.tsx`).
 
@@ -16,8 +16,8 @@
 |---|---|
 | Overview | Rebuilt to the reference |
 | Visibility | Rebuilt on the system's parts |
-| Competitors, Sources, Recommendations | Panel kept; KPI cards swapped in |
-| Mentions, Prompts, Tasks, Site health, AI traffic, Settings, Profile | Panel kept inside the new shell and skin |
+| Competitors, Sources, Recommendations, Mentions, Prompts, Tasks, Site health, AI traffic | KPI-card row from the system on top; their lists, tables and controls keep their logic and wear the system skin |
+| Settings, Profile | Forms inside the new shell and skin; no KPI row |
 
 ## Honest gaps (no fake data)
 

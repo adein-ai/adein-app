@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import { isValidTab } from "@/lib/dashboard-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -896,6 +897,12 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
         </div>
       ) : noTasksAtAll ? null : (
         <>
+          <section className="ds-kpi-grid" aria-label="Key metrics">
+            <KpiCard label="To do" icon="tasks" value={String(counts.todo)} title="Tasks not shipped yet." onClick={() => setView("todo")} pressed={view === "todo"} />
+            <KpiCard label="Measuring" icon="pulse" value={String(counts.measuring)} title="Shipped tasks inside their 60-day measuring window." onClick={() => setView("measuring")} pressed={view === "measuring"} />
+            <KpiCard label="Results" icon="trend" value={String(counts.results)} title="Tasks with a measured before and after." onClick={() => setView("results")} pressed={view === "results"} />
+            <KpiCard label="Archived" icon="check" value={String(counts.archived)} title="Tasks you archived." />
+          </section>
           <div className="tk-bar">
               <div className="tk-seg" role="group" aria-label="Task stage">
                 {tabs.map((t) => (

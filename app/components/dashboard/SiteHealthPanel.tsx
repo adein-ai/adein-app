@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import type {
   AuditIssue,
   AuditResult,
@@ -872,42 +873,31 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
       {audit.warning ? <p className="sh-line">{audit.warning}</p> : null}
       {errorBlock}
 
-      {/* Headline band */}
-      <div className="rd-cd sh-band" style={{ marginTop: 32 }}>
-        {score === null ? (
-          <div className="sh-headline">
-            <span className="sh-big is-none">No score</span>
-            <span className="sh-of">Audit incomplete, re-run</span>
-          </div>
-        ) : (
-          <>
-            <div className="sh-headline">
-              <span className="sh-big">{score}</span>
-              <span className="sh-of">/ 100 health score</span>
-            </div>
-            <div className="sh-bar sh-bar-lg"><i style={{ width: `${score}%` }} /></div>
-          </>
-        )}
-        <div className="sh-facts">
-          <span>{plural(audit.crawlStats.pagesScanned, "page", "pages")} checked</span>
-          {issuesKnown ? (
-            <span>
-              {plural(fixes.length, "fix", "fixes")}
-              {criticalFixes > 0 ? ` · ${criticalFixes} critical` : ""}
-            </span>
-          ) : (
-            <span>Re-run the audit to see the fix list</span>
-          )}
-          {matrix.length > 0 ? (
-            <span className="sh-fact-dot">
-              {blockedCount > 0 ? <i className="rd-dot b" aria-hidden="true" /> : null}
-              {blockedCount} of {matrix.length} AI crawlers blocked
-            </span>
-          ) : null}
-          <span>llms.txt {audit.llmsTxt.detected ? "detected" : "not detected"}</span>
-          <span>Confidence {audit.auditConfidence}%</span>
-        </div>
-      </div>
+      {/* Performance: design-system KPI cards; details live in the tooltips */}
+      <section className="ds-kpi-grid" aria-label="Key metrics" style={{ marginTop: 0 }}>
+        <KpiCard
+          label="Health score"
+          icon="pulse"
+          value={score === null ? null : String(score)}
+          baseline={score === null ? "audit incomplete" : "of 100"}
+          title={`Audit confidence ${audit.auditConfidence}%. llms.txt ${audit.llmsTxt.detected ? "detected" : "not detected"}.`}
+        />
+        <KpiCard label="Pages checked" icon="file" value={String(audit.crawlStats.pagesScanned)} title="Pages read in the latest audit." />
+        <KpiCard
+          label="Fixes"
+          icon="tasks"
+          value={issuesKnown ? String(fixes.length) : null}
+          baseline={issuesKnown && criticalFixes > 0 ? `${criticalFixes} critical` : null}
+          title={issuesKnown ? "Open fixes from the latest audit." : "Re-run the audit to see the fix list."}
+        />
+        <KpiCard
+          label="AI crawlers blocked"
+          icon="globe"
+          value={matrix.length > 0 ? String(blockedCount) : null}
+          baseline={matrix.length > 0 ? `of ${matrix.length}` : null}
+          title="AI crawlers your robots.txt blocks from reading the site."
+        />
+      </section>
 
       {/* Score by area */}
       {areas.length > 0 ? (
