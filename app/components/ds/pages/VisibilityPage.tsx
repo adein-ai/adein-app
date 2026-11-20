@@ -286,15 +286,12 @@ export function VisibilityPageDs({
 
       {data.quadrant.length > 1 ? (
         <Group label="Where you sit">
-          <Card still>
-            <CardHead title="Visibility vs position" sub="Every tracked brand" action={<CardLink onClick={() => onOpen("insights", "competitors")}>All competitors</CardLink>} />
-            {/* The original quadrant, unchanged; it styles itself under an .rd root. */}
-            <div className="ds-legacy">
-              <div className="rd">
-                <Quadrant quadrant={data.quadrant} />
-              </div>
+          {/* The original quadrant, unchanged; it styles itself under an .rd root and brings its own card. */}
+          <div className="ds-legacy">
+            <div className="rd">
+              <Quadrant quadrant={data.quadrant} />
             </div>
-          </Card>
+          </div>
         </Group>
       ) : null}
     </>
