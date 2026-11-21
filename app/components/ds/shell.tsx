@@ -1,12 +1,10 @@
 "use client";
 
-import { Icon, LogoMark, type IconName } from "@/app/components/ds/Icon";
+import { Icon, type IconName } from "@/app/components/ds/Icon";
+import { OrbitMark } from "@/app/components/OrbitMark";
 import {
-  ChipGroup,
   DropdownSelect,
   Menu,
-  MoreMenu,
-  SegmentedControl,
   SwitchButton,
   timeAgo,
   useMenuState,
@@ -142,7 +140,6 @@ export function AppSidebar({
 }) {
   const { open: wsOpen, setOpen: wsSetOpen, wrap: wsWrap, trigger: wsTrigger, id: wsId, close: wsClose } = useMenuState();
   const brand = brandName.trim() || "Your brand";
-  const initial = (brand.match(/[\p{L}\p{N}]/u)?.[0] ?? "A").toUpperCase();
   const planLabel = `${plan === "pro" ? "Pro" : plan === "standard" ? "Standard" : plan.charAt(0).toUpperCase() + plan.slice(1)} plan`;
 
   const wsItems: MenuItem[] = [
@@ -176,7 +173,7 @@ export function AppSidebar({
     <aside className={`ds-sidebar${collapsed ? " is-collapsed" : ""}`}>
       <div className="ds-logo-row">
         <button type="button" className="ds-logo" onClick={() => onGo({ hub: "overview" })} aria-label="Adein, go to Overview">
-          <LogoMark />
+          <OrbitMark size={26} />
           <span className="ds-logo__name">Adein</span>
         </button>
         <button type="button" className="ds-collapse" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={onToggleCollapse}>
@@ -195,9 +192,6 @@ export function AppSidebar({
           title={userEmail || brand}
           onClick={() => wsSetOpen((o) => !o)}
         >
-          <span className="ds-workspace__mark" aria-hidden="true">
-            {initial}
-          </span>
           <span className="ds-workspace__text">
             <span className="ds-workspace__name">{brand}</span>
             <span className="ds-workspace__plan">{planLabel}</span>
@@ -367,7 +361,14 @@ function ThemeButton() {
 
 export type PeriodControl =
   | { kind: "fixed"; label: string; title?: string }
-  | { kind: "select"; value: string; options: Option<string>[]; onChange: (value: string) => void };
+  | {
+      kind: "select";
+      value: string;
+      options: Option<string>[];
+      onChange: (value: string) => void;
+      /** Adds "Custom range…" to the menu; dates are YYYY-MM-DD, `to` inclusive. */
+      custom?: { from: string; to: string; maxDays: number; onApply: (from: string, to: string) => void };
+    };
 
 export interface HeaderFilter {
   id: string;
@@ -380,18 +381,16 @@ export interface HeaderFilter {
 
 export function PageHeader({
   title,
-  updatedAt,
   workspaceKey,
   primary,
   period,
   engines,
   filters = [],
   compare,
-  menu = [],
   controls,
 }: {
   title: string;
-  /** Newest answer time; null hides the freshness line. */
+  /** Kept for callers; the header no longer shows a freshness line. */
   updatedAt?: string | null;
   workspaceKey: string;
   /** The page's one primary action (optional). */
@@ -400,29 +399,20 @@ export function PageHeader({
   engines?: { value: string; options: Option<string>[]; onChange: (value: string) => void } | null;
   filters?: HeaderFilter[];
   compare?: { on: boolean; onToggle: () => void } | null;
+  /** Kept for callers; the header no longer shows a ⋯ menu. */
   menu?: MenuItem[];
   /** Extra controls on the left of the controls row, for pages whose filters are their own. */
   controls?: ReactNode;
 }) {
-  const ago = timeAgo(updatedAt);
-  const stale = updatedAt ? Date.now() - new Date(updatedAt).getTime() > 8 * 24 * 3600 * 1000 : false;
   const hasFilters = Boolean(period || (engines && engines.options.length > 1) || filters.length > 0 || compare || controls);
-  // With no filters, the ⋯ menu joins the title row instead of sitting alone on a second row.
   const hasControls = hasFilters;
   return (
     <header className="ds-header">
       <div className="ds-header__title">
         <h1>{title}</h1>
         <div className="ds-header__actions">
-          {ago ? (
-            <span className="ds-fresh" title={new Date(updatedAt as string).toLocaleString()}>
-              <span className={`ds-fresh-dot${stale ? " is-stale" : ""}`} aria-hidden="true" />
-              Updated {ago}
-            </span>
-          ) : null}
           <ThemeButton />
           <NotificationButton workspaceKey={workspaceKey} />
-          {!hasFilters ? <MoreMenu items={menu} /> : null}
           {primary ?? null}
         </div>
       </div>
@@ -431,18 +421,16 @@ export function PageHeader({
           <div className="ds-header__left">
             {period ? (
               period.kind === "fixed" ? (
-                <span className="ds-period" title={period.title ?? "Reporting period"}>
-                  <Icon name="calendar" size={15} />
-                  {period.label}
-                </span>
+                // The plan sets the window; shown as the same dropdown, with its one choice.
+                <DropdownSelect label="" value="fixed" options={[{ value: "fixed", label: period.label }]} onChange={() => {}} />
               ) : (
-                <SegmentedControl label="Date range" options={period.options} value={period.value} onChange={period.onChange} />
+                <PeriodSelect period={period} />
               )
             ) : null}
             {engines && engines.options.length > 1 ? (
               <>
                 {period ? <span className="ds-vdivider" aria-hidden="true" /> : null}
-                <ChipGroup label="Engines" options={engines.options} value={engines.value} onChange={engines.onChange} />
+                <DropdownSelect label="Engine" value={engines.value} options={engines.options} onChange={engines.onChange} />
               </>
             ) : null}
             {controls ?? null}
@@ -452,11 +440,73 @@ export function PageHeader({
               <DropdownSelect key={f.id} label={f.label} value={f.value} options={f.options} onChange={f.onChange} extra={f.extra} />
             ))}
             {compare ? <SwitchButton label="vs previous" on={compare.on} onToggle={compare.onToggle} title="Show changes against the previous period" /> : null}
-            <MoreMenu items={menu} />
           </div>
         </div>
       ) : null}
     </header>
+  );
+}
+
+/* Period menu with an optional custom range */
+
+/** YYYY-MM-DD in the viewer's own calendar, so "today" is their today. */
+function isoDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function PeriodSelect({ period }: { period: Extract<PeriodControl, { kind: "select" }> }) {
+  const [editing, setEditing] = useState(false);
+  const today = isoDay(new Date());
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const custom = period.custom;
+  const open = () => {
+    setFrom(custom?.from || isoDay(new Date(Date.now() - 29 * 86_400_000)));
+    setTo(custom?.to || today);
+    setEditing(true);
+  };
+  const days = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 : 0;
+  const problem = !from || !to ? "Pick both dates" : days < 1 ? "The start is after the end" : custom && days > custom.maxDays ? `At most ${custom.maxDays} days` : null;
+  return (
+    <div className="ds-period-wrap">
+      <DropdownSelect
+        label=""
+        value={period.value}
+        options={period.options}
+        onChange={period.onChange}
+        extra={custom ? [{ id: "custom", label: "Custom range…", onSelect: open }] : undefined}
+      />
+      {editing && custom ? (
+        <div className="ds-range" role="dialog" aria-label="Custom range">
+          <label className="ds-range__field">
+            <span>From</span>
+            <input type="date" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="ds-range__field">
+            <span>To</span>
+            <input type="date" value={to} min={from || undefined} max={today} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          {problem ? <p className="ds-range__note">{problem}</p> : null}
+          <div className="ds-range__actions">
+            <button type="button" className="ds-btn" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ds-primary"
+              disabled={Boolean(problem)}
+              onClick={() => {
+                custom.onApply(from, to);
+                setEditing(false);
+              }}
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

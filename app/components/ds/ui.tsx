@@ -63,14 +63,14 @@ export function Card({
   );
 }
 
-export function CardHead({ title, sub, action, titleId }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; titleId?: string }) {
+export function CardHead({ title, action, titleId }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; titleId?: string }) {
   return (
     <div className="ds-card__head">
       <div className="ds-card__titles">
         <h3 className="ds-card__title" id={titleId}>
           {title}
         </h3>
-        {sub ? <p className="ds-card__sub">{sub}</p> : null}
+        {/* Subtitles under card titles were removed (founder, 2026-11-22): titles stand alone. */}
       </div>
       {action ?? null}
     </div>
@@ -467,9 +467,10 @@ export function DropdownSelect<T extends string>({
         aria-expanded={mOpen}
         aria-controls={mId}
         onClick={() => mSetOpen((o) => !o)}
+        aria-label={label ? undefined : `Period: ${current?.label ?? ""}`}
         style={{ fontWeight: 400 }}
       >
-        <span className="ds-btn__muted">{label}</span>
+        {label ? <span className="ds-btn__muted">{label}</span> : null}
         {shortLabel(current?.label ?? "All")}
         <span style={{ display: "flex", color: "var(--text-3)" }}>
           <Icon name="chevronDown" size={14} strokeWidth={2} />

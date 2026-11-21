@@ -18,6 +18,7 @@ import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
 import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
 import { Icon } from "@/app/components/ds/Icon";
 import { ctaLabels, useRecommendations } from "@/app/components/ds/data";
+import { MAX_CUSTOM_DAYS, PERIOD_PRESETS } from "@/lib/period-range";
 import { OverviewPage, OverviewSkeletonDs } from "@/app/components/ds/pages/OverviewPage";
 import { VisibilityPageDs } from "@/app/components/ds/pages/VisibilityPage";
 import {
@@ -126,6 +127,10 @@ export default function DashboardPageInner() {
   );
   const [activeTab, setActiveTab] = useState(() => resolveTab(initialSection, initialTab));
   const [dateRange, setDateRange] = useState<DateRange>("7d");
+  // v3 Period menu: "" keeps the plan window; "7" | "30" | "60" | "90" or a custom day range.
+  // Opens on the last 7 days (founder, 2026-11-22); "" would mean the plan window.
+  const [period, setPeriod] = useState<string>("7");
+  const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [topic, setTopic] = useState<TopicFilter>("all");
   const [scanning, setScanning] = useState(false);
@@ -336,9 +341,15 @@ export default function DashboardPageInner() {
     try {
       const windowDays = dateRangeToWindowDays(dateRange);
       const apiBase = getApiBase();
+      const periodQuery =
+        period === "custom" && customRange
+          ? `&from=${customRange.from}&to=${customRange.to}`
+          : period
+            ? `&period=${period}`
+            : "";
       const dashboardPath = apiBase
-        ? `/v1/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}`
-        : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}`;
+        ? `/v1/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}${periodQuery}`
+        : `/api/dashboard?workspaceSlug=${encodeURIComponent(slug)}&windowDays=${windowDays}${periodQuery}`;
       const res = await visibilityApiFetch(dashboardPath);
       const json = await res.json();
       if (seq !== loadSeq.current) return;
@@ -376,7 +387,7 @@ export default function DashboardPageInner() {
   useEffect(() => {
     if (!workspaceSlug) return;
     void loadDashboard(workspaceSlug);
-  }, [workspaceSlug, dateRange, platform, topic]);
+  }, [workspaceSlug, dateRange, platform, topic, period, customRange]);
 
   // Adopt an open batch the read model reports (the onboarding first scan is
   // queued before this page ever mounts), unless this tab already saw it end.
@@ -729,7 +740,28 @@ export default function DashboardPageInner() {
   const [compare, setCompare] = useState(true);
 
   const periodControl: PeriodControl = data?.v3
-    ? { kind: "fixed", label: dateRangeLabel, title: data.v3.reportingScope?.label ?? undefined }
+    ? {
+        kind: "select",
+        value: period,
+        options: [
+          ...PERIOD_PRESETS.map((n) => ({ value: String(n), label: `Last ${n} days` })),
+          ...(period === "custom" && customRange ? [{ value: "custom", label: customRangeLabel(customRange) }] : []),
+        ],
+        onChange: (v) => {
+          if (v === "custom") return;
+          setPeriod(v);
+          setCustomRange(null);
+        },
+        custom: {
+          from: customRange?.from ?? "",
+          to: customRange?.to ?? "",
+          maxDays: MAX_CUSTOM_DAYS,
+          onApply: (from, to) => {
+            setCustomRange({ from, to });
+            setPeriod("custom");
+          },
+        },
+      }
     : {
         kind: "select",
         value: dateRange,
@@ -1313,4 +1345,10 @@ function PageSkeleton() {
       </div>
     </div>
   );
+}
+
+/** "1 Nov to 10 Nov" for a custom Period range. */
+function customRangeLabel(range: { from: string; to: string }): string {
+  const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${fmt(range.from)} to ${fmt(range.to)}`;
 }
