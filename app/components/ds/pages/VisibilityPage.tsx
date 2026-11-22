@@ -1,7 +1,7 @@
 "use client";
 
-import { LineChart, type LineSeries } from "@/app/components/ds/charts";
-import { Matrix, Quadrant } from "@/app/components/dashboard/VisibilityPage";
+import { LineChart, QuadrantChart, seriesColor, type LineSeries, type ScatterPoint } from "@/app/components/ds/charts";
+import { Matrix } from "@/app/components/dashboard/VisibilityPage";
 import {
   BarCell,
   Card,
@@ -104,6 +104,20 @@ export function VisibilityPageDs({
   /* Breakdown */
   const [dim, setDim] = useState<Dimension>("engine");
   const rows = useMemo(() => buildRows(dim, data, onOpenTopic), [dim, data, onOpenTopic]);
+  // Only brands with both measures are plotted; a missing value is never drawn as zero.
+  const quadPoints: ScatterPoint[] = useMemo(
+    () =>
+      data.quadrant
+        .filter((r) => r.visibility !== null && r.positionStrength !== null)
+        .map((r) => ({
+          name: r.name,
+          x: r.visibility as number,
+          y: r.positionStrength as number,
+          you: r.isBrand,
+          color: r.isBrand ? "var(--teal)" : seriesColor(r.colorIndex),
+        })),
+    [data.quadrant]
+  );
   const [matrixOpen, setMatrixOpen] = useState(false);
 
   return (
@@ -284,14 +298,12 @@ export function VisibilityPageDs({
         ) : null}
       </Group>
 
-      {data.quadrant.length > 1 ? (
-        <Group label="Where you sit">
-          {/* The original quadrant, unchanged; it styles itself under an .rd root and brings its own card. */}
-          <div className="ds-legacy">
-            <div className="rd">
-              <Quadrant quadrant={data.quadrant} />
-            </div>
-          </div>
+      {quadPoints.length > 1 ? (
+        <Group label="Position">
+          <Card still>
+            <CardHead title="Where you sit" action={<CardLink onClick={() => onOpen("insights", "competitors")}>Compare competitors</CardLink>} />
+            <QuadrantChart points={quadPoints} ariaLabel="Visibility against position strength for you and tracked competitors" />
+          </Card>
         </Group>
       ) : null}
     </>

@@ -986,3 +986,10 @@ button.ds-ranked-row { cursor: pointer; }
   .ds-app .ds-loading { opacity: 1; }
   .ds-card:hover, .ds-kpi:hover, .ds-cta:hover, .ds-primary:hover { transform: none !important; }
 }
+
+/* "Where you sit" footer legend */
+.ds-quad-foot { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-small); color: var(--text-2); }
+.ds-quad-key { display: inline-flex; align-items: center; gap: 8px; }
+.ds-quad-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--series-neutral-bar); }
+.ds-quad-key i.is-you { background: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+.ds-quad-axis { margin-left: auto; color: var(--text-3); }

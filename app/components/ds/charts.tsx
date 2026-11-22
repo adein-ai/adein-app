@@ -378,11 +378,6 @@ export interface ScatterPoint {
   color: string;
 }
 
-const QH = 400;
-const QX0 = 48;
-const QY0 = 12;
-const QY1 = 356;
-const QPH = QY1 - QY0;
 const clampPct = (v: number) => Math.max(0, Math.min(100, v));
 
 export function cornerName(x: number, y: number): string {
@@ -407,81 +402,123 @@ function useWidth<T extends HTMLElement>(fallback: number) {
 }
 
 export function QuadrantChart({ points, ariaLabel }: { points: ScatterPoint[]; ariaLabel: string }) {
-  const { ref, width: QW } = useWidth<HTMLDivElement>(720);
-  const QX1 = QW - 12;
-  const QPW = QX1 - QX0;
-  const sx = (v: number) => QX0 + (clampPct(v) / 100) * QPW;
-  const sy = (v: number) => QY1 - (clampPct(v) / 100) * QPH;
-  const cornerBoxes = [
-    { x: QX0 + 6, y: QY0 + 6, w: 110, h: 22 },
-    { x: QX1 - 90, y: QY0 + 6, w: 84, h: 22 },
-    { x: QX0 + 6, y: QY1 - 28, w: 80, h: 22 },
-    { x: QX1 - 100, y: QY1 - 28, w: 94, h: 22 },
+  // Matches the Claude Design "Where you sit": plain dots with names beside them, uppercase corner
+  // captions, a teal glow on Leaders and an orange one on Laggers, dashed 50 lines.
+  const { ref, width: W } = useWidth<HTMLDivElement>(720);
+  const H = 400;
+  const X0 = 40;
+  const X1 = W - 4;
+  const Y0 = 26;
+  const Y1 = H - 30;
+  const PW = X1 - X0;
+  const PH = Y1 - Y0;
+  const sx = (v: number) => X0 + (clampPct(v) / 100) * PW;
+  const sy = (v: number) => Y1 - (clampPct(v) / 100) * PH;
+  const corners = [
+    { x: X0 + 6, y: Y0 + 6, w: 130, h: 26 },
+    { x: X1 - 100, y: Y0 + 6, w: 94, h: 26 },
+    { x: X0 + 6, y: Y1 - 32, w: 90, h: 26 },
+    { x: X1 - 120, y: Y1 - 32, w: 114, h: 26 },
   ];
   const ordered = [...points].sort((a, b) => Number(Boolean(a.you)) - Number(Boolean(b.you)));
   const labels = layoutQuadrantLabels(
-    ordered.map((p) => ({ key: p.name, text: p.name, px: sx(p.x), py: sy(p.y), priority: p.you })),
-    { bounds: { x: QX0 + 4, y: QY0 + 4, w: QPW - 8, h: QPH - 8 }, obstacles: cornerBoxes, charWidth: 6.8, padX: 10 }
+    ordered.map((p) => ({ key: p.name, text: p.you ? `${p.name}  You  ` : p.name, px: sx(p.x), py: sy(p.y), priority: p.you })),
+    { bounds: { x: X0 + 4, y: Y0 + 4, w: PW - 8, h: PH - 8 }, obstacles: corners, charWidth: 6.6, padX: 4 }
   );
+  const caption = { fontSize: 10.5, fontWeight: 500, letterSpacing: "0.08em", fontFamily: "var(--font-sans)" } as const;
+  const tick = { fontSize: 10, fontFamily: "var(--font-sans)" } as const;
   return (
     <div ref={ref} style={{ position: "relative", width: "100%" }}>
-      <svg width={QW} height={QH} viewBox={`0 0 ${QW} ${QH}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible", maxWidth: "100%", height: "auto" }}>
-        <rect x={sx(50)} y={QY0} width={QX1 - sx(50)} height={sy(50) - QY0} fill="var(--teal-row)" />
-        <rect x={QX0} y={QY0} width={QPW} height={QPH} rx={8} fill="none" stroke="var(--line)" />
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} style={{ display: "block", overflow: "visible", maxWidth: "100%", height: "auto" }}>
+        <defs>
+          <radialGradient id="q-lead" cx="100%" cy="0%" r="75%">
+            <stop offset="0%" stopColor="var(--teal)" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="var(--teal)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="q-lag" cx="0%" cy="100%" r="60%">
+            <stop offset="0%" stopColor="var(--alert)" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="var(--alert)" stopOpacity="0" />
+          </radialGradient>
+          <clipPath id="q-plot">
+            <rect x={X0} y={Y0} width={PW} height={PH} rx={10} />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#q-plot)">
+          <rect x={X0} y={Y0} width={PW} height={PH} fill="var(--surface-sunken)" />
+          <rect x={X0} y={Y0} width={PW} height={PH} fill="url(#q-lead)" />
+          <rect x={X0} y={Y0} width={PW} height={PH} fill="url(#q-lag)" />
+        </g>
+        <rect x={X0} y={Y0} width={PW} height={PH} rx={10} fill="none" stroke="var(--line)" />
         {[25, 75].map((t) => (
           <g key={t} stroke="var(--line-subtle)">
-            <line x1={sx(t)} x2={sx(t)} y1={QY0} y2={QY1} />
-            <line x1={QX0} x2={QX1} y1={sy(t)} y2={sy(t)} />
+            <line x1={sx(t)} x2={sx(t)} y1={Y0} y2={Y1} />
+            <line x1={X0} x2={X1} y1={sy(t)} y2={sy(t)} />
           </g>
         ))}
-        <line x1={sx(50)} x2={sx(50)} y1={QY0} y2={QY1} stroke="var(--border-strong)" strokeDasharray="3 4" />
-        <line x1={QX0} x2={QX1} y1={sy(50)} y2={sy(50)} stroke="var(--border-strong)" strokeDasharray="3 4" />
-        <g className="ds-chart__axis" style={{ fontSize: 11 }}>
-          <text x={QX0 + 14} y={QY0 + 22}>Niche players</text>
-          <text x={QX1 - 14} y={QY0 + 22} textAnchor="end">Leaders</text>
-          <text x={QX0 + 14} y={QY1 - 12}>Laggers</text>
-          <text x={QX1 - 14} y={QY1 - 12} textAnchor="end">Contenders</text>
-          {[0, 25, 50, 75, 100].map((t) => (
-            <text key={`x${t}`} x={sx(t)} y={QY1 + 18} textAnchor="middle">
-              {t}%
-            </text>
-          ))}
+        <line x1={sx(50)} x2={sx(50)} y1={Y0} y2={Y1} stroke="var(--border-strong)" strokeDasharray="3 4" />
+        <line x1={X0} x2={X1} y1={sy(50)} y2={sy(50)} stroke="var(--border-strong)" strokeDasharray="3 4" />
+        <g style={caption}>
+          <text x={X0 + 16} y={Y0 + 24} fill="var(--text-3)">NICHE PLAYERS</text>
+          <text x={X1 - 16} y={Y0 + 24} textAnchor="end" fill="var(--teal)">LEADERS</text>
+          <text x={X0 + 16} y={Y1 - 16} fill="var(--alert)">LAGGERS</text>
+          <text x={X1 - 16} y={Y1 - 16} textAnchor="end" fill="var(--text-3)">CONTENDERS</text>
+        </g>
+        <g style={tick} fill="var(--text-3)">
+          <text x={0} y={Y0 - 12}>Strength ↑</text>
           {[0, 50, 100].map((t) => (
-            <text key={`y${t}`} x={QX0 - 10} y={sy(t) + 4} textAnchor="end">
+            <text key={`y${t}`} x={X0 - 8} y={sy(t) + 4} textAnchor="end">
               {t}
             </text>
           ))}
-          <text x={QX0 + QPW / 2} y={QH - 4} textAnchor="middle">
-            Visibility
-          </text>
-          <text x={12} y={QY0 + QPH / 2} textAnchor="middle" transform={`rotate(-90 12 ${QY0 + QPH / 2})`}>
-            Position strength
-          </text>
+          {[0, 50, 100].map((t) => (
+            <text key={`x${t}`} x={sx(t)} y={Y1 + 18} textAnchor={t === 0 ? "start" : t === 100 ? "end" : "middle"}>
+              {t}%
+            </text>
+          ))}
         </g>
         {ordered.map((p, i) => {
           const l = labels[i];
-          return l?.leader ? <line key={`l${p.name}`} x1={sx(p.x)} y1={sy(p.y)} x2={l.lx} y2={l.ly} stroke={p.color} strokeOpacity={0.6} /> : null;
+          return l?.leader ? <line key={`l${p.name}`} x1={sx(p.x)} y1={sy(p.y)} x2={l.lx} y2={l.ly} stroke={p.color} strokeOpacity={0.5} /> : null;
         })}
         {ordered.map((p) => (
           <g key={`p${p.name}`}>
             <title>{`${p.name}: ${p.x}% visibility, position strength ${p.y}, ${cornerName(p.x, p.y)}`}</title>
-            {p.you ? <circle cx={sx(p.x)} cy={sy(p.y)} r={14} fill="var(--teal-glow)" /> : null}
-            <circle cx={sx(p.x)} cy={sy(p.y)} r={p.you ? 7 : 5.5} fill={p.color} stroke="var(--dot-ring)" strokeWidth={1.5} />
+            {p.you ? <circle cx={sx(p.x)} cy={sy(p.y)} r={15} fill="var(--teal-glow)" stroke="var(--teal)" strokeOpacity={0.25} /> : null}
+            <circle cx={sx(p.x)} cy={sy(p.y)} r={p.you ? 8 : 5} fill={p.color} />
           </g>
         ))}
         {ordered.map((p, i) => {
           const l = labels[i];
           if (!l) return null;
+          const tx = l.x + 4;
+          const ty = l.y + l.h / 2 + 4;
+          const nameW = p.name.length * 6.6;
           return (
-            <g key={`t${p.name}`} aria-hidden="true">
-              <rect x={l.x} y={l.y} width={l.w} height={l.h} rx={l.h / 2} fill={p.you ? "var(--teal-soft)" : "var(--surface-menu)"} stroke={p.you ? "var(--teal-pill-ring)" : "var(--pill-ring)"} />
-              <text x={l.x + l.w / 2} y={l.y + l.h / 2 + 4} textAnchor="middle" fill={p.you ? "var(--teal)" : "var(--text-1)"} style={{ fontSize: 12, fontWeight: p.you ? 600 : 500, fontFamily: "var(--font-sans)" }}>
+            <g key={`t${p.name}`} aria-hidden="true" style={{ fontFamily: "var(--font-sans)", fontSize: 12 }}>
+              <text x={tx} y={ty} fill={p.you ? "var(--text-1)" : "var(--text-2)"} fontWeight={p.you ? 600 : 400}>
                 {p.name}
               </text>
+              {p.you ? (
+                <g>
+                  <rect x={tx + nameW + 8} y={ty - 13} width={32} height={18} rx={5} fill="var(--teal-soft)" />
+                  <text x={tx + nameW + 24} y={ty} textAnchor="middle" fill="var(--teal)" style={{ fontSize: 11, fontWeight: 500 }}>
+                    You
+                  </text>
+                </g>
+              ) : null}
             </g>
           );
         })}
       </svg>
+      <div className="ds-quad-foot">
+        <span className="ds-quad-key">
+          <i className="is-you" /> You
+        </span>
+        <span className="ds-quad-key">
+          <i /> Competitors
+        </span>
+        <span className="ds-quad-axis">Visibility →</span>
+      </div>
     </div>
   );
 }
