@@ -993,3 +993,36 @@ button.ds-ranked-row { cursor: pointer; }
 .ds-quad-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--series-neutral-bar); }
 .ds-quad-key i.is-you { background: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
 .ds-quad-axis { margin-left: auto; color: var(--text-3); }
+
+/* Prompts: "Tracked prompts" table, as in the Claude Design reference */
+.ds-legacy .pt-card { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 20px 0 4px; }
+.ds-legacy .pt-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px 14px; }
+.ds-legacy .pt-count { color: var(--text-3); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.ds-legacy .pt-colh, .ds-legacy .pt-list .pr-row { grid-template-columns: minmax(0, 1fr) 140px 150px 96px 96px 52px; }
+.ds-legacy .pt-colh { padding: 0 20px 8px; border-bottom: 1px solid var(--line); font-size: var(--fs-caption); color: var(--text-3); }
+.ds-legacy .pt-list .pr-item { border-bottom: 1px solid var(--line-subtle); }
+.ds-legacy .pt-list .pr-item:last-child { border-bottom: 0; }
+.ds-legacy .pt-list .pr-row { min-height: 48px; font-size: var(--fs-small); color: var(--text-1); }
+.ds-legacy .pt-list .pr-row:hover { background: var(--surface-hover); }
+.ds-legacy .pt-r, .ds-legacy .pt-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ds-legacy .pt-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: var(--r-tag); background: var(--surface-mark); color: var(--text-2); font-size: var(--fs-caption); }
+.ds-legacy .pt-dots { display: inline-flex; align-items: center; gap: 5px; }
+.ds-legacy .pt-cov { width: 72px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.ds-legacy .pt-cov i { display: block; height: 100%; border-radius: 3px; background: var(--teal); }
+.ds-legacy .pt-dots .pt-muted { margin-left: 4px; }
+.ds-legacy .pt-muted { color: var(--text-3); }
+.ds-legacy .pt-up { color: var(--teal); }
+.ds-legacy .pt-down { color: var(--alert); }
+.ds-legacy .pt-status { text-align: right; }
+.ds-legacy .pt-flag { display: inline-block; padding: 1px 7px; border-radius: var(--r-badge); background: var(--alert-tint); color: var(--alert); font-size: var(--fs-caption); font-weight: 500; }
+.ds-legacy .pt-empty { padding: 24px 20px; color: var(--text-3); font-size: var(--fs-small); }
+.ds-legacy .pr-swap + .pt-card, .ds-legacy .pr-done + .pt-card, .ds-legacy .pt-card { margin-top: 16px; }
+/* Headings inside legacy cards read as card titles, and card subtitles are gone (founder, 2026-11-22). */
+.ds-legacy .rd-cd .rd-sh h2 { font-size: var(--fs-card-title); line-height: var(--lh-card-title); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-1); }
+.ds-legacy .rd-cd .rd-sh p { display: none; }
+.ds-legacy .pt-head .ds-card__title { margin-right: auto; }
+.ds-legacy .pt-search { height: 32px; width: 220px; padding: 0 10px; font: inherit; font-size: var(--fs-small); color: var(--text-1); background: var(--surface-control); border: 1px solid var(--border); border-radius: var(--r-control); }
+.ds-legacy .pt-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ds-legacy .pt-sort.pt-r { text-align: right; }
+.ds-legacy .pt-sort:hover, .ds-legacy .pt-sort.is-on { color: var(--text-1); }
+.ds-legacy .pt-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 10px; border-top: 1px solid var(--line); font-size: var(--fs-small); color: var(--text-3); }
