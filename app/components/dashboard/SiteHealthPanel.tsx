@@ -1,8 +1,8 @@
 "use client";
 
+import type { BotMatrixRow } from "@/lib/geo-audit/types";
 import type React from "react";
 import { apiFetch } from "@/lib/auth-client";
-import { KpiCard } from "@/app/components/ds/ui";
 import type {
   AuditIssue,
   AuditResult,
@@ -49,11 +49,6 @@ const BOT_TYPE_LABEL: Record<BotType, string> = {
   userQuery: "User question",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  allowed: "Allowed",
-  partial: "Partial",
-  blocked: "Blocked",
-};
 
 const PRIORITY_ORDER = ["critical", "high", "medium", "low"] as const;
 type PriorityKey = (typeof PRIORITY_ORDER)[number];
@@ -215,6 +210,64 @@ interface TaskSpec {
   originSignature: string;
 }
 
+
+/* Readiness ring: teal arc on a neutral track; null renders a dash, never zero. */
+function ScoreRing({ score }: { score: number | null }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const v = score === null ? 0 : Math.max(0, Math.min(100, score));
+  return (
+    <svg className="sx-ring" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label={score === null ? "Score not available" : `AI readiness ${score} of 100`}>
+      <circle cx="64" cy="64" r={r} fill="none" stroke="var(--line)" strokeWidth="8" />
+      {score !== null ? (
+        <circle cx="64" cy="64" r={r} fill="none" stroke="var(--teal)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 64 64)" />
+      ) : null}
+      <text x="64" y="66" textAnchor="middle" className="sx-ring-v">{score === null ? "–" : score}</text>
+      <text x="64" y="86" textAnchor="middle" className="sx-ring-s">of 100</text>
+    </svg>
+  );
+}
+
+/* Crawler gate: each AI crawler is a line into the site; blocked ones stop at a tangerine mark. Any number of rows. */
+function CrawlerGate({ rows, host }: { rows: BotMatrixRow[]; host: string }) {
+  const ROW = 52;
+  const W = 860;
+  const H = Math.max(rows.length * ROW + 16, 120);
+  const x0 = 230;
+  const siteX = 620;
+  const siteY = H / 2;
+  const allowed = rows.filter((r) => r.status !== "blocked").length;
+  return (
+    <svg className="sx-gate" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${allowed} of ${rows.length} AI crawlers can read ${host}`}>
+      {rows.map((r, i) => {
+        const y = 8 + i * ROW + ROW / 2;
+        const blocked = r.status === "blocked";
+        const partial = r.status === "partial";
+        return (
+          <g key={r.bot}>
+            <text x={x0 - 14} y={y - 2} textAnchor="end" className="sx-gate-n">{r.bot}</text>
+            <text x={x0 - 14} y={y + 14} textAnchor="end" className="sx-gate-s">{BOT_TYPE_LABEL[r.type] ?? r.type}{partial ? " · partly blocked" : ""}</text>
+            {blocked ? (
+              <>
+                <line x1={x0} y1={y} x2={x0 + 210} y2={y} className="sx-gate-blk" />
+                <circle cx={x0 + 226} cy={y} r="11" className="sx-gate-x" />
+                <path d={`M${x0 + 221} ${y - 5} l10 10 M${x0 + 231} ${y - 5} l-10 10`} className="sx-gate-xl" />
+                <text x={x0 + 246} y={y + 4} className="sx-gate-bt">Blocked in robots.txt</text>
+              </>
+            ) : (
+              <path d={`M${x0} ${y} C ${x0 + 220} ${y}, ${siteX - 160} ${siteY}, ${siteX} ${siteY}`} className={partial ? "sx-gate-part" : "sx-gate-ok"} />
+            )}
+            <circle cx={x0} cy={y} r="4" className={blocked ? "sx-gate-dot-b" : "sx-gate-dot"} />
+          </g>
+        );
+      })}
+      <rect x={siteX} y={siteY - 30} width="220" height="60" rx="10" className="sx-gate-site" />
+      <text x={siteX + 18} y={siteY - 4} className="sx-gate-h">{host}</text>
+      <text x={siteX + 18} y={siteY + 16} className="sx-gate-s2">{allowed} of {rows.length} AI crawlers get in</text>
+    </svg>
+  );
+}
+
 function CreateTask({ spec, small }: { spec: TaskSpec; small?: boolean }) {
   const [state, setState] = useState<"idle" | "saving" | "done" | "exists">("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -339,7 +392,6 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [tab, setTab] = useState<TabId>("fixes");
   const [drawer, setDrawer] = useState<DrawerState>(null);
-  const [workingOpen, setWorkingOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [citedOnly, setCitedOnly] = useState(false);
   const [sortDir, setSortDir] = useState<"weak" | "strong">("weak");
@@ -613,6 +665,13 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
     .filter((e): e is [string, number] => typeof e[1] === "number")
     .sort(([, a], [, b]) => a - b);
   const dupes = audit.cannibalization;
+  const siteHost = (() => {
+    try {
+      return audit.pages[0]?.url ? new URL(audit.pages[0].url).hostname.replace(/^www\./, "") : null;
+    } catch {
+      return null;
+    }
+  })();
   const activeTab: TabId = tab === "dupes" && dupes.length === 0 ? "fixes" : tab;
 
   const tabs: Array<{ id: TabId; label: string; count: string | number }> = [
@@ -874,86 +933,64 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
       {errorBlock}
 
       {/* Performance: design-system KPI cards; details live in the tooltips */}
-      <section className="ds-kpi-grid" aria-label="Key metrics" style={{ marginTop: 0 }}>
-        <KpiCard
-          label="Health score"
-          icon="pulse"
-          value={score === null ? null : String(score)}
-          baseline={score === null ? "audit incomplete" : "of 100"}
-          title={`Audit confidence ${audit.auditConfidence}%. llms.txt ${audit.llmsTxt.detected ? "detected" : "not detected"}.`}
-        />
-        <KpiCard label="Pages checked" icon="file" value={String(audit.crawlStats.pagesScanned)} title="Pages read in the latest audit." />
-        <KpiCard
-          label="Fixes"
-          icon="tasks"
-          value={issuesKnown ? String(fixes.length) : null}
-          baseline={issuesKnown && criticalFixes > 0 ? `${criticalFixes} critical` : null}
-          title={issuesKnown ? "Open fixes from the latest audit." : "Re-run the audit to see the fix list."}
-        />
-        <KpiCard
-          label="AI crawlers blocked"
-          icon="globe"
-          value={matrix.length > 0 ? String(blockedCount) : null}
-          baseline={matrix.length > 0 ? `of ${matrix.length}` : null}
-          title="AI crawlers your robots.txt blocks from reading the site."
-        />
-      </section>
-
-      {/* Score by area */}
-      {areas.length > 0 ? (
-        <section className="rd-s">
-          <div className="rd-sh">
-            <div>
-              <h2>Score by area</h2>
-              <p>
-                Weakest first.
-                {audit.scoreDrivers.length > 0 ? " Points show what each area costs your score." : ""}
-              </p>
-            </div>
+      {/* Score: readiness ring + facts, score by area, what's working well */}
+      <div className="rd-sh rc-summary-h"><div><h2>Score</h2></div></div>
+      <div className="sx-top">
+        <div className="rd-cd sx-ready">
+          <ScoreRing score={score} />
+          <div className="sx-facts">
+            <h3>AI readiness</h3>
+            {siteHost ? <p className="sx-lead">How easy it is for AI engines to read, trust and quote {siteHost}</p> : null}
+            <dl>
+              <div><dt>Pages audited</dt><dd>{audit.crawlStats.pagesScanned}</dd></div>
+              <div>
+                <dt>Fixes</dt>
+                <dd>
+                  {issuesKnown ? fixes.length : "–"}
+                  {issuesKnown && criticalFixes > 0 ? <b className="is-alert"> · {criticalFixes} critical</b> : null}
+                </dd>
+              </div>
+              <div>
+                <dt>AI crawlers</dt>
+                <dd className={blockedCount > 0 ? "is-alert" : undefined}>
+                  {matrix.length === 0 ? "–" : blockedCount > 0 ? `${blockedCount} of ${matrix.length} blocked` : `All ${matrix.length} allowed`}
+                </dd>
+              </div>
+              <div><dt>llms.txt</dt><dd>{audit.llmsTxt.detected ? "Found" : "Missing"}</dd></div>
+              <div><dt>Confidence</dt><dd>{audit.auditConfidence}%</dd></div>
+            </dl>
           </div>
-          <div className="rd-cd sh-rows">
-            {areas.map(([dim, s]) => {
-              const driver = audit.scoreDrivers.find((d) => d.dimension === dim);
-              return (
-                <div key={dim} className="sh-r">
-                  <span className="sh-lab">{DIMENSION_LABELS[dim] ?? dim}</span>
-                  <div className="sh-track"><i style={{ width: `${s}%` }} /></div>
-                  <span className="sh-val">
-                    {s}
-                    {driver ? <em>−{Math.abs(driver.deduction)} pts</em> : null}
-                  </span>
-                </div>
-              );
-            })}
+        </div>
+        {areas.length > 0 ? (
+          <div className="rd-cd sx-areas">
+            <h3>Score by area</h3>
+            <ul>
+              {areas.map(([dim, v]) => (
+                <li key={dim} className={v < 65 ? "is-low" : undefined}>
+                  <span>{DIMENSION_LABELS[dim] ?? dim}</span>
+                  <span className="sx-track"><i style={{ width: `${v}%` }} /></span>
+                  <b>{v}</b>
+                </li>
+              ))}
+            </ul>
           </div>
-          {audit.positives.length > 0 ? (
-            <>
-              <button
-                type="button"
-                className="rd-link sh-working"
-                aria-expanded={workingOpen}
-                onClick={() => setWorkingOpen((v) => !v)}
-              >
-                What&apos;s working well ({audit.positives.length})
-                <i className={`ti ${workingOpen ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden="true" />
-              </button>
-              {workingOpen ? (
-                <div className="rd-cd sh-working-list">
-                  {audit.positives.map((p) => (
-                    <div key={p.finding} className="sh-pos">
-                      <span>{p.finding}</span>
-                      {p.detail ? <span className="sh-sub">{p.detail}</span> : null}
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          ) : null}
-        </section>
+        ) : null}
+      </div>
+      {audit.positives.length > 0 ? (
+        <div className="rd-cd sx-well">
+          <h3>What&apos;s working well</h3>
+          <ul>
+            {audit.positives.slice(0, 4).map((p) => (
+              <li key={p.finding}><i className="ti ti-check" aria-hidden="true" />{p.finding}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {/* One control */}
       <div className="rd-s">
+        <div className="rd-sh"><div><h2>Audit</h2></div></div>
+        <div className="rd-cd sh-card">
         <div className="sh-seg" role="tablist" aria-label="Site health views">
           {tabs.map((t) => (
             <button
@@ -979,51 +1016,26 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
               <div className="rd-cd rd-empty">No issues found in this audit.</div>
             ) : (
               <>
-                <p className="rd-note">Grouped by priority. A page AI already cites moves a fix up.</p>
                 <div className="rd-cd sh-fixes">
-                  {PRIORITY_ORDER.map((prio) => {
-                    const group = fixes.filter((f) => f.priority === prio);
-                    if (group.length === 0) return null;
-                    const findings = group.reduce((n, f) => n + f.issues.length, 0);
-                    return (
-                      <div key={prio} className="sh-group">
-                        <div className="sh-gh">
-                          <i className={`sh-pdot sh-pdot-${prio}`} aria-hidden="true" />
-                          <b>{PRIORITY_LABEL[prio]}</b>
-                          <span>
-                            {plural(group.length, "fix", "fixes")} · {plural(findings, "finding", "findings")}
-                          </span>
-                        </div>
-                        {group.map((f) => (
-                          <button
-                            key={f.ruleId}
-                            type="button"
-                            className="sh-fix"
-                            onClick={() => {
-                              setShowAllFixPages(false);
-                              setDrawer({ kind: "fix", id: f.ruleId });
-                            }}
-                          >
-                            <span className="sh-fix-main">
-                              <span className="sh-fix-t">{f.first.issue}</span>
-                              <span className="sh-sub">
-                                {[
-                                  DIMENSION_LABELS[f.first.dimension] ?? f.first.dimension,
-                                  f.siteWide ? "site-wide" : plural(f.pages.length, "page", "pages"),
-                                  f.cited > 0 ? `${f.cited} cited by AI` : null,
-                                  f.first.effort,
-                                  `${f.first.estimatedImpact} impact`,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            </span>
-                            <i className="ti ti-chevron-right" aria-hidden="true" />
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })}
+                  {PRIORITY_ORDER.flatMap((prio) => fixes.filter((f) => f.priority === prio)).map((f) => (
+                    <button
+                      key={f.ruleId}
+                      type="button"
+                      className="sx-fix"
+                      onClick={() => {
+                        setShowAllFixPages(false);
+                        setDrawer({ kind: "fix", id: f.ruleId });
+                      }}
+                    >
+                      <i className="ti ti-chevron-right" aria-hidden="true" />
+                      <span className="sx-fix-main">
+                        <span className="sx-fix-t">{f.first.issue}</span>
+                        {f.first.whyThisMatters ? <span className="sx-fix-w">{f.first.whyThisMatters}</span> : null}
+                      </span>
+                      <span className="sx-fix-area">{DIMENSION_LABELS[f.first.dimension] ?? f.first.dimension}</span>
+                      <span className={`sx-pill is-${f.priority}`}>{PRIORITY_LABEL[f.priority]}</span>
+                    </button>
+                  ))}
                 </div>
               </>
             )}
@@ -1147,78 +1159,37 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
 
         {/* AI access */}
         {activeTab === "access" ? (
-          <div className="sh-tab">
-            <div className="rd-sh">
+          <div className="sh-tab sx-access">
+            {matrix.length === 0 ? (
+              <div className="rd-cd rd-empty">No robots.txt data from this audit.</div>
+            ) : (
+              <CrawlerGate rows={matrix} host={siteHost ?? "Your site"} />
+            )}
+            {matrix
+              .filter((r) => r.status === "blocked" && r.type !== "training")
+              .map((r) => (
+                <div key={r.bot} className="sx-fixstrip">
+                  <span>
+                    <b>Fix:</b> remove the rule {r.matchedRule ? `“${r.matchedRule}”` : ""} under User-agent: {r.matchedGroup || r.bot} in robots.txt so {r.bot} can read your pages.
+                  </span>
+                  <CreateTask
+                    small
+                    spec={{
+                      title: `Unblock ${r.bot} in robots.txt so it can read and cite the site`,
+                      originLabel: `Site Health · ${r.bot} blocked`,
+                      originSignature: `site-health:robots:${r.bot}`,
+                    }}
+                  />
+                </div>
+              ))}
+            <div className="sx-llms-head">
               <div>
-                <h2>AI crawlers</h2>
-                <p>
-                  {matrix.length === 0
-                    ? "No robots.txt data from this audit."
-                    : blockedCount === 0
-                      ? `All ${matrix.length} AI crawlers can read your site.`
-                      : `${blockedCount} of ${matrix.length} AI crawlers are blocked in robots.txt. Blocked search and user-question crawlers cannot fetch your pages to cite them; blocked training crawlers only affect model training.`}
-                </p>
+                <h3>llms.txt</h3>
+                <p>{audit.llmsTxt.detected ? "Found on your site" : siteHost ? `Not found at ${siteHost}/llms.txt · draft ready` : "Not found · draft ready"}</p>
               </div>
+              <a className="rd-btn" href="/api/workspace/audit/llms-txt"><i className="ti ti-download" aria-hidden="true" /> Download</a>
             </div>
-            {matrix.length > 0 ? (
-              <div className="rd-cd rd-tbl">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Crawler</th>
-                      <th>Used for</th>
-                      <th>Status</th>
-                      <th>Rule matched</th>
-                      <th aria-label="Actions" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matrix.map((row) => (
-                      <tr key={row.bot}>
-                        <td className="b">{row.bot}</td>
-                        <td>{BOT_TYPE_LABEL[row.type] ?? row.type}</td>
-                        <td title={row.reason}>
-                          <span className="sh-status">
-                            {row.status === "allowed" ? <i className="rd-dot g" aria-hidden="true" /> : null}
-                            {row.status === "partial" ? <i className="rd-dot w" aria-hidden="true" /> : null}
-                            {row.status === "blocked" ? <i className="rd-dot b" aria-hidden="true" /> : null}
-                            {STATUS_LABEL[row.status] ?? row.status}
-                          </span>
-                        </td>
-                        <td className="sh-mono" title={row.matchedGroup}>{row.matchedRule}</td>
-                        <td className="sh-act">
-                          {row.status === "blocked" && row.type !== "training" ? (
-                            <CreateTask
-                              small
-                              spec={{
-                                title: `Unblock ${row.bot} in robots.txt so it can read and cite the site`,
-                                originLabel: `Site Health · ${row.bot} blocked`,
-                                originSignature: `site-health:robots:${row.bot}`,
-                              }}
-                            />
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-
-            <div className="rd-sh" style={{ marginTop: 32 }}>
-              <div>
-                <h2>llms.txt</h2>
-                <p>
-                  {audit.llmsTxt.detected
-                    ? "Detected on your site."
-                    : "Not detected on your site, generate and upload it to your site root."}
-                </p>
-              </div>
-              <a className="rd-btn" href="/api/workspace/audit/llms-txt">Download llms.txt</a>
-            </div>
-            {audit.llmsTxt.generated ? (
-              <pre className="sh-llms">{audit.llmsTxt.generated.slice(0, 600)}</pre>
-            ) : null}
+            {audit.llmsTxt.generated ? <pre className="sh-llms">{audit.llmsTxt.generated.slice(0, 600)}</pre> : null}
           </div>
         ) : null}
 
@@ -1250,12 +1221,9 @@ export function SiteHealthPanel({ onOpenBrand }: { onOpenBrand?: () => void }) {
             </div>
           </div>
         ) : null}
+        </div>
       </div>
 
-      <p className="rd-note sh-foot">
-        Scores describe how readable a page is to AI assistants. They do not measure whether an
-        assistant will mention you.
-      </p>
 
       {drawerNode}
     </div>
