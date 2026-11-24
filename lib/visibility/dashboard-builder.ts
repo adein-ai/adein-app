@@ -50,7 +50,7 @@ export interface BuiltRankingRow {
   colorIndex: number;
   mentions: number;
   position: number;
-  change: number;
+  change: number | null;
   /** null when the row has no scoreable data — never render it as a zero. */
   visibility: number | null;
   /** Share of analysed answers naming this brand first, 0..100, blended by prompt class. */
@@ -160,7 +160,7 @@ export function buildRankingFromSamples(input: {
     colorIndex: 0,
     mentions: brandMentions,
     position: positionOf((s) => (s.brandMentioned ? s.position : null)),
-    change: 0,
+    change: null,
     visibility: visibilityOf((s) => s.brandMentioned),
     firstMentionShare: firstMentionOf((s) => (s.brandMentioned ? s.position : null)),
     sov: sovOf(brandMentions),
@@ -184,7 +184,7 @@ export function buildRankingFromSamples(input: {
       position: positionOf((s) =>
         competitorMentionedInSample(s, item.name) ? competitorPositionInSample(s, item.name) : null
       ),
-      change: 0,
+      change: null,
       // A competitor we could not score is unknown, not a zero — a fabricated
       // 0.0% drags it into the quadrant's Laggers corner it never earned.
       visibility: visibilityOf((s) => competitorMentionedInSample(s, item.name)),

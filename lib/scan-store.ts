@@ -131,7 +131,7 @@ function buildRankingRows(params: {
     colorIndex: 0,
     mentions: params.promptMentionCount,
     position: params.avgPosition ?? 0,
-    change: 0,
+    change: null,
     visibility: params.score,
     sov: sovOf(params.promptMentionCount),
     isYou: true,
@@ -146,7 +146,7 @@ function buildRankingRows(params: {
       colorIndex: index + 1,
       mentions: item.count,
       position: 0,
-      change: 0,
+      change: null,
       visibility:
         params.totalPrompts > 0
           ? Math.round((item.count / params.totalPrompts) * 100)

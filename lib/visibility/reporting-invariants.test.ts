@@ -116,6 +116,7 @@ test("every comparable surface reports the same numerator, denominator and perce
   const rankYou = ranking.find((r) => r.isYou)!;
   assert.equal(rankYou.mentions, NUM, "ranking numerator");
   assert.equal(rankYou.visibility, PCT, "ranking percentage");
+  assert.ok(ranking.every((r) => r.change === null), "no row claims a zero change without a comparable prior cohort");
 
   // Competitor leaderboard (Overview + Competitors page).
   const leaderboard = buildLeaderboard(c.samples, BRAND, COMPETITORS, win, NOW);

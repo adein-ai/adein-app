@@ -3,6 +3,7 @@
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { seriesColor, useWidth } from "@/app/components/ds/charts";
 import { Icon } from "@/app/components/ds/Icon";
+import { useModalFocus } from "@/app/components/ds/useModalFocus";
 import { Card, CardHead, Group, KpiCard } from "@/app/components/ds/ui";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
 import type { V3DashboardExtras, V3VerbatimAnswer } from "@/lib/types";
@@ -320,16 +321,20 @@ function Flow({
 
   return (
     <div ref={ref} className="mx-flow" onMouseLeave={() => setHover(null)}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Every answer, from engine to your position in it" style={{ display: "block", overflow: "visible", maxWidth: "100%" }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Every answer, from engine to your position in it" style={{ display: "block", overflow: "visible", maxWidth: "100%" }}>
         {links.map((l) => (
           <path
             key={`${l.e}-${l.b}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${engineLabel(l.e)}: ${l.b === "named" ? "Named" : "Not named"}`}
             d={l.d}
             fill={l.b === "absent" ? "var(--alert)" : "var(--teal)"}
             fillOpacity={lit(l.e, l.b) ? (hover ? 0.34 : l.b === "absent" ? 0.13 : 0.17) : 0.04}
             style={{ cursor: "pointer", transition: "fill-opacity 160ms ease" }}
             onMouseEnter={() => setHover({ engine: l.e, bucket: l.b })}
             onClick={() => onPick({ engine: l.e, bucket: l.b })}
+            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ engine: l.e, bucket: l.b }); } }}
           />
         ))}
         {engines.map((e) => {
@@ -339,9 +344,13 @@ function Flow({
           return (
             <g
               key={e}
+              role="button"
+              tabIndex={0}
+              aria-label={`Filter ${engineLabel(e)} answers`}
               style={{ cursor: "pointer", opacity: on ? 1 : 0.35, transition: "opacity 160ms ease" }}
               onMouseEnter={() => setHover({ engine: e, bucket: null })}
               onClick={() => onPick({ engine: e, bucket: null })}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ engine: e, bucket: null }); } }}
             >
               <rect x={X0} y={left[e].y} width={BAR} height={Math.max(2, left[e].h)} rx={2} fill="var(--series-neutral-bar)" />
               <text x={X0 - 14} y={left[e].y + left[e].h / 2 - 3} textAnchor="end" className="mx-node-t">
@@ -360,9 +369,13 @@ function Flow({
           return (
             <g
               key={b.key}
+              role="button"
+              tabIndex={0}
+              aria-label={`Filter ${b.label} answers`}
               style={{ cursor: "pointer", opacity: on ? 1 : 0.35, transition: "opacity 160ms ease" }}
               onMouseEnter={() => setHover({ engine: null, bucket: b.key })}
               onClick={() => onPick({ engine: null, bucket: b.key })}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick({ engine: null, bucket: b.key }); } }}
             >
               <rect x={X1} y={right[b.key].y} width={BAR} height={Math.max(2, right[b.key].h)} rx={2} fill={isAbsent ? "var(--alert)" : "var(--teal)"} />
               <text x={X1 + BAR + 14} y={right[b.key].y + right[b.key].h / 2 - 3} className={`mx-node-t${isAbsent ? " is-absent" : ""}`}>
@@ -424,6 +437,7 @@ function AnswerPanel({
   onStep: (d: number) => void;
 }) {
   const [full, setFull] = useState(false);
+  const panelRef = useModalFocus();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -453,7 +467,7 @@ function AnswerPanel({
   if (!host) return null;
   return createPortal(
     <div className="mx-scrim" onClick={onClose}>
-      <aside className="mx-panel" role="dialog" aria-modal="true" aria-label="Answer detail" onClick={(e) => e.stopPropagation()}>
+      <aside ref={panelRef} tabIndex={-1} className="mx-panel" role="dialog" aria-modal="true" aria-label="Answer detail" onClick={(e) => e.stopPropagation()}>
         <header className="mx-panel-head">
           <div>
             <p className="mx-panel-k">

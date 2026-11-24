@@ -178,3 +178,13 @@ Related: [[Latest Feature Changes]], [[Pricing Discussion]], [[Competitor Pricin
 - **Message block:** "RankBuddy's own agent tells you to check ChatGPT by hand. Adein asks ChatGPT, Claude, Gemini and Perplexity your buyers' questions every week and shows who gets named."
 - **Objection:** "RankBuddy is $29 and includes AI visibility." Answer: ask it to check ChatGPT for your brand; it says it can't.
 - Full teardown: [[Competitor RankBuddy 2026-10]].
+
+## 2026-11-21: Zerply (zerply.ai) grades on a curve and caps engines at 4
+- **Finding (VERIFIED, in-app trial, Posterized, India, Day 0):** Zerply gave Posterized a letter grade **A** while it was named in only **23%** of answers (10 of 44). Their code (`gradeFromCompetitiveVisibility`) grades by rank among the 4 competitors Zerply picked, then only caps below 10% mention rate.
+- **Finding (VERIFIED, same trial):** prompts for an India-targeted brand carry US flags and one asks for a set "under $30"; 7 of 19 auto-generated prompts were about glue dots ("Office Supplies").
+- **Finding (VERIFIED, billing page):** Starter $41 / Pro $166 / Business $249 a month billed annually; any 4 engines (ChatGPT, Gemini, AI Overviews, AI Mode by default); Claude tracking is an add-on at $10 a month per 5 prompts; the trial takes a card and auto-bills Pro at $1,992 a year.
+- **Finding (VERIFIED, in-app):** their Query Fanouts page is empty: "ChatGPT stopped sharing its searches at the end of September 2026."
+- **Implication (INFERENCE):** Zerply sells execution (agent + hosted CMS), not measurement accuracy. Our counter is the honest number in the buyer's own market and more engines in the base plan.
+- **Message block:** "Zerply gave this brand an A while AI left it out of 77% of answers. Adein shows the real number, asked the way Indian buyers ask."
+- **Objection:** "Zerply also writes and publishes the fix." Answer: drafting is easy to buy anywhere; knowing which fix moved AI answers is the hard part, and that is what Adein measures.
+- Full teardown: `docs/Competitive Intelligence/Zerply/Zerply_Competitor_Teardown_2026-11-21.md` (outside the repo, in the ClerAEO docs folder).

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePeriodRange } from "./period-range";
+import { parsePeriodRange, previousPeriodStart } from "./period-range";
 
 const now = new Date("2026-11-22T12:00:00.000Z");
 const q = (s: string) => new URLSearchParams(s);
@@ -35,4 +35,12 @@ test("bad custom ranges fall back to the plan window", () => {
   assert.equal(parsePeriodRange(q("from=2024-01-01&to=2026-11-01"), now), null);
   assert.equal(parsePeriodRange(q("from=2026-12-01&to=2026-12-05"), now), null);
   assert.equal(parsePeriodRange(q("from=junk&to=2026-11-01"), now), null);
+});
+
+test("previous period preserves a partial-day custom duration", () => {
+  const range = {
+    start: new Date("2026-11-20T00:00:00.000Z"),
+    end: new Date("2026-11-21T06:00:00.000Z"),
+  };
+  assert.equal(previousPeriodStart(range).toISOString(), "2026-11-18T18:00:00.000Z");
 });

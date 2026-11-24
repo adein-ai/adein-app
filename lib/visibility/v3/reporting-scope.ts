@@ -36,6 +36,7 @@ import {
 } from "./read-model";
 import { loadWorkspaceRoster } from "./roster";
 import type { V3PublishedPoint } from "@/lib/types";
+import { previousPeriodStart } from "@/lib/period-range";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
 export type ReportingScopeMode = "latest_scan" | "published_period" | "rolling_window";
@@ -206,9 +207,11 @@ export async function loadReportingScope(
   const supabase = deps.supabase;
   if (!supabase) throw new Error("Supabase service is not configured");
   const roster = await loadWorkspaceRoster(workspaceId, deps);
+  const rangeDurationMs = range ? range.end.getTime() - range.start.getTime() : null;
+  const priorStart = range ? previousPeriodStart(range) : null;
   // The plan window, unless the user picked one: then that range, for every card on the dashboard.
   const windowDays = range
-    ? Math.max(1, Math.round((range.end.getTime() - range.start.getTime()) / 86_400_000))
+    ? Math.max(1, Math.ceil(rangeDurationMs! / 86_400_000))
     : v3LimitsForPlan(roster.plan).windowDays;
   const windowStart = range ? range.start : windowStartFor(now, windowDays);
   const loadedStart = windowStartFor(now, windowDays * 2);
@@ -216,13 +219,16 @@ export async function loadReportingScope(
 
   const [loaded, dryRun, publishedSeries] = await Promise.all([
     // Twice the window so the prior window gives an honest comparison.
-    loadV3Samples(workspaceId, windowDays * 2, readDeps),
+    loadV3Samples(workspaceId, windowDays * 2, readDeps, priorStart ?? undefined),
     isDryRunWorkspace(supabase, workspaceId),
     loadHeadlineSeries(workspaceId, Math.max(2, options.publishedLimit ?? 2), { supabase }),
   ]);
   const inWindow = (row: V3ReadRow) => new Date(row.raw.generated_at).getTime() >= windowStart.getTime();
   const inWindowRows = loaded.rows.filter(inWindow);
-  const priorWindowRows = loaded.rows.filter((row) => !inWindow(row));
+  const priorWindowRows = loaded.rows.filter((row) => {
+    const generatedAt = new Date(row.raw.generated_at).getTime();
+    return generatedAt < windowStart.getTime() && (priorStart === null || generatedAt >= priorStart.getTime());
+  });
   const topics = loaded.topicByPromptId;
   const base = { roster, windowDays, windowStart, loaded, inWindowRows, priorWindowRows, publishedSeries };
 

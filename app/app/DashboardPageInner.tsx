@@ -1,6 +1,5 @@
 "use client";
 
-// LOCAL DEMO MODE: development builds only, off unless ?demo=1. Remove before shipping.
 import { FRESH_CHECK_BLURB, FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
 import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
@@ -128,9 +127,10 @@ export default function DashboardPageInner() {
   );
   const [activeTab, setActiveTab] = useState(() => resolveTab(initialSection, initialTab));
   const [dateRange, setDateRange] = useState<DateRange>("7d");
-  // v3 Period menu: "" keeps the plan window; "7" | "30" | "60" | "90" or a custom day range.
-  // Opens on the last 7 days (founder, 2026-11-22); "" would mean the plan window.
-  const [period, setPeriod] = useState<string>("7");
+  // The default v3 request keeps its published/latest-scan reporting scope.
+  // Presets and custom dates are explicit rolling-window choices.
+  const [period, setPeriod] = useState<string>("");
+  const [secondaryPeriod, setSecondaryPeriod] = useState<string>("7");
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [topic, setTopic] = useState<TopicFilter>("all");
@@ -163,7 +163,7 @@ export default function DashboardPageInner() {
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem("adein:sidebar") === "collapsed") {
+      if (window.matchMedia("(max-width: 720px)").matches || window.localStorage.getItem("adein:sidebar") === "collapsed") {
         setSideCollapsed(true);
       }
     } catch {
@@ -737,7 +737,17 @@ export default function DashboardPageInner() {
   const busy = scanning || Boolean(activeBatchId);
   const windowDays = data?.v3?.windowDays ?? dateRangeToWindowDays(dateRange);
   const { state: recState, reload: reloadRecs } = useRecommendations(workspaceSlug, data?.lastScanAt ?? null);
-  const recs = recState.status === "ok" ? recState.data : null;
+  const recs = useMemo(() => {
+    if (recState.status !== "ok") return null;
+    if (data?.v3 && period === "custom" && !(activeNav === "actions" && activeTab === "recommendations")) return recState.data;
+    const days = data?.v3
+      ? activeNav === "actions" && activeTab === "recommendations"
+        ? Number(secondaryPeriod)
+        : Number(period) || data.v3.windowDays
+      : dateRangeToWindowDays(dateRange);
+    const since = Date.now() - days * 86_400_000;
+    return recState.data.filter((r) => !r.lastSeenAt || new Date(r.lastSeenAt).getTime() >= since);
+  }, [recState, data?.v3, period, secondaryPeriod, dateRange, activeNav, activeTab]);
   const [compare, setCompare] = useState(true);
 
   const periodControl: PeriodControl = data?.v3
@@ -745,6 +755,7 @@ export default function DashboardPageInner() {
         kind: "select",
         value: period,
         options: [
+          { value: "", label: data.v3.reportingScope?.label ?? `Reporting period, ${data.v3.windowDays} days` },
           ...PERIOD_PRESETS.map((n) => ({ value: String(n), label: `Last ${n} days` })),
           ...(period === "custom" && customRange ? [{ value: "custom", label: customRangeLabel(customRange) }] : []),
         ],
@@ -769,6 +780,13 @@ export default function DashboardPageInner() {
         options: DATE_RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.label.replace("Last ", "") })),
         onChange: (v) => setDateRange(v as DateRange),
       };
+
+  const secondaryPeriodControl: PeriodControl = {
+    kind: "select",
+    value: secondaryPeriod,
+    options: PERIOD_PRESETS.map((n) => ({ value: String(n), label: `Last ${n} days` })),
+    onChange: setSecondaryPeriod,
+  };
 
   const engineControl = {
     value: platform as string,
@@ -836,7 +854,11 @@ export default function DashboardPageInner() {
         updatedAt={data?.lastScanAt ?? null}
         workspaceKey={workspaceSlug}
         primary={opts.primary}
-        period={opts.period ? periodControl : null}
+        period={opts.period
+          ? data?.v3 && ((activeNav === "insights" && activeTab === "sources") || (activeNav === "actions" && activeTab === "recommendations"))
+            ? secondaryPeriodControl
+            : periodControl
+          : null}
         engines={opts.engines ? engineControl : null}
         filters={opts.topic ? topicFilter : []}
         compare={opts.compare ? { on: compare, onToggle: () => setCompare((c) => !c) } : null}
@@ -848,6 +870,7 @@ export default function DashboardPageInner() {
   const goTo = (target: NavTarget) => {
     if (target.tab) openHubTab(target.hub, target.tab);
     else handleNavChange(target.hub);
+    if (window.matchMedia("(max-width: 720px)").matches) setSideCollapsed(true);
   };
 
   const paletteActions: PaletteAction[] = [
@@ -1155,7 +1178,7 @@ export default function DashboardPageInner() {
             {legacy(
               <SourcesPanel
                 onRunFreshCheck={() => void handleRunNow()}
-                windowDays={period === "custom" ? 90 : Number(period) || 7}
+                windowDays={data?.v3 ? Number(secondaryPeriod) : dateRangeToWindowDays(dateRange)}
               />
             )}
           </>
@@ -1184,7 +1207,7 @@ export default function DashboardPageInner() {
                     handleTabChange("tasks");
                   }}
                   dashboard={data}
-                  windowDays={period === "custom" ? null : Number(period) || 7}
+                  windowDays={data?.v3 ? Number(secondaryPeriod) : dateRangeToWindowDays(dateRange)}
                 />
             )}
           </>
@@ -1283,8 +1306,8 @@ export default function DashboardPageInner() {
               recommendationCount={recs ? recs.length : null}
               collapsed={sideCollapsed}
               onToggleCollapse={toggleSidebar}
-              onUpgrade={() => openHubTab("workspace", "billing")}
-              onProfile={() => handleNavChange("profile")}
+              onUpgrade={() => goTo({ hub: "workspace", tab: "billing" })}
+              onProfile={() => goTo({ hub: "profile" })}
               onLogout={handleLogout}
             />
             <main className="ds-main">

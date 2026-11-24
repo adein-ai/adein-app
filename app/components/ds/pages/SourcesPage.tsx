@@ -2,6 +2,7 @@
 
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { Icon } from "@/app/components/ds/Icon";
+import { useModalFocus } from "@/app/components/ds/useModalFocus";
 import { Card, CardHead, Group, KpiCard } from "@/app/components/ds/ui";
 import type { DomainSplitRow } from "@/lib/citation-analysis";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
@@ -228,6 +229,7 @@ function SiteList({
 }
 
 function SitePanel({ row, pages, onClose }: { row: DomainSplitRow; pages: PageRow[]; onClose: () => void }) {
+  const panelRef = useModalFocus();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -247,7 +249,7 @@ function SitePanel({ row, pages, onClose }: { row: DomainSplitRow; pages: PageRo
   if (!host) return null;
   return createPortal(
     <div className="mx-scrim" onClick={onClose}>
-      <aside className="mx-panel" role="dialog" aria-modal="true" aria-label={`${row.domain} detail`} onClick={(e) => e.stopPropagation()}>
+      <aside ref={panelRef} tabIndex={-1} className="mx-panel" role="dialog" aria-modal="true" aria-label={`${row.domain} detail`} onClick={(e) => e.stopPropagation()}>
         <header className="mx-panel-head">
           <div>
             <p className="mx-panel-k">Cited {plural(row.answers, "time")}</p>

@@ -657,13 +657,13 @@ test("S8: discovery never fetches robots-disallowed sitemap or fallback paths", 
   assert.deepEqual(fetched, ["https://example.com/robots.txt", "https://example.com"]);
 });
 
-test("S1b: a robots.txt written for the old ClerAEOBot name still applies after the rename", () => {
+test("S1b: legacy bot denials remain respected without bypassing the current bot policy", () => {
   assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /").allowed, false);
-  assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /\n\nUser-agent: ClerAEOBot\nAllow: /").allowed, true);
-  // A group for the new name wins over one for the old name.
+  assert.equal(siteAccessFromRobots("User-agent: *\nDisallow: /\n\nUser-agent: ClerAEOBot\nAllow: /").allowed, false);
+  // A legacy denial remains a conservative block even when the new name is allowed.
   assert.equal(
     siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /\n\nUser-agent: AdeinBot\nAllow: /").allowed,
-    true
+    false
   );
   assert.equal(siteAccessFromRobots("User-agent: ClerAEOBot\nDisallow: /private").allowsPath("https://x.com/private/a"), false);
 });

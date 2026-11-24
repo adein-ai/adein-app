@@ -15,17 +15,7 @@ import { fetchRaw } from "@/lib/geo-audit/crawl";
 import { matchingGroup, parseRobots, ruleMatches, type RobotsGroup } from "@/lib/geo-audit/robots";
 
 export const ADEIN_BOT = "AdeinBot";
-/** Our crawler's name before the 2026-11 rename. A robots.txt written for it
- *  still speaks for us: if a site has a group for AdeinBot that wins, else a
- *  group naming the old bot applies, else the "*" group. */
-export const LEGACY_BOT = "ClerAEOBot";
-
-function botFor(groups: RobotsGroup[]): string {
-  const named = (name: string) => groups.some((g) => g.agents.includes(name.toLowerCase()));
-  if (named(ADEIN_BOT)) return ADEIN_BOT;
-  if (named(LEGACY_BOT)) return LEGACY_BOT;
-  return ADEIN_BOT;
-}
+const LEGACY_BOT = "ClerAEOBot";
 
 export interface SiteAccess {
   allowed: boolean;
@@ -75,8 +65,13 @@ export function siteAccessFromRobots(robotsTxt: string | null): SiteAccess {
   // Blocked = the whole site is disallowed for us. "Disallow: /*.pdf$" or
   // "Disallow: /admin" leave the site readable; those paths are skipped instead.
   // ("Disallow: /$" blocks only the homepage, so an inner page is probed too.)
-  const bot = botFor(groups);
-  const allowed = robotsAllowsPath(groups, bot, "/") || robotsAllowsPath(groups, bot, "/adein-access-probe");
+  // Honor the user-agent we actually send and any old bot-specific denial. A
+  // legacy Allow must never override a wildcard Disallow for AdeinBot.
+  const hasLegacyGroup = groups.some((group) => group.agents.includes(LEGACY_BOT.toLowerCase()));
+  const allows = (path: string) =>
+    robotsAllowsPath(groups, ADEIN_BOT, path) &&
+    (!hasLegacyGroup || robotsAllowsPath(groups, LEGACY_BOT, path));
+  const allowed = allows("/") || allows("/adein-access-probe");
   return {
     allowed,
     reason: allowed ? null : "robots_blocked",
@@ -84,7 +79,7 @@ export function siteAccessFromRobots(robotsTxt: string | null): SiteAccess {
       if (!allowed) return false;
       try {
         const u = new URL(url);
-        return robotsAllowsPath(groups, bot, `${u.pathname}${u.search}`);
+        return allows(`${u.pathname}${u.search}`);
       } catch {
         return false;
       }

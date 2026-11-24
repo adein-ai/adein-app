@@ -484,7 +484,7 @@ function RankingRow({ row, hasPrevious }: { row: DashboardRankingRow; hasPreviou
   // An unmeasured brand has no rank and no bar. Null is not a zero.
   const visibility = row.visibility;
   const change =
-    !hasPrevious || row.change === 0 ? (
+    !hasPrevious || row.change === null || row.change === 0 ? (
       "–"
     ) : (
       <span className={row.change > 0 ? "rd-tone-up" : "rd-tone-dn"}>

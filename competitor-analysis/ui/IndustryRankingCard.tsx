@@ -41,7 +41,7 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
           <tbody>
             {rows.map((row) => {
               const isSelected = selectedRank === row.rank;
-              const changePositive = row.change >= 0;
+              const changePositive = row.change !== null && row.change >= 0;
 
               return (
                 <tr
@@ -79,12 +79,12 @@ export function IndustryRankingCard({ rows, onViewAll }: IndustryRankingCardProp
                     {typeof row.sov === "number" ? `${row.sov}%` : "—"}
                   </td>
                   <td>
-                    <span
-                      className={`dash-change ${changePositive ? "pos" : "neg"}`}
-                    >
-                      {changePositive ? "+" : ""}
-                      {row.change.toFixed(1)}
-                    </span>
+                    {row.change === null ? "—" : (
+                      <span className={`dash-change ${changePositive ? "pos" : "neg"}`}>
+                        {changePositive ? "+" : ""}
+                        {row.change.toFixed(1)}
+                      </span>
+                    )}
                   </td>
                   <td className="dash-td-visibility">
                     {"insufficientData" in row && row.insufficientData

@@ -16,6 +16,7 @@ const OPEN_STATUSES = new Set(["detected", "viewed", "in_progress"]);
 
 export interface Recommendation {
   id: string;
+  lastSeenAt: string | null;
   title: string;
   /** "/products/x · Content"; null parts are left out. */
   meta: string;
@@ -40,7 +41,7 @@ function toRecommendation(row: OpportunityRow): Recommendation {
   const impact = row.displayPriority === "Critical" ? "high" : row.displayPriority === "Strategic" ? "medium" : "low";
   const impactLabel = impact === "high" ? "High impact" : impact === "medium" ? "Medium impact" : row.displayPriority === "Early signal" ? "Early signal" : "Lower impact";
   const meta = [page, row.category].filter(Boolean).join(" · ");
-  return { id: row.id, title: row.title, meta, impact, impactLabel, affectedUrl: row.affectedUrl, page };
+  return { id: row.id, lastSeenAt: row.lastSeenAt ?? null, title: row.title, meta, impact, impactLabel, affectedUrl: row.affectedUrl, page };
 }
 
 /** Open (to do + in progress), unlocked recommendations, highest impact first. */

@@ -7,6 +7,11 @@ export const PERIOD_PRESETS = [7, 30, 60, 90] as const;
 /** The longest custom range we read; older answers are not kept in the window loads. */
 export const MAX_CUSTOM_DAYS = 365;
 
+/** Previous comparison period has exactly the same elapsed time as the chosen period. */
+export function previousPeriodStart(range: { start: Date; end: Date }): Date {
+  return new Date(range.start.getTime() - (range.end.getTime() - range.start.getTime()));
+}
+
 const DAY = 86_400_000;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 

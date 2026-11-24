@@ -102,7 +102,8 @@ export interface DashboardRankingRow {
   colorIndex: number;
   mentions: number;
   position: number;
-  change: number;
+  /** Null until a comparable previous cohort exists for this brand. */
+  change: number | null;
   /** null when the row has no scoreable data — never render it as a zero. */
   visibility: number | null;
   /** Share of analysed answers naming this brand first, 0..100, blended by prompt class. Absent on stored legacy rows. */
