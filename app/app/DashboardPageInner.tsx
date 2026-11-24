@@ -1,5 +1,6 @@
 "use client";
 
+// LOCAL DEMO MODE: development builds only, off unless ?demo=1. Remove before shipping.
 import { FRESH_CHECK_BLURB, FRESH_CHECK_LABEL } from "@/lib/visibility/v3/ui-labels";
 import { LaunchScreen, type LaunchScreenState } from "@/app/components/launch/LaunchScreen";
 import { PromptPerformanceCard } from "@/app/components/dashboard/PromptPerformanceCard";
@@ -1250,7 +1251,7 @@ export default function DashboardPageInner() {
           />
           {legacy(
             // Settings panels are styled under an .rd ancestor (the old Settings page provided it).
-            <div className="rd">
+            <div className="rd st-page">
               {activeTab === "brand" ? <BrandPanel />
                 : activeTab === "team" ? <TeamPanel />
                 : activeTab === "billing" ? <BillingPanel />
