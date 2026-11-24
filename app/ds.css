@@ -1280,3 +1280,28 @@ button.ds-ranked-row { cursor: pointer; }
 .ds-legacy .rv-list-top .rv-legend { flex-basis: 100%; order: 3; }
 .ds-legacy .rc-drawer { background: var(--bg-page); }
 .ds-legacy .rv-list, .ds-legacy .rv-next, .ds-legacy .rv-prog { background-color: var(--bg-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Tasks alignment (2026-11) */
+.ds-legacy .tk-tools { display: flex; align-items: center; gap: 8px; }
+.ds-legacy .tk-search { height: 30px; width: 220px; font-size: var(--fs-body); }
+.ds-legacy .tk-title { font-size: var(--fs-body); }
+.ds-legacy .tk-sub { font-size: var(--fs-small); }
+.ds-legacy .tk-side { font-size: var(--fs-body); }
+.ds-legacy .tk-sh { margin-top: 28px; margin-bottom: 12px; }
+.ds-legacy .tk-card { padding: 16px 0 0; overflow: hidden; background-color: var(--bg-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.ds-legacy .tk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 20px 14px; }
+.ds-legacy .tk-head .tk-bar { margin: 0; }
+.ds-legacy .tk-head .tk-tools { margin: 0; }
+.ds-legacy .tk-card .tk-line { padding: 0 20px; }
+.ds-legacy .tk-card .rd-cd { border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ds-legacy .tk-card .tk-list { border-top: 1px solid var(--line); }
+.ds-legacy .tk-gh { padding: 14px 20px 6px !important; font-size: var(--fs-overline) !important; font-weight: 500 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3) !important; border-top: 0 !important; }
+.ds-legacy .tk-list section + section { border-top: 1px solid var(--line); }
+.ds-legacy .tk-item { min-height: 52px; padding: 8px 20px; border-top: 1px solid var(--line); }
+.ds-legacy .tk-gh + .tk-item { border-top: 0; }
+.ds-legacy .tk-side { min-width: 140px; }
+.ds-legacy .tk-s1 { font-size: var(--fs-body); }
+.ds-legacy .tk-s2 { font-size: var(--fs-small); }
+.ds-legacy .tk-foot { margin-top: 12px; font-size: var(--fs-caption); }
+.ds-legacy .tk-card .rd-empty { padding: 24px 20px; }
+.ds-legacy .tk-card .rd-cd { border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
