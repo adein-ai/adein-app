@@ -26,6 +26,9 @@ export interface Ga4Traffic {
   momChangePct: number | null;
   trafficSharePct: number | null;
   bySource: Array<{ source: string; visits: number }>;
+  /** AI visits per day, oldest first, covering this window and the previous one (61 days).
+   *  Absent on payloads cached before it shipped. GA4 omits zero days; they are filled as 0. */
+  daily?: Array<{ date: string; visits: number }>;
   /** Pages AI-referred visitors land on (top 8, 30d). */
   topPages: Array<{ page: string; visits: number }>;
   matchedSources: string[];
@@ -156,7 +159,18 @@ export async function fetchAiTraffic(
     limit: 250,
   });
 
-  const [current, previous, totals, pages] = await Promise.all([
+  const aiFilter = {
+    orGroup: {
+      expressions: AI_SOURCES.map((source) => ({
+        filter: {
+          fieldName: "sessionSource",
+          stringFilter: { matchType: "CONTAINS", value: source, caseSensitive: false },
+        },
+      })),
+    },
+  };
+
+  const [current, previous, totals, pages, daily] = await Promise.all([
     runReport(token, propertyId, bySourceBody("30daysAgo", "today")),
     runReport(token, propertyId, bySourceBody("60daysAgo", "31daysAgo")),
     runReport(token, propertyId, {
@@ -181,6 +195,13 @@ export async function fetchAiTraffic(
       },
       orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
       limit: 500,
+    }),
+    runReport(token, propertyId, {
+      dateRanges: [{ startDate: "60daysAgo", endDate: "today" }],
+      dimensions: [{ name: "date" }, { name: "sessionSource" }],
+      metrics: [{ name: "sessions" }],
+      dimensionFilter: aiFilter,
+      limit: 10000,
     }),
   ]);
   if ("error" in current) return current;
@@ -244,6 +265,7 @@ export async function fetchAiTraffic(
     visits,
     users,
     previousVisits,
+    daily: "error" in daily ? undefined : buildDailySeries(daily.rows),
     momChangePct,
     trafficSharePct,
     bySource: bySource.sort((a, b) => b.visits - a.visits),
@@ -252,4 +274,23 @@ export async function fetchAiTraffic(
     unknownAiLikeSources: unknownAiLikeSources.slice(0, 10),
     fetchedAt: new Date().toISOString(),
   };
+}
+
+/** GA4 "date" rows (YYYYMMDD × source) → one AI-visit total per day over the last 61 days, zero-filled. */
+export function buildDailySeries(rows: RunReportRow[], now: Date = new Date()): Array<{ date: string; visits: number }> {
+  const byDay = new Map<string, number>();
+  for (const row of rows) {
+    const raw = String(row.dimensionValues?.[0]?.value ?? "");
+    const source = String(row.dimensionValues?.[1]?.value ?? "");
+    if (!/^\d{8}$/.test(raw) || !matchesAiSource(source)) continue;
+    const key = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+    byDay.set(key, (byDay.get(key) ?? 0) + Number(row.metricValues?.[0]?.value ?? 0));
+  }
+  const out: Array<{ date: string; visits: number }> = [];
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  for (let i = 60; i >= 0; i--) {
+    const key = new Date(end - i * 86_400_000).toISOString().slice(0, 10);
+    out.push({ date: key, visits: byDay.get(key) ?? 0 });
+  }
+  return out;
 }

@@ -1393,3 +1393,72 @@ button.ds-ranked-row { cursor: pointer; }
   .ds-legacy .sx-fix { grid-template-columns: 16px minmax(0, 1fr) 72px; }
   .ds-legacy .sx-fix-area { display: none; }
 }
+
+/* AI traffic revamp (2026-11, ai-traffic.zip): calm, thin lines, generous rows */
+.ds-legacy .tx-row { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.ds-legacy .tx-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 22px 24px 14px; }
+.ds-legacy .tx-card-h h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-1); }
+.ds-legacy .tx-card-h span { font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .tx-land, .ds-legacy .tx-assist { padding: 0 0 8px; }
+.ds-legacy .tx-empty { margin: 0; padding: 8px 24px 20px; font-size: var(--fs-body); color: var(--text-3); }
+.ds-legacy .tx-lrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 28%) 120px 64px; align-items: center; gap: 16px; min-height: 52px; padding: 0 24px; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--text-1); }
+.ds-legacy .tx-lrow.no-cite { grid-template-columns: minmax(0, 1fr) minmax(150px, 34%) 64px; }
+.ds-legacy .tx-lhead { min-height: 34px; font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .tx-lrow .r { text-align: right; justify-self: end; }
+.ds-legacy .tx-lrow b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ds-legacy .tx-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-legacy .tx-share { display: grid; grid-template-columns: 1fr 36px; align-items: center; gap: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ds-legacy .tx-share > span:last-child { text-align: right; }
+.ds-legacy .tx-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.ds-legacy .tx-bar i { display: block; height: 100%; border-radius: 2px; background: var(--teal); opacity: .85; }
+.ds-legacy .tx-cite { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--text-2); white-space: nowrap; }
+.ds-legacy .tx-cite i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); }
+.ds-legacy .tx-cite.is-not { color: var(--alert); }
+.ds-legacy .tx-cite.is-not i { width: 6px; height: 6px; background: none; border: 1.5px solid var(--alert); }
+.ds-legacy .tx-assist ul { list-style: none; margin: 0; padding: 0 24px; }
+.ds-legacy .tx-assist li { padding: 10px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.ds-legacy .tx-a-top { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 36px; align-items: center; gap: 12px; }
+.ds-legacy .tx-a-top > i { width: 8px; height: 8px; border-radius: 50%; }
+.ds-legacy .tx-a-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-legacy .tx-a-name b { font-size: var(--fs-body); font-weight: 500; color: var(--text-1); }
+.ds-legacy .tx-a-name span { font-size: var(--fs-small); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-legacy .tx-a-v { font-size: var(--fs-body); font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ds-legacy .tx-a-p { text-align: right; font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .tx-a-foot { margin: 4px 24px 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--fs-small); color: var(--text-3); }
+
+.ds-legacy .tx-funnel { display: grid; grid-template-columns: 1fr 16px 1fr 16px 1fr; align-items: center; gap: 20px; padding: 22px 28px; }
+.ds-legacy .tx-step { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ds-legacy .tx-step-h { font-size: var(--fs-body); color: var(--text-2); }
+.ds-legacy .tx-step b { font-size: 24px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ds-legacy .tx-step b.is-you { color: var(--teal); }
+.ds-legacy .tx-step b.is-none { font-size: 15px; color: var(--text-3); }
+.ds-legacy .tx-step-f { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .tx-link { all: unset; cursor: pointer; color: var(--text-1); }
+.ds-legacy .tx-link:hover, .ds-legacy .tx-link:focus-visible { color: var(--teal); }
+.ds-legacy .tx-arrow { color: var(--text-3); }
+.ds-legacy .tx-floor { margin-top: 20px; font-size: var(--fs-body); color: var(--text-3); }
+.ds-legacy .tx-floor p { margin: 0 0 6px; }
+.ds-legacy .tx-floor b { font-weight: 500; color: var(--text-2); margin-right: 4px; }
+.ds-legacy .tx-more { all: unset; cursor: pointer; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .ds-legacy .tx-row { grid-template-columns: 1fr; }
+  .ds-legacy .tx-funnel { grid-template-columns: 1fr; }
+  .ds-legacy .tx-arrow { display: none; }
+  .ds-legacy .tx-lrow, .ds-legacy .tx-lrow.no-cite { grid-template-columns: minmax(0, 1fr) 56px; }
+  .ds-legacy .tx-share, .ds-legacy .tx-cite, .ds-legacy .tx-lhead > :nth-child(2), .ds-legacy .tx-lhead > :nth-child(3) { display: none; }
+}
+.ds-legacy .tx-time { padding: 0 0 12px; min-width: 0; }
+.ds-legacy .tx-chart { padding: 0 24px; }
+.ds-legacy .tx-chart svg { display: block; overflow: visible; }
+.ds-legacy .tx-grid { stroke: var(--line); stroke-width: 1; }
+.ds-legacy .tx-ax { font-size: 11px; fill: var(--text-3); font-variant-numeric: tabular-nums; }
+.ds-legacy .tx-line { fill: none; stroke: var(--teal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ds-legacy .tx-area { fill: var(--teal); opacity: .07; }
+.ds-legacy .tx-prev { fill: none; stroke: var(--text-3); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .6; }
+.ds-legacy .tx-dot { fill: var(--teal); }
+.ds-legacy .tx-legend { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .tx-legend i { display: inline-block; width: 14px; height: 0; margin-left: 6px; border-top: 2px solid var(--teal); }
+.ds-legacy .tx-legend i.is-prev { border-top: 1.5px dashed var(--text-3); }
+.ds-legacy .rd-s .tx-land { margin-top: 0; }
+.ds-legacy .tx-row { align-items: stretch; }
