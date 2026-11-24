@@ -1205,3 +1205,78 @@ button.ds-ranked-row { cursor: pointer; }
   .ds-app .so-list-card { position: static; }
   .ds-app .so-grow { grid-template-columns: 120px 1fr 44px 14px; }
 }
+
+/* Recommendations alignment (2026-11) */
+.ds-legacy .rc-summary-h { margin-bottom: 12px; }
+.ds-legacy .rc-mini-row { align-items: center; padding: 12px 20px; }
+.ds-legacy .rc-mini-t { font-size: var(--fs-body); }
+.ds-legacy .rc-mini-kind { flex: none; font-size: var(--fs-small); color: var(--text-3); white-space: nowrap; }
+.ds-legacy .rc-search { height: 30px; }
+.ds-legacy .rc-search input { font-size: var(--fs-body); }
+.ds-legacy .rc-search input { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; height: auto; }
+
+/* Recommendations revamp (2026-11, recommendations.zip) */
+.ds-legacy .rv-top { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
+.ds-legacy .rv-next { padding: 22px 24px; border-color: color-mix(in srgb, var(--teal) 30%, var(--border)); background-image: linear-gradient(135deg, color-mix(in srgb, var(--teal) 8%, transparent), transparent 60%); }
+.ds-legacy .rv-over { margin: 0; font-size: var(--fs-overline); letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
+.ds-legacy .rv-next-t { margin: 10px 0 14px; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--text-1); }
+.ds-legacy .rv-stats { display: flex; gap: 28px; margin-bottom: 16px; }
+.ds-legacy .rv-stats div { display: flex; flex-direction: column; gap: 2px; }
+.ds-legacy .rv-stats b { font-size: 18px; font-weight: 600; color: var(--text-1); }
+.ds-legacy .rv-stats span { font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .is-crit { color: var(--alert) !important; }
+.ds-legacy .rv-actions { display: flex; gap: 8px; }
+.ds-legacy .rv-actions .rc-fill { display: inline-flex; align-items: center; gap: 6px; }
+.ds-legacy .rv-prog { padding: 22px 24px; }
+.ds-legacy .rv-prog h3 { margin: 0 0 12px; font-size: var(--fs-card-title); font-weight: 600; color: var(--text-1); }
+.ds-legacy .rv-prog dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
+.ds-legacy .rv-prog dt, .ds-legacy .rv-prog dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--line); font-size: var(--fs-body); }
+.ds-legacy .rv-prog dt { color: var(--text-2); }
+.ds-legacy .rv-prog dd { text-align: right; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ds-legacy .rv-prog dd em { margin-left: 10px; font-style: normal; font-weight: 500; font-size: var(--fs-small); }
+.ds-legacy .rv-prog .is-up { color: var(--teal); }
+.ds-legacy .rv-prog .is-down { color: var(--alert); }
+
+.ds-legacy .rv-list { padding: 18px 0 6px; overflow: hidden; }
+.ds-legacy .rv-list-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 24px 12px; }
+.ds-legacy .rv-legend { display: inline-flex; flex-wrap: wrap; gap: 14px; font-size: var(--fs-small); color: var(--text-2); }
+.ds-legacy .rv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ds-legacy .rv-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.ds-legacy .rv-rows { list-style: none; margin: 0; padding: 0; }
+.ds-legacy .rv-row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(180px, 34%) 96px 16px; align-items: center; gap: 12px; width: 100%; padding: 0 24px; min-height: 50px; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--text-1); cursor: pointer; box-shadow: inset 2px 0 0 transparent; }
+.ds-legacy button.rv-row:hover, .ds-legacy button.rv-row:focus-visible { background: var(--line); }
+.ds-legacy .rv-row.is-next { box-shadow: inset 2px 0 0 var(--teal); }
+.ds-legacy .rv-head { cursor: default; min-height: 34px; font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .rv-rank { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ds-legacy .rv-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ds-legacy .rv-title i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.ds-legacy .rv-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-legacy .rv-title em { flex: none; font-style: normal; font-size: var(--fs-small); color: var(--teal); }
+.ds-legacy .rv-reach { display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: 12px; color: var(--text-2); }
+.ds-legacy .rv-bar { height: 3px; border-radius: 2px; background: var(--line); }
+.ds-legacy .rv-bar i { display: block; height: 100%; border-radius: 2px; background: var(--teal); opacity: 0.8; }
+.ds-legacy .rv-res { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ds-legacy .rv-crit { text-align: right; color: var(--text-3); }
+.ds-legacy .rv-crit.is-high { color: var(--text-1); }
+.ds-legacy .rv-crit.is-crit { font-weight: 600; }
+.ds-legacy .rv-head .rv-crit { color: var(--text-3); }
+.ds-legacy .rv-chev { color: var(--text-3); }
+.ds-legacy .rv-list > .rd-cd { border: 0; box-shadow: none; background: none; }
+
+.ds-legacy .rv-obs { padding: 20px 24px 8px; }
+.ds-legacy .rv-obs h3 { margin: 0 0 10px; font-size: var(--fs-card-title); font-weight: 600; color: var(--text-1); }
+.ds-legacy .rv-obs ul { list-style: none; margin: 0; padding: 0; }
+.ds-legacy .rv-obs li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--text-1); }
+.ds-legacy .rv-obs em { font-style: normal; color: var(--text-3); white-space: nowrap; }
+.rv-d-meta { margin: 8px 0 0; font-size: var(--fs-body); color: var(--text-2); }
+.rv-d-meta .is-crit { color: var(--alert); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .ds-legacy .rv-top { grid-template-columns: 1fr; }
+  .ds-legacy .rv-row { grid-template-columns: 22px minmax(0, 1fr) 70px 14px; }
+  .ds-legacy .rv-reach, .ds-legacy .rv-res, .ds-legacy .rv-head > :nth-child(3) { display: none; }
+}
+.ds-legacy .rv-list-top .rv-search { margin-left: auto; width: 200px; }
+.ds-legacy .rv-list-top .rv-legend { flex-basis: 100%; order: 3; }
+.ds-legacy .rc-drawer { background: var(--bg-page); }
+.ds-legacy .rv-list, .ds-legacy .rv-next, .ds-legacy .rv-prog { background-color: var(--bg-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

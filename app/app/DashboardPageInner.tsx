@@ -1175,15 +1175,16 @@ export default function DashboardPageInner() {
       if (activeTab === "recommendations") {
         return (
           <>
-            {pageHeader("Recommendations")}
+            {pageHeader("Recommendations", { period: true })}
             {legacy(
               <OpportunitiesPanel
-                onOpenTasks={() => {
-                  void reloadRecs();
-                  handleTabChange("tasks");
-                }}
-                dashboard={data}
-              />
+                  onOpenTasks={() => {
+                    void reloadRecs();
+                    handleTabChange("tasks");
+                  }}
+                  dashboard={data}
+                  windowDays={period === "custom" ? null : Number(period) || 7}
+                />
             )}
           </>
         );

@@ -1,7 +1,8 @@
 "use client";
 
+import { seriesColor } from "@/app/components/ds/charts";
+
 import { apiFetch } from "@/lib/auth-client";
-import { KpiCard } from "@/app/components/ds/ui";
 import { pasteReadyPassages } from "@/lib/briefs/presentation";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
@@ -45,25 +46,7 @@ const CONF_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 function priorityDot(priority: string): string {
   return priority === "Critical" ? "b" : priority === "Strategic" ? "w" : "";
 }
-function pathOf(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.pathname === "/" ? u.hostname : u.pathname;
-  } catch {
-    return url;
-  }
-}
 
-/** "0% across 39 recent answers" / "2 of 39 recent answers". */
-function formatMetric(metric: { baseline: number | null; unit: "percent" | "count"; sampleCount: number }): string {
-  if (typeof metric.baseline !== "number") return "no reading yet";
-  if (metric.unit === "percent") {
-    return metric.sampleCount > 0
-      ? `${metric.baseline}% across ${plural(metric.sampleCount, "recent answer")}`
-      : `${metric.baseline}%`;
-  }
-  return metric.sampleCount > 0 ? `${metric.baseline} of ${plural(metric.sampleCount, "recent answer")}` : String(metric.baseline);
-}
 
 /** What you would build, in plain words, per recommendation type. */
 const PAGE_TYPE_TEXT: Record<string, string> = {
@@ -188,18 +171,16 @@ function cap(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-interface SeriesPoint {
-  date: string;
-  value: number;
-}
 
 interface OpportunitiesPanelProps {
   onOpenTasks?: () => void;
   /** Unfiltered dashboard payload: scope line and the real visibility series. */
   dashboard?: DashboardPayload | null;
+  /** Period dropdown: keep recommendations seen (or closed) within the last N days; null keeps all. */
+  windowDays?: number | null;
 }
 
-export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: OpportunitiesPanelProps = {}) {
+export function OpportunitiesPanel({ onOpenTasks, dashboard = null, windowDays = null }: OpportunitiesPanelProps = {}) {
   const [data, setData] = useState<OpportunitiesPayload | null>(null);
   const [memoryCandidates, setMemoryCandidates] = useState<OpportunityRow[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -209,8 +190,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   const [notes, setNotes] = useState<string[]>([]);
   const [tab, setTab] = useState<StatusTab>("todo");
   const [lens, setLens] = useState<Lens>("all");
-  const [grouping, setGrouping] = useState<Grouping>("type");
-  const [sort, setSort] = useState<Sort>("impact");
+  const [grouping] = useState<Grouping>("type");
+  const [sort] = useState<Sort>("impact");
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
@@ -358,11 +339,20 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   }, [load]);
 
   const storageOk = Boolean(data?.storageAvailable);
-  const activeAll = useMemo(
-    () => (data && data.storageAvailable ? data.active : (memoryCandidates ?? [])),
-    [data, memoryCandidates]
+  const sinceMs = useMemo(() => (windowDays ? Date.now() - windowDays * 86_400_000 : null), [windowDays]);
+  const inPeriod = useCallback(
+    (iso: string | null | undefined) => sinceMs === null || (iso ? new Date(iso).getTime() >= sinceMs : true),
+    [sinceMs]
   );
-  const resolvedAll = useMemo(() => (data && data.storageAvailable ? data.resolved : []), [data]);
+  const activeAll = useMemo(
+    () =>
+      (data && data.storageAvailable ? data.active : (memoryCandidates ?? [])).filter((r) => inPeriod(r.lastSeenAt)),
+    [data, memoryCandidates, inPeriod]
+  );
+  const resolvedAll = useMemo(
+    () => (data && data.storageAvailable ? data.resolved : []).filter((r) => inPeriod(r.fixedAt ?? r.lastSeenAt)),
+    [data, inPeriod]
+  );
   const lockedCount = data && data.storageAvailable ? data.lockedCount : 0;
   const openRows = useMemo(() => activeAll.filter((r) => !r.locked), [activeAll]);
 
@@ -406,13 +396,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     });
   }, [tabRows, lens, search, sort, tab]);
 
-  const lensCounts = useMemo(
-    () => ({
-      critical: tabRows.filter((r) => r.displayPriority === "Critical").length,
-      strategic: tabRows.filter((r) => r.displayPriority === "Strategic").length,
-    }),
-    [tabRows]
-  );
+
 
   const summary = useMemo(() => {
     const strategic = openRows.filter((r) => r.displayPriority === "Strategic");
@@ -557,26 +541,8 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
 
   const quota = data?.quota;
 
-  // Visibility series: the real published series in the payload, else the payload trend.
-  const series: SeriesPoint[] = useMemo(() => {
-    const pub = dashboard?.v3?.publishedSeries;
-    if (pub && pub.length > 0) {
-      return pub
-        .filter((p) => Number.isFinite(p.visibility))
-        .map((p) => ({ date: p.periodEnd, value: p.visibility }));
-    }
-    return (dashboard?.trend ?? [])
-      .filter((p) => Number.isFinite(p.score))
-      .map((p) => ({ date: p.date, value: p.score }));
-  }, [dashboard]);
 
-  const shipMarks = useMemo(
-    () =>
-      resolvedAll
-        .filter((r) => r.status === "fixed" && r.fixedAt)
-        .map((r) => ({ id: r.id, title: r.title, at: r.fixedAt as string })),
-    [resolvedAll]
-  );
+
 
   const distinctPromptTotal = useMemo(() => {
     const set = new Set((dashboard?.promptAnalysis ?? []).map((p) => p.prompt.trim().toLowerCase()));
@@ -595,12 +561,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     scopeBits.push(openBit);
   }
 
-  function goToList(next: Lens) {
-    setTab("todo");
-    setLens(next);
-    setSearch("");
-    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 
   const listReady = !loading && !loadError;
   const kpiReady = !loading && !loadError && data !== null;
@@ -673,20 +633,6 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     );
   }
 
-  function renderMiniCard(list: OpportunityRow[]) {
-    return (
-      <div className="rd-cd rc-mini">
-        {list.map((row) => (
-          <button key={row.id} type="button" className="rc-mini-row" onClick={() => void openCard(row)}>
-            <span className="rc-mini-main">
-              <span className="rc-mini-t">{row.title}</span>
-              <span className="rc-asset">{row.actionLabel} · {assetFor(row)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    );
-  }
 
   /** Topic opportunities: where competitors appear and you don't, by topic. Each prompt links to its card. */
   function renderTopics() {
@@ -746,134 +692,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   }
 
   /** Patterns the analysis found with no specific change to recommend (shown, never as cards). */
-  function renderObservations() {
-    const observations = data?.analysis?.observations ?? [];
-    if (!kpiReady || observations.length === 0) return null;
-    return (
-      <div className="rd-s">
-        <div className="rd-sh">
-          <div>
-            <h2>What we noticed</h2>
-            <p>Patterns in your answers with no specific change to recommend yet.</p>
-          </div>
-        </div>
-        <div className="rd-cd">
-          <ul className="rc-ev rc-obs">
-            {observations.map((o) => (
-              <li key={o.text}>
-                <span>{o.text}</span>
-                {o.prompts.length > 0 ? <em>{plural(o.prompts.length, "prompt")}</em> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    );
-  }
 
-  function renderChart() {
-    if (series.length === 0) return null;
-    const latest = series[series.length - 1];
-    const latestDay = formatDay(latest.date);
-    if (series.length < 3) {
-      return (
-        <div className="rd-s">
-          <div className="rd-sh">
-            <div>
-              <h2>Visibility over time</h2>
-            </div>
-          </div>
-          <div className="rd-cd rc-bar-card">
-            <div className="rc-r">
-              <span className="rc-r-lab">{latestDay ? `Latest scan, ${latestDay}` : "Latest scan"}</span>
-              <span className="rc-r-track"><i style={{ width: `${Math.max(0, Math.min(100, latest.value))}%` }} /></span>
-              <span className="rc-r-val">{Math.round(latest.value)}%</span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    const W = 1080, H = 268, L = 48, R = 32, T = 28, B = 36;
-    const pw = W - L - R, ph = H - T - B;
-    const max = Math.max(...series.map((p) => p.value));
-    const yMax = Math.max(60, Math.ceil(max / 20) * 20);
-    const times = series.map((p) => new Date(p.date).getTime());
-    const t0 = times[0], t1 = times[times.length - 1];
-    const timeOk = times.every((t) => Number.isFinite(t)) && t1 > t0;
-    const xOf = (i: number) => L + (timeOk ? ((times[i] - t0) / (t1 - t0)) * pw : (i / (series.length - 1)) * pw);
-    const yOf = (v: number) => T + ph - (Math.max(0, Math.min(yMax, v)) / yMax) * ph;
-    const pts = series.map((p, i) => ({ x: xOf(i), y: yOf(p.value), p }));
-    const line = pts.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");
-    const ticks: number[] = [];
-    for (let v = 0; v <= yMax; v += 20) ticks.push(v);
-    // Label from the right, skipping any date that would sit on top of the one after it.
-    const showLabel = new Set<number>();
-    let keptX = Infinity;
-    for (let i = pts.length - 1; i >= 0; i--) {
-      if (keptX - pts[i].x >= 72) {
-        showLabel.add(i);
-        keptX = pts[i].x;
-      } else if (i === pts.length - 1) {
-        showLabel.add(i);
-        keptX = pts[i].x;
-      }
-    }
-    const marks = timeOk
-      ? shipMarks
-          .map((m) => ({ ...m, t: new Date(m.at).getTime() }))
-          .filter((m) => Number.isFinite(m.t) && m.t >= t0 && m.t <= t1)
-          .sort((a, b) => a.t - b.t)
-          .map((m) => ({ ...m, x: L + ((m.t - t0) / (t1 - t0)) * pw }))
-      : [];
-    const tintX = marks.length > 0 ? marks[0].x : null;
-    return (
-      <div className="rd-s">
-        <div className="rd-sh">
-          <div>
-            <h2>Visibility over time</h2>
-            {marks.length > 0 ? (
-              <p>Dashed lines mark the day you marked a recommendation done. Movement is observed next to the action, not proof it caused the change.</p>
-            ) : null}
-          </div>
-        </div>
-        <div className="rd-cd rc-chart">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Visibility across completed scans" className="rc-svg">
-            {ticks.map((v) => (
-              <g key={v}>
-                <line x1={L} x2={W - R} y1={yOf(v)} y2={yOf(v)} className="rc-grid" />
-                <text x={L - 10} y={yOf(v) + 4} textAnchor="end" className="rc-ax">{v}%</text>
-              </g>
-            ))}
-            {tintX !== null ? <rect x={tintX} y={T} width={W - R - tintX} height={ph} className="rc-tint" /> : null}
-            {marks.map((m, i) => (
-              <g key={m.id}>
-                <line x1={m.x} x2={m.x} y1={T} y2={T + ph} className="rc-ship" />
-                <text x={m.x + 6} y={T + 12 + (i % 2) * 14} className="rc-shiplab">
-                  {`Shipped: ${m.title.length > 34 ? `${m.title.slice(0, 33)}...` : m.title}`}
-                </text>
-              </g>
-            ))}
-            <path d={line} className="rc-line" fill="none" />
-            {pts.map((q, i) => {
-              const last = i === pts.length - 1;
-              return (
-                <g key={`${q.p.date}-${i}`}>
-                  <circle cx={q.x} cy={q.y} r={last ? 4.5 : 3.5} className={last ? "rc-pt-last" : "rc-pt"} />
-                  {last ? <text x={q.x} y={q.y - 12} textAnchor="end" className="rc-val">{Math.round(q.p.value)}%</text> : null}
-                  {showLabel.has(i) ? (
-                    <text x={q.x} y={H - 10} textAnchor={i === 0 ? "start" : last ? "end" : "middle"} className="rc-ax">
-                      {formatDay(q.p.date, false) ?? ""}
-                    </text>
-                  ) : null}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-      </div>
-    );
-  }
 
   function renderBrief(row: OpportunityRow) {
     const brief = briefs[row.id] ?? row.brief;
@@ -1031,20 +850,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
   function renderDrawer(row: OpportunityRow) {
     const evidence = (row.evidence ?? []) as Array<Record<string, string>>;
     const evidencePrompts = evidence.filter((e) => e.prompt);
-    // Evidence rows may carry several engines in one string ("claude, gemini").
-    const engines = new Set(
-      evidence.flatMap((e) => String(e.platform ?? "").split(",").map((x) => x.trim())).filter(Boolean)
-    );
     const n = promptCount(row);
-    const sources = row.grounding?.competitorSources ?? [];
-    const target =
-      row.grounding?.matchedUrls && row.grounding.matchedUrls.length > 0
-        ? row.grounding.matchedUrls.map(pathOf).join(", ")
-        : row.affectedUrl
-          ? pathOf(row.affectedUrl)
-          : row.affectedPlatform
-            ? engineName(row.affectedPlatform)
-            : assetFor(row);
     const group = typeGroupOf(row);
     const first = formatDay(row.firstDetectedAt, false);
     const canAct = ["detected", "viewed", "in_progress"].includes(row.status);
@@ -1059,73 +865,29 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </button>
             </div>
             <h2 id="recommendation-drawer-title" className="rc-d-title">{row.title}</h2>
-            {row.grounding?.mode === "improve" || row.grounding?.mode === "consolidate" ? (
-              <div className="rc-d-asset">
-                {row.grounding.mode === "improve" ? "Page to improve: " : "Pages to consolidate: "}
-                <span className="rc-asset">{row.grounding.matchedUrls.map(pathOf).join(", ")}</span>
-              </div>
-            ) : row.grounding?.placementUrls && row.grounding.placementUrls.length > 0 ? (
-              <div className="rc-d-asset">Get added to: <span className="rc-asset">{assetFor(row)}</span></div>
-            ) : (
-              <div className="rc-d-asset">Asset to create: <span className="rc-asset">{assetFor(row)}</span></div>
-            )}
+            <p className="rv-d-meta">
+              <b className={row.displayPriority === "Critical" ? "is-crit" : undefined}>{critLabel(row)}</b>
+              {n > 0 ? ` · reaches ${plural(n, "prompt")}` : ""}
+              {` · ${({ detected: "To do", viewed: "To do", in_progress: "In progress", fixed: "Done", dismissed: "Dismissed" } as Record<string, string>)[row.status] ?? cap(row.status)}`}
+            </p>
             {row.grounding?.earlySignal ? (
               <p className="rc-early"><b>Early signal.</b> {row.grounding.earlySignal}</p>
             ) : null}
-            <div className="rc-d-meta">
-              <span className="rc-pri-l">
-                <i className={`rd-dot ${priorityDot(row.displayPriority)}`} style={priorityDot(row.displayPriority) ? undefined : { background: "var(--rd-t3)" }} />
-                {row.displayPriority}
-              </span>
-              <span>{row.actionLabel}</span>
-              <span className="rc-conf"><i className={`rd-dot ${confDot(row.confidence)}`} />{cap(row.confidence)}</span>
-              <span>{row.recommendedOwner}</span>
-            </div>
           </div>
 
           <div className="rc-d-body">
             <section className="rc-sec">
-              <h3>At a glance</h3>
-              <dl className="rc-glance">
-                <dt>Action</dt>
-                <dd>{row.actionLabel}{row.grounding?.mode === "improve" ? ", improve an existing page" : row.grounding?.mode === "consolidate" ? ", merge existing pages" : row.grounding?.mode === "create" ? ", create a page" : ""}</dd>
-                <dt>Target</dt>
-                <dd className="rc-asset">{target}</dd>
-                <dt>Reason</dt>
-                <dd>{row.whyThisExists || row.title}</dd>
-                <dt>Evidence</dt>
-                <dd>
-                  {n > 0 ? plural(n, "prompt") : "Site check"}
-                  {engines.size > 0 ? ` on ${plural(engines.size, "AI engine")}` : ""}
-                </dd>
-                {row.grounding ? (
-                  <>
-                    <dt>Today</dt>
-                    <dd>{row.grounding.metric.name}: {formatMetric(row.grounding.metric)}</dd>
-                    <dt>Review</dt>
-                    <dd>
-                      Check it is live within {plural(row.grounding.checkpointDays, "day")} of marking it done; judge the
-                      result after {plural(row.grounding.evaluateDays, "day")}
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
-            </section>
-
-            {(row.grounding?.benchmarks ?? []).length > 0 ? (
-              <section className="rc-sec">
-                <h3>Pages AI engines cite instead of you</h3>
-                <p className="rd-note">Your page has to answer these prompts better than these do. Use them as the bar, never copy them.</p>
-                <ul className="rc-ev">
-                  {(row.grounding?.benchmarks ?? []).map((b) => (
-                    <li key={b.url}>
-                      <span className="rc-asset">{b.domain}{pathOf(b.url) === b.domain ? "" : pathOf(b.url)}</span>
-                      <em>cited {plural(b.citations, "time")}</em>
-                    </li>
+              <h3>What to do</h3>
+              <p className="rc-strong">{row.recommendation}</p>
+              {row.fixSteps.length > 0 ? (
+                <ol className="rc-ol">
+                  {row.fixSteps.map((step) => (
+                    <li key={step}>{step}</li>
                   ))}
-                </ul>
-              </section>
-            ) : null}
+                </ol>
+              ) : null}
+              {row.blockedBy ? <p className="rd-note">Blocked by: {row.blockedBy}</p> : null}
+            </section>
 
             {(row.grounding?.placementUrls ?? []).length > 0 ? (
               <section className="rc-sec">
@@ -1140,78 +902,11 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </section>
             ) : null}
 
-            {row.grounding?.hostedBy ? (
-              <section className="rc-sec">
-                <h3>Published by a competitor</h3>
-                <p>
-                  {row.grounding.hostedBy} publishes this page. Vendors often list rivals to rank for these searches, so asking to
-                  be included is still worth it, but they decide. That is why it ranks below work on your own site.
-                </p>
-              </section>
-            ) : null}
-
-            {sources.length > 0 ? (
-              <section className="rc-sec">
-                <h3>{row.affectedCompetitor && row.gapType !== "work" ? `${row.affectedCompetitor}'s own pages AI engines cite` : "Competitor pages AI engines cite"}</h3>
-                <p className="rd-note">These are the pages your page has to beat. A competitor will not list you, so this is evidence, not an outreach target.</p>
-                <ul className="rc-ev">
-                  {sources.map((s) => (
-                    <li key={s.domain}>
-                      <span>{s.domain}</span>
-                      <em>
-                        {[s.prompts.length > 0 ? plural(s.prompts.length, "prompt") : "", s.engines.map(engineName).join(", ")]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </em>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {row.expectedOutcome || n > 0 ? (
-              <section className="rc-sec">
-                <h3>What you can get</h3>
-                <ul className="rc-ul">
-                  {row.expectedOutcome ? <li>{row.expectedOutcome}</li> : null}
-                  {n > 0 ? (
-                    <li>
-                      Reaches {n}{promptTotal ? ` of your ${promptTotal}` : ""} {n === 1 && !promptTotal ? "prompt" : "prompts"}
-                      {engines.size > 0 ? `, on ${plural(engines.size, "AI engine")}` : ""}
-                    </li>
-                  ) : null}
-                </ul>
-              </section>
-            ) : null}
-
-            {row.whyThisExists ? (
-              <section className="rc-sec">
-                <h3>Why this exists</h3>
-                <p>{row.whyThisExists}</p>
-              </section>
-            ) : null}
-
-            <section className="rc-sec">
-              <h3>What to do</h3>
-              <p className="rc-strong">{row.recommendation}</p>
-              {row.fixSteps.length > 0 ? (
-                <ol className="rc-ol">
-                  {row.fixSteps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              ) : null}
-              {row.blockedBy ? <p className="rd-note">Blocked by: {row.blockedBy}</p> : null}
-            </section>
-
             {evidence.length > 0 ? (
               <section className="rc-sec">
-                <h3>
-                  {evidencePrompts.length > 0 ? `The ${plural(evidencePrompts.length, "prompt")} behind it` : "The evidence behind it"}
-                  {row.confidenceSources ? <span className="rc-h-sub"> · {row.confidenceSources}</span> : null}
-                </h3>
+                <h3>{evidencePrompts.length > 0 ? "Prompts behind it" : "Evidence behind it"}</h3>
                 <ul className="rc-ev">
-                  {evidence.slice(0, 8).map((e, index) => (
+                  {evidence.map((e, index) => (
                     <li key={index}>
                       <span>{e.prompt ?? e.url ?? e.competitor ?? e.topic ?? e.citation}</span>
                       <em>
@@ -1225,15 +920,12 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
               </section>
             ) : null}
 
-            <section className="rc-sec">
-              <h3>Why this priority</h3>
-              <p className="rd-note">
-                Priority is this card&apos;s share of what you can win back across your tracked prompts: how close each prompt is
-                to a buying decision, how many AI engines name a competitor instead of you, and how much of the result is in
-                your own hands. Critical means at least half the impact of your top recommendation. Early signal means we could
-                not fully verify it yet; the reason is shown at the top of the card.
-              </p>
-            </section>
+            {row.whyThisExists ? (
+              <section className="rc-sec">
+                <h3>Why it matters</h3>
+                <p>{row.whyThisExists}</p>
+              </section>
+            ) : null}
 
             <section className="rc-sec">
               <h3>Brief</h3>
@@ -1439,11 +1131,173 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
     ["done", "Done", tabCounts.done],
     ["dismissed", "Dismissed", tabCounts.dismissed],
   ];
-  const lensTabs: Array<[Lens, string, number | null]> = [
-    ["all", "All", null],
-    ["critical", "Critical", lensCounts.critical],
-    ["strategic", "Strategic", lensCounts.strategic],
-  ];
+
+
+  /* 2026-11 revamp to the Claude Design reference (recommendations.zip). */
+  function critLabel(row: OpportunityRow): string {
+    if (row.displayPriority === "Critical") return "Critical";
+    if (row.displayPriority === "Strategic") return "High";
+    if (row.displayPriority === "Early signal") return "Early signal";
+    return "Normal";
+  }
+  function enginesOf(row: OpportunityRow): number {
+    const evidence = (row.evidence ?? []) as Array<Record<string, string>>;
+    return new Set(
+      evidence.flatMap((e) => String(e.platform ?? "").split(",").map((x) => x.trim())).filter(Boolean)
+    ).size;
+  }
+  function kindColor(row: OpportunityRow): string {
+    return seriesColor(Math.max(0, TYPE_ORDER.indexOf(typeGroupOf(row).key)) % 5);
+  }
+
+  function renderRevamp() {
+    const todo = openRows.filter((r) => r.status === "detected" || r.status === "viewed");
+    const ranked = [...todo].sort(
+      (a, b) =>
+        Number(b.displayPriority === "Critical") - Number(a.displayPriority === "Critical") ||
+        promptCount(b) - promptCount(a) ||
+        b.rankScore - a.rankScore
+    );
+    const next = ranked[0] ?? null;
+    const measured = Object.values(taskInfo).filter((t) => t.measured && t.before !== null && t.after !== null);
+    const lift =
+      measured.length > 0
+        ? measured.reduce((s, t) => s + ((t.after as number) - (t.before as number)), 0) / measured.length
+        : null;
+    const q = search.trim().toLowerCase();
+    const list = (tab === "todo" ? ranked : rows).filter(
+      (r) =>
+        !q ||
+        [r.title, r.recommendation, r.affectedCompetitor, r.affectedUrl, r.affectedTopic]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q))
+    );
+    const maxPrompts = Math.max(1, ...list.map(promptCount));
+    const kinds = new Map<string, { label: string; color: string }>();
+    for (const r of list) kinds.set(typeGroupOf(r).key, { label: typeGroupOf(r).label, color: kindColor(r) });
+
+    return (
+      <>
+        <div className="rd-sh rc-summary-h"><div><h2>Next step</h2></div></div>
+        <div className="rv-top">
+          <div className="rd-cd rv-next">
+            {!kpiReady ? (
+              <span className="rd-sk" style={{ width: "60%" }} />
+            ) : next ? (
+              <>
+                <p className="rv-over">Do this next</p>
+                <h3 className="rv-next-t">{next.title}</h3>
+                <div className="rv-stats">
+                  <div><b>{promptCount(next) > 0 ? promptCount(next) : "–"}</b><span>prompts it reaches</span></div>
+                  <div><b>{enginesOf(next) > 0 ? enginesOf(next) : "–"}</b><span>engines</span></div>
+                  <div><b className={next.displayPriority === "Critical" ? "is-crit" : undefined}>{critLabel(next)}</b><span>criticality</span></div>
+                </div>
+                <div className="rv-actions">
+                  <button type="button" className="rc-fill" disabled={acting === next.id} onClick={() => void act(next, "in_progress")}>
+                    <i className="ti ti-check" aria-hidden="true" /> Start working
+                  </button>
+                  <button type="button" className="rd-btn rc-big" onClick={() => void openCard(next)}>See why</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="rv-over">Do this next</p>
+                <h3 className="rv-next-t">Nothing open right now</h3>
+              </>
+            )}
+          </div>
+          <div className="rd-cd rv-prog">
+            <h3>Progress</h3>
+            <dl>
+              <dt>Open</dt><dd>{kpiReady ? openRows.length : "–"}</dd>
+              <dt>Critical</dt><dd className={summary.critical.length > 0 ? "is-crit" : undefined}>{kpiReady ? summary.critical.length : "–"}</dd>
+              <dt>In progress</dt><dd>{kpiReady ? tabCounts.progress : "–"}</dd>
+              <dt>Done</dt>
+              <dd>
+                {kpiReady ? tabCounts.done : "–"}
+                {lift !== null ? (
+                  <em className={lift >= 0 ? "is-up" : "is-down"}>
+                    {lift >= 0 ? "▲" : "▼"} {Math.abs(lift).toFixed(1)} pts measured
+                  </em>
+                ) : null}
+              </dd>
+            </dl>
+          </div>
+        </div>
+
+        <div className="rd-s" ref={listRef}>
+          <div className="rd-sh"><div><h2>All recommendations</h2></div></div>
+          <div className="rd-cd rv-list">
+            <div className="rv-list-top">
+              <div className="rc-seg" role="group" aria-label="Status">
+                {statusTabs.map(([v, label, count]) => (
+                  <button key={v} type="button" aria-pressed={tab === v} className={tab === v ? "on" : ""} onClick={() => { setTab(v); setLens("all"); }}>
+                    {label}{kpiReady ? <em>{count}</em> : null}
+                  </button>
+                ))}
+              </div>
+              <label className="rc-search rv-search">
+                <i className="ti ti-search" aria-hidden="true" />
+                <input placeholder="Search" aria-label="Search recommendations" value={search} onChange={(e) => setSearch(e.target.value)} />
+              </label>
+              <span className="rv-legend">
+                {[...kinds.values()].map((k) => (
+                  <span key={k.label}><i style={{ background: k.color }} />{k.label}</span>
+                ))}
+              </span>
+            </div>
+            {!listReady || list.length === 0 ? (
+              renderListBody()
+            ) : (
+              <>
+                <div className="rv-row rv-head" aria-hidden="true">
+                  <span /><span>Recommendation</span>
+                  <span>{tab === "done" ? "Measured result" : "Prompts it reaches"}</span>
+                  <span className="rv-crit">Criticality</span><span />
+                </div>
+                <ul className="rv-rows">
+                  {list.map((row, i) => {
+                    const n = promptCount(row);
+                    const info = taskInfo[row.id];
+                    const isNext = tab === "todo" && i === 0;
+                    return (
+                      <li key={row.id}>
+                        <button type="button" className={`rv-row${isNext ? " is-next" : ""}`} onClick={() => void openCard(row)}>
+                          <span className="rv-rank">{i + 1}</span>
+                          <span className="rv-title">
+                            <i style={{ background: kindColor(row) }} aria-hidden="true" />
+                            <span>{row.title}</span>
+                            {isNext ? <em>Next</em> : null}
+                          </span>
+                          {tab === "done" ? (
+                            <span className="rv-res">
+                              {info?.measured ? `${info.before}% → ${info.after}%` : info ? "Not measured yet" : "No data"}
+                            </span>
+                          ) : (
+                            <span className="rv-reach">
+                              <span className="rv-bar"><i style={{ width: `${(n / maxPrompts) * 100}%` }} /></span>
+                              <span>{n > 0 ? plural(n, "prompt") : "Site check"}</span>
+                            </span>
+                          )}
+                          <span className={`rv-crit${row.displayPriority === "Critical" ? " is-crit" : row.displayPriority === "Strategic" ? " is-high" : ""}`}>
+                            {critLabel(row)}
+                          </span>
+                          <i className="ti ti-chevron-right rv-chev" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            {listReady ? gateNote : null}
+          </div>
+        </div>
+
+        {renderTopics()}
+      </>
+    );
+  }
 
   return (
     <div className="rd">
@@ -1489,115 +1343,7 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null }: Opportunit
         </div>
       ) : (
         <>
-          <section className="ds-kpi-grid" aria-label="Key metrics" aria-busy={loading || undefined}>
-            <KpiCard
-              label="Open"
-              icon="bulb"
-              value={!loading && kpiReady ? String(openRows.length) : null}
-              baseline={!loading && kpiReady ? plural(summary.types, "type") : null}
-              title={kpiReady ? `Open recommendations across ${plural(summary.types, "type")} of change.` : "Could not load"}
-            />
-            <KpiCard
-              label="Critical"
-              icon="spark"
-              value={!loading && kpiReady ? String(summary.critical.length) : null}
-              title="The biggest share of what you can win back. Click to list them."
-              onClick={kpiReady && summary.critical.length > 0 ? () => goToList("critical") : undefined}
-            />
-            <KpiCard
-              label="Strategic"
-              icon="trend"
-              value={!loading && kpiReady ? String(summary.strategic.length) : null}
-              title="Next after the critical ones. Click to list them."
-              onClick={kpiReady && summary.strategic.length > 0 ? () => goToList("strategic") : undefined}
-            />
-            <KpiCard
-              label="Done"
-              icon="check"
-              value={!loading && kpiReady ? String(tabCounts.done) : null}
-              title="Measured 28 days after you mark one done."
-            />
-          </section>
-
-          {kpiReady && summary.start.length > 0 ? (
-            <div className="rd-s">
-              <div className="rd-sh">
-                <div><h2>Start here</h2><p>The {summary.start.length === 1 ? "recommendation" : `${summary.start.length} recommendations`} with the most to win back.</p></div>
-              </div>
-              {renderMiniCard(summary.start)}
-            </div>
-          ) : null}
-
-          {renderObservations()}
-
-          {renderTopics()}
-
-          {renderChart()}
-
-          <div className="rd-s" ref={listRef}>
-            <div className="rd-sh">
-              <div>
-                <h2>All recommendations</h2>
-                {grouping === "type" && tab !== "done" ? <p>Grouped by the asset you would build. Ordered by priority within each group.</p> : null}
-              </div>
-            </div>
-
-            {PLAN_GATE_ENABLED && quota && quota.opensLimit < 100 ? (
-              <div className="rd-cd rc-meter">
-                <span>{quota.opensUsed} of {quota.opensLimit} opens used this week · resets Monday</span>
-                <span>{cap(quota.plan)} plan</span>
-              </div>
-            ) : null}
-
-            <div className="rc-tools">
-              <div className="rc-seg" role="group" aria-label="Status">
-                {statusTabs.map(([v, label, count]) => (
-                  <button key={v} type="button" aria-pressed={tab === v} className={tab === v ? "on" : ""} onClick={() => setTab(v)}>
-                    {label}{kpiReady ? <em>{count}</em> : null}
-                  </button>
-                ))}
-              </div>
-              {tab !== "done" ? (
-                <div className="rc-seg" role="group" aria-label="Lens">
-                  {lensTabs.map(([v, label, count]) => (
-                    <button key={v} type="button" aria-pressed={lens === v} className={lens === v ? "on" : ""} onClick={() => setLens(v)}>
-                      {label}{count !== null && kpiReady ? <em>{count}</em> : null}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            {tab !== "done" ? (
-              <div className="rc-tools">
-                <div className="rc-seg" role="group" aria-label="Grouping">
-                  {(
-                    [
-                      ["type", "By type"],
-                      ["flat", "Flat"],
-                    ] as Array<[Grouping, string]>
-                  ).map(([v, label]) => (
-                    <button key={v} type="button" aria-pressed={grouping === v} className={grouping === v ? "on" : ""} onClick={() => setGrouping(v)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="rc-tools-r">
-                  <label className="rc-search">
-                    <i className="ti ti-search" aria-hidden="true" />
-                    <input placeholder="Search" aria-label="Search recommendations" value={search} onChange={(e) => setSearch(e.target.value)} />
-                  </label>
-                  <select className="rc-sort" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                    <option value="impact">Sort: Priority</option>
-                    <option value="newest">Sort: Newest</option>
-                    <option value="confidence">Sort: Confidence</option>
-                  </select>
-                </div>
-              </div>
-            ) : null}
-
-            {renderListBody()}
-            {listReady ? gateNote : null}
-          </div>
+          {renderRevamp()}
         </>
       )}
 
