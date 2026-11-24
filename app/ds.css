@@ -1462,3 +1462,37 @@ button.ds-ranked-row { cursor: pointer; }
 .ds-legacy .tx-legend i.is-prev { border-top: 1.5px dashed var(--text-3); }
 .ds-legacy .rd-s .tx-land { margin-top: 0; }
 .ds-legacy .tx-row { align-items: stretch; }
+
+/* Settings alignment (2026-11): readable width, solid cards, body-size type, thin bars */
+.ds-legacy .st-page { max-width: 960px; }
+.ds-legacy .st-page .rd-cd { background-color: var(--bg-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.ds-legacy .st-page .rd-s { margin-top: 28px; }
+.ds-legacy .st-page .rd-s:first-child { margin-top: 0; }
+.ds-legacy .st-page .st-field label, .ds-legacy .st-page .st-taghead { font-size: var(--fs-small); color: var(--text-2); }
+.ds-legacy .st-page .st-in, .ds-legacy .st-page select, .ds-legacy .st-page textarea { font-size: var(--fs-body) !important; }
+.ds-legacy .st-page select[multiple] { padding: 6px 8px; border-radius: 8px; background: var(--bg-page); color: var(--text-1); border: 1px solid var(--border); }
+.ds-legacy .st-page select[multiple] option { padding: 4px 6px; border-radius: 4px; }
+.ds-legacy .st-page select[multiple] optgroup { font-weight: 500; color: var(--text-3); font-size: var(--fs-small); }
+.ds-legacy .st-page .st-note, .ds-legacy .st-page .rd-note { font-size: var(--fs-small); color: var(--text-3); }
+.ds-legacy .st-page .rd-sh p { display: none; }
+.ds-legacy .st-page .st-pname { font-size: 22px !important; line-height: 28px; }
+.ds-legacy .st-page .st-mtrack, .ds-legacy .st-page .rd-bar { height: 4px !important; }
+.ds-legacy .st-page .st-mtrack i, .ds-legacy .st-page .rd-bar i { height: 4px !important; }
+.ds-legacy .st-page .st-meter { padding: 12px 0 !important; }
+.ds-legacy .st-page .st-mhead { font-size: var(--fs-body) !important; }
+.ds-legacy .st-page .st-mreset { font-size: var(--fs-small) !important; color: var(--text-3); }
+.ds-legacy .st-page .st-plantbl { font-size: var(--fs-body); }
+.ds-legacy .st-page .st-mrole { text-transform: capitalize; font-size: var(--fs-body); color: var(--text-2); }
+.ds-legacy .st-page .st-mname { font-size: var(--fs-body) !important; }
+.ds-legacy .st-page .st-mmeta { font-size: var(--fs-small) !important; color: var(--text-3); }
+.ds-legacy .st-page .st-seat-head { font-size: var(--fs-body) !important; }
+.ds-legacy .st-page .st-row { min-height: 48px; font-size: var(--fs-body); }
+.ds-legacy .st-team-sh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ds-legacy .st-add-wrap { position: relative; display: inline-flex; }
+.ds-legacy .st-add { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-page); color: var(--text-1); font: inherit; font-size: var(--fs-body); cursor: pointer; }
+.ds-legacy .st-add span { font-size: 15px; line-height: 1; color: var(--teal); }
+.ds-legacy .st-add:hover:not([aria-disabled="true"]) { border-color: color-mix(in srgb, var(--teal) 45%, var(--border)); }
+.ds-legacy .st-add[aria-disabled="true"] { cursor: not-allowed; color: var(--text-3); }
+.ds-legacy .st-add[aria-disabled="true"] span { color: var(--text-3); }
+.ds-legacy .st-add-tip { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: max-content; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: var(--surface-menu); border: 1px solid var(--border); box-shadow: var(--shadow-menu); font-size: var(--fs-small); color: var(--text-2); opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+.ds-legacy .st-add-wrap:hover .st-add-tip, .ds-legacy .st-add-wrap:focus-within .st-add-tip { opacity: 1; }
