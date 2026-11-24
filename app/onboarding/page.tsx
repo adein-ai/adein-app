@@ -3,6 +3,7 @@
 import { apiFetch, redirectToAuth } from "@/lib/auth-client";
 import type { SalesChannel } from "@/lib/sales-channels";
 import { RETAILERS } from "@/lib/source-types";
+import { signOutClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandStep } from "./steps/BrandStep";
@@ -57,6 +58,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [state, setState] = useState<WizardState>(INITIAL_WIZARD_STATE);
   const [checking, setChecking] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [competitorsLoading, setCompetitorsLoading] = useState(false);
@@ -566,6 +568,20 @@ export default function OnboardingPage() {
     );
   }
 
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+      await signOutClient();
+    } catch {
+      // Fall through: the sign-in page is still the right place to land.
+    } finally {
+      clearWizardState();
+      router.replace("/auth");
+      router.refresh();
+    }
+  }
+
   const selectedCount = selectedPromptCount(state.topics);
   const canContinueStep1 = Boolean(state.profile) && !analyzing;
   const canContinueStep2 = state.competitors.length > 0 || state.competitorsLoaded;
@@ -757,9 +773,12 @@ export default function OnboardingPage() {
             type="button"
             className={styles.secondary}
             onClick={() =>
-              update({ step: Math.max(1, state.step - 1) as WizardState["step"] })
+              state.step === 1
+                ? void signOut()
+                : update({ step: Math.max(1, state.step - 1) as WizardState["step"] })
             }
-            disabled={state.step === 1 || saving}
+            disabled={saving || signingOut}
+            title={state.step === 1 ? "Log out and return to sign in" : undefined}
           >
             Back
           </button>
@@ -794,6 +813,14 @@ export default function OnboardingPage() {
           )}
         </footer>
       </section>
+      <button
+        type="button"
+        className={styles.logout}
+        onClick={() => void signOut()}
+        disabled={signingOut}
+      >
+        {signingOut ? "Logging out…" : "Log out"}
+      </button>
     </main>
   );
 }

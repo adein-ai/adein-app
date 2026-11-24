@@ -1194,3 +1194,25 @@
   color: var(--ink-900);
   word-break: break-all;
 }
+
+/* Exit for a signed-in user who does not want to set up a brand now. */
+.logout {
+  margin: 16px auto 0;
+  display: block;
+  border: 0;
+  background: transparent;
+  color: var(--ink-500);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+
+.logout:hover:not(:disabled) {
+  color: var(--ink-900);
+  text-decoration: underline;
+}
+
+.logout:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
