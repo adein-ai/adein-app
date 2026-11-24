@@ -1150,8 +1150,13 @@ export default function DashboardPageInner() {
       if (activeTab === "sources") {
         return (
           <>
-            {pageHeader("Sources")}
-            {legacy(<SourcesPanel onRunFreshCheck={() => void handleRunNow()} />)}
+            {pageHeader("Sources", { period: true })}
+            {legacy(
+              <SourcesPanel
+                onRunFreshCheck={() => void handleRunNow()}
+                windowDays={period === "custom" ? 90 : Number(period) || 7}
+              />
+            )}
           </>
         );
       }

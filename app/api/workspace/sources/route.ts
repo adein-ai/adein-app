@@ -1,6 +1,7 @@
 import { getRequestUser } from "@/lib/auth-server";
 import {
   buildCitationGap,
+  buildDomainSplit,
   buildCitationSummary,
   buildSourceHealth,
   buildSourceMix,
@@ -18,7 +19,7 @@ export const maxDuration = 60;
 
 function clampWindowDays(raw: string | null): number {
   const value = Number.parseInt(raw ?? "", 10);
-  return value === 30 || value === 90 ? value : 7;
+  return value === 30 || value === 60 || value === 90 ? value : 7;
 }
 
 const PAGE_CHECK_TOP_ROWS = 20;
@@ -80,6 +81,15 @@ export async function GET(request: Request) {
     const rows = buildSourceRows(samples, brandWebsiteUrl, windowDays, now);
     const mix = buildSourceMix(rows);
     const gap = buildCitationGap(
+      samples,
+      brandName,
+      trackedCompetitors,
+      brandWebsiteUrl,
+      windowDays,
+      now
+    );
+
+    const split = buildDomainSplit(
       samples,
       brandName,
       trackedCompetitors,
@@ -204,6 +214,7 @@ export async function GET(request: Request) {
         health,
         sources,
         gap,
+        split,
         previous,
       },
       {

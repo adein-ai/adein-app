@@ -8,6 +8,8 @@ import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { DomainSplitRow } from "@/lib/citation-analysis";
+import { SourcesPageDs } from "@/app/components/ds/pages/SourcesPage";
 
 /*
  * Sources, redesigned per docs/Dashboard Redesign/CHANGES.md section 6.
@@ -42,6 +44,8 @@ interface SourcesPayload {
   mix: SourceMixEntry[];
   sources: SourceRowPayload[];
   gap: CitationGapRow[];
+  /** Per-site split (2026-11 redesign). */
+  split?: DomainSplitRow[];
   /** Read-only previous window. Absent or null until a previous window holds citations. */
   previous?: { windowDays: number; totalCitations: number; domains: Record<string, number> } | null;
 }
@@ -89,12 +93,13 @@ function Delta({ delta, label }: { delta: number; label: string }) {
   );
 }
 
-export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void } = {}) {
+export function SourcesPanel({ onRunFreshCheck, windowDays: windowProp }: { onRunFreshCheck?: () => void; windowDays?: number } = {}) {
   const [data, setData] = useState<SourcesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [windowDays, setWindowDays] = useState(7);
+  const [windowState, setWindowDays] = useState(7);
+  const windowDays = windowProp ?? windowState;
   const [view, setView] = useState<"domain" | "type">("domain");
   const [openDomain, setOpenDomain] = useState<string | null>(null);
   const [showAllDomains, setShowAllDomains] = useState(false);
@@ -279,6 +284,22 @@ export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void
           <span>Try a longer window or run a fresh check.</span>
         </div>
       </div>
+    );
+  }
+
+  if (Array.isArray(data.split)) {
+    return (
+      <SourcesPageDs
+        data={{
+          totalCitations: total,
+          previousTotal: prev ? prev.totalCitations : null,
+          previousSites: prev && Object.keys(prev.domains).length > 0 ? Object.keys(prev.domains).length : null,
+          ownCount,
+          sites: domains.length,
+          split: data.split,
+          pages: sources,
+        }}
+      />
     );
   }
 

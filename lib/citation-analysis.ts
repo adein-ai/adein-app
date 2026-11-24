@@ -365,3 +365,65 @@ export function buildCitationSummary(
     insight,
   };
 }
+
+/** Per-site split of the answers that cite it (Sources page, 2026-11 redesign). */
+export interface DomainSplitRow {
+  domain: string;
+  /** Answers citing this site in the window. */
+  answers: number;
+  /** Of those, answers that name the brand. */
+  mentionYou: number;
+  /** Answers that name a tracked rival but not the brand. */
+  rivalsOnly: number;
+  /** Answers that name neither. */
+  noBrand: number;
+  /** Rivals named in the rivals-only answers, most first. */
+  rivals: Array<{ name: string; count: number }>;
+}
+
+export function buildDomainSplit(
+  samples: VisibilitySampleInput[],
+  brandName: string,
+  trackedCompetitors: TrackedCompetitor[],
+  brandWebsiteUrl: string | undefined,
+  windowDays = 7,
+  now: Date = new Date()
+): DomainSplitRow[] {
+  const eligible = eligibleInWindow(samples, windowDays, now);
+  const competitors = trackedCompetitors.filter((c) => !matchesTrackedName(c.name, brandName));
+  const byDomain = new Map<string, DomainSplitRow & { rivalMap: Map<string, number> }>();
+
+  for (const sample of eligible) {
+    const domains = new Set<string>();
+    for (const rawUrl of sample.citedUrls ?? []) {
+      const parts = parseUrlParts(rawUrl);
+      if (parts?.domain && !isOwnedDomain(parts.domain, brandWebsiteUrl)) domains.add(parts.domain);
+    }
+    if (domains.size === 0) continue;
+    const rivals = sample.brandMentioned
+      ? []
+      : competitors.filter((c) => competitorMentionedInSample(sample, c.name));
+
+    for (const domain of domains) {
+      const entry =
+        byDomain.get(domain) ??
+        { domain, answers: 0, mentionYou: 0, rivalsOnly: 0, noBrand: 0, rivals: [], rivalMap: new Map<string, number>() };
+      entry.answers += 1;
+      if (sample.brandMentioned) entry.mentionYou += 1;
+      else if (rivals.length > 0) {
+        entry.rivalsOnly += 1;
+        for (const r of rivals) entry.rivalMap.set(r.name, (entry.rivalMap.get(r.name) ?? 0) + 1);
+      } else entry.noBrand += 1;
+      byDomain.set(domain, entry);
+    }
+  }
+
+  return [...byDomain.values()]
+    .map(({ rivalMap, ...row }) => ({
+      ...row,
+      rivals: [...rivalMap.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count),
+    }))
+    .sort((a, b) => b.answers - a.answers);
+}
