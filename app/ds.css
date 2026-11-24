@@ -1026,3 +1026,17 @@ button.ds-ranked-row { cursor: pointer; }
 .ds-legacy .pt-sort.pt-r { text-align: right; }
 .ds-legacy .pt-sort:hover, .ds-legacy .pt-sort.is-on { color: var(--text-1); }
 .ds-legacy .pt-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 10px; border-top: 1px solid var(--line); font-size: var(--fs-small); color: var(--text-3); }
+/* Subtitles under section headings are gone on every page (founder, 2026-11-22). */
+.ds-legacy .rd-sh p { display: none; }
+/* Competitors: tighter share-of-voice rows, mention counts at caption size like the rest. */
+.ds-legacy .rd .cp-r { min-height: 44px; }
+.ds-legacy .rd .cp-sub { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-3); }
+.ds-legacy .rd .cp-track { height: 6px; }
+/* Competitors head-to-head: "Why?" opens a floating box with the reasons. */
+.ds-legacy .cp-whypop { position: relative; display: inline-block; margin-left: 8px; }
+.ds-legacy .cp-whypop summary { list-style: none; cursor: pointer; color: var(--teal); font-weight: 500; }
+.ds-legacy .cp-whypop summary::-webkit-details-marker { display: none; }
+.ds-legacy .cp-whypop-box { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 320px; padding: 12px 14px; text-align: left; background: var(--surface-menu); border: 1px solid var(--border); border-radius: var(--r-menu); box-shadow: var(--shadow-menu); color: var(--text-2); font-size: var(--fs-small); line-height: var(--lh-small); }
+.ds-legacy .cp-whypop-t { margin: 0 0 6px; color: var(--text-1); font-weight: 600; }
+.ds-legacy .cp-whypop-box ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+.ds-legacy .rd .cp-tug-cap { display: block; text-align: center; padding-left: 108px; font-size: var(--fs-caption); color: var(--text-3); }
