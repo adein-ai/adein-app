@@ -386,7 +386,7 @@ export function cornerName(x: number, y: number): string {
 }
 
 /** Measured width of an element, so SVG text renders at its real size (no scaling). */
-function useWidth<T extends HTMLElement>(fallback: number) {
+export function useWidth<T extends HTMLElement>(fallback: number) {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(fallback);
   useEffect(() => {

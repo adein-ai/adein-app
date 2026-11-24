@@ -53,7 +53,9 @@
 .dash-screen.show {
   opacity: 1;
   pointer-events: auto;
-  animation: dashIn .6s cubic-bezier(.2,.7,.2,1) both;
+  /* backwards, not both: a held transform after the entrance would trap every position: fixed
+     overlay (side panels, dialogs) inside this element instead of the viewport. */
+  animation: dashIn .6s cubic-bezier(.2,.7,.2,1) backwards;
 }
 
 @keyframes dashIn {
