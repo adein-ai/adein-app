@@ -316,22 +316,36 @@ export function HeadToHead({
               <div className="cp-score-side">
                 <span className="cp-score-name">{active.competitor}</span>
                 <span className="cp-score-num">{active.theyWin}</span>
-                <span className="cp-score-lab">prompts ranked ahead</span>
+                <span className="cp-score-lab">
+                  prompts ranked ahead
+                  {/* The reasons live in a floating box behind "Why?" instead of a block under the bars. */}
+                  <details className="cp-whypop">
+                    <summary>{active.theyWin > 0 ? "Why?" : "How you compare"}</summary>
+                    <div className="cp-whypop-box" role="note">
+                      <p className="cp-whypop-t">{active.theyWin > 0 ? `Why ${active.competitor} ranks ahead` : "How you compare"}</p>
+                      <ul>
+                        {reasons.map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </details>
+                </span>
               </div>
             </div>
 
             <dl className="cp-stats">
               <div>
-                <dt>Their average position</dt>
+                <dt>Avg. position</dt>
                 <dd>{active.avgTheirPosition !== null ? `#${active.avgTheirPosition}` : "No data"}</dd>
               </div>
               <div>
-                <dt>AI tone toward them</dt>
+                <dt>Sentiment</dt>
                 <dd>{sentimentWord(active.sentimentScore)}</dd>
               </div>
               {activeRow ? (
                 <div>
-                  <dt>Their share of voice</dt>
+                  <dt>Share of voice</dt>
                   <dd>{activeRow.sov !== null ? `${activeRow.sov}%` : "No data"}</dd>
                 </div>
               ) : null}
@@ -340,9 +354,7 @@ export function HeadToHead({
             {activeEdge.length > 0 ? (
               <div className="cp-tug">
                 <div className="cp-tug-cap">
-                  <span>← {brandName}</span>
                   <span>Mention rate by engine</span>
-                  <span>{active.competitor} →</span>
                 </div>
                 {activeEdge.map((row) => (
                   <div
@@ -367,14 +379,6 @@ export function HeadToHead({
               </div>
             ) : null}
 
-            <div className="cp-why">
-              <h3>{active.theyWin > 0 ? "Why they rank ahead" : "How you compare"}</h3>
-              <ul>
-                {reasons.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
-            </div>
           </>
         ) : null}
       </div>

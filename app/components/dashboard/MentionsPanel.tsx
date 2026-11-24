@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import { EngineLogo } from "@/app/components/dashboard/EngineLogo";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import type { V3DashboardExtras, V3VerbatimAnswer } from "@/lib/types";
@@ -11,6 +12,8 @@ import {
   POSITION_UNAVAILABLE_NOTE,
   engineLogoId,
 } from "@/lib/visibility/v3/ui-labels";
+import { DropdownSelect } from "@/app/components/ds/ui";
+import { MentionsPageDs } from "@/app/components/ds/pages/MentionsPage";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 interface MentionsPanelProps {
@@ -184,7 +187,8 @@ export function MentionsPanel({ v3 = null, brandName = "", competitors = [] }: M
   }, [data, platform, sentiment, presence]);
 
   if (v3) {
-    return <VerbatimMentions v3={v3} brandName={brandName} competitors={competitors} />;
+    // v3 renders the Claude Design Mentions page (flow, answer list, side panel).
+    return <MentionsPageDs v3={v3} brandName={brandName} competitors={competitors} />;
   }
 
   return (
@@ -615,81 +619,40 @@ function VerbatimMentions({
         </div>
       ) : (
         <>
-          <div className="mn-kp">
-            <div className="rd-cd mn-kc">
-              <div className="rd-kh">
-                <span><i className="rd-dot" style={{ background: "var(--rd-vis)" }} />Presence in answers</span>
-              </div>
-              {synth.analysed > 0 ? (
-                <>
-                  <div className="mn-kv">
-                    {synth.named}
-                    <span className="mn-kv-of"> of {synth.analysed} analysed</span>
-                  </div>
-                  <div
-                    className="rd-bar"
-                    role="img"
-                    aria-label={`${synth.named} of ${synth.analysed} analysed answers name ${you}`}
-                  >
-                    <i style={{ width: `${(synth.named / synth.analysed) * 100}%` }} />
-                  </div>
-                </>
-              ) : (
-                <div className="mn-kv is-none">No data</div>
-              )}
-            </div>
-
-            <div className="rd-cd mn-kc">
-              <div className="rd-kh">
-                <span><i className="rd-dot" style={{ background: "var(--rd-rank)" }} />How answers describe you</span>
-              </div>
-              {synth.toned > 0 ? (
-                <>
-                  <div className="mn-kv">
-                    {synth.toned}
-                    <span className="mn-kv-of"> {synth.toned === 1 ? "answer" : "answers"} with a tone</span>
-                  </div>
-                  <div
-                    className="mn-tonebar"
-                    role="img"
-                    aria-label={`${synth.tone.positive} positive, ${synth.tone.neutral} neutral, ${synth.tone.mixed} mixed, ${synth.tone.negative} negative`}
-                  >
-                    {(["positive", "neutral", "mixed", "negative"] as const).map((t) =>
-                      synth.tone[t] > 0 ? (
-                        <i key={t} className={`mn-tone2-${t}`} style={{ width: `${(synth.tone[t] / synth.toned) * 100}%` }} title={`${synth.tone[t]} ${t}`} />
-                      ) : null
-                    )}
-                  </div>
-                  <div className="mn-legend">
-                    {(["positive", "neutral", "mixed", "negative"] as const).map((t) =>
-                      synth.tone[t] > 0 ? (
-                        <span key={t}>
-                          <i className={`rd-dot mn-tdot-${t}`} />
-                          {synth.tone[t]} {t}
-                        </span>
-                      ) : null
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="mn-kv is-none">No data</div>
-              )}
-            </div>
-
-            <div className="rd-cd mn-kc">
-              <div className="rd-kh">
-                <span><i className="rd-dot" style={{ background: "var(--rd-sov)" }} />Named alongside you</span>
-              </div>
-              {competitors.length > 0 && synth.named > 0 ? (
-                <div className="mn-kv">
-                  {synth.alongside}
-                  <span className="mn-kv-of"> {synth.alongside === 1 ? "brand" : "brands"}</span>
-                </div>
-              ) : (
-                <div className="mn-kv is-none">No data</div>
-              )}
-            </div>
-          </div>
+          <section className="ds-kpi-grid" aria-label="Key metrics">
+            <KpiCard
+              label="Presence in answers"
+              icon="eye"
+              value={synth.analysed > 0 ? String(synth.named) : null}
+              baseline={synth.analysed > 0 ? `of ${synth.analysed} analysed` : null}
+              title={synth.analysed > 0 ? `${synth.named} of ${synth.analysed} analysed answers name ${you}.` : "No analysed answers yet."}
+            />
+            <KpiCard
+              label="Positive tone"
+              icon="message"
+              value={synth.toned > 0 ? String(synth.tone.positive) : null}
+              baseline={synth.toned > 0 ? `of ${synth.toned} with a tone` : null}
+              title={
+                synth.toned > 0
+                  ? `${synth.tone.positive} positive, ${synth.tone.neutral} neutral, ${synth.tone.mixed} mixed, ${synth.tone.negative} negative.`
+                  : "No answer describes you with a tone yet."
+              }
+            />
+            <KpiCard
+              label="Negative tone"
+              icon="message"
+              value={synth.toned > 0 ? String(synth.tone.negative) : null}
+              baseline={synth.toned > 0 ? `of ${synth.toned}` : null}
+              title="Answers that describe you negatively."
+            />
+            <KpiCard
+              label="Named alongside you"
+              icon="users"
+              value={competitors.length > 0 && synth.named > 0 ? String(synth.alongside) : null}
+              baseline={competitors.length > 0 && synth.named > 0 ? (synth.alongside === 1 ? "brand" : "brands") : null}
+              title="Tracked competitors named in the same answers as you."
+            />
+          </section>
 
           <section className="rd-s" aria-labelledby="mn-answers">
             <div className="rd-sh">
@@ -709,11 +672,11 @@ function VerbatimMentions({
                   ["absent", `Without you (${rows.filter((r) => r.brandMentioned === false).length})`],
                 ]}
               />
-              <Seg<string>
+              <DropdownSelect
                 label="Engine"
                 value={engine}
                 onChange={setEngine}
-                options={[["all", "All engines"], ...engines.map((e): [string, string] => [e, engineLabelFor(e)])]}
+                options={[{ value: "all", label: "All" }, ...engines.map((e) => ({ value: e, label: engineLabelFor(e) }))]}
               />
               <Seg<MnView>
                 label="View"
@@ -762,10 +725,12 @@ function MentionGroup({
     return [...seen.values()];
   }, [absentRows, competitors]);
   const gateOpen = !PLAN_GATE_ENABLED;
+  // Collapsed by default: the question, each engine's verdict and the gap line; answers on click.
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="rd-cd mn-group">
-      <div className="mn-gh">
+    <div className={`rd-cd mn-group${open ? " is-open" : ""}`}>
+      <button type="button" className="mn-gh mn-gh-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <div className="mn-gtop">
           <h3 className="mn-gq">{group.prompt}</h3>
           <span className="mn-tag">{group.branded ? "Branded comparison" : "Open-market question"}</span>
@@ -777,8 +742,9 @@ function MentionGroup({
               {consensusText(r)}
             </span>
           ))}
+          <span className="mn-toggle">{open ? "Hide answers" : `Show ${group.rows.length} answers`}</span>
         </div>
-      </div>
+      </button>
       {absentRows.length > 0 ? (
         <div className="mn-miss">
           <p>
@@ -802,9 +768,9 @@ function MentionGroup({
           ) : null}
         </div>
       ) : null}
-      {group.rows.map((r) => (
-        <AnswerRow key={r.rawAnswerId} row={r} brandName={brandName} competitors={competitors} />
-      ))}
+      {open
+        ? group.rows.map((r) => <AnswerRow key={r.rawAnswerId} row={r} brandName={brandName} competitors={competitors} />)
+        : null}
     </div>
   );
 }

@@ -88,11 +88,23 @@ export function TeamPanel() {
   return (
     <>
       <section className="rd-s" aria-label="Members">
-        <div className="rd-sh">
+        <div className="rd-sh st-team-sh">
           <div>
             <h2>Members</h2>
-            <p>Everyone with access to this workspace</p>
           </div>
+          <span className="st-add-wrap">
+            <button
+              type="button"
+              className="st-add"
+              aria-disabled={!data.invitesAvailable}
+              aria-describedby={data.invitesAvailable ? undefined : "st-add-note"}
+            >
+              <span aria-hidden="true">+</span> Add member
+            </button>
+            {!data.invitesAvailable ? (
+              <span id="st-add-note" role="tooltip" className="st-add-tip">Invites arrive with the Studio and Agency plans.</span>
+            ) : null}
+          </span>
         </div>
         <div className="rd-cd">
           <div className="st-seat">
@@ -123,15 +135,6 @@ export function TeamPanel() {
         </div>
       </section>
 
-      {!data.invitesAvailable ? (
-        <section className="rd-s" aria-label="Invite teammates">
-          <div className="rd-sh"><div><h2>Invite teammates</h2></div></div>
-          <div className="rd-cd st-invite">
-            <span>Not available on your plan yet, invites ship with the Studio and Agency plans.</span>
-            <button type="button" className="st-btn" disabled aria-disabled="true">+ Add teammate</button>
-          </div>
-        </section>
-      ) : null}
     </>
   );
 }

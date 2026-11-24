@@ -1,5 +1,24 @@
 # Change History
 
+## 2026-11-21: Zerply competitor teardown
+
+- Read-only teardown of Zerply (zerply.ai) on the founder's Pro trial for Posterized (India): 27 screenshots, frame log, API and route map, and the workflow logic read from their public source maps. Saved in `ClerAEO/docs/Competitive Intelligence/Zerply/` (outside this repo); their source code was not copied anywhere.
+- Main findings: recommendation "Fix with agent" handoff (prompt pre-written, auto-sent to their agent), a 14-day "Signal" with a recommendation lifecycle (new, still open, progressed, resolved, dropped, supersedes), per-engine live scan progress, factual-accuracy checks. Flattering relative grade (A at 23% mention), 4-engine cap, Claude as a paid add-on.
+- Sales findings appended to [[Sales Knowledge Bank]]. Nothing built; the borrow list is for the founder to decide.
+
+## 2026-11-20: design system revamp built (local branch, not pushed)
+
+- Implemented the approved Claude Design pack (`design-system/`): the new shell, header, components, and the rebuilt Overview and Visibility pages. Every other page now runs inside the new shell with a legacy skin layer. See [[Design System]].
+- Dark only; the earlier light-theme attempt is kept on local branch `design/attempt-2026-11-15`.
+- Gaps kept honest: no competitor history lines, no share-of-voice change. See the note.
+
+## 2026-11-19: competitor trials and first-scan cost researched
+
+- New note [[Competitor Trials and First-Scan Cost 2026-11]]: who offers free trials (Otterly, ClayHog, Scrunch: 7 days, no card; Goodie and LLM Pulse need a card; Profound now enterprise-only), our first-scan cost (about $0.40 per signup on Standard engines, about $1.75 with grounded Claude or API fallbacks), and what actually limits opening signups (Vercel Hobby CPU, Oxylabs trial accounts, empty OpenAI fallback, bursts, abuse).
+- Recommendation: 7-day no-card trial, Standard engines, snapshot plus one day-7 re-check. Awaiting founder decision (Open Question #5); nothing built.
+- Same day, deeper pass per competitor (Otterly, ClayHog, Scrunch, Peec, Goodie, Profound, HubSpot) from our teardowns and their own pages. Levers found: no Claude in any standard trial (Otterly weights Claude 3x), ClayHog runs all engines on day 1 then ChatGPT only under a credit cap, Scrunch's FAQ names ChatGPT only with a card, Profound fixes trial prompts per industry so answers can be shared. Revised design: 15 prompts, three engines on day 0 and day 7, ChatGPT only between, about $0.72 per trial user; about $0.35 with a shared answer bank later.
+- Stress test of that design against the code: analysis is 37% of trial cost; the tail risk is the API fallback (a week-long Oxylabs outage makes a trial about $5, and the $20 per-workspace fallback budget would not stop it). Seven invisible changes (batch analysis for background runs, no fallback on background trial runs, $1 trial fallback budget and daily trial cap, Gemini to Oxylabs, off-peak scheduling, audit cache, bot and duplicate guard) bring it to about $0.50, worst case about $1.70. Two founder-call options (pause inactive users, shared discovery answers) reach about $0.20 to $0.35.
+
 ## 2026-11-10: fresh analytics and Search Console for adein.ai
 
 - The founder chose a fresh start over carrying old search history. Google Analytics: the account was renamed ClerAEO → Adein, and a new property **Adein AI** (id 563510071, India time, INR) was created. Its web stream is `https://adein.ai` with Measurement ID **G-GMS3P75HHE**. History-based page views are off because the site sends its own `page_view` on client-side page swaps (`adein-lp-react/src/App.jsx`). The old ClerAEO property (557083944, G-0KLD8WYVQE) was moved to GA's Trash Can on 2026-11-11 at the founder's request. It can be restored for 35 days, then it is deleted for good.
@@ -1229,3 +1248,9 @@ Vercel cron after upgrading to Pro — steps are in that note.
 - Standing rule recorded: nothing is fired without the founder's explicit yes for that action.
 
 Handoff: `HANDOFF-2026-09-11.md` at the repo root.
+
+# 2026-11-25 — branch release audit (via Codex)
+
+Reviewed `design/system-revamp` against `main` across all 27 commits. Removed the dashboard import of the local demo fetch override. TypeScript, 649 JavaScript tests, Go race tests, lint, production build, and full npm dependency audit passed. The test and lint scripts were adjusted to work with the existing local environment and ignored temporary scripts. Local unauthenticated access checks passed. Signed into the local production build with a disposable account and checked all redesigned navigation sections, both themes, no-data states, and a populated tracked-prompts table. A 375px check revealed a full-screen mobile sidebar; fixed and re-verified its collapsed header and navigation. Adversarial reviews found and fixed a robots-policy bypass, a partial-day prior-window error, an implicit seven-day v3 scope override, keyboard-inaccessible chart controls and dialogs, period mismatches on Sources/Recommendations, a recommendation badge inconsistent with the selected period, and fabricated competitor `±0` changes. A read-only local v3 run showed the corrected default scope label. Populated visibility charts and GA4 visits remain unverified for this account. See `docs/reports/2026-11-25-branch-release-audit.md`; the branch is not yet certified for deployment.
+
+The official Go vulnerability scan initially found 16 reachable standard-library issues under local Go 1.26.5. The API now requires Go 1.26.11 in `go.mod`; race tests passed and the vulnerability scan reported no findings under that patched version.

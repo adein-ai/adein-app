@@ -1,9 +1,10 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
+import { seriesColor, useWidth } from "@/app/components/ds/charts";
 import type { Ga4Traffic } from "@/lib/ga4";
 import type { DashboardPayload } from "@/lib/types";
-import { formatScorePercent } from "@/lib/visibility/v3/ui-labels";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 /*
@@ -100,18 +101,50 @@ function groupAssistants(bySource: Ga4Traffic["bySource"]): AssistantRow[] {
   return [...map.values()].sort((a, b) => b.visits - a.visits);
 }
 
-function DeltaLine({ visits, previous, pct }: { visits: number; previous: number | null; pct: number | null }) {
-  if (previous === null) return null;
-  const diff = visits - previous;
-  if (diff === 0) return <div className="rd-delta">No change vs previous 30 days</div>;
-  const down = diff < 0;
+
+
+/* AI visits over time: soft teal line + light fill for the last 30 days, thin dashed line for the 30 before.
+   Only drawn from GA4's real daily series; never interpolated or invented. */
+function VisitsChart({ daily }: { daily: Array<{ date: string; visits: number }> }) {
+  const { ref, width } = useWidth<HTMLDivElement>(720);
+  const cur = daily.slice(-30);
+  const prev = daily.length >= 60 ? daily.slice(-60, -30) : [];
+  const H = 260;
+  const pad = { l: 36, r: 8, t: 12, b: 28 };
+  const max = Math.max(1, ...cur.map((d) => d.visits), ...prev.map((d) => d.visits));
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const top = Math.ceil(max / step) * step;
+  const x = (i: number) => pad.l + (i / Math.max(1, cur.length - 1)) * (width - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - v / top) * (H - pad.t - pad.b);
+  const line = (arr: Array<{ visits: number }>) => arr.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(d.visits).toFixed(1)}`).join(" ");
+  const area = `${line(cur)} L${x(cur.length - 1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`;
+  const ticks = [0, top / 2, top];
+  const label = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const xTicks = [0, Math.round((cur.length - 1) / 3), Math.round(((cur.length - 1) * 2) / 3), cur.length - 1];
+  const last = cur[cur.length - 1];
   return (
-    <div className="rd-delta">
-      <i className={down ? "dn" : "up"} aria-hidden="true">{down ? "▼" : "▲"}</i>
-      <span>
-        {num(Math.abs(diff))}
-        {pct !== null ? ` (${Math.abs(pct)}%)` : ""} vs previous 30 days
-      </span>
+    <div className="tx-chart">
+      <div ref={ref}>
+      <svg width={width} height={H} role="img" aria-label={`AI visits per day for the last ${cur.length} days`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} className="tx-grid" />
+            <text x={pad.l - 10} y={y(t) + 4} textAnchor="end" className="tx-ax">{Math.round(t)}</text>
+          </g>
+        ))}
+        {prev.length === cur.length ? <path d={line(prev)} className="tx-prev" /> : null}
+        <path d={area} className="tx-area" />
+        <path d={line(cur)} className="tx-line" />
+        {last ? <circle cx={x(cur.length - 1)} cy={y(last.visits)} r="3.5" className="tx-dot" /> : null}
+        {xTicks.map((i) =>
+          cur[i] ? (
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === cur.length - 1 ? "end" : "middle"} className="tx-ax">
+              {label(cur[i].date)}
+            </text>
+          ) : null
+        )}
+      </svg>
+      </div>
     </div>
   );
 }
@@ -146,7 +179,7 @@ export function InsightsSkeleton() {
   );
 }
 
-export function InsightsPanel({ viewData, dateRangeLabel, onOpen }: InsightsPanelProps) {
+export function InsightsPanel({ viewData, onOpen }: InsightsPanelProps) {
   const [ga4, setGa4] = useState<Ga4Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -333,68 +366,58 @@ export function InsightsPanel({ viewData, dateRangeLabel, onOpen }: InsightsPane
 
   const threeCounts = (
     <section className="rd-s" aria-labelledby="tv-three">
-      <div className="rd-sh">
-        <div>
-          <h2 id="tv-three">Answers, citations and visits</h2>
-          <p>Three separate counts, not steps of one funnel.</p>
+      <div className="rd-sh"><div><h2 id="tv-three">From answer to visit</h2></div></div>
+      <div className="rd-cd tx-funnel">
+        <div className="tx-step">
+          <span className="tx-step-h">AI answers that name you</span>
+          <b className={answersKnown ? undefined : "is-none"}>{answersKnown ? `${Number(viewData!.scoreDisplay).toFixed(1)}%` : "No data"}</b>
+          <span className="tx-step-f">
+            {answersKnown && v3 && v3.sampleCount > 0 ? <span>of {num(v3.sampleCount)} answers</span> : null}
+            <button type="button" className="tx-link" onClick={() => onOpen("insights", "visibility")}>View visibility →</button>
+          </span>
         </div>
-      </div>
-      <div className="rd-cd tv-three">
-        <div className="tv-col">
-          <div className="tv-col-h">Answers that name you</div>
-          <div className={`tv-col-v${answersKnown ? "" : " is-none"}`}>
-            {answersKnown ? formatScorePercent(viewData!.scoreDisplay) : "No data"}
-          </div>
-          <div className="rd-note">
-            {answersKnown
-              ? `${v3 && v3.sampleCount > 0 ? `Of ${num(v3.sampleCount)} analysed answers` : "Share of analysed answers"} · ${dateRangeLabel}`
-              : "Run a scan to measure this"}
-          </div>
-          <button type="button" className="rd-link" onClick={() => onOpen("insights", "visibility")}>View visibility</button>
+        <i className="ti ti-chevron-right tx-arrow" aria-hidden="true" />
+        <div className="tx-step">
+          <span className="tx-step-h">Citations to your site</span>
+          <b className={ownedCount === null || v3Empty ? "is-none" : undefined}>{ownedCount === null || v3Empty ? "No data" : num(ownedCount)}</b>
+          <span className="tx-step-f">
+            {ownedCount === null || v3Empty ? null : <span>links to your pages</span>}
+            <button type="button" className="tx-link" onClick={() => onOpen("insights", "sources")}>View sources →</button>
+          </span>
         </div>
-        <div className="tv-col">
-          <div className="tv-col-h">Citations that point to your site</div>
-          <div className={`tv-col-v${ownedCount === null || v3Empty ? " is-none" : ""}`}>
-            {ownedCount === null || v3Empty ? "No data" : num(ownedCount)}
-          </div>
-          <div className="rd-note">
-            {ownedCount === null || v3Empty ? "No stored answers to count citations in" : dateRangeLabel}
-          </div>
-          <button type="button" className="rd-link" onClick={() => onOpen("insights", "sources")}>View sources</button>
-        </div>
-        <div className="tv-col">
-          <div className="tv-col-h">Visits from AI sources</div>
-          <div className={`tv-col-v${traffic ? "" : " is-none"}`}>{traffic ? num(traffic.visits) : "No data"}</div>
-          <div className="rd-note">
-            {traffic ? "Google Analytics 4 · last 30 days" : "Connect Google Analytics to count them"}
-          </div>
+        <i className="ti ti-chevron-right tx-arrow" aria-hidden="true" />
+        <div className="tx-step">
+          <span className="tx-step-h">Visits from AI</span>
+          <b className={traffic ? "is-you" : "is-none"}>{traffic ? num(traffic.visits) : "No data"}</b>
+          <span className="tx-step-f">
+            <span>{traffic ? "Google Analytics 4" : "Connect Google Analytics"}</span>
+            {traffic && pages.length > 0 ? (
+              <button type="button" className="tx-link" onClick={() => document.getElementById("tv-land")?.scrollIntoView({ behavior: "smooth", block: "start" })}>View landing pages →</button>
+            ) : null}
+          </span>
         </div>
       </div>
     </section>
   );
 
   const floorNote = (
-    <section className="rd-s" aria-labelledby="tv-floor">
-      <div className="rd-cd tv-floor">
-        <h2 id="tv-floor">These counts are a floor</h2>
-        <p>
-          Most AI assistants do not pass a referrer, so many AI-driven visits are filed as Direct in Google
-          Analytics. Industry-wide, about 70% land there. The visits counted here are a minimum, not the total.
-        </p>
-        {traffic && (traffic.unknownAiLikeSources ?? []).length > 0 ? (
-          <p>We also spotted AI-like sources we do not count yet: {(traffic.unknownAiLikeSources ?? []).join(", ")}.</p>
-        ) : null}
-        {floorOpen ? (
-          <p>
-            To capture more of it, keep your brand name and domain consistent in AI answers so typed-in visits
-            line up with scans, and use UTM-tagged links in any content AI assistants cite.
-          </p>
-        ) : null}
-        <button type="button" className="rd-link" aria-expanded={floorOpen} onClick={() => setFloorOpen((v) => !v)}>
+    <div className="tx-floor">
+      <p>
+        <b>These counts are a floor.</b> Many assistants don&apos;t pass a referrer, so some AI visits show up as &ldquo;Direct&rdquo;.{" "}
+        <button type="button" className="tx-more" aria-expanded={floorOpen} onClick={() => setFloorOpen((v) => !v)}>
           {floorOpen ? "Read less" : "Read more"}
         </button>
-      </div>
-    </section>
+      </p>
+      {floorOpen ? (
+        <p>
+          Industry-wide, about 70% of AI-driven visits land in Direct, so the numbers here are a minimum. Keep your brand
+          name and domain consistent and use UTM-tagged links in content AI cites to capture more of it.
+          {traffic && (traffic.unknownAiLikeSources ?? []).length > 0
+            ? ` We also spotted AI-like sources we don't count yet: ${(traffic.unknownAiLikeSources ?? []).join(", ")}.`
+            : ""}
+        </p>
+      ) : null}
+    </div>
   );
 
   return (
@@ -451,133 +474,118 @@ export function InsightsPanel({ viewData, dateRangeLabel, onOpen }: InsightsPane
             </div>
           ) : null}
 
-          {/* KPI row */}
-          <div className="rd-kp">
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>AI visits</span></div>
-              <div className="rd-kv tv-kv" title={num(traffic.visits)}>{num(traffic.visits)}</div>
-              <DeltaLine visits={traffic.visits} previous={traffic.previousVisits} pct={traffic.momChangePct} />
-              <div className="rd-ks">Last 30 days</div>
+          <div className="rd-sh rc-summary-h"><div><h2>Visits</h2></div></div>
+          <section className="ds-kpi-grid" aria-label="Key metrics">
+            <KpiCard
+              label="AI visits"
+              icon="trend"
+              value={num(traffic.visits)}
+              change={traffic.previousVisits !== null && traffic.previousVisits !== undefined ? traffic.visits - traffic.previousVisits : null}
+              digits={0}
+              baseline={traffic.previousVisits !== null && traffic.previousVisits !== undefined ? `vs ${num(traffic.previousVisits)}` : null}
+              title="Visits from AI assistants in the last 30 days, from Google Analytics."
+            />
+            <KpiCard label="Users" icon="user" value={num(traffic.users)} title="People who arrived from AI assistants in the last 30 days." />
+            <KpiCard
+              label="Share of traffic"
+              icon="pie"
+              value={traffic.trafficSharePct !== null ? `${traffic.trafficSharePct}%` : null}
+              title="AI visits as a share of all visits to your site."
+            />
+            <KpiCard
+              label="Top assistant"
+              icon="spark"
+              value={topAssistant ? topAssistant.name : null}
+              baseline={topAssistant && traffic.visits > 0 ? `${Math.round((topAssistant.visits / traffic.visits) * 100)}% of AI visits` : null}
+              title={topAssistant ? "The assistant sending the most visits." : "No AI visits in this period."}
+            />
+          </section>
+
+          <div className="tx-row">
+            <div className="rd-cd tx-time">
+              <div className="tx-card-h">
+                <h3>AI visits over time</h3>
+                <span className="tx-legend"><i className="is-cur" />This period<i className="is-prev" />Previous</span>
+              </div>
+              {traffic.daily && traffic.daily.length >= 2 ? (
+                <VisitsChart daily={traffic.daily} />
+              ) : (
+                <p className="tx-empty">Daily visits appear after the next Google Analytics sync.</p>
+              )}
             </div>
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>Users</span></div>
-              <div className="rd-kv tv-kv" title={num(traffic.users)}>{num(traffic.users)}</div>
-              <div className="rd-ks">Last 30 days</div>
-            </div>
-            {traffic.trafficSharePct !== null ? (
-              <div className="rd-cd tv-kc">
-                <div className="rd-kh"><span>Share of all traffic</span></div>
-                <div className="rd-kv tv-kv">{traffic.trafficSharePct}%</div>
-                <div className="rd-ks">Of all visits to your site</div>
-              </div>
-            ) : null}
-            <div className="rd-cd tv-kc">
-              <div className="rd-kh"><span>Top assistant</span></div>
-              <div className={`rd-kv tv-kv${topAssistant ? "" : " is-none"}`} title={topAssistant?.name}>
-                {topAssistant ? topAssistant.name : "None"}
-              </div>
-              <div className="rd-ks">
-                {topAssistant && traffic.visits > 0
-                  ? `${Math.round((topAssistant.visits / traffic.visits) * 100)}% of AI visits`
-                  : "No AI visits in this period"}
-              </div>
+
+            <div className="rd-cd tx-assist">
+              <div className="tx-card-h"><h3>By assistant</h3></div>
+              {traffic.visits === 0 ? (
+                <p className="tx-empty">Google Analytics recorded 0 visits from AI assistants in the last 30 days.</p>
+              ) : (
+                <ul>
+                  {assistants.filter((a) => a.visits > 0).map((a, i) => {
+                    const share = traffic.visits > 0 ? (a.visits / traffic.visits) * 100 : 0;
+                    return (
+                      <li key={a.name}>
+                        <div className="tx-a-top">
+                          <i style={{ background: seriesColor(i) }} aria-hidden="true" />
+                          <span className="tx-a-name">
+                            <b>{a.name}</b>
+                            <span>{a.domains.join(", ")}</span>
+                          </span>
+                          <b className="tx-a-v">{num(a.visits)}</b>
+                          <span className="tx-a-p">{Math.round(share)}%</span>
+                        </div>
+                        <span className="tx-bar"><i style={{ width: `${(a.visits / Math.max(1, assistants[0]?.visits ?? 1)) * 100}%` }} /></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {traffic.visits > 0 && TRACKED_ASSISTANT_COUNT - sendingCount > 0 ? (
+                <p className="tx-a-foot">{TRACKED_ASSISTANT_COUNT - sendingCount} other AI sources · no visits</p>
+              ) : null}
             </div>
           </div>
 
           {threeCounts}
 
-          {/* Visits by AI assistant */}
-          <section className="rd-s" aria-labelledby="tv-assist">
-            <div className="rd-sh">
-              <div>
-                <h2 id="tv-assist">Visits by AI assistant</h2>
-                <p>Last 30 days</p>
-              </div>
-            </div>
-            {traffic.visits === 0 ? (
-              <div className="rd-cd rd-empty">
-                Google Analytics is connected. It recorded 0 visits from AI assistants in the last 30 days.
-              </div>
-            ) : (
-              <div className="rd-cd tv-rows">
-                {assistants.filter((a) => a.visits > 0).map((a) => {
-                  const share = traffic.visits > 0 ? (a.visits / traffic.visits) * 100 : 0;
-                  return (
-                    <div key={a.name} className="tv-r">
-                      <div className="tv-lab" title={`${a.name} · ${a.domains.join(", ")}`}>
-                        <span className="tv-name">{a.name}</span>
-                        <span className="tv-dom">{a.domains.join(", ")}</span>
-                      </div>
-                      <div className="rd-bar" aria-hidden="true">
-                        <i style={{ width: `${Math.min(100, Math.max(0, share))}%` }} />
-                      </div>
-                      <span className="tv-pct">{Math.round(share)}%</span>
-                      <span className="tv-val">{num(a.visits)}</span>
+          <section className="rd-s">
+            <div className="rd-sh"><div><h2>Landing pages</h2></div></div>
+              <div className="rd-cd tx-land" id="tv-land">
+                <div className="tx-card-h">
+                  <h3>Where AI visitors land</h3>
+                  {pages.length > 0 ? <span>Top {pages.length} pages · {num(pageVisits)} of {num(traffic.visits)} visits</span> : null}
+                </div>
+                {pages.length === 0 ? (
+                  <p className="tx-empty">
+                    {traffic.visits === 0 ? "No AI visits, so no landing pages yet." : "No landing pages were returned for this period."}
+                  </p>
+                ) : (
+                  <>
+                    <div className={`tx-lrow tx-lhead${showCited ? "" : " no-cite"}`} aria-hidden="true">
+                      <span>Page</span><span>Share of AI visits</span>{showCited ? <span className="r">Cited in answers</span> : null}<span className="r">Visits</span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-            {traffic.visits > 0 ? (
-              <p className="rd-note tv-foot">
-                {TRACKED_ASSISTANT_COUNT - sendingCount > 0
-                  ? `The other ${TRACKED_ASSISTANT_COUNT - sendingCount} AI sources we track sent no visits in this period.`
-                  : "Every AI source we track sent visits in this period."}
-              </p>
-            ) : null}
-          </section>
-
-          {/* Where AI visitors land */}
-          <section className="rd-s" aria-labelledby="tv-land">
-            <div className="rd-sh">
-              <div>
-                <h2 id="tv-land">Where AI visitors land</h2>
-                {pages.length > 0 ? (
-                  <p>Top {pages.length} pages · {num(pageVisits)} of {num(traffic.visits)} AI visits</p>
-                ) : null}
-              </div>
-            </div>
-            {pages.length === 0 ? (
-              <div className="rd-cd rd-empty">
-                {traffic.visits === 0 ? "No AI visits, so no landing pages yet." : "No landing pages were returned for this period."}
-              </div>
-            ) : (
-              <div className="rd-cd rd-tbl">
-                <table className="tv-table">
-                  <thead>
-                    <tr>
-                      <th>Page</th>
-                      <th className="tv-share-h">Share of AI visits</th>
-                      {showCited ? <th className="num tv-cited-h">Cited in AI answers</th> : null}
-                      <th className="num tv-visits-h">Visits</th>
-                    </tr>
-                  </thead>
-                  <tbody>
                     {pages.map((row) => {
                       const share = traffic.visits > 0 ? (row.visits / traffic.visits) * 100 : 0;
                       const cited = owned?.byPath.get(normalisePath(row.page)) ?? 0;
                       return (
-                        <tr key={row.page}>
-                          <td className="b"><span className="tv-path" title={row.page}>{row.page}</span></td>
-                          <td>
-                            <span className="tv-share">
-                              <span className="rd-bar" aria-hidden="true">
-                                <i style={{ width: `${Math.min(100, Math.max(0, share))}%` }} />
-                              </span>
-                              {Math.round(share)}%
+                        <div key={row.page} className={`tx-lrow${showCited ? "" : " no-cite"}`}>
+                            <span className="tx-path" title={row.page}>{row.page}</span>
+                            <span className="tx-share">
+                              <span className="tx-bar"><i style={{ width: `${(row.visits / Math.max(1, pages[0]?.visits ?? 1)) * 100}%` }} /></span>
+                              <span>{Math.round(share)}%</span>
                             </span>
-                          </td>
-                          {showCited ? (
-                            <td className="num">{cited > 0 ? `${num(cited)} answer${cited === 1 ? "" : "s"}` : "None"}</td>
-                          ) : null}
-                          <td className="num tv-strong">{num(row.visits)}</td>
-                        </tr>
+                            {showCited ? (
+                              <span className={`r tx-cite${cited > 0 ? "" : " is-not"}`}>
+                                <i aria-hidden="true" />
+                                {cited > 0 ? `${num(cited)} answer${cited === 1 ? "" : "s"}` : "Not cited"}
+                              </span>
+                            ) : null}
+                            <b className="r">{num(row.visits)}</b>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </>
+                )}
               </div>
-            )}
           </section>
 
           {floorNote}

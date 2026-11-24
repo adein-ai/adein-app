@@ -1,5 +1,6 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { loadDashboardPayload } from "@/lib/scan-store";
+import { parsePeriodRange } from "@/lib/period-range";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
   const workspaceSlug = searchParams.get("workspaceSlug")?.trim() ?? "";
   const windowDaysRaw = Number(searchParams.get("windowDays") ?? "7");
   const windowDays =
-    windowDaysRaw === 30 || windowDaysRaw === 90 ? windowDaysRaw : 7;
+    windowDaysRaw === 30 || windowDaysRaw === 60 || windowDaysRaw === 90 ? windowDaysRaw : 7;
+  // v3 Period menu: `period=7|30|60|90` days ending now, or `from`/`to` (YYYY-MM-DD) for a custom
+  // range. Absent or invalid means the plan window, exactly as before.
+  const range = parsePeriodRange(searchParams, new Date());
 
   if (!workspaceSlug) {
     return NextResponse.json(
@@ -23,7 +27,7 @@ export async function GET(request: Request) {
 
   let payload;
   try {
-    payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays);
+    payload = await loadDashboardPayload(workspaceSlug, user.id, windowDays, range ?? undefined);
   } catch (error) {
     // Keep the client response generic, but retain the actual cause in the deployment logs.
     // This endpoint is the aggregation boundary for the dashboard and otherwise turns every

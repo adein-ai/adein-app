@@ -24,6 +24,8 @@ Verified live: SSRF probe rejected, redirects followed safely.
 
 Domain verification is **no longer required** to read a brand's public pages (founder decision after a competitor check: Semrush, Ahrefs, Otterly, ClayHog, Searchable and Peec read public sites without it). The guardrails instead, in `lib/net/site-access.ts`: `safeFetch` on every fetch, same host only, an identified `AdeinBot` user agent, robots.txt obeyed (own group merged, `*` fallback, wildcards via a linear glob matcher capped at 512-character rules, ordinary 4xx = allowed, 429/5xx/unreachable = paused), and small cached reads (500 sitemap URLs, about 15 pages per refresh at 2 in parallel, 30 per audit at 4). A shared URL policy is enforced on the initial request and every redirect, so redirects cannot leave the brand host or enter a robots-disallowed path. Sitemap discovery, fallback pages, Site Health, grounding, product facts, competitor discovery, llms.txt detection and the public checker all use the same policy. Verification stays as optional proof for future private-data features.
 
+2026-11-25 audit: permissions are checked for the user agent actually sent, `AdeinBot`. A legacy `ClerAEOBot` denial is also respected, but a legacy Allow cannot override a wildcard denial for `AdeinBot`. Regression tests cover the mixed-group cases.
+
 ## Domain verification (two HIGH findings, historical)
 
 1. **Bypass.** Verification was a boolean flag, so any path that rewrote `website_url` kept the

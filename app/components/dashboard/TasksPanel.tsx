@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { DropdownSelect, KpiCard } from "@/app/components/ds/ui";
 import { isValidTab } from "@/lib/dashboard-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -446,7 +447,7 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
   function renderSub(task: TaskPayload) {
     const stage = stageOf(task);
     const n = affectedPrompts(task).length;
-    const parts = [sectionLabel(sectionKey(task))];
+    const parts: string[] = [];
     if (n > 0) parts.push(`${n} prompt${n === 1 ? "" : "s"}`);
     if (stage === "measuring" && !task.result && task.day28DueAt) {
       parts.push(`early signal ${fmtDate(task.day28DueAt)}`);
@@ -468,7 +469,7 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
       >
         <span className="tk-main">
           <span className="tk-title">{task.title}</span>
-          <span className="tk-sub">{renderSub(task)}</span>
+          {renderSub(task) ? <span className="tk-sub">{renderSub(task)}</span> : null}
         </span>
         <span className="tk-side">{renderRight(task)}</span>
         <i className="ti ti-chevron-right tk-go" aria-hidden="true" />
@@ -477,9 +478,9 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
   }
 
   const groupHeads: Record<Exclude<Stage, "archived">, string> = {
-    todo: "To do · sorted by deadline",
-    measuring: "Measuring · baseline captured at ship",
-    results: "Results · most recent first",
+    todo: "To do",
+    measuring: "Measuring",
+    results: "Results",
   };
 
   function emptyFilterLine(): string {
@@ -896,6 +897,16 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
         </div>
       ) : noTasksAtAll ? null : (
         <>
+          <div className="rd-sh rc-summary-h"><div><h2>Summary</h2></div></div>
+          <section className="ds-kpi-grid" aria-label="Key metrics">
+            <KpiCard label="To do" icon="tasks" value={String(counts.todo)} title="Tasks not shipped yet." onClick={() => setView("todo")} pressed={view === "todo"} />
+            <KpiCard label="Measuring" icon="pulse" value={String(counts.measuring)} title="Shipped tasks inside their 60-day measuring window." onClick={() => setView("measuring")} pressed={view === "measuring"} />
+            <KpiCard label="Results" icon="trend" value={String(counts.results)} title="Tasks with a measured before and after." onClick={() => setView("results")} pressed={view === "results"} />
+            <KpiCard label="Archived" icon="check" value={String(counts.archived)} title="Tasks you archived." />
+          </section>
+          <div className="rd-sh tk-sh"><div><h2>All tasks</h2></div></div>
+          <div className="rd-cd tk-card">
+          <div className="tk-head">
           <div className="tk-bar">
               <div className="tk-seg" role="group" aria-label="Task stage">
                 {tabs.map((t) => (
@@ -909,17 +920,16 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
                     {t.label} <span className="tk-n">{t.count}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  aria-pressed={view === "archived"}
+                  className={view === "archived" ? "on" : ""}
+                  onClick={() => setView("archived")}
+                >
+                  Archived <span className="tk-n">{counts.archived}</span>
+                </button>
               </div>
-            <button
-              type="button"
-              className={`rd-link tk-arch${view === "archived" ? " on" : ""}`}
-              aria-pressed={view === "archived"}
-              onClick={() => setView(view === "archived" ? "all" : "archived")}
-            >
-              {`Archived ${counts.archived}`}
-            </button>
           </div>
-
           <div className="tk-tools">
             <input
               type="search"
@@ -929,28 +939,24 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <select
-              className="tk-field"
-              aria-label="Source"
+            <DropdownSelect<string>
+              label="Source"
               value={source}
-              onChange={(e) => setSource(e.target.value)}
-            >
-              <option value="all">All sources</option>
-              {sources.map((s) => (
-                <option key={s} value={s}>{sectionLabel(s)}</option>
-              ))}
-            </select>
-            <select
-              className="tk-field"
-              aria-label="Sort"
+              onChange={setSource}
+              options={[{ value: "all", label: "All sources" }, ...sources.map((x) => ({ value: x, label: sectionLabel(x) }))]}
+            />
+            <DropdownSelect<SortKey>
+              label=""
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-            >
-              <option value="default">Sort: stage, then date</option>
-              <option value="newest">Sort: newest first</option>
-              <option value="oldest">Sort: oldest first</option>
-              <option value="title">Sort: title</option>
-            </select>
+              onChange={setSort}
+              options={[
+                { value: "default", label: "Stage, then date" },
+                { value: "newest", label: "Newest first" },
+                { value: "oldest", label: "Oldest first" },
+                { value: "title", label: "Title" },
+              ]}
+            />
+          </div>
           </div>
 
           {view === "results" ? (
@@ -965,6 +971,7 @@ export function TasksPanel({ onOpen }: TasksPanelProps = {}) {
           ) : null}
 
           {renderList()}
+          </div>
 
           {view === "results" || view === "all" ? (
             <p className="tk-foot">{METHODOLOGY_COPY}</p>

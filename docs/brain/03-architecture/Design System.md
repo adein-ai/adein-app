@@ -69,3 +69,5 @@ side) · [[Verification Standard]] · [[Change History]]
 
 ## Dashboard redesign tokens and components (2026-09-21)
 The redesign tokens live on a `.rd` wrapper (`--rd-*`, dark and light) at the end of `app/dashboard.css`, so the untouched shell keeps its own tokens. Shared classes: `rd-cd` (flat card), `rd-s`, `rd-sh`, `rd-link`, `rd-btn`, `rd-sk` (skeleton), `rd-empty`, `rd-err`, `rd-dot`, `rd-bar`. Each section has its own prefix (`vz-`, `pr-`, `mn-`, `cp-`, `tv-`, `sr-`, `rc-`, `tk-`, `sh-`). New sections must avoid legacy class names (a legacy `.mn-tone` collided with a new one on Mentions). The dry-run plan gate is `PLAN_GATE_ENABLED` in `lib/dashboard-flags.ts`.
+
+2026-11-25 verification: the active dashboard shell uses `app/ds.css`. At widths up to 720px its sidebar starts as a compact header, expands on request, and closes after a section is selected. The 375px layout was checked in both themes. Mentions chart filters support keyboard activation, and Mentions/Sources detail dialogs contain and restore focus.

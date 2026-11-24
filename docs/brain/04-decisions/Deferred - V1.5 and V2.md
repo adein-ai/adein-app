@@ -4,6 +4,30 @@
 already been considered and consciously parked. The narrow launch ships the loop
 (see → recommend → ship → measure) and nothing else.
 
+## Deferred (added 2026-11-22): prompt intent labels, V1.5
+
+Founder call 2026-11-22: park for V1.5, nothing built. The Claude Design Prompts table shows an
+"Intent" column (Best-of, Problem-solving, Price, Comparison, Brand); the shipped table shows
+Topic in its place.
+
+- What exists: every tracked prompt has a prompt class (Discovery, Comparison, Branded;
+  `lib/visibility/prompt-class.ts`) that drives the 80/10/10 score weighting. Discover candidates
+  get a search intent (informational, commercial, comparison, transactional, navigational,
+  support) from one batched Haiku call with a keyword fallback (`lib/discovery/classify.ts`), but
+  it is not stored on tracked prompts.
+- Agreed design: one taxonomy for the whole product. Brand and Comparison come from the prompt
+  class so labels never disagree with scoring; only Discovery prompts get Best-of /
+  Problem-solving / Price (commercial, informational, transactional renamed).
+- Label once, at add time, and store it: keep the Discover label when a prompt is added from
+  Discover; for typed prompts use the keyword rule first, Haiku only when it is unsure (about
+  $0.001 a prompt, once). Users can correct the tag inline.
+- Make it useful, not decorative: visibility by intent on Visibility, intent-matched
+  recommendations, and an intent filter on Prompts.
+- Needs a migration (a stored intent field on prompts), which needs founder approval.
+- Related, also not built: prompt volume. Volume stays "pending" until Google Ads MCC is set up
+  (see [[Prompt Intelligence]], Open Questions #6). Zerply shows a Volume column that appears to be
+  US keyword data; we show no volume until it is real.
+
 ## Deferred (added 2026-10-02): date-range picker for visibility, V1.5
 
 Founder call 2026-10-02: park for V1.5, nothing built. Competitors (Peec, Profound, Otterly) default

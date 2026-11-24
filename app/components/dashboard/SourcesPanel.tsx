@@ -1,12 +1,15 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import type { CitationGapRow, CitationSummary, SourceMixEntry } from "@/lib/citation-analysis";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
 import { SOURCE_TYPE_LABELS, type SourceType } from "@/lib/source-types";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { QuickTaskButton } from "@/app/components/dashboard/QuickTaskButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { DomainSplitRow } from "@/lib/citation-analysis";
+import { SourcesPageDs } from "@/app/components/ds/pages/SourcesPage";
 
 /*
  * Sources, redesigned per docs/Dashboard Redesign/CHANGES.md section 6.
@@ -41,6 +44,8 @@ interface SourcesPayload {
   mix: SourceMixEntry[];
   sources: SourceRowPayload[];
   gap: CitationGapRow[];
+  /** Per-site split (2026-11 redesign). */
+  split?: DomainSplitRow[];
   /** Read-only previous window. Absent or null until a previous window holds citations. */
   previous?: { windowDays: number; totalCitations: number; domains: Record<string, number> } | null;
 }
@@ -88,12 +93,13 @@ function Delta({ delta, label }: { delta: number; label: string }) {
   );
 }
 
-export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void } = {}) {
+export function SourcesPanel({ onRunFreshCheck, windowDays: windowProp }: { onRunFreshCheck?: () => void; windowDays?: number } = {}) {
   const [data, setData] = useState<SourcesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [windowDays, setWindowDays] = useState(7);
+  const [windowState, setWindowDays] = useState(7);
+  const windowDays = windowProp ?? windowState;
   const [view, setView] = useState<"domain" | "type">("domain");
   const [openDomain, setOpenDomain] = useState<string | null>(null);
   const [showAllDomains, setShowAllDomains] = useState(false);
@@ -281,6 +287,22 @@ export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void
     );
   }
 
+  if (Array.isArray(data.split)) {
+    return (
+      <SourcesPageDs
+        data={{
+          totalCitations: total,
+          previousTotal: prev ? prev.totalCitations : null,
+          previousSites: prev && Object.keys(prev.domains).length > 0 ? Object.keys(prev.domains).length : null,
+          ownCount,
+          sites: domains.length,
+          split: data.split,
+          pages: sources,
+        }}
+      />
+    );
+  }
+
   const smallSample = total < SMALL_SAMPLE;
   const top10 = domains.slice(0, DOMAINS_DEFAULT);
   const top10Sum = top10.reduce((s, d) => s + d.count, 0);
@@ -296,46 +318,31 @@ export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void
     <div className="rd">
       {header}
 
-      <div className="sr-kp">
-        <div className="rd-cd sr-kc">
-          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Citations</span></div>
-          <div className="sr-kv">{total}</div>
-          {prev ? <Delta delta={total - prev.totalCitations} label={prevLabel} /> : null}
-          <div className="rd-ks">
-            {smallSample
-              ? `From ${plural(data.sampleCount, "answer")}. Small sample, so ranks can shift with one answer`
-              : `From ${plural(data.sampleCount, "answer")}`}
-          </div>
-        </div>
-        <div className="rd-cd sr-kc">
-          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Domains</span></div>
-          <div className="sr-kv">{domains.length}</div>
-          <div className="rd-ks">
-            {domains.length > DOMAINS_DEFAULT
-              ? `Top ${DOMAINS_DEFAULT} supply ${top10Sum} citations (${share(top10Sum, total)})`
-              : `${plural(domains.length, "domain")} cited`}
-          </div>
-        </div>
-        <div className="rd-cd sr-kc">
-          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Your own site</span></div>
-          <div className="sr-kv">{ownCount}</div>
-          <div className="rd-ks">{ownCount} of {total} citations</div>
-        </div>
-        <div className="rd-cd sr-kc">
-          <div className="rd-kh"><span><i className="rd-dot" style={{ background: "var(--rd-cit)" }} />Pages that mention you</span></div>
-          {anyChecks ? (
-            <>
-              <div className="sr-kv">{data.summary.brandFoundPct}%</div>
-              <div className="rd-ks">Of {plural(checkedPages, "checked page")}</div>
-            </>
-          ) : (
-            <>
-              <div className="sr-kv is-none">No data</div>
-              <div className="rd-ks">Checked weekly, none complete yet</div>
-            </>
-          )}
-        </div>
-      </div>
+      <section className="ds-kpi-grid" aria-label="Key metrics">
+        <KpiCard
+          label="Citations"
+          icon="link"
+          value={String(total)}
+          change={prev ? total - prev.totalCitations : null}
+          digits={0}
+          baseline={prev ? `vs ${prev.totalCitations}` : plural(data.sampleCount, "answer")}
+          title={`Citations across ${plural(data.sampleCount, "answer")}${smallSample ? ". Small sample, so ranks can shift with one answer" : ""}.`}
+        />
+        <KpiCard
+          label="Domains"
+          icon="globe"
+          value={String(domains.length)}
+          title={domains.length > DOMAINS_DEFAULT ? `Top ${DOMAINS_DEFAULT} supply ${top10Sum} citations (${share(top10Sum, total)}).` : `${plural(domains.length, "domain")} cited.`}
+        />
+        <KpiCard label="Your own site" icon="file" value={String(ownCount)} baseline={total > 0 ? `of ${total}` : null} title={`${ownCount} of ${total} citations point to your own site.`} />
+        <KpiCard
+          label="Pages that mention you"
+          icon="eye"
+          value={anyChecks ? `${data.summary.brandFoundPct}%` : null}
+          baseline={anyChecks ? `of ${plural(checkedPages, "page")}` : null}
+          title={anyChecks ? "Cited pages that name your brand, of the pages we checked." : "Checked weekly, none complete yet."}
+        />
+      </section>
 
       {/* Who AI cites */}
       <section className="rd-s" aria-label="Who AI cites">
@@ -380,7 +387,7 @@ export function SourcesPanel({ onRunFreshCheck }: { onRunFreshCheck?: () => void
                             ) : null}
                           </span>
                         </span>
-                        <span className="sr-track"><i style={{ width: `${(d.count / maxDomain) * 100}%` }} /></span>
+                        <span className={`sr-track${d.owned ? " is-you" : ""}`}><i style={{ width: `${(d.count / maxDomain) * 100}%` }} /></span>
                         <span className="sr-val">
                           <b>{d.count}</b>
                           <span>{share(d.count, total)}</span>

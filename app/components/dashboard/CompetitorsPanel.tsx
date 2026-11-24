@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { KpiCard } from "@/app/components/ds/ui";
 import {
   HeadToHead,
   PromptsSkeleton,
@@ -49,7 +50,10 @@ function CompetitorsSkeleton() {
     <div className="rd" aria-busy="true" aria-label="Loading competitors">
       <div className="rd-ttl">
         <div>
-          <span className="rd-sk" style={{ width: 200, height: 22, marginBottom: 8 }} />
+          <span
+            className="rd-sk"
+            style={{ width: 200, height: 22, marginBottom: 8 }}
+          />
           <span className="rd-sk" style={{ width: 360 }} />
         </div>
       </div>
@@ -59,20 +63,27 @@ function CompetitorsSkeleton() {
         <span className="rd-sk" style={{ width: 240, marginTop: 10 }} />
       </div>
       <section className="rd-s">
-        <div className="rd-sh"><h2>Share of voice</h2></div>
+        <div className="rd-sh">
+          <h2>Share of voice</h2>
+        </div>
         <div className="rd-cd cp-rows">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="cp-r">
               <span className="rd-sk" style={{ width: 16 }} />
               <span className="rd-sk" style={{ width: 120 }} />
               <span className="rd-sk" style={{ height: 8 }} />
-              <span className="rd-sk" style={{ width: 40, marginLeft: "auto" }} />
+              <span
+                className="rd-sk"
+                style={{ width: 40, marginLeft: "auto" }}
+              />
             </div>
           ))}
         </div>
       </section>
       <section className="rd-s">
-        <div className="rd-sh"><h2>Prompts you lose</h2></div>
+        <div className="rd-sh">
+          <h2>Prompts you lose</h2>
+        </div>
         <PromptsSkeleton />
       </section>
     </div>
@@ -100,13 +111,15 @@ export function CompetitorsPanel() {
       const res = await apiFetch(
         days === null
           ? "/api/workspace/competitors-analysis"
-          : `/api/workspace/competitors-analysis?windowDays=${days}`
+          : `/api/workspace/competitors-analysis?windowDays=${days}`,
       );
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed to load analysis");
       setData(json as AnalysisPayload);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load analysis");
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load analysis",
+      );
     } finally {
       setLoading(false);
     }
@@ -130,7 +143,9 @@ export function CompetitorsPanel() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? "Failed to add competitor");
       } catch (err) {
-        setAddError(err instanceof Error ? err.message : "Failed to add competitor");
+        setAddError(
+          err instanceof Error ? err.message : "Failed to add competitor",
+        );
         ok = false;
         break;
       }
@@ -163,7 +178,13 @@ export function CompetitorsPanel() {
         </div>
         <div className="rd-cd rd-err" style={{ marginTop: 32 }}>
           <span>{loadError ?? "This page couldn't load."}</span>
-          <button type="button" className="rd-btn" onClick={() => void load(windowDays)}>Try again</button>
+          <button
+            type="button"
+            className="rd-btn"
+            onClick={() => void load(windowDays)}
+          >
+            Try again
+          </button>
         </div>
       </div>
     );
@@ -174,7 +195,6 @@ export function CompetitorsPanel() {
   const battles = data.battles;
   const threat = (battles ?? []).find((b) => b.theyWin > 0) ?? null;
   const hasBattleEntries = (battles ?? []).some((b) => b.entries.length > 0);
-  const noPrevious = leaderboard.every((r) => r.wwChange === null);
   const busy = adding !== null || loading;
   const totals = data.mentionTotals;
   const youWw = you?.wwChange ?? null;
@@ -191,7 +211,13 @@ export function CompetitorsPanel() {
       {loadError ? (
         <div className="rd-cd rd-err" style={{ marginTop: 24 }}>
           <span>{loadError}</span>
-          <button type="button" className="rd-btn" onClick={() => void load(windowDays)}>Try again</button>
+          <button
+            type="button"
+            className="rd-btn"
+            onClick={() => void load(windowDays)}
+          >
+            Try again
+          </button>
         </div>
       ) : null}
 
@@ -199,59 +225,70 @@ export function CompetitorsPanel() {
         <div className="rd-cd rd-empty cp-none">
           <div>
             <div className="cp-none-t">No scan data yet</div>
-            <div>Run a fresh check from the Visibility page to see how you compare.</div>
+            <div>
+              Run a fresh check from the Visibility page to see how you compare.
+            </div>
           </div>
         </div>
       ) : (
         <>
-          {/* Headline band */}
+          {/* Performance: wordless KPI cards (design-system/), explanations in tooltips */}
           {you ? (
-            <div className="cp-head">
-              <div className="cp-head-main">
-                <span className="cp-head-rank">#{you.rank}</span>
-                <span className="cp-head-of">of {plural(leaderboard.length, "tracked brand")}</span>
-              </div>
-              <div className="cp-facts">
-                <span>{you.sov !== null ? `${you.sov}% share of voice` : "Share of voice: no data"}</span>
-                {totals && totals.totalMentions > 0 ? (
-                  <span>
-                    {plural(totals.totalMentions, "mention")} across {plural(totals.eligibleResponses, "AI response")}
-                  </span>
-                ) : null}
-                <span>
-                  {youWw !== null && youWw !== 0 ? (
-                    <>
-                      <i className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`} aria-hidden="true">
-                        {youWw < 0 ? "▼" : "▲"}
-                      </i>{" "}
-                      {Math.abs(youWw)} pts week over week
-                    </>
-                  ) : (
-                    "No earlier scan to compare yet"
-                  )}
-                </span>
-              </div>
+            <section className="ds-kpi-grid" aria-label="Key metrics">
+              <KpiCard
+                label="Rank"
+                icon="position"
+                value={`#${you.rank}`}
+                baseline={`of ${plural(leaderboard.length, "brand")}`}
+                title="Your place among tracked brands by share of voice."
+              />
+              <KpiCard
+                label="Share of voice"
+                icon="pie"
+                value={you.sov !== null ? `${you.sov}%` : null}
+                change={youWw}
+                unit="pts"
+                baseline={youWw !== null ? "week over week" : null}
+                title="Your mentions as a share of all tracked-brand mentions."
+              />
+              <KpiCard
+                label="Mentions"
+                icon="at"
+                value={
+                  totals && totals.totalMentions > 0
+                    ? String(totals.totalMentions)
+                    : null
+                }
+                title="Times any tracked brand was named across the analysed answers."
+              />
               {threat ? (
-                <button
-                  type="button"
-                  className="cp-threat"
+                <KpiCard
+                  label="Most often ahead"
+                  icon="users"
+                  value={threat.competitor}
+                  baseline={`in ${plural(threat.theyWin, "answer")}`}
+                  title="The competitor that ranks ahead of you most often. Click to compare head to head."
                   onClick={() => {
                     setSelected(threat.competitor);
-                    h2hRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    h2hRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
                   }}
-                >
-                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
-                  <span>
-                    Most often ahead of you: <b>{threat.competitor}</b>, in {plural(threat.theyWin, "answer")} →
-                  </span>
-                </button>
-              ) : hasBattleEntries ? (
-                <p className="cp-fact-line">
-                  <i className="rd-dot cp-dot-neutral" aria-hidden="true" />
-                  No competitor ranks ahead of you in any tracked answer
-                </p>
-              ) : null}
-            </div>
+                />
+              ) : (
+                <KpiCard
+                  label="Most often ahead"
+                  icon="users"
+                  value={hasBattleEntries ? "None" : null}
+                  title={
+                    hasBattleEntries
+                      ? "No competitor ranks ahead of you in any tracked answer."
+                      : "Appears once answers name competitors."
+                  }
+                />
+              )}
+            </section>
           ) : null}
 
           {/* Share of voice */}
@@ -283,7 +320,10 @@ export function CompetitorsPanel() {
             <div className="rd-cd">
               <div className="cp-rows">
                 {leaderboard.map((row) => (
-                  <div key={row.name} className={`cp-r${row.isYou ? " you" : ""}`}>
+                  <div
+                    key={row.name}
+                    className={`cp-r${row.isYou ? " you" : ""}`}
+                  >
                     <span className="cp-rank">{row.rank}</span>
                     <span className="cp-lab">
                       {row.name}
@@ -293,35 +333,43 @@ export function CompetitorsPanel() {
                       <span
                         className="cp-track"
                         role="img"
-                        aria-label={row.sov === null ? `${row.name}: no share of voice data` : `${row.name}: ${row.sov}% share of voice`}
+                        aria-label={
+                          row.sov === null
+                            ? `${row.name}: no share of voice data`
+                            : `${row.name}: ${row.sov}% share of voice`
+                        }
                       >
-                        {row.sov !== null ? <i style={{ width: `${Math.min(100, Math.max(0, row.sov))}%` }} /> : null}
+                        {row.sov !== null ? (
+                          <i
+                            style={{
+                              width: `${Math.min(100, Math.max(0, row.sov))}%`,
+                            }}
+                          />
+                        ) : null}
                       </span>
-                      <span className="cp-sub">
-                        {plural(row.mentions, "mention")}
-                        {row.isYou && youWw !== null && youWw !== 0 ? (
+                      {/* Mention counts were dropped (the % says it); only your weekly move shows here. */}
+                      {row.isYou && youWw !== null && youWw !== 0 ? (
+                        <span className="cp-sub">
                           <>
-                            {" · "}
-                            <i className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`} aria-hidden="true">
+                            <i
+                              className={`cp-arrow ${youWw < 0 ? "dn" : "up"}`}
+                              aria-hidden="true"
+                            >
                               {youWw < 0 ? "▼" : "▲"}
                             </i>{" "}
                             {Math.abs(youWw)} pts week over week
                           </>
-                        ) : null}
-                      </span>
+                        </span>
+                      ) : null}
                     </span>
-                    <span className={`cp-val${row.sov === null ? " is-none" : ""}`}>
+                    <span
+                      className={`cp-val${row.sov === null ? " is-none" : ""}`}
+                    >
                       {row.sov === null ? "No data" : `${row.sov}%`}
                     </span>
                   </div>
                 ))}
               </div>
-
-              {noPrevious ? (
-                <p className="rd-note cp-note">
-                  Week-over-week and visibility appear once a second scan gives something to compare.
-                </p>
-              ) : null}
 
               <div className="cp-foot">
                 {formOpen ? (
@@ -334,8 +382,14 @@ export function CompetitorsPanel() {
                       aria-label="Competitor name"
                       autoFocus
                     />
-                    <button type="submit" className="cp-cta" disabled={busy || !newName.trim()}>
-                      {adding !== null && adding === newName.trim() ? "Adding…" : "Add"}
+                    <button
+                      type="submit"
+                      className="cp-cta"
+                      disabled={busy || !newName.trim()}
+                    >
+                      {adding !== null && adding === newName.trim()
+                        ? "Adding…"
+                        : "Add"}
                     </button>
                     <button
                       type="button"
@@ -350,7 +404,11 @@ export function CompetitorsPanel() {
                     </button>
                   </form>
                 ) : (
-                  <button type="button" className="cp-cta" onClick={() => setFormOpen(true)}>
+                  <button
+                    type="button"
+                    className="cp-cta"
+                    onClick={() => setFormOpen(true)}
+                  >
                     Add competitor
                   </button>
                 )}
@@ -373,7 +431,9 @@ export function CompetitorsPanel() {
                       <button
                         type="button"
                         className="rd-link cp-add-all"
-                        onClick={() => void addCompetitors(data.detected.map((b) => b.name))}
+                        onClick={() =>
+                          void addCompetitors(data.detected.map((b) => b.name))
+                        }
                         disabled={busy}
                       >
                         Add these
@@ -382,7 +442,11 @@ export function CompetitorsPanel() {
                   </div>
                 ) : null}
               </div>
-              {addError ? <p className="cp-add-err" role="alert">{addError}</p> : null}
+              {addError ? (
+                <p className="cp-add-err" role="alert">
+                  {addError}
+                </p>
+              ) : null}
             </div>
           </section>
 

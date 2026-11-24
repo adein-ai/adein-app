@@ -36,6 +36,7 @@ import {
 } from "./read-model";
 import { loadWorkspaceRoster } from "./roster";
 import type { V3PublishedPoint } from "@/lib/types";
+import { previousPeriodStart } from "@/lib/period-range";
 import type { VisibilitySampleInput } from "@/lib/visibility/types";
 
 export type ReportingScopeMode = "latest_scan" | "published_period" | "rolling_window";
@@ -166,7 +167,7 @@ export { isDryRunWorkspace };
 export interface LoadedReportingScope {
   scope: ReportingScope;
   roster: Awaited<ReturnType<typeof loadWorkspaceRoster>>;
-  /** Plan reporting window (28 days Standard, 14 Pro). Fixed: there is no picker on v3. */
+  /** Plan reporting window (28 days Standard, 14 Pro), or the length of a range the user chose. */
   windowDays: number;
   windowStart: Date;
   /** Twice the window ending now: live rows for the trend, fresh checks, tile status and prior window. */
@@ -188,29 +189,62 @@ export function baselineRows(rows: V3ReadRow[]): V3ReadRow[] {
 
 export async function loadReportingScope(
   workspaceId: string,
-  options: { deps: PipelineDeps; now: Date; publishedLimit?: number }
+  options: {
+    deps: PipelineDeps;
+    now: Date;
+    publishedLimit?: number;
+    /**
+     * A window the user picked in the dashboard's Period menu. When set, every card reads the
+     * answers in [start, end] and compares them with the same length just before; the published
+     * period and dry-run scan modes are skipped because they describe a different window.
+     * Without it the plan window applies, unchanged.
+     */
+    range?: { start: Date; end: Date };
+  }
 ): Promise<LoadedReportingScope> {
-  const { deps, now } = options;
+  const { deps, range } = options;
+  const now = range ? range.end : options.now;
   const supabase = deps.supabase;
   if (!supabase) throw new Error("Supabase service is not configured");
   const roster = await loadWorkspaceRoster(workspaceId, deps);
-  // Always the plan window: every surface must describe the same answers, so no caller widens it.
-  const windowDays = v3LimitsForPlan(roster.plan).windowDays;
-  const windowStart = windowStartFor(now, windowDays);
+  const rangeDurationMs = range ? range.end.getTime() - range.start.getTime() : null;
+  const priorStart = range ? previousPeriodStart(range) : null;
+  // The plan window, unless the user picked one: then that range, for every card on the dashboard.
+  const windowDays = range
+    ? Math.max(1, Math.ceil(rangeDurationMs! / 86_400_000))
+    : v3LimitsForPlan(roster.plan).windowDays;
+  const windowStart = range ? range.start : windowStartFor(now, windowDays);
   const loadedStart = windowStartFor(now, windowDays * 2);
   const readDeps = { supabase, now: () => now };
 
   const [loaded, dryRun, publishedSeries] = await Promise.all([
     // Twice the window so the prior window gives an honest comparison.
-    loadV3Samples(workspaceId, windowDays * 2, readDeps),
+    loadV3Samples(workspaceId, windowDays * 2, readDeps, priorStart ?? undefined),
     isDryRunWorkspace(supabase, workspaceId),
     loadHeadlineSeries(workspaceId, Math.max(2, options.publishedLimit ?? 2), { supabase }),
   ]);
   const inWindow = (row: V3ReadRow) => new Date(row.raw.generated_at).getTime() >= windowStart.getTime();
   const inWindowRows = loaded.rows.filter(inWindow);
-  const priorWindowRows = loaded.rows.filter((row) => !inWindow(row));
+  const priorWindowRows = loaded.rows.filter((row) => {
+    const generatedAt = new Date(row.raw.generated_at).getTime();
+    return generatedAt < windowStart.getTime() && (priorStart === null || generatedAt >= priorStart.getTime());
+  });
   const topics = loaded.topicByPromptId;
   const base = { roster, windowDays, windowStart, loaded, inWindowRows, priorWindowRows, publishedSeries };
+
+  if (range) {
+    return {
+      ...base,
+      scanSeries: [],
+      scope: {
+        mode: "rolling_window",
+        label: `Chosen period, ${dayLabel(windowStart.toISOString())} to ${dayLabel(now.toISOString())}`,
+        current: cohortFromRows(baselineRows(inWindowRows), topics, { start: windowStart.toISOString(), end: now.toISOString(), batchKey: null }),
+        previous: cohortFromRows(baselineRows(priorWindowRows), topics, { start: null, end: windowStart.toISOString(), batchKey: null }),
+        mismatch: null,
+      },
+    };
+  }
 
   if (dryRun) {
     const scanSeries = buildRunSeries(inWindowRows, loaded.runs);

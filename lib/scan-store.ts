@@ -131,7 +131,7 @@ function buildRankingRows(params: {
     colorIndex: 0,
     mentions: params.promptMentionCount,
     position: params.avgPosition ?? 0,
-    change: 0,
+    change: null,
     visibility: params.score,
     sov: sovOf(params.promptMentionCount),
     isYou: true,
@@ -146,7 +146,7 @@ function buildRankingRows(params: {
       colorIndex: index + 1,
       mentions: item.count,
       position: 0,
-      change: 0,
+      change: null,
       visibility:
         params.totalPrompts > 0
           ? Math.round((item.count / params.totalPrompts) * 100)
@@ -678,7 +678,9 @@ function bridgeScanPromptRowsToSamples(
 export async function loadDashboardPayload(
   workspaceSlug: string,
   userId: string,
-  windowDays = 7
+  windowDays = 7,
+  /** v3 only: a period the user picked; absent means the plan window. */
+  range?: { start: Date; end: Date }
 ): Promise<DashboardPayload | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -704,7 +706,7 @@ export async function loadDashboardPayload(
 
   // v3 workspaces read the neutral pipeline tables; the legacy path below is untouched.
   if (isV3EnabledForWorkspace(workspaceId)) {
-    return loadV3DashboardPayload(supabase, workspaceId, String(workspace.slug));
+    return loadV3DashboardPayload(supabase, workspaceId, String(workspace.slug), range);
   }
 
   const activeVersion = isVisibilityV2Enabled() ? SCORE_VERSION_V2 : "v1_legacy";
@@ -1141,15 +1143,18 @@ export async function loadDashboardPayload(
 async function loadV3DashboardPayload(
   supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
   workspaceId: string,
-  workspaceSlug: string
+  workspaceSlug: string,
+  range?: { start: Date; end: Date }
 ): Promise<DashboardPayload> {
-  const now = new Date();
+  // A chosen period ends at its own end date: trends and "fresh" checks read up to there.
+  const now = range ? range.end : new Date();
   const deps = v3DefaultDeps({ now: () => now });
   const [reporting, [{ data: brand }, { data: trackedCompetitorRows }]] = await Promise.all([
     loadReportingScope(workspaceId, {
       deps,
       now,
       publishedLimit: PUBLISHED_SERIES_LIMIT,
+      range,
     }),
     Promise.all([
       supabase

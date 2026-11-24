@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/app/components/dashboard/ThemeProvider";
 import "../dashboard.css";
+import "../ds.css";
 import "../launchpad.css";
 
 export const metadata: Metadata = {
