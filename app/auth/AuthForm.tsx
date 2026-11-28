@@ -222,24 +222,29 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
     <main className={styles.page}>
       <div className={styles.shell}>
         <aside className={styles.brandPanel}>
-          <div className={styles.brandBar}>
-            <OrbitMark size={34} durationSeconds={9} />
-            <span className={styles.wordmark}>
-              Adein
-            </span>
+          <div className={styles.brandTop}>
+            <div className={styles.brandBar}>
+              <span className={styles.brandMarkRing}>
+                <OrbitMark size={30} durationSeconds={9} />
+              </span>
+              <span className={styles.wordmark}>Adein</span>
+            </div>
+
+            <h2 className={styles.pitch}>
+              Know how AI answers describe your brand.
+            </h2>
+            <p className={styles.pitchSub}>
+              Buyers ask an assistant before they ask you. Adein tracks what
+              comes back.
+            </p>
           </div>
 
-          <h2 className={styles.pitch}>
-            Know how AI answers describe your brand.
-          </h2>
-          <p className={styles.pitchSub}>
-            Buyers ask an assistant before they ask you. Adein tracks what
-            comes back.
-          </p>
-
           <ul className={styles.valueList}>
-            {VALUE_POINTS.map((point) => (
-              <li key={point.title}>
+            {VALUE_POINTS.map((point, idx) => (
+              <li key={point.title} className={styles.valueItem}>
+                <span className={styles.valueIndex} aria-hidden="true">
+                  0{idx + 1}
+                </span>
                 <div>
                   <b>{point.title}</b>
                   <span>{point.body}</span>
@@ -249,16 +254,17 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
           </ul>
 
           {engines.length > 0 && (
-            <p className={styles.engineNote}>
-              Engines wired today:{" "}
-              {engines.map((name, index) => (
-                <span key={name}>
-                  {index > 0 && (index === engines.length - 1 ? " and " : ", ")}
-                  <b>{name}</b>
-                </span>
-              ))}
-              .
-            </p>
+            <div className={styles.engineNote}>
+              <span className={styles.engineLabel}>Engines wired today</span>
+              <div className={styles.enginePills}>
+                {engines.map((name) => (
+                  <span key={name} className={styles.enginePill}>
+                    <span className={styles.engineDot} aria-hidden="true" />
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
         </aside>
 
