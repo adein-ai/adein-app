@@ -69,7 +69,7 @@ export interface WizardState {
   step: 1 | 2 | 3;
   brandName: string;
   websiteUrl: string;
-  goal: OnboardingGoal | null;
+  goals: OnboardingGoal[];
   market: OnboardingMarket | null;
   profile: WizardProfile | null;
   competitors: WizardCompetitor[];
@@ -82,7 +82,7 @@ export const INITIAL_WIZARD_STATE: WizardState = {
   step: 1,
   brandName: "",
   websiteUrl: "",
-  goal: null,
+  goals: [],
   market: null,
   profile: null,
   competitors: [],
@@ -96,9 +96,14 @@ export function loadWizardState(): WizardState | null {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as WizardState;
+    const parsed = JSON.parse(raw) as WizardState & { goal?: OnboardingGoal | null };
     if (!parsed || typeof parsed !== "object" || !parsed.step) return null;
-    return { ...INITIAL_WIZARD_STATE, ...parsed };
+    const goals = Array.isArray(parsed.goals)
+      ? parsed.goals
+      : parsed.goal
+        ? [parsed.goal]
+        : [];
+    return { ...INITIAL_WIZARD_STATE, ...parsed, goals };
   } catch {
     return null;
   }

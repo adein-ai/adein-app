@@ -251,6 +251,12 @@
 }
 
 /* ── Goal pills (click one → the next block reveals) ─────────── */
+.fieldHint {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-400);
+}
+
 .goalRow {
   display: flex;
   flex-wrap: wrap;

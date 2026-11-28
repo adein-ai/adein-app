@@ -260,7 +260,8 @@ export default function OnboardingPage() {
         brandName: state.brandName,
         websiteUrl: state.websiteUrl,
         primaryIndustry: profile.industry,
-        goal: state.goal ?? undefined,
+        goal: state.goals.join(", ") || undefined,
+        goals: state.goals.length > 0 ? state.goals : undefined,
         market: state.market ?? undefined,
         description: profile.description,
         brandAliases: profile.aliases,
@@ -296,9 +297,10 @@ export default function OnboardingPage() {
 
     // Give the user a moment to read the toast before navigating to the dashboard.
     await new Promise((resolve) => window.setTimeout(resolve, 1400));
+    const primaryGoal = state.goals[0];
     router.push(
       `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1${
-        (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
+        (primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview"
       }`
     );
     router.refresh();
@@ -490,7 +492,8 @@ export default function OnboardingPage() {
           brandName: state.brandName,
           websiteUrl: state.websiteUrl,
           primaryIndustry: state.profile.industry,
-          goal: state.goal ?? undefined,
+          goal: state.goals.join(", ") || undefined,
+          goals: state.goals.length > 0 ? state.goals : undefined,
           market: state.market ?? undefined,
           description: state.profile.description,
           brandAliases: state.profile.aliases,
@@ -597,9 +600,10 @@ export default function OnboardingPage() {
 
   const goToDashboard = () => {
     if (!successSummary) return;
+    const primaryGoal = state.goals[0];
     router.push(
       `/app?workspace=${encodeURIComponent(successSummary.workspaceSlug)}&kickoff=1${
-        (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
+        (primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview"
       }`
     );
     router.refresh();
@@ -749,8 +753,8 @@ export default function OnboardingPage() {
           <BrandStep
             brandName={state.brandName}
             websiteUrl={state.websiteUrl}
-            goal={state.goal}
-            onChangeGoal={(goal) => update({ goal })}
+            goals={state.goals}
+            onChangeGoals={(goals) => update({ goals })}
             market={state.market}
             onChangeMarket={(market) => update({ market })}
             profile={state.profile}

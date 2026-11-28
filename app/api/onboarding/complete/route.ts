@@ -16,13 +16,22 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as Partial<OnboardingInput>;
 
+    const goals = Array.isArray(body.goals)
+      ? body.goals.map((item) => String(item ?? "").trim()).filter(Boolean)
+      : undefined;
+    const goal =
+      (goals && goals.length > 0 ? goals.join(", ") : "") ||
+      String(body.goal ?? "").trim() ||
+      undefined;
+
     const payload: OnboardingInput = {
       workspaceName: String(body.workspaceName ?? "").trim(),
       brandName: String(body.brandName ?? "").trim(),
       websiteUrl: String(body.websiteUrl ?? "").trim(),
       primaryIndustry: String(body.primaryIndustry ?? "").trim(),
       subdomainUrl: String(body.subdomainUrl ?? "").trim() || undefined,
-      goal: String(body.goal ?? "").trim() || undefined,
+      goal,
+      goals,
       market: String(body.market ?? "").trim() || undefined,
       marketCode: String(body.marketCode ?? "").trim() || undefined,
       language: String(body.language ?? "").trim() || undefined,

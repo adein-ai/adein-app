@@ -340,6 +340,7 @@ export async function persistOnboarding(
       domain_variations: uniqByLower(input.domainVariations ?? []),
       metadata: {
         ...(input.goal ? { goal: input.goal } : {}),
+        ...(input.goals?.length ? { goals: input.goals } : {}),
         // Market lives in metadata (jsonb), no migration needed, readable by
         // suggestions and future market-aware sampling.
         ...(input.market ? { market: input.market } : {}),
@@ -499,6 +500,7 @@ export async function persistOnboarding(
           prompt_count: prompts.length,
           topic_count: topicNames.length,
           goal: input.goal ?? null,
+          goals: input.goals ?? null,
         },
       },
       { onConflict: "workspace_id" }
