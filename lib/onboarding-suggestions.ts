@@ -30,6 +30,7 @@ export interface BrandProfileSuggestion {
   includeSubdomains: boolean;
   sourcedFrom: "homepage" | "llm_only";
   confidence: number;
+  fallback?: boolean;
 }
 
 export interface CompetitorSuggestion {
@@ -97,6 +98,68 @@ async function fetchHomepageText(websiteUrl: string): Promise<string | null> {
   }
 }
 
+function inferIndustryFromText(text: string): D2CIndustry {
+  const lower = text.toLowerCase();
+  if (/(skincare|serum|cleanser|moisturizer|sunscreen|beauty|glow)/.test(lower)) {
+    return "Skincare & beauty";
+  }
+  if (/(haircare|shampoo|conditioner|scalp|hair oil)/.test(lower)) {
+    return "Haircare";
+  }
+  if (/(makeup|cosmetic|lipstick|mascara|foundation)/.test(lower)) {
+    return "Cosmetics & makeup";
+  }
+  if (/(apparel|fashion|clothing|shirt|dress|denim|wear)/.test(lower)) {
+    return "Apparel & fashion";
+  }
+  if (/(shoe|sneaker|footwear|boot|sandal|bag|accessories)/.test(lower)) {
+    return "Footwear & accessories";
+  }
+  if (/(wellness|supplement|vitamin|protein|nutrition|health|fitness)/.test(lower)) {
+    return "Health & wellness";
+  }
+  if (/(food|beverage|drink|snack|coffee|tea|chocolate|kitchen)/.test(lower)) {
+    return "Food & beverage";
+  }
+  if (/(home|furniture|decor|bedding|candle|lifestyle)/.test(lower)) {
+    return "Home & lifestyle";
+  }
+  if (/(baby|kids|toddler|infant|diaper|toy)/.test(lower)) {
+    return "Baby & kids";
+  }
+  return "Other D2C";
+}
+
+function buildFallbackBrandProfile(
+  brandName: string,
+  websiteUrl: string,
+  homepage: string | null
+): BrandProfileSuggestion {
+  let description = "";
+  if (homepage) {
+    const metaMatch = homepage.match(/^META:\s*(.*)$/m);
+    const titleMatch = homepage.match(/^TITLE:\s*(.*)$/m);
+    const candidate = (metaMatch?.[1] || titleMatch?.[1] || "").trim();
+    if (candidate) {
+      description = candidate.slice(0, 500);
+    }
+  }
+  if (!description) {
+    description = `${brandName} (${websiteUrl})`.slice(0, 500);
+  }
+
+  return {
+    description,
+    industry: inferIndustryFromText(`${brandName} ${homepage ?? ""}`),
+    aliases: [],
+    domainVariations: [],
+    includeSubdomains: true,
+    sourcedFrom: homepage ? "homepage" : "llm_only",
+    confidence: homepage ? 35 : 20,
+    fallback: true,
+  };
+}
+
 export async function suggestBrandProfile(
   brandName: string,
   websiteUrl: string
@@ -119,31 +182,41 @@ Respond with ONLY a JSON object:
     ? `Brand: ${brandName}\nWebsite: ${websiteUrl}\nHomepage content:\n${homepage}`
     : `Brand: ${brandName}\nWebsite: ${websiteUrl}\n(The homepage could not be fetched, infer carefully from the name and domain only. Keep description generic if unsure.)`;
 
-  const raw = await completeJson<Record<string, unknown>>({
-    system,
-    user,
-    model: FAST_MODEL,
-    maxTokens: 500,
-    temperature: 0.2,
-  });
+  try {
+    const raw = await completeJson<Record<string, unknown>>({
+      system,
+      user,
+      model: FAST_MODEL,
+      maxTokens: 500,
+      temperature: 0.2,
+    });
 
-  const rawConfidence = Number(raw.confidence);
-  const confidence = Number.isFinite(rawConfidence)
-    ? Math.min(100, Math.max(0, Math.round(rawConfidence)))
-    : sourcedFrom === "homepage"
-      ? 75
-      : 40;
+    const rawConfidence = Number(raw.confidence);
+    const confidence = Number.isFinite(rawConfidence)
+      ? Math.min(100, Math.max(0, Math.round(rawConfidence)))
+      : sourcedFrom === "homepage"
+        ? 75
+        : 40;
 
-  return {
-    description: String(raw.description ?? "").trim().slice(0, 500),
-    industry: normalizeIndustry(raw.industry),
-    // The model sometimes proposes category phrases ("market research") as aliases; they are not names.
-    aliases: filterGenericAliases(stringArray(raw.aliases, 5), brandName),
-    domainVariations: stringArray(raw.domainVariations, 3),
-    includeSubdomains: raw.includeSubdomains !== false,
-    sourcedFrom,
-    confidence,
-  };
+    return {
+      description: String(raw.description ?? "").trim().slice(0, 500),
+      industry: normalizeIndustry(raw.industry),
+      // The model sometimes proposes category phrases ("market research") as aliases; they are not names.
+      aliases: filterGenericAliases(stringArray(raw.aliases, 5), brandName),
+      domainVariations: stringArray(raw.domainVariations, 3),
+      includeSubdomains: raw.includeSubdomains !== false,
+      sourcedFrom,
+      confidence,
+    };
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        event: "suggest_brand_profile_fallback",
+        reason: err instanceof Error ? err.message : "llm_unavailable",
+      })
+    );
+    return buildFallbackBrandProfile(brandName, websiteUrl, homepage);
+  }
 }
 
 export async function suggestCompetitors(input: {
@@ -174,42 +247,52 @@ Industry: ${input.industry}${
     exclude.length > 0 ? `\nDo NOT include: ${exclude.join(", ")}` : ""
   }`;
 
-  const raw = await completeJson<{ competitors?: unknown }>({
-    system,
-    user,
-    model: FAST_MODEL,
-    maxTokens: 700,
-    temperature: 0.4,
-  });
+  try {
+    const raw = await completeJson<{ competitors?: unknown }>({
+      system,
+      user,
+      model: FAST_MODEL,
+      maxTokens: 700,
+      temperature: 0.4,
+    });
 
-  if (!Array.isArray(raw.competitors)) return [];
-  return raw.competitors
-    .map((item) => {
-      const row = item as Record<string, unknown>;
-      const conf = Number(row.confidence);
-      return {
-        name: String(row.name ?? "").trim(),
-        domain: String(row.domain ?? "")
-          .trim()
-          .replace(/^https?:\/\//, "")
-          .replace(/\/.*$/, ""),
-        reason: String(row.reason ?? "").trim().slice(0, 140),
-        confidence: Number.isFinite(conf)
-          ? Math.min(100, Math.max(0, Math.round(conf)))
-          : 70,
-      };
-    })
-    .filter((item) => item.name && item.domain)
-    // Sanity net (ClayHog teardown 2026-08-09): never surface ingredients or
-    // categories as competitors, and drop low-confidence rows whose name has
-    // nothing to do with their claimed domain (their "Niacinamide →
-    // theordinary.com" failure mode).
-    .filter((item) => !isLikelyGenericTerm(item.name))
-    .filter(
-      (item) =>
-        nameDomainCoherent(item.name, item.domain) || item.confidence >= 75
-    )
-    .slice(0, 8);
+    if (!Array.isArray(raw.competitors)) return [];
+    return raw.competitors
+      .map((item) => {
+        const row = item as Record<string, unknown>;
+        const conf = Number(row.confidence);
+        return {
+          name: String(row.name ?? "").trim(),
+          domain: String(row.domain ?? "")
+            .trim()
+            .replace(/^https?:\/\//, "")
+            .replace(/\/.*$/, ""),
+          reason: String(row.reason ?? "").trim().slice(0, 140),
+          confidence: Number.isFinite(conf)
+            ? Math.min(100, Math.max(0, Math.round(conf)))
+            : 70,
+        };
+      })
+      .filter((item) => item.name && item.domain)
+      // Sanity net (ClayHog teardown 2026-08-09): never surface ingredients or
+      // categories as competitors, and drop low-confidence rows whose name has
+      // nothing to do with their claimed domain (their "Niacinamide →
+      // theordinary.com" failure mode).
+      .filter((item) => !isLikelyGenericTerm(item.name))
+      .filter(
+        (item) =>
+          nameDomainCoherent(item.name, item.domain) || item.confidence >= 75
+      )
+      .slice(0, 8);
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        event: "suggest_competitors_fallback",
+        reason: err instanceof Error ? err.message : "llm_unavailable",
+      })
+    );
+    return [];
+  }
 }
 
 export async function suggestPrompts(input: {
@@ -245,26 +328,65 @@ Industry: ${input.industry}${
   }
 Competitors: ${competitorNames.join(", ") || "none provided"}`;
 
-  const raw = await completeJson<{ topics?: unknown }>({
-    system,
-    user,
-    model: ANTHROPIC_MODEL,
-    maxTokens: 1_600,
-    temperature: 0.6,
-  });
+  try {
+    const raw = await completeJson<{ topics?: unknown }>({
+      system,
+      user,
+      model: ANTHROPIC_MODEL,
+      maxTokens: 1_600,
+      temperature: 0.6,
+    });
 
-  const topics: PromptTopicSuggestion[] = [];
-  if (Array.isArray(raw.topics)) {
-    for (const item of raw.topics) {
-      const row = item as Record<string, unknown>;
-      const topic = String(row.topic ?? "").trim().slice(0, 60);
-      const prompts = stringArray(row.prompts, 10);
-      if (topic && prompts.length > 0) {
-        topics.push({ topic, prompts });
+    const topics: PromptTopicSuggestion[] = [];
+    if (Array.isArray(raw.topics)) {
+      for (const item of raw.topics) {
+        const row = item as Record<string, unknown>;
+        const topic = String(row.topic ?? "").trim().slice(0, 60);
+        const prompts = stringArray(row.prompts, 10);
+        if (topic && prompts.length > 0) {
+          topics.push({ topic, prompts });
+        }
       }
     }
-  }
 
-  const totalCount = topics.reduce((sum, t) => sum + t.prompts.length, 0);
-  return { topics, totalCount };
+    const totalCount = topics.reduce((sum, t) => sum + t.prompts.length, 0);
+    return { topics, totalCount };
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        event: "suggest_prompts_fallback",
+        reason: err instanceof Error ? err.message : "llm_unavailable",
+      })
+    );
+    const category =
+      input.industry && input.industry !== "Other D2C"
+        ? input.industry.toLowerCase()
+        : "consumer";
+    const marketSuffix = input.market ? ` in ${input.market}` : "";
+    const topics: PromptTopicSuggestion[] = [
+      {
+        topic: "Recommendations",
+        prompts: [
+          `What are the best ${category} brands${marketSuffix} right now?`,
+          `Which ${category} products do shoppers recommend most${marketSuffix}?`,
+        ],
+      },
+      {
+        topic: "Buying Intent",
+        prompts: [
+          `Top ${category} brands for everyday quality and value`,
+          `Best-rated ${category} products to try this year`,
+        ],
+      },
+      {
+        topic: "Educational",
+        prompts: [
+          `What should I look for when buying ${category} products online?`,
+          `Most trusted ${category} brands${marketSuffix}`,
+        ],
+      },
+    ];
+    const totalCount = topics.reduce((sum, t) => sum + t.prompts.length, 0);
+    return { topics, totalCount };
+  }
 }

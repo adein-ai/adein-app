@@ -67,6 +67,7 @@ export default function OnboardingPage() {
   const [promptsError, setPromptsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [scanKickoffError, setScanKickoffError] = useState<string | null>(null);
   const [salesSaveWarning, setSalesSaveWarning] = useState<string | null>(null);
   const [salesChannels, setSalesChannels] = useState<SalesChannel[]>([]);
@@ -216,6 +217,93 @@ export default function OnboardingPage() {
     []
   );
 
+  async function completeAndRedirectToDashboard(profile: WizardProfile) {
+    setToastMessage(
+      "Redirecting to your dashboard — meanwhile we are running an analysis on your brand."
+    );
+    const category =
+      profile.industry && profile.industry !== "Other D2C"
+        ? profile.industry.toLowerCase()
+        : "consumer";
+    const marketSuffix = state.market ? ` in ${state.market}` : "";
+    const starterPrompts = [
+      {
+        topic: "Recommendations",
+        text: `What are the best ${category} brands${marketSuffix} right now?`,
+      },
+      {
+        topic: "Recommendations",
+        text: `Which ${category} products do shoppers recommend most${marketSuffix}?`,
+      },
+      {
+        topic: "Buying Intent",
+        text: `Top ${category} brands for everyday quality and value`,
+      },
+      {
+        topic: "Buying Intent",
+        text: `Best-rated ${category} products to try this year`,
+      },
+      {
+        topic: "Educational",
+        text: `What should I look for when buying ${category} products online?`,
+      },
+      {
+        topic: "Educational",
+        text: `Most trusted ${category} brands${marketSuffix}`,
+      },
+    ];
+
+    const res = await apiFetch("/api/onboarding/complete", {
+      method: "POST",
+      body: JSON.stringify({
+        workspaceName: state.brandName,
+        brandName: state.brandName,
+        websiteUrl: state.websiteUrl,
+        primaryIndustry: profile.industry,
+        goal: state.goal ?? undefined,
+        market: state.market ?? undefined,
+        description: profile.description,
+        brandAliases: profile.aliases,
+        includeSubdomains: profile.includeSubdomains,
+        domainVariations: profile.domainVariations,
+        socials: [],
+        competitors: [],
+        prompts: starterPrompts,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) {
+        redirectToAuth();
+        return;
+      }
+      setToastMessage(null);
+      throw new Error(data.error ?? "Could not complete onboarding");
+    }
+
+    const workspaceSlug = String(data.workspaceSlug ?? "").trim();
+    if (!workspaceSlug) {
+      setToastMessage(null);
+      throw new Error("Workspace was not created");
+    }
+
+    void apiFetch("/api/scans/run-now", {
+      method: "POST",
+      body: JSON.stringify({ workspaceSlug }),
+    }).catch(() => {});
+
+    clearWizardState();
+
+    // Give the user a moment to read the toast before navigating to the dashboard.
+    await new Promise((resolve) => window.setTimeout(resolve, 1400));
+    router.push(
+      `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1${
+        (state.goal && GOAL_ROUTES[state.goal]) ?? "&section=overview"
+      }`
+    );
+    router.refresh();
+  }
+
   async function analyze() {
     setAnalyzing(true);
     setAnalyzeError(null);
@@ -228,8 +316,33 @@ export default function OnboardingPage() {
           websiteUrl: state.websiteUrl,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not analyze your brand");
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        redirectToAuth();
+        return;
+      }
+      if (!res.ok || data.fallback) {
+        if (gen !== identityGen.current) return;
+        const fallbackProfile: WizardProfile = {
+          description:
+            typeof data.description === "string" && data.description.trim()
+              ? data.description.trim()
+              : `${state.brandName} (${state.websiteUrl})`,
+          industry:
+            typeof data.industry === "string" && data.industry.trim()
+              ? data.industry.trim()
+              : "Other D2C",
+          aliases: Array.isArray(data.aliases) ? data.aliases : [],
+          domainVariations: Array.isArray(data.domainVariations)
+            ? data.domainVariations
+            : [],
+          includeSubdomains: data.includeSubdomains !== false,
+          sourcedFrom: data.sourcedFrom === "homepage" ? "homepage" : "llm_only",
+          confidence: typeof data.confidence === "number" ? data.confidence : 25,
+        };
+        await completeAndRedirectToDashboard(fallbackProfile);
+        return;
+      }
       const profile: WizardProfile = {
         description: data.description ?? "",
         industry: data.industry ?? "Other D2C",
@@ -605,6 +718,12 @@ export default function OnboardingPage() {
 
   return (
     <main className={styles.page}>
+      {toastMessage ? (
+        <div className={styles.toast} role="status" aria-live="polite">
+          <OrbitMark size={18} durationSeconds={1.6} />
+          <span>{toastMessage}</span>
+        </div>
+      ) : null}
       <BrandMark thinking={analyzing || competitorsLoading || promptsLoading || saving} />
       <section className={styles.card}>
         <header className={styles.header}>

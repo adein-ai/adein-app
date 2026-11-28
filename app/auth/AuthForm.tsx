@@ -84,6 +84,20 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Surface errors relayed through query params by /auth/callback (e.g.
+  // ?error=verification_failed or ?error=invalid_verification_link).
+  useEffect(() => {
+    const urlError = searchParams.get("error");
+    if (!urlError) return;
+    const messages: Record<string, string> = {
+      verification_failed:
+        "Email verification failed. The link may have expired — try signing up again.",
+      invalid_verification_link:
+        "The verification link is invalid or was already used. Please sign up again.",
+    };
+    setError(messages[urlError] ?? "Something went wrong. Please try again.");
+  }, [searchParams]);
+
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -333,15 +347,6 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
             {error ? (
               <p className={styles.error} role="alert">
                 <span>{error}</span>
-                {errorStatus === 409 ? (
-                  <button
-                    type="button"
-                    className={styles.errorAction}
-                    onClick={() => switchMode("login")}
-                  >
-                    Log in instead
-                  </button>
-                ) : null}
               </p>
             ) : null}
 

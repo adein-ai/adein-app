@@ -1,5 +1,13 @@
 # Change History
 
+## 2026-11-28: Auth flow audit, callback error handling & dead Redux cleanup (via Codex)
+
+- Audited the end-to-end signup, login, session management, logout, and onboarding flows.
+- Confirmed session management works via httpOnly chunked cookies (`lib/auth-session.ts`), `proxy.ts` middleware, and `getRequestUser()` (`lib/auth-server.ts`) without Redux.
+- Removed dead, unmounted Redux code (`lib/store/index.ts`, `lib/store/authSlice.ts`, `lib/store/themeSlice.ts`, and `app/providers.tsx`), which had zero imports anywhere in the app. Theme state continues to be managed by `app/components/dashboard/ThemeProvider.tsx`.
+- Fixed `app/auth/AuthForm.tsx` to read and display `?error=` query parameters (`verification_failed`, `invalid_verification_link`) relayed by `/auth/callback`, and removed the unreachable `409` status branch.
+- Verified `npx tsc --noEmit`, `npm test` (649/649), and `npm run build` (60/60 routes) all pass.
+
 ## 2026-11-21: Zerply competitor teardown
 
 - Read-only teardown of Zerply (zerply.ai) on the founder's Pro trial for Posterized (India): 27 screenshots, frame log, API and route map, and the workflow logic read from their public source maps. Saved in `ClerAEO/docs/Competitive Intelligence/Zerply/` (outside this repo); their source code was not copied anywhere.
