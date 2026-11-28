@@ -1,3 +1,4 @@
+import { resolveAuthRedirectOrigin } from "@/lib/auth-origin";
 import { getRequestUser } from "@/lib/auth-server";
 import { requireBillingAdmin } from "@/lib/billing/authz";
 import { getWorkspaceAccess } from "@/lib/billing/entitlements";
@@ -39,10 +40,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Choose a plan" }, { status: 400 });
     }
 
+    const appOrigin = resolveAuthRedirectOrigin(request);
     // Double-checkout prevention: already subscribed → portal instead.
     const access = await getWorkspaceAccess(workspace.workspaceId);
     if (access.source === "stripe" && access.active && access.stripeCustomerId) {
-      const portalUrl = await createPortalSession(access.stripeCustomerId);
+      const portalUrl = await createPortalSession(access.stripeCustomerId, appOrigin);
       return NextResponse.json({ url: portalUrl, portal: true });
     }
 
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
       workspaceId: workspace.workspaceId,
       customerId,
       plan,
+      appOrigin,
     });
     return NextResponse.json({ url });
   } catch (err) {

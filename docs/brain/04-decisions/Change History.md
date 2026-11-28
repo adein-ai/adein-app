@@ -6,6 +6,7 @@
 - Confirmed session management works via httpOnly chunked cookies (`lib/auth-session.ts`), `proxy.ts` middleware, and `getRequestUser()` (`lib/auth-server.ts`) without Redux.
 - Removed dead, unmounted Redux code (`lib/store/index.ts`, `lib/store/authSlice.ts`, `lib/store/themeSlice.ts`, and `app/providers.tsx`), which had zero imports anywhere in the app. Theme state continues to be managed by `app/components/dashboard/ThemeProvider.tsx`.
 - Fixed `app/auth/AuthForm.tsx` to read and display `?error=` query parameters (`verification_failed`, `invalid_verification_link`) relayed by `/auth/callback`, and removed the unreachable `409` status branch.
+- Added `resolveAuthRedirectOrigin()` (`lib/auth-origin.ts`) and wired it into `app/api/auth/signup/route.ts` and `app/auth/callback/route.ts` so email verification redirects distinguish local dev (request origin) from production (`NEXT_PUBLIC_APP_URL` / Vercel / forwarded host, ignoring localhost).
 - Verified `npx tsc --noEmit`, `npm test` (649/649), and `npm run build` (60/60 routes) all pass.
 
 ## 2026-11-21: Zerply competitor teardown

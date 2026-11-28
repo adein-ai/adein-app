@@ -81,8 +81,14 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   // never sees the form flash before the redirect lands.
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const modeParam = searchParams.get("mode");
+    if (modeParam === "signup" || modeParam === "login") {
+      setMode(modeParam);
+    }
+  }, [searchParams]);
 
   // Surface errors relayed through query params by /auth/callback (e.g.
   // ?error=verification_failed or ?error=invalid_verification_link).
@@ -105,7 +111,11 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
         const res = await apiFetch("/api/workspace/me");
         if (!mounted) return;
         if (res.ok) {
-          const next = safeNextPath(searchParams.get("next")) ?? "/app";
+          const me = (await res.json().catch(() => ({}))) as {
+            onboardingCompleted?: boolean;
+          };
+          const fallback = me.onboardingCompleted ? "/app" : "/onboarding";
+          const next = safeNextPath(searchParams.get("next")) ?? fallback;
           router.replace(next);
           return; // stay on the gate, the redirect is already in flight
         }
@@ -122,14 +132,12 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   function switchMode(next: Mode) {
     setMode(next);
     setError(null);
-    setErrorStatus(null);
     setNotice(null);
   }
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(null);
-    setErrorStatus(null);
     setNotice(null);
 
     if (!email.trim() || !password) {
@@ -158,7 +166,6 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
         const payload = (await res
           .json()
           .catch(() => ({}))) as { error?: string };
-        setErrorStatus(res.status);
         setError(messageForStatus(res.status, mode, payload.error));
         setLoading(false);
         return;
@@ -344,16 +351,6 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
               )}
             </div>
 
-            {error ? (
-              <p className={styles.error} role="alert">
-                <span>{error}</span>
-              </p>
-            ) : null}
-
-            {notice ? (
-              <p className={styles.notice} role="status">{notice}</p>
-            ) : null}
-
             <button type="submit" className={styles.primary} disabled={loading}>
               {loading
                 ? "Please wait…"
@@ -374,6 +371,18 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
               {isLogin ? "Create an account" : "Log in"}
             </button>
           </p>
+
+          {error ? (
+            <p className={`${styles.error} ${styles.feedbackBelow}`} role="alert">
+              <span>{error}</span>
+            </p>
+          ) : null}
+
+          {notice ? (
+            <p className={`${styles.notice} ${styles.feedbackBelow}`} role="status">
+              {notice}
+            </p>
+          ) : null}
         </section>
       </div>
     </main>
