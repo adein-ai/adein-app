@@ -25,11 +25,25 @@ test("sales channel URLs must be https and match a registry retailer", () => {
     [[{ retailer: "nykaa.com", url: "https://nykaa.com.evil.example/brand" }], "must match nykaa.com"],
     [[{ retailer: "unknown.example", url: null }], "Unknown retailer"],
     [[{ retailer: "other", url: null }], "needs a store URL"],
+    [[{ retailer: "other", url: "justaword" }], "Invalid URL for other"],
   ] as const) {
     const result = validateSalesChannels(input);
     assert.equal(result.ok, false);
     if (!result.ok) assert.match(result.error, new RegExp(message));
   }
+});
+
+test("bare domains without scheme default to https", () => {
+  const result = validateSalesChannels([
+    { retailer: "other", url: "retailer.example/store" },
+    { retailer: "nykaa.com", url: "www.nykaa.com/brand/example" },
+  ]);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.value, [
+    { retailer: "other", url: "https://retailer.example/store" },
+    { retailer: "nykaa.com", url: "https://www.nykaa.com/brand/example" },
+  ]);
 });
 
 test("retailer URLs may use www or a real subdomain", () => {

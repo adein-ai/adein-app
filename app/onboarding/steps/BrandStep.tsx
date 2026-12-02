@@ -217,7 +217,7 @@ export function BrandStep({
       </span>
       {analyzing ? <AnalyzeProgress /> : null}
 
-      {analyzeError && !analyzing ? (
+      {analyzeError && !analyzing && !profile ? (
         <div>
           <p className={styles.error}>{analyzeError}</p>
           <button
@@ -229,6 +229,12 @@ export function BrandStep({
             Try again
           </button>
         </div>
+      ) : null}
+
+      {analyzeError && !analyzing && profile ? (
+        <p className={styles.aiGuessNote} role="status">
+          Auto-setup could not complete ({analyzeError}). Review your brand profile below and click Continue.
+        </p>
       ) : null}
 
       {profile && !analyzing ? (

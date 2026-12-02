@@ -29,13 +29,25 @@ function validateUrl(
   }
   if (typeof raw !== "string") return { ok: false, error: "Each sales-channel URL must be a string or null" };
 
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    if (retailer === "other") return { ok: false, error: '"other" needs a store URL' };
+    return { ok: true, url: null };
+  }
+
+  // Allow bare domain/path inputs (e.g. "store.example/shop") by defaulting to https://.
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
   let url: URL;
   try {
-    url = new URL(raw.trim());
+    url = new URL(candidate);
   } catch {
     return { ok: false, error: `Invalid URL for ${retailer}` };
   }
   if (url.protocol !== "https:") return { ok: false, error: `URL for ${retailer} must use https` };
+  if (!url.hostname.includes(".")) return { ok: false, error: `Invalid URL for ${retailer}` };
   if (url.username || url.password) return { ok: false, error: `URL for ${retailer} must not contain credentials` };
   if (retailer !== "other" && retailer !== "own_site" && !hostMatchesRetailer(url.hostname, retailer)) {
     return { ok: false, error: `URL host must match ${retailer}` };

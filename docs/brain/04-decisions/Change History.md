@@ -1,5 +1,16 @@
 # Change History
 
+## 2026-12-03: Signup/onboarding P0 issue tracking & state fixes (`ISS-05`, `ISS-06`, `ISS-07`) (via Codex)
+
+- Documented all 3 signup/onboarding stages, DB/AI calls, completed fixes (`FIX-01`–`FIX-09`), and open P0/P1/P2 gaps in `docs/issues-p0/SIGNUP_FLOW_ISSUES.md`.
+- `ISS-05`: Moved `salesChannels` into `WizardState` (`app/onboarding/state.ts`, `app/onboarding/page.tsx`) so Step 3 channel selections survive browser refresh.
+- `ISS-06`: Updated `getUserPrimaryWorkspace()` (`lib/onboarding.ts`) and `GET /api/workspace/me` to return `goals: string[]` alongside `goal`.
+- `ISS-07`: Scoped the Step-1 `"Try again"` retry UI in `app/onboarding/steps/BrandStep.tsx` to `!profile` so an unlocked fallback profile does not show a contradictory Step-1 blocker.
+- `ISS-03`: Added `token_hash` (`verifyOtp`) support in `app/auth/callback/route.ts`, added `POST /api/auth/resend`, and wired a **Resend verification email** button in `app/auth/AuthForm.tsx`.
+- `ISS-04`: Added `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `app/auth/reset-password/page.tsx`, `proxy.ts` bypass for `/auth/reset-password`, and **Forgot password?** mode in `AuthForm.tsx`.
+- `ISS-02`: Added transactional `persist_onboarding_tx` SQL migration (`supabase/migrations/20261203120000_persist_onboarding_tx.sql`) and wired `lib/onboarding.ts` to call it RPC-first with pre-migration fallback.
+- Added `scripts/db-migrate.mjs` (+ `db:migrate` / `db:migrate:status` npm scripts and unit tests in `scripts/db-migrate.test.mjs`) to check and apply `supabase/migrations/*.sql` via Supabase Management API (`SUPABASE_ACCESS_TOKEN`) or `SUPABASE_DB_URL` (`npx supabase db push`).
+
 ## 2026-11-28: Auth flow audit, callback error handling & dead Redux cleanup (via Codex)
 
 - Audited the end-to-end signup, login, session management, logout, and onboarding flows.

@@ -61,6 +61,7 @@ export async function GET(request: Request) {
       }
     })(),
     goal: workspace.goal,
+    goals: workspace.goals,
     brandName: await getBrandName(workspace.workspaceId),
     access: await getWorkspaceAccessSummary(workspace.workspaceId),
   });

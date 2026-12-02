@@ -1,7 +1,6 @@
 "use client";
 
 import { apiFetch, redirectToAuth } from "@/lib/auth-client";
-import type { SalesChannel } from "@/lib/sales-channels";
 import { RETAILERS } from "@/lib/source-types";
 import { signOutClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
@@ -70,7 +69,6 @@ export default function OnboardingPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [scanKickoffError, setScanKickoffError] = useState<string | null>(null);
   const [salesSaveWarning, setSalesSaveWarning] = useState<string | null>(null);
-  const [salesChannels, setSalesChannels] = useState<SalesChannel[]>([]);
   const [successSummary, setSuccessSummary] = useState<{
     competitors: number;
     prompts: number;
@@ -144,6 +142,7 @@ export default function OnboardingPage() {
         competitorsLoaded: false,
         dismissedCompetitors: [],
         topics: null,
+        salesChannels: [],
       };
     });
   }, []);
@@ -552,7 +551,7 @@ export default function OnboardingPage() {
       // Optional and deliberately non-blocking. The workspace and first scan
       // must still complete if this new additive field is unavailable during
       // a rolling deploy.
-      const channelsToSave = salesChannels.filter(
+      const channelsToSave = state.salesChannels.filter(
         (channel) => channel.retailer !== "other" || Boolean(channel.url?.trim())
       );
       if (channelsToSave.length > 0) {
@@ -857,11 +856,13 @@ export default function OnboardingPage() {
                 <select
                   multiple
                   size={7}
-                  value={salesChannels.map((channel) => channel.retailer)}
+                  value={state.salesChannels.map((channel) => channel.retailer)}
                   onChange={(event) => {
                     const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value).slice(0, 20);
-                    const current = new Map(salesChannels.map((channel) => [channel.retailer, channel]));
-                    setSalesChannels(selected.map((retailer) => current.get(retailer) ?? { retailer, url: null }));
+                    const current = new Map(state.salesChannels.map((channel) => [channel.retailer, channel]));
+                    update({
+                      salesChannels: selected.map((retailer) => current.get(retailer) ?? { retailer, url: null }),
+                    });
                   }}
                 >
                   <optgroup label="Your store">
@@ -880,11 +881,11 @@ export default function OnboardingPage() {
                   </optgroup>
                 </select>
               </label>
-              {salesChannels.length === 0 ? (
+              {state.salesChannels.length === 0 ? (
                 <p className={styles.note}>Not set. You can add this later in Settings.</p>
               ) : (
                 <div className={styles.grid}>
-                  {salesChannels.map((channel) => {
+                  {state.salesChannels.map((channel) => {
                     const label = channel.retailer === "own_site"
                       ? "Our own website"
                       : channel.retailer === "other"
@@ -899,11 +900,14 @@ export default function OnboardingPage() {
                           placeholder={channel.retailer === "own_site" ? state.websiteUrl : "https://..."}
                           value={channel.url ?? ""}
                           onChange={(event) =>
-                            setSalesChannels((current) => current.map((item) =>
-                              item.retailer === channel.retailer
-                                ? { ...item, url: event.target.value.trim() ? event.target.value : null }
-                                : item
-                            ))
+                            setState((prev) => ({
+                              ...prev,
+                              salesChannels: prev.salesChannels.map((item) =>
+                                item.retailer === channel.retailer
+                                  ? { ...item, url: event.target.value.trim() ? event.target.value : null }
+                                  : item
+                              ),
+                            }))
                           }
                         />
                       </label>
@@ -942,9 +946,10 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 className={styles.primary}
-                onClick={() =>
-                  update({ step: (state.step + 1) as WizardState["step"] })
-                }
+                onClick={() => {
+                  setAnalyzeError(null);
+                  update({ step: (state.step + 1) as WizardState["step"] });
+                }}
                 disabled={
                   state.step === 1 ? !canContinueStep1 : !canContinueStep2
                 }

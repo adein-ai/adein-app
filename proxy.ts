@@ -53,9 +53,10 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
-  const isAuthCallback = pathname === "/auth/callback";
+  const isAuthBypass =
+    pathname === "/auth/callback" || pathname === "/auth/reset-password";
   const isAuthPage =
-    !isAuthCallback && (pathname === "/auth" || pathname.startsWith("/auth/"));
+    !isAuthBypass && (pathname === "/auth" || pathname.startsWith("/auth/"));
 
   if (isProtected && !user) {
     const redirectUrl = request.nextUrl.clone();

@@ -1,3 +1,5 @@
+import type { SalesChannel } from "@/lib/sales-channels";
+
 export const ONBOARDING_PROMPT_QUOTA = 25;
 
 export const STORAGE_KEY = "adein.onboarding.v1";
@@ -76,6 +78,7 @@ export interface WizardState {
   dismissedCompetitors: string[];
   competitorsLoaded: boolean;
   topics: WizardTopic[] | null;
+  salesChannels: SalesChannel[];
 }
 
 export const INITIAL_WIZARD_STATE: WizardState = {
@@ -89,6 +92,7 @@ export const INITIAL_WIZARD_STATE: WizardState = {
   dismissedCompetitors: [],
   competitorsLoaded: false,
   topics: null,
+  salesChannels: [],
 };
 
 export function loadWizardState(): WizardState | null {
@@ -103,7 +107,8 @@ export function loadWizardState(): WizardState | null {
       : parsed.goal
         ? [parsed.goal]
         : [];
-    return { ...INITIAL_WIZARD_STATE, ...parsed, goals };
+    const salesChannels = Array.isArray(parsed.salesChannels) ? parsed.salesChannels : [];
+    return { ...INITIAL_WIZARD_STATE, ...parsed, goals, salesChannels };
   } catch {
     return null;
   }
