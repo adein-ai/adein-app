@@ -218,9 +218,6 @@ export default function OnboardingPage() {
   );
 
   async function completeAndRedirectToDashboard(profile: WizardProfile) {
-    setToastMessage(
-      "Redirecting to your dashboard — meanwhile we are running an analysis on your brand."
-    );
     const category =
       profile.industry && profile.industry !== "Other D2C"
         ? profile.industry.toLowerCase()
@@ -278,15 +275,17 @@ export default function OnboardingPage() {
         redirectToAuth();
         return;
       }
-      setToastMessage(null);
       throw new Error(data.error ?? "Could not complete onboarding");
     }
 
     const workspaceSlug = String(data.workspaceSlug ?? "").trim();
     if (!workspaceSlug) {
-      setToastMessage(null);
       throw new Error("Workspace was not created");
     }
+
+    setToastMessage(
+      "Redirecting to your dashboard — meanwhile we are running an analysis on your brand."
+    );
 
     void apiFetch("/api/scans/run-now", {
       method: "POST",
@@ -296,60 +295,88 @@ export default function OnboardingPage() {
     clearWizardState();
 
     // Give the user a moment to read the toast before navigating to the dashboard.
-    await new Promise((resolve) => window.setTimeout(resolve, 1400));
+    await new Promise((resolve) => window.setTimeout(resolve, 1200));
     const primaryGoal = state.goals[0];
-    router.push(
-      `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1${
-        (primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview"
-      }`
-    );
-    router.refresh();
+    const dest =
+      `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1` +
+      ((primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview");
+    window.location.assign(dest);
   }
 
   async function analyze() {
     setAnalyzing(true);
     setAnalyzeError(null);
     const gen = identityGen.current;
+
+    let res: Response | null = null;
+    let data: Record<string, unknown> = {};
     try {
-      const res = await apiFetch("/api/onboarding/suggest-brand-profile", {
+      res = await apiFetch("/api/onboarding/suggest-brand-profile", {
         method: "POST",
         body: JSON.stringify({
           brandName: state.brandName,
           websiteUrl: state.websiteUrl,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        redirectToAuth();
-        return;
-      }
-      if (!res.ok || data.fallback) {
-        if (gen !== identityGen.current) return;
-        const fallbackProfile: WizardProfile = {
-          description:
-            typeof data.description === "string" && data.description.trim()
-              ? data.description.trim()
-              : `${state.brandName} (${state.websiteUrl})`,
-          industry:
-            typeof data.industry === "string" && data.industry.trim()
-              ? data.industry.trim()
-              : "Other D2C",
-          aliases: Array.isArray(data.aliases) ? data.aliases : [],
-          domainVariations: Array.isArray(data.domainVariations)
-            ? data.domainVariations
-            : [],
-          includeSubdomains: data.includeSubdomains !== false,
-          sourcedFrom: data.sourcedFrom === "homepage" ? "homepage" : "llm_only",
-          confidence: typeof data.confidence === "number" ? data.confidence : 25,
-        };
+      data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    } catch {
+      res = null;
+      data = {};
+    }
+
+    if (gen !== identityGen.current) {
+      setAnalyzing(false);
+      return;
+    }
+
+    if (res?.status === 401) {
+      setAnalyzing(false);
+      redirectToAuth();
+      return;
+    }
+
+    if (!res || !res.ok || data.fallback) {
+      const fallbackProfile: WizardProfile = {
+        description:
+          typeof data.description === "string" && data.description.trim()
+            ? data.description.trim()
+            : `${state.brandName} (${state.websiteUrl})`,
+        industry:
+          typeof data.industry === "string" && data.industry.trim()
+            ? data.industry.trim()
+            : "Other D2C",
+        aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : [],
+        domainVariations: Array.isArray(data.domainVariations)
+          ? (data.domainVariations as string[])
+          : [],
+        includeSubdomains: data.includeSubdomains !== false,
+        sourcedFrom: data.sourcedFrom === "homepage" ? "homepage" : "llm_only",
+        confidence: typeof data.confidence === "number" ? data.confidence : 25,
+      };
+      try {
         await completeAndRedirectToDashboard(fallbackProfile);
-        return;
+      } catch (err) {
+        if (gen !== identityGen.current) return;
+        setToastMessage(null);
+        // Unblock Step 1 even if auto-complete failed so the user can continue manually.
+        update({ profile: fallbackProfile });
+        setAnalyzeError(
+          err instanceof Error ? err.message : "Could not complete onboarding automatically"
+        );
+      } finally {
+        setAnalyzing(false);
       }
+      return;
+    }
+
+    try {
       const profile: WizardProfile = {
-        description: data.description ?? "",
-        industry: data.industry ?? "Other D2C",
-        aliases: data.aliases ?? [],
-        domainVariations: data.domainVariations ?? [],
+        description: typeof data.description === "string" ? data.description : "",
+        industry: typeof data.industry === "string" ? data.industry : "Other D2C",
+        aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : [],
+        domainVariations: Array.isArray(data.domainVariations)
+          ? (data.domainVariations as string[])
+          : [],
         includeSubdomains: data.includeSubdomains !== false,
         sourcedFrom: data.sourcedFrom === "llm_only" ? "llm_only" : "homepage",
         confidence:
@@ -365,6 +392,7 @@ export default function OnboardingPage() {
       void fetchCompetitors(profile, state.brandName, state.websiteUrl, state.market);
     } catch (err) {
       if (gen !== identityGen.current) return;
+      setToastMessage(null);
       setAnalyzeError(
         err instanceof Error ? err.message : "Could not analyze your brand"
       );

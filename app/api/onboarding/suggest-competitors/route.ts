@@ -1,7 +1,7 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { suggestCompetitors } from "@/lib/onboarding-suggestions";
 import { NextResponse } from "next/server";
-import { rateLimitSharedStrict } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 const HOUR_MS = 60 * 60 * 1000;
@@ -36,8 +36,8 @@ export async function POST(request: Request) {
     if (brandName.length > 200 || websiteUrl.length > 2_048 || description.length > 1_000 || industry.length > 200 || market.length > 200) {
       return NextResponse.json({ error: "Input is too long" }, { status: 400 });
     }
-    if (!(await rateLimitSharedStrict(`onboarding:competitors:${user.id}`, 10, HOUR_MS)) ||
-        !(await rateLimitSharedStrict("onboarding:competitors:global", 200, HOUR_MS))) {
+    if (!(await rateLimitShared(`onboarding:competitors:${user.id}`, 10, HOUR_MS)) ||
+        !(await rateLimitShared("onboarding:competitors:global", 200, HOUR_MS))) {
       return NextResponse.json({ error: "Suggestion limit reached. Try again later." }, { status: 429 });
     }
 

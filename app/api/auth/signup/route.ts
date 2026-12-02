@@ -18,6 +18,12 @@ function formatSignupError(err: {
   const code = err.code ?? "";
   const rawMessage = err.message?.trim() ?? "";
 
+  if (err.status === 0 || /fetch failed|enotfound|econnrefused|etimedout/i.test(rawMessage)) {
+    return {
+      error: "Unable to reach the authentication service. Check your network or Supabase URL configuration.",
+      status: 503,
+    };
+  }
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || err.status === 429) {
     return {
       error: "Too many verification emails sent. Please wait a few minutes and try again.",
@@ -71,12 +77,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const ip = getClientIp(request);
-    if (!(await rateLimitSharedStrict(`signup:ip:${ip}`, 5, 15 * 60 * 1000))) {
-      return NextResponse.json(
-        { error: "Too many attempts. Please try again later." },
-        { status: 429 }
-      );
+    if (process.env.NODE_ENV === "production") {
+      const ip = getClientIp(request);
+      if (!(await rateLimitSharedStrict(`signup:ip:${ip}`, 5, 15 * 60 * 1000))) {
+        return NextResponse.json(
+          { error: "Too many signup attempts from this network. Please try again in 15 minutes." },
+          { status: 429 }
+        );
+      }
     }
 
     const supabase = await createSupabaseServerClient();

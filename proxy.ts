@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
+import { getSupabasePublishableKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 const PROTECTED_PREFIXES = ["/app", "/onboarding"];
 
@@ -11,7 +11,7 @@ const PROTECTED_PREFIXES = ["/app", "/onboarding"];
 
 export async function proxy(request: NextRequest) {
   const url = getSupabaseUrl();
-  const anonKey = getSupabaseAnonKey();
+  const publishableKey = getSupabasePublishableKey();
   const pathname = request.nextUrl.pathname;
 
   if (!url) {
@@ -21,8 +21,8 @@ export async function proxy(request: NextRequest) {
   let user: { id: string; email: string | null } | null = null;
   let response = NextResponse.next({ request });
 
-  if (anonKey) {
-    const supabase = createServerClient(url, anonKey, {
+  if (publishableKey) {
+    const supabase = createServerClient(url, publishableKey, {
       cookies: {
         getAll() {
           return request.cookies.getAll();

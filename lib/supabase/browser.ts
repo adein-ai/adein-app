@@ -2,20 +2,20 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
+import { getSupabasePublishableKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 let browserClient: SupabaseClient | null = null;
 
 export function getSupabaseBrowser(): SupabaseClient {
   const url = getSupabaseUrl();
-  const anonKey = getSupabaseAnonKey();
+  const publishableKey = getSupabasePublishableKey();
 
-  if (!url || !anonKey) {
+  if (!url || !publishableKey) {
     throw new Error("Supabase browser auth is not configured");
   }
 
   if (!browserClient) {
-    browserClient = createBrowserClient(url, anonKey);
+    browserClient = createBrowserClient(url, publishableKey);
   }
 
   return browserClient;

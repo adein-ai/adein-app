@@ -29,7 +29,7 @@ function messageForStatus(
   serverError?: string
 ): string {
   if (status === 429) {
-    return "Too many attempts. Please try again shortly.";
+    return serverError ?? "Too many attempts. Please try again shortly.";
   }
   if (status === 401) {
     return "That email and password don't match an account.";
@@ -51,16 +51,16 @@ function messageForStatus(
    implies a wider engine sweep. */
 const VALUE_POINTS = [
   {
+    title: "Your first scan is free",
+    body: "Set up your brand and run a full scan before you decide anything.",
+  },
+  {
     title: "Answer-engine visibility",
     body: "See how often assistants name your brand on the questions your buyers actually ask.",
   },
   {
     title: "Position, not just presence",
     body: "Where you land in the answer, who gets named beside you, and which sources they cite.",
-  },
-  {
-    title: "Your first scan is free",
-    body: "Set up your brand and run a full scan before you decide anything.",
   },
 ];
 
@@ -193,7 +193,8 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
       }
 
       window.location.assign("/app");
-    } catch {
+    } catch (e) {
+      console.log(e)
       // Every HTTP status is handled above, so only a dropped connection or
       // an unparseable body lands here — don't surface "Failed to fetch".
       setError("We couldn't reach the server. Check your connection and try again.");
