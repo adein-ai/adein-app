@@ -150,6 +150,16 @@ export const MAX_RUN_ATTEMPTS = 3;
 /** Run Now batches per workspace per UTC day, on top of the monthly plan quota (L13 / S5). */
 export const ON_DEMAND_RUNS_PER_DAY = 2;
 
+/**
+ * Free trial (founder instruction 2026-12-05): an unpaid workspace gets exactly two free scans, the
+ * onboarding scan (day 0) and one re-check of the same brand, prompts and engines on day 7. The
+ * re-check is stored as kind "on_demand" so every read path shows it like a fresh check, under its
+ * own run-key prefix so it never counts against a paid plan's Run Now quota.
+ */
+export const TRIAL_RECHECK_RUN_KEY_PREFIX = "trial-recheck:v3";
+/** Days after the first onboarding batch before the free re-check opens. */
+export const TRIAL_RECHECK_AFTER_DAYS = 7;
+
 /** Storage caps. Full page HTML is never stored. */
 export const ANSWER_SECTION_HTML_MAX_BYTES = 65_536;
 export const ANSWER_TEXT_MAX_CHARS = 40_000;

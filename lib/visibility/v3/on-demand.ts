@@ -4,17 +4,23 @@ import { randomUUID } from "node:crypto";
 import { isPurchasingPaused } from "./admin-controls";
 import { DryRunPromptCountError } from "./dry-run";
 import { canRunOnDemand, globalSpendGuard } from "./budgets";
-import { COLLECTOR_ONLY_ENGINES, MAX_RUN_ATTEMPTS } from "./constants";
+import { COLLECTOR_ONLY_ENGINES, MAX_RUN_ATTEMPTS, TRIAL_RECHECK_RUN_KEY_PREFIX } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { utcDay } from "./hash";
 import { loadWorkspaceRoster, methodFor } from "./roster";
-import { createBatch, hasCompletedV3Batch, onboardingState, StorageUnavailableError, vendorFor, type BatchEngine } from "./runs-store";
+import { createBatch, hasCompletedV3Batch, onboardingState, StorageUnavailableError, trialRecheckState, vendorFor, type BatchEngine } from "./runs-store";
 import { loadWorkspacePrompts } from "./scheduler";
 
 export interface EnqueueInput {
   workspaceId: string;
   kind: "on_demand" | "onboarding";
   requestedBy: string;
+  /**
+   * The free day-7 trial re-check (kind "on_demand"): skips the paid Run Now quota, uses its own
+   * run-key prefix and the same retry rule as the onboarding scan. Only the run-now route sets it,
+   * and only for an unpaid workspace whose re-check is open.
+   */
+  freeRecheck?: boolean;
 }
 
 export type EnqueueResult =
@@ -39,6 +45,11 @@ export function onDemandRunKeyPrefix(day: string, slot: number): string {
   return `ondemand:${day}:${slot}`;
 }
 
+/** Free day-7 re-check keys carry the attempt number, like onboarding keys (a failed one is retryable). */
+export function trialRecheckRunKeyPrefix(attempt: number): string {
+  return `${TRIAL_RECHECK_RUN_KEY_PREFIX}:a${attempt}`;
+}
+
 /**
  * Which kind a Run Now click is (L9 / R2-L8): onboarding while nothing has delivered AND fewer than
  * MAX_RUN_ATTEMPTS onboarding batches have been bought; otherwise on_demand, behind the plan quota
@@ -59,8 +70,20 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
       return { ok: false, reason: "no_engines", message: "No engines are available for this workspace yet." };
     }
     let onboardingAttempt = 1;
+    let recheckAttempt = 1;
     let slot = 0;
-    if (input.kind === "on_demand") {
+    if (input.kind === "on_demand" && input.freeRecheck) {
+      const state = await trialRecheckState(input.workspaceId, deps);
+      if (state.completed) return { ok: false, reason: "quota", message: "Your free day-7 scan has already run." };
+      if (state.inFlight) return { ok: false, reason: "duplicate", message: "Your free scan is still running." };
+      if (state.attempts >= MAX_RUN_ATTEMPTS) {
+        return { ok: false, reason: "quota", message: "Your free day-7 scan could not be completed. Subscribe to run scans." };
+      }
+      if (!state.availableAt || deps.now().getTime() < Date.parse(state.availableAt)) {
+        return { ok: false, reason: "quota", message: "Your next free scan is not open yet." };
+      }
+      recheckAttempt = state.attempts + 1;
+    } else if (input.kind === "on_demand") {
       const quota = await canRunOnDemand(input.workspaceId, roster.plan, deps);
       if (!quota.allowed) {
         return {
@@ -120,14 +143,19 @@ export async function enqueueOnDemandBatch(input: EnqueueInput, deps: PipelineDe
         language: roster.language,
         scheduledFor: day,
         promptJobs,
-        runKeyPrefix: input.kind === "onboarding" ? onboardingRunKeyPrefix(onboardingAttempt) : onDemandRunKeyPrefix(day, slot),
+        runKeyPrefix:
+          input.kind === "onboarding"
+            ? onboardingRunKeyPrefix(onboardingAttempt)
+            : input.freeRecheck
+              ? trialRecheckRunKeyPrefix(recheckAttempt)
+              : onDemandRunKeyPrefix(day, slot),
         batchId,
         abortOnDuplicate: input.kind === "on_demand",
       },
       deps
     );
     if (created.runs.length === 0) {
-      if (input.kind === "on_demand" && created.duplicates > 0) {
+      if (input.kind === "on_demand" && !input.freeRecheck && created.duplicates > 0) {
         return { ok: false, reason: "quota", message: "Another Run Now scan was started at the same moment. Check the dashboard before trying again." };
       }
       return { ok: false, reason: "duplicate", message: "This scan already exists." };

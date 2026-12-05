@@ -1,6 +1,6 @@
 # Signup & Onboarding Flow — P0/P1 Issues, Gaps & Fixes
 
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-06 (ISS-08 fixed locally, ISS-09 fixed; 2026-12-05: ISS-01 fixed; full gap list for the trial/payments work lives in the Claude doc "Adein — Onboarding, Free Scans & Payments: Gaps and Progress" and [[Change History]] 2026-12-05)  
 **Scope:** End-to-end 3-stage signup flow (`/auth` → `/auth/callback` → `/onboarding` → `/api/onboarding/complete` → `/api/scans/run-now` → `/app`)
 
 ---
@@ -18,15 +18,15 @@
 | `FIX-07` | Stage 1 | Generic 400 `"Signup could not be completed"` hiding reason + masked 429 + local dev IP rate-limit lock | P0 | **Fixed** | No |
 | `FIX-08` | Stage 2 | `suggest-brand-profile` (and competitors/prompts) failing closed (`429`) via `rateLimitSharedStrict` + blocking Step 1 on LLM/fetch error | P0 | **Fixed** | No |
 | `FIX-09` | Stage 2 | Onboarding goal selector was single-select only | P1 | **Fixed** | No |
-| `ISS-01` | Stage 3 | First scan kickoff returns `402 subscription_required` for non-allowlisted signups | **P0** | **By Design / Deferred** | Yes (Billing policy Open Question #5) |
+| `ISS-01` | Stage 3 | First scan kickoff returns `402 subscription_required` for non-allowlisted signups | **P0** | **Fixed 2026-12-05** (free trial: onboarding scan + day-7 re-check) | Answered by founder |
 | `ISS-02` | Stage 3 | `persistOnboarding()` writes across 7+ tables non-atomically without a DB transaction | **P0** | **Code + Migration Ready** *(apply migration)* | DB migration deploy |
 | `ISS-03` | Stage 1 | PKCE verification fails across devices/browsers + no Resend Verification flow | **P0** | **Fixed** | No |
 | `ISS-04` | Stage 1 | No Forgot Password / Reset Password flow + existing users get silent 200 on signup | **P1** | **Fixed** | No |
 | `ISS-05` | Stage 2 | `salesChannels` stored in component `useState` instead of `WizardState` (wiped on refresh) | **P1** | **Fixed** | No |
 | `ISS-06` | Stage 2/3 | `getUserPrimaryWorkspace()` & `/api/workspace/me` omit `goals: string[]` array | **P1** | **Fixed** | No |
 | `ISS-07` | Stage 2 | If auto-complete fails after `suggest-brand-profile` fallback, Step 1 renders both unlocked `profile` AND `"Try again"` error banner | **P1** | **Fixed** | No |
-| `ISS-08` | Stage 3 | `VISIBILITY_V3_ENABLED=false` (default in `.env.example`) causes `/api/scans/run-now` to return `503 scan_pipeline_disabled` | **P0** | **Open** | Ops / Env Config |
-| `ISS-09` | Stage 2 | Fallback mode skips Steps 2 & 3 completely (`competitors: []`, 6 generic prompts) | **P2** | **Deferred / By Design** | Product call |
+| `ISS-08` | Stage 3 | `VISIBILITY_V3_ENABLED=false` (default in `.env.example`) causes `/api/scans/run-now` to return `503 scan_pipeline_disabled` | **P0** | **Fixed locally 2026-12-06** (`.env` flag on, duplicate line removed); set it in every deployed env that should scan | Ops / Env Config |
+| `ISS-09` | Stage 2 | Fallback mode skips Steps 2 & 3 completely (`competitors: []`, 6 generic prompts) | **P2** | **Fixed 2026-12-06** (founder: show all 3 steps; a degraded analysis now gives an editable best-guess profile and the wizard continues) | Answered by founder |
 | `ISS-10` | Repo | Unused duplicate `onboarding/` prototype directory at repo root | **P2** | **Open** | Approval before deletion |
 
 ---

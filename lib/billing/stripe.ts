@@ -113,8 +113,8 @@ export async function createCheckoutSession(input: {
     "line_items[0][price]": priceId,
     "line_items[0][quantity]": "1",
     allow_promotion_codes: "true",
-    success_url: `${appUrl}/app?section=billing&checkout=success`,
-    cancel_url: `${appUrl}/app?section=billing&checkout=cancelled`,
+    success_url: `${appUrl}/app?section=workspace&tab=billing&checkout=success`,
+    cancel_url: `${appUrl}/app?section=workspace&tab=billing&checkout=cancelled`,
     "subscription_data[metadata][workspace_id]": input.workspaceId,
   });
   return session.url;
@@ -129,7 +129,7 @@ export async function createPortalSession(
   const session = await stripeRequest<{ url: string }>(
     "POST",
     "/billing_portal/sessions",
-    { customer: customerId, return_url: `${appUrl}/app?section=billing&portal=return` }
+    { customer: customerId, return_url: `${appUrl}/app?section=workspace&tab=billing&portal=return` }
   );
   return session.url;
 }

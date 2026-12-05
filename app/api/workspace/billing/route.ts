@@ -5,6 +5,9 @@ import {
   getWorkspaceAccess,
   syncStripeSubscription,
 } from "@/lib/billing/entitlements";
+import { listPayments } from "@/lib/billing/payments";
+import { razorpayConfigured, validateRazorpayConfig } from "@/lib/billing/razorpay";
+import { syncRazorpaySubscription } from "@/lib/billing/razorpay-entitlements";
 import { stripeConfigured, validateStripeConfig } from "@/lib/billing/stripe";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
@@ -104,19 +107,24 @@ export async function GET(request: Request) {
           { status: 403 }
         );
       }
-      await syncStripeSubscription(workspace.workspaceId);
+      // Account status sync: re-read the subscription from whichever provider holds it.
+      const current = await getWorkspaceAccess(workspace.workspaceId);
+      if (current.source === "razorpay") await syncRazorpaySubscription(workspace.workspaceId);
+      else await syncStripeSubscription(workspace.workspaceId);
     }
 
     const access = await getWorkspaceAccess(workspace.workspaceId);
     const isAdmin = await requireBillingAdmin(workspace.workspaceId, user.id);
 
     let config: { ok: boolean; problems: string[] } | null = null;
+    let razorpayConfig: { ok: boolean; problems: string[] } | null = null;
     if (isAdmin && searchParams.get("diagnostics") === "1") {
-      config = await validateStripeConfig();
+      [config, razorpayConfig] = await Promise.all([validateStripeConfig(), validateRazorpayConfig()]);
     }
 
     return NextResponse.json({
-      configured: stripeConfigured(),
+      configured: stripeConfigured() || razorpayConfigured(),
+      providers: { stripe: stripeConfigured(), razorpay: razorpayConfigured() },
       isBillingAdmin: isAdmin,
       access: {
         active: access.active,
@@ -131,7 +139,10 @@ export async function GET(request: Request) {
       },
       capabilities: capabilitiesForPlan(access.plan),
       usage: await usageSnapshot(workspace.workspaceId),
+      // Null when unreadable (billing migration not applied yet): the panel shows "—", not "none".
+      payments: await listPayments(workspace.workspaceId),
       config,
+      razorpayConfig,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Billing unavailable";

@@ -2,6 +2,7 @@ import { getRequestUser } from "@/lib/auth-server";
 import { suggestPrompts } from "@/lib/onboarding-suggestions";
 import { PLAN_PROMPT_QUOTA } from "@/lib/plan";
 import { NextResponse } from "next/server";
+import { onboardingAiRefusal } from "@/lib/billing/onboarding-guard";
 import { rateLimitShared } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
     const market = String(body.market ?? "").trim();
     if (brandName.length > 200 || description.length > 1_000 || industry.length > 200 || market.length > 200) {
       return NextResponse.json({ error: "Input is too long" }, { status: 400 });
+    }
+    const refusal = await onboardingAiRefusal(user.id);
+    if (refusal) {
+      return NextResponse.json(refusal, { status: 402 });
     }
     if (!(await rateLimitShared(`onboarding:prompts:${user.id}`, 10, HOUR_MS)) ||
         !(await rateLimitShared("onboarding:prompts:global", 200, HOUR_MS))) {

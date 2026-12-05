@@ -1,5 +1,13 @@
 # Decision Log
 
+## 2026-12-05: free trial = two scans, then pay (founder instruction)
+
+- Answers Open Question #5. An unpaid workspace gets **two free scans**: the onboarding scan and one re-check on day 7. All other paid work (fresh checks, audits, briefs, opportunity refresh, prompt changes, onboarding AI after setup) needs a subscription.
+- After the trial the user keeps **read-only access** to every dashboard section; the full-screen paywall is retired for this state.
+- Supersedes "Hard paywall. No self-serve trial." in [[Pricing and Plans]] (the manual pilot path remains).
+- Payments: **Razorpay and Stripe** both supported, one access cache, one payment ledger.
+
+
 ## 2026-11-10: rename to Adein (founder ruling)
 
 - The product is renamed from ClerAEO to **Adein** (from the Welsh *adain*, "wing"). Trademark depth is deferred: the company is very early, and the founder will revisit it.

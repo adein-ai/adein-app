@@ -233,7 +233,7 @@ export function BrandStep({
 
       {analyzeError && !analyzing && profile ? (
         <p className={styles.aiGuessNote} role="status">
-          Auto-setup could not complete ({analyzeError}). Review your brand profile below and click Continue.
+          {analyzeError} This is a best guess: review your brand profile below and click Continue.
         </p>
       ) : null}
 

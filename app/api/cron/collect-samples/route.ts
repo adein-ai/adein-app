@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { refreshOpportunities, refreshStaleBriefs } from "@/lib/opportunities/refresh";
 import { refreshAllPageChecks } from "@/lib/page-check-job";
+import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { runScheduledDiscovery } from "@/lib/discovery/runner";
 import { measureDueTasks } from "@/lib/tasks/attribution";
@@ -108,6 +109,9 @@ export async function POST(request: Request) {
       const deadline = started + 250_000;
       for (const job of staleBriefs) {
         if (Date.now() > deadline) break;
+        // Brief regeneration is a model call: paid workspaces only (free trial = two scans only).
+        const access = await getWorkspaceAccess(job.workspaceId);
+        if (!access.active && !access.isDryRun) continue;
         briefsRegenerated += await refreshStaleBriefs(job.workspaceId, job.ids, deadline);
       }
     } catch {

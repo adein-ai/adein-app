@@ -1,6 +1,7 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { queueOnboardingRun, runQueuedDiscoveryForWorkspace } from "@/lib/discovery/runner";
-import { persistOnboarding } from "@/lib/onboarding";
+import { getWorkspaceAccess } from "@/lib/billing/entitlements";
+import { getUserPrimaryWorkspace, persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
 import { after, NextResponse } from "next/server";
 
@@ -12,6 +13,24 @@ export async function POST(request: Request) {
     const user = await getRequestUser(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // After setup, re-saving onboarding rewrites the brand, competitors and prompts; for an unpaid
+    // workspace that would get around the add_prompt gate and change what the free day-7 scan
+    // measures. Paid (and dry-run) workspaces keep the old behaviour. Unreadable access refuses.
+    const existing = await getUserPrimaryWorkspace(user.id);
+    if (existing?.onboardingCompleted) {
+      const access = await getWorkspaceAccess(existing.workspaceId);
+      if (!access.active && !access.isDryRun) {
+        return NextResponse.json(
+          {
+            error: "subscription_required",
+            message: "Your setup is already saved. Changing it after setup needs a subscription.",
+            upgradeUrl: "/app?section=workspace&tab=billing",
+          },
+          { status: 402 }
+        );
+      }
     }
 
     const body = (await request.json()) as Partial<OnboardingInput>;

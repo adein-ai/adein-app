@@ -40,7 +40,9 @@ after an earlier version displayed limits it never enforced. Unknown counts rend
 
 ## Trials and paywall
 
-**Hard paywall. No self-serve trial.** The only trial path is a backend-granted manual pilot
+> **Superseded 2026-12-05:** a self-serve free trial of two scans (onboarding + day 7) now exists, then read-only until paid. See [[Decision Log]] and [[Billing and Entitlements]].
+
+~~**Hard paywall. No self-serve trial.**~~ The only trial path is a backend-granted manual pilot
 entitlement (SQL in the billing README), used for pilot customers. Access precedence:
 paid > manual trial > grace > locked.
 

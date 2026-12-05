@@ -1,7 +1,7 @@
 // Spend guards (UTC month) and the on-demand run quota. Every guard fails closed: an unreadable
 // ledger blocks paid fallback work rather than letting it run unmetered.
 import { fallbackBudgetGlobalUsd, fallbackBudgetPerWorkspaceUsd, globalMonthlySpendGuardUsd } from "./config";
-import { FALLBACK_BUDGET_ALERT_RATIO, ON_DEMAND_RUNS_PER_DAY } from "./constants";
+import { FALLBACK_BUDGET_ALERT_RATIO, ON_DEMAND_RUNS_PER_DAY, TRIAL_RECHECK_RUN_KEY_PREFIX } from "./constants";
 import type { PipelineDeps } from "./deps";
 import { utcDay, utcMonthStart } from "./hash";
 import { v3LimitsForPlan } from "./plans";
@@ -72,8 +72,13 @@ async function onDemandBatchesSince(workspaceId: string, since: string, deps: On
     const { data, error } = await query.order("id", { ascending: true }).limit(1000);
     if (error) return Number.MAX_SAFE_INTEGER; // unreadable counter: fail closed
     const rows = (data ?? []) as Array<{ id: string; batch_id: string; run_key?: string | null }>;
-    // Operator-requested replacement answers (admin panel) are not the customer's Run Now clicks.
-    for (const row of rows) if (!String(row.run_key ?? "").startsWith("admin-replace:")) batches.add(String(row.batch_id));
+    // Operator-requested replacement answers (admin panel) are not the customer's Run Now clicks,
+    // and neither is the free day-7 trial re-check, which a later paid plan must not inherit as used.
+    for (const row of rows) {
+      const key = String(row.run_key ?? "");
+      if (key.startsWith("admin-replace:") || key.startsWith(`${TRIAL_RECHECK_RUN_KEY_PREFIX}:`)) continue;
+      batches.add(String(row.batch_id));
+    }
     if (rows.length < 1000) break;
     lastId = String(rows[rows.length - 1].id);
   }

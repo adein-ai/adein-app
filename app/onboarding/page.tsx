@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch, redirectToAuth } from "@/lib/auth-client";
+import { clearWorkspaceMeCache } from "@/lib/workspace-me-client";
 import { RETAILERS } from "@/lib/source-types";
 import { signOutClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
@@ -53,6 +54,23 @@ const GOAL_ROUTES: Record<OnboardingGoal, string> = {
   "Citation Building": "&section=insights&tab=sources",
 };
 
+/** A sentence for a failed onboarding call: the server's own message when it sent JSON, never a
+ *  machine code or a parser error, and a plain fallback for gateway pages and timeouts (G5). */
+function responseError(status: number, data: unknown, fallback: string): string {
+  const body = (data ?? {}) as { error?: unknown; message?: unknown };
+  const message = typeof body.message === "string" && body.message.trim() ? body.message.trim() : null;
+  const error = typeof body.error === "string" && body.error.trim() ? body.error.trim() : null;
+  // `error` can be a machine code ("subscription_required"); only a sentence is shown.
+  const sentence = message ?? (error && /\s/.test(error) ? error : null);
+  if (sentence) return sentence;
+  if (status === 429) return "Too many requests just now. Please wait a minute and try again.";
+  if (status >= 500) return `${fallback} (the server didn't respond, HTTP ${status})`;
+  return fallback;
+}
+
+/** How long the "you're all set" summary stays up after the first scan has started. */
+const AUTO_HANDOFF_MS = 4000;
+
 export default function OnboardingPage() {
   const router = useRouter();
   const [state, setState] = useState<WizardState>(INITIAL_WIZARD_STATE);
@@ -66,8 +84,10 @@ export default function OnboardingPage() {
   const [promptsError, setPromptsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [scanKickoffError, setScanKickoffError] = useState<string | null>(null);
+  // The first scan's start request: "pending" until the server answers, then the summary hands
+  // off to the dashboard by itself ("started"), or stays so the user can read why it didn't start.
+  const [scanKickoff, setScanKickoff] = useState<"idle" | "pending" | "started" | "failed">("idle");
   const [salesSaveWarning, setSalesSaveWarning] = useState<string | null>(null);
   const [successSummary, setSuccessSummary] = useState<{
     competitors: number;
@@ -152,6 +172,7 @@ export default function OnboardingPage() {
       // Side effects belong outside the state updater.
       identityGen.current += 1;
       promptsRequested.current = false;
+      setAnalyzeError(null);
       update(patch);
     },
     [update]
@@ -178,8 +199,10 @@ export default function OnboardingPage() {
             market: market ?? undefined,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Could not suggest competitors");
+        // A gateway timeout answers with HTML; parsing it first turned a real 504 into
+        // "Unexpected token <", which nobody can act on (G5).
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(responseError(res.status, data, "We couldn't suggest competitors. Try again, or add them yourself."));
         const competitors: WizardCompetitor[] = (data.competitors ?? []).map(
           (item: {
             name: string;
@@ -216,92 +239,6 @@ export default function OnboardingPage() {
     []
   );
 
-  async function completeAndRedirectToDashboard(profile: WizardProfile) {
-    const category =
-      profile.industry && profile.industry !== "Other D2C"
-        ? profile.industry.toLowerCase()
-        : "consumer";
-    const marketSuffix = state.market ? ` in ${state.market}` : "";
-    const starterPrompts = [
-      {
-        topic: "Recommendations",
-        text: `What are the best ${category} brands${marketSuffix} right now?`,
-      },
-      {
-        topic: "Recommendations",
-        text: `Which ${category} products do shoppers recommend most${marketSuffix}?`,
-      },
-      {
-        topic: "Buying Intent",
-        text: `Top ${category} brands for everyday quality and value`,
-      },
-      {
-        topic: "Buying Intent",
-        text: `Best-rated ${category} products to try this year`,
-      },
-      {
-        topic: "Educational",
-        text: `What should I look for when buying ${category} products online?`,
-      },
-      {
-        topic: "Educational",
-        text: `Most trusted ${category} brands${marketSuffix}`,
-      },
-    ];
-
-    const res = await apiFetch("/api/onboarding/complete", {
-      method: "POST",
-      body: JSON.stringify({
-        workspaceName: state.brandName,
-        brandName: state.brandName,
-        websiteUrl: state.websiteUrl,
-        primaryIndustry: profile.industry,
-        goal: state.goals.join(", ") || undefined,
-        goals: state.goals.length > 0 ? state.goals : undefined,
-        market: state.market ?? undefined,
-        description: profile.description,
-        brandAliases: profile.aliases,
-        includeSubdomains: profile.includeSubdomains,
-        domainVariations: profile.domainVariations,
-        socials: [],
-        competitors: [],
-        prompts: starterPrompts,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      if (res.status === 401) {
-        redirectToAuth();
-        return;
-      }
-      throw new Error(data.error ?? "Could not complete onboarding");
-    }
-
-    const workspaceSlug = String(data.workspaceSlug ?? "").trim();
-    if (!workspaceSlug) {
-      throw new Error("Workspace was not created");
-    }
-
-    setToastMessage(
-      "Redirecting to your dashboard — meanwhile we are running an analysis on your brand."
-    );
-
-    void apiFetch("/api/scans/run-now", {
-      method: "POST",
-      body: JSON.stringify({ workspaceSlug }),
-    }).catch(() => {});
-
-    clearWizardState();
-
-    // Give the user a moment to read the toast before navigating to the dashboard.
-    await new Promise((resolve) => window.setTimeout(resolve, 1200));
-    const primaryGoal = state.goals[0];
-    const dest =
-      `/app?workspace=${encodeURIComponent(workspaceSlug)}&kickoff=1` +
-      ((primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview");
-    window.location.assign(dest);
-  }
-
   async function analyze() {
     setAnalyzing(true);
     setAnalyzeError(null);
@@ -334,70 +271,53 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!res || !res.ok || data.fallback) {
-      const fallbackProfile: WizardProfile = {
-        description:
-          typeof data.description === "string" && data.description.trim()
-            ? data.description.trim()
-            : `${state.brandName} (${state.websiteUrl})`,
-        industry:
-          typeof data.industry === "string" && data.industry.trim()
-            ? data.industry.trim()
-            : "Other D2C",
-        aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : [],
-        domainVariations: Array.isArray(data.domainVariations)
-          ? (data.domainVariations as string[])
-          : [],
-        includeSubdomains: data.includeSubdomains !== false,
-        sourcedFrom: data.sourcedFrom === "homepage" ? "homepage" : "llm_only",
-        confidence: typeof data.confidence === "number" ? data.confidence : 25,
-      };
-      try {
-        await completeAndRedirectToDashboard(fallbackProfile);
-      } catch (err) {
-        if (gen !== identityGen.current) return;
-        setToastMessage(null);
-        // Unblock Step 1 even if auto-complete failed so the user can continue manually.
-        update({ profile: fallbackProfile });
-        setAnalyzeError(
-          err instanceof Error ? err.message : "Could not complete onboarding automatically"
-        );
-      } finally {
-        setAnalyzing(false);
-      }
-      return;
-    }
-
-    try {
-      const profile: WizardProfile = {
-        description: typeof data.description === "string" ? data.description : "",
-        industry: typeof data.industry === "string" ? data.industry : "Other D2C",
-        aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : [],
-        domainVariations: Array.isArray(data.domainVariations)
-          ? (data.domainVariations as string[])
-          : [],
-        includeSubdomains: data.includeSubdomains !== false,
-        sourcedFrom: data.sourcedFrom === "llm_only" ? "llm_only" : "homepage",
-        confidence:
-          typeof data.confidence === "number"
-            ? data.confidence
+    // A failed or degraded analysis (AI timeout, rate limit, unreadable site) used to finish
+    // onboarding on the spot with generic starter prompts and jump to the dashboard, so the user
+    // never saw steps 2 and 3. It now fills an editable best-guess profile and the wizard carries
+    // on: every step is shown, and nothing is saved until "Start My AI Visibility Scan".
+    const degraded = !res || !res.ok || Boolean(data.fallback);
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const profile: WizardProfile = {
+      description: text(data.description) || (degraded ? `${state.brandName} (${state.websiteUrl})` : ""),
+      industry: text(data.industry) || "Other D2C",
+      aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : [],
+      domainVariations: Array.isArray(data.domainVariations)
+        ? (data.domainVariations as string[])
+        : [],
+      includeSubdomains: data.includeSubdomains !== false,
+      sourcedFrom:
+        data.sourcedFrom === "homepage" ? "homepage" : data.sourcedFrom === "llm_only" || degraded ? "llm_only" : "homepage",
+      confidence:
+        typeof data.confidence === "number"
+          ? data.confidence
+          : degraded
+            ? 25
             : data.sourcedFrom === "llm_only"
               ? 40
               : 75,
-      };
-      if (gen !== identityGen.current) return;
-      update({ profile });
-      // Prefetch competitors in the background so Step 2 renders instantly.
-      void fetchCompetitors(profile, state.brandName, state.websiteUrl, state.market);
-    } catch (err) {
-      if (gen !== identityGen.current) return;
-      setToastMessage(null);
-      setAnalyzeError(
-        err instanceof Error ? err.message : "Could not analyze your brand"
-      );
-    } finally {
-      setAnalyzing(false);
+    };
+    update({ profile });
+    if (degraded) {
+      const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
+      setAnalyzeError(sentence(
+        res && !res.ok
+          ? responseError(res.status, data, "Our AI couldn't analyze your site just now.")
+          : !res
+            ? "We couldn't reach the server to analyze your site."
+            : "Our AI couldn't read your site fully."
+      ));
     }
+    // Prefetch competitors in the background so Step 2 renders instantly. Skipped when the
+    // server refused for a reason a second AI call would hit too (rate limit, plan).
+    if (!res || res.ok || (res.status !== 429 && res.status !== 402)) {
+      void fetchCompetitors(profile, state.brandName, state.websiteUrl, state.market);
+    } else {
+      // Step 2 then shows why there are no suggestions, with Try again, instead of a dead end.
+      setCompetitorsError(
+        responseError(res.status, data, "We couldn't suggest competitors just now. Try again, or add them yourself.")
+      );
+    }
+    setAnalyzing(false);
   }
 
   const fetchPrompts = useCallback(async () => {
@@ -418,8 +338,8 @@ export default function OnboardingPage() {
           maxPrompts: ONBOARDING_PROMPT_QUOTA,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not suggest prompts");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(responseError(res.status, data, "We couldn't suggest questions. Try again, or add your own."));
 
       let budget = ONBOARDING_PROMPT_QUOTA;
       const topics: WizardTopic[] = (data.topics ?? []).map(
@@ -536,13 +456,13 @@ export default function OnboardingPage() {
           prompts,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 401) {
           redirectToAuth();
           return;
         }
-        throw new Error(data.error ?? "Failed to complete onboarding");
+        throw new Error(responseError(res.status, data, "We couldn't save your setup. Please try again."));
       }
 
       const workspaceSlug = String(data.workspaceSlug ?? "").trim();
@@ -573,24 +493,31 @@ export default function OnboardingPage() {
       // swallowed failure left every new account watching a live feed that
       // would never fill. Not awaited: a scan takes minutes and the summary
       // below is what the user reads while it runs.
+      setScanKickoff("pending");
       void (async () => {
         try {
           const scanRes = await apiFetch("/api/scans/run-now", {
             method: "POST",
             body: JSON.stringify({ workspaceSlug }),
           });
-          if (scanRes.ok) return;
+          if (scanRes.ok) {
+            setScanKickoff("started");
+            return;
+          }
           const scanJson = (await scanRes.json().catch(() => null)) as
-            | { error?: string }
+            | { error?: string; message?: string }
             | null;
+          // `message` is the server's sentence; `error` may be a machine code ("duplicate").
           setScanKickoffError(
-            scanJson?.error ??
+            scanJson?.message ??
               `We couldn't start your first scan (HTTP ${scanRes.status}). Your workspace is saved, press Run now on the dashboard.`
           );
+          setScanKickoff("failed");
         } catch {
           setScanKickoffError(
             "We couldn't start your first scan. Your workspace is saved, press Run now on the dashboard."
           );
+          setScanKickoff("failed");
         }
       })();
 
@@ -611,6 +538,24 @@ export default function OnboardingPage() {
     }
   }
 
+  // Once the first scan has started, give the summary a moment to be read, then open the
+  // dashboard, which adopts the running batch and shows its progress.
+  const dashboardHref = successSummary
+    ? `/app?workspace=${encodeURIComponent(successSummary.workspaceSlug)}&kickoff=1${
+        (state.goals[0] && GOAL_ROUTES[state.goals[0]]) ?? "&section=overview"
+      }`
+    : null;
+  const navigated = useRef(false);
+  useEffect(() => {
+    if (!dashboardHref || scanKickoff !== "started" || navigated.current) return;
+    const timer = window.setTimeout(() => {
+      if (navigated.current) return;
+      navigated.current = true;
+      router.push(dashboardHref);
+    }, AUTO_HANDOFF_MS);
+    return () => window.clearTimeout(timer);
+  }, [dashboardHref, scanKickoff, router]);
+
   if (checking) {
     return (
       <main className={styles.page}>
@@ -626,14 +571,9 @@ export default function OnboardingPage() {
   }
 
   const goToDashboard = () => {
-    if (!successSummary) return;
-    const primaryGoal = state.goals[0];
-    router.push(
-      `/app?workspace=${encodeURIComponent(successSummary.workspaceSlug)}&kickoff=1${
-        (primaryGoal && GOAL_ROUTES[primaryGoal]) ?? "&section=overview"
-      }`
-    );
-    router.refresh();
+    if (!dashboardHref || navigated.current) return;
+    navigated.current = true;
+    router.push(dashboardHref);
   };
 
   if (successSummary) {
@@ -697,13 +637,19 @@ export default function OnboardingPage() {
             <div className={styles.footer}>
               {/* No verification step: the site audit reads public pages
                   without it (lib/net/site-access.ts). */}
-              <span />
+              <span className={styles.note} role="status" aria-live="polite">
+                {scanKickoff === "pending"
+                  ? "Starting your first scan…"
+                  : scanKickoff === "started"
+                    ? "Scan started. Opening your dashboard…"
+                    : ""}
+              </span>
               <button
                 type="button"
                 className={styles.primary}
                 onClick={goToDashboard}
               >
-                Watch my scan live →
+                {scanKickoff === "failed" ? "Go to my dashboard →" : "Watch my scan live →"}
               </button>
             </div>
           </div>
@@ -715,6 +661,7 @@ export default function OnboardingPage() {
   async function signOut() {
     setSigningOut(true);
     try {
+      clearWorkspaceMeCache();
       await apiFetch("/api/auth/logout", { method: "POST" });
       await signOutClient();
     } catch {
@@ -749,12 +696,6 @@ export default function OnboardingPage() {
 
   return (
     <main className={styles.page}>
-      {toastMessage ? (
-        <div className={styles.toast} role="status" aria-live="polite">
-          <OrbitMark size={18} durationSeconds={1.6} />
-          <span>{toastMessage}</span>
-        </div>
-      ) : null}
       <BrandMark thinking={analyzing || competitorsLoading || promptsLoading || saving} />
       <section className={styles.card}>
         <header className={styles.header}>

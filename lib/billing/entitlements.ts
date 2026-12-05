@@ -4,6 +4,7 @@ import { isDryRunReason } from "@/lib/visibility/v3/dry-run";
 import { canRunOnDemand } from "@/lib/visibility/v3/budgets";
 import { nextUtcMonthStart } from "@/lib/visibility/v3/hash";
 import { AUDIT_RUNS_PER_MONTH, BRIEFS_PER_MONTH } from "@/lib/visibility/v3/plans";
+import { recordPayment, stripeInvoicePayment } from "./payments";
 import {
   planForPriceId,
   retrieveSubscription,
@@ -47,7 +48,7 @@ export interface WorkspaceAccess {
   active: boolean;
   accessState: AccessState;
   plan: WorkspacePlan;
-  source: "stripe" | "manual" | "none";
+  source: "stripe" | "razorpay" | "manual" | "none";
   stripeStatus: string | null;
   trialEndsAt: string | null;
   graceEndsAt: string | null;
@@ -61,6 +62,9 @@ export interface WorkspaceAccess {
   /** entitlements.grant_reason starts with "dry-run": the subscription layer does not apply
       to this workspace (founder call 2026-09-29) and it never expires into a paywall. */
   isDryRun: boolean;
+  /** A provider ever confirmed a payment (last_payment_succeeded_at). Distinguishes an abandoned
+      checkout (still on the free trial) from a lapsed subscriber (not). */
+  everPaid: boolean;
 }
 
 /** entitlements.addons is jsonb; anything but a list of non-empty strings reads as no add-ons. */
@@ -146,6 +150,46 @@ export function deriveAccessState(row: {
   return "locked";
 }
 
+/**
+ * True when the workspace's stored entitlement is a DIFFERENT subscription (other provider, or another
+ * subscription id on the same provider) that still grants access. An event for any other
+ * subscription must not overwrite it: a late Stripe retry for an old, lapsed subscription would
+ * otherwise lock a customer now paying through Razorpay, and vice versa. Pure; access is derived
+ * from the row, not read from the cached access_state.
+ */
+export function isForeignActiveSubscription(
+  existing: Record<string, unknown> | null | undefined,
+  provider: "stripe" | "razorpay",
+  subscriptionId: string,
+  now: Date = new Date()
+): boolean {
+  if (!existing) return false;
+  const source = String(existing.source ?? "");
+  const storedId =
+    source === "stripe"
+      ? existing.stripe_subscription_id
+      : source === "razorpay"
+        ? existing.razorpay_subscription_id
+        : null;
+  const sameSubscription = source === provider && (!storedId || String(storedId) === subscriptionId);
+  if (sameSubscription) return false;
+  const state = deriveAccessState(
+    {
+      stripe_status: (existing.stripe_status as string | null) ?? null,
+      cancel_at_period_end: Boolean(existing.cancel_at_period_end),
+      current_period_end: (existing.current_period_end as string | null) ?? null,
+      grace_ends_at: (existing.grace_ends_at as string | null) ?? null,
+      source,
+      trial_ends_at: (existing.trial_ends_at as string | null) ?? null,
+      grant_reason: existing.grant_reason,
+    },
+    now
+  );
+  // A manual pilot or dry-run grant may be replaced by a real subscription.
+  if (source === "manual") return false;
+  return state !== "locked";
+}
+
 function isActive(state: AccessState): boolean {
   return state !== "locked";
 }
@@ -166,6 +210,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     stripeCustomerId: null,
     addons: [],
     isDryRun: false,
+    everPaid: false,
   };
   const supabase = getSupabaseAdmin();
   if (!supabase) return unavailable;
@@ -192,7 +237,10 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     active: isActive(state),
     accessState: state,
     plan: (data.plan === "pro" ? "pro" : "standard") as WorkspacePlan,
-    source: (data.source as "stripe" | "manual") ?? "none",
+    source:
+      data.source === "stripe" || data.source === "razorpay" || data.source === "manual"
+        ? (data.source as "stripe" | "razorpay" | "manual")
+        : "none",
     stripeStatus: data.stripe_status ? String(data.stripe_status) : null,
     trialEndsAt: data.trial_ends_at ? String(data.trial_ends_at) : null,
     graceEndsAt: data.grace_ends_at ? String(data.grace_ends_at) : null,
@@ -203,6 +251,7 @@ export async function getWorkspaceAccess(workspaceId: string): Promise<Workspace
     stripeCustomerId: data.stripe_customer_id ? String(data.stripe_customer_id) : null,
     addons: parseAddons(data.addons),
     isDryRun: isDryRunReason(data.grant_reason),
+    everPaid: Boolean(data.last_payment_succeeded_at),
   };
 }
 
@@ -365,17 +414,23 @@ function subscriptionToRow(sub: StripeSubscription) {
   };
 }
 
-async function writeEntitlement(
+/**
+ * The one writer of the entitlements cache, shared by Stripe and Razorpay. Throws when the write
+ * fails so the webhook answers 500 and the provider retries; a silently dropped write left a paying
+ * customer locked (or a cancelled one active) with nothing to show for it.
+ */
+export async function writeEntitlement(
   workspaceId: string,
   row: Record<string, unknown>
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return;
-  const { data: existing } = await supabase
+  if (!supabase) throw new Error("Entitlement storage unavailable");
+  const { data: existing, error: readError } = await supabase
     .from("entitlements")
-    .select("id, grace_started_at, grace_ends_at")
+    .select("id, grace_started_at, grace_ends_at, last_payment_succeeded_at")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
+  if (readError) throw new Error(`entitlements read failed (${readError.code ?? "error"})`);
 
   const merged: Record<string, unknown> = { ...row };
   const status = String(row.stripe_status ?? "");
@@ -393,6 +448,12 @@ async function writeEntitlement(
     merged.grace_started_at = null;
     merged.grace_ends_at = null;
   }
+  // A subscription that reached "active" has been paid for, even when invoice.paid arrived out of
+  // order or was recovered by a sync: everPaid (and so "not a free-trial workspace") must not hang
+  // on one event. Set once, never cleared.
+  if (status === "active" && !merged.last_payment_succeeded_at && !existing?.last_payment_succeeded_at) {
+    merged.last_payment_succeeded_at = new Date().toISOString();
+  }
 
   const derived = deriveAccessState(
     {
@@ -408,18 +469,18 @@ async function writeEntitlement(
   );
   merged.access_state = derived;
 
-  if (existing) {
-    await supabase.from("entitlements").update(merged).eq("id", existing.id);
-  } else {
-    await supabase.from("entitlements").insert({ workspace_id: workspaceId, ...merged });
-  }
+  const { error: writeError } = existing
+    ? await supabase.from("entitlements").update(merged).eq("id", existing.id)
+    : await supabase.from("entitlements").insert({ workspace_id: workspaceId, ...merged });
+  if (writeError) throw new Error(`entitlements write failed (${writeError.code ?? "error"})`);
 
   // Sync the quota cache so all existing quota code keeps working.
   const plan = String(merged.plan ?? "standard");
-  await supabase
+  const { error: planError } = await supabase
     .from("workspaces")
     .update({ plan: plan === "pro" ? "pro" : "standard" })
     .eq("id", workspaceId);
+  if (planError) throw new Error(`workspace plan write failed (${planError.code ?? "error"})`);
 }
 
 /** Direct reconciliation, the recovery path for any webhook failure. */
@@ -428,13 +489,15 @@ export async function syncStripeSubscription(workspaceId: string): Promise<boole
   if (!supabase) return false;
   const { data } = await supabase
     .from("entitlements")
-    .select("stripe_subscription_id")
+    .select("*")
     .eq("workspace_id", workspaceId)
     .maybeSingle();
   const subscriptionId = data?.stripe_subscription_id
     ? String(data.stripe_subscription_id)
     : null;
   if (!subscriptionId) return false;
+  // A leftover Stripe id must not overwrite a Razorpay subscription that grants access now.
+  if (isForeignActiveSubscription(data as Record<string, unknown>, "stripe", subscriptionId)) return false;
   try {
     const sub = await retrieveSubscription(subscriptionId);
     await writeEntitlement(workspaceId, subscriptionToRow(sub));
@@ -499,7 +562,16 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{
     });
   if (dupeError) {
     if (String(dupeError.code) === "23505") {
-      return { handled: true, status: "skipped_duplicate" };
+      // A delivery whose earlier attempt errored is Stripe's retry: process it again. Only a
+      // completed (processed / skipped_stale) event is a true duplicate.
+      const { data: prior } = await supabase
+        .from("stripe_webhook_events")
+        .select("processing_status")
+        .eq("stripe_event_id", event.id)
+        .maybeSingle();
+      if (prior?.processing_status !== "error") {
+        return { handled: true, status: "skipped_duplicate" };
+      }
     }
     // Table missing pre-migration: continue without idempotency (fail-open).
   }
@@ -514,7 +586,7 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{
     // Ordering guard: ignore events older than the last applied one.
     const { data: existing } = await supabase
       .from("entitlements")
-      .select("last_stripe_event_created_at")
+      .select("*")
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     const lastApplied = existing?.last_stripe_event_created_at
@@ -536,6 +608,14 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{
     if (!subscriptionId) {
       return { handled: false, status: "error", detail: "no subscription on event" };
     }
+    // Another subscription (e.g. Razorpay) currently grants access: record, never overwrite.
+    if (isForeignActiveSubscription(existing as Record<string, unknown> | null, "stripe", subscriptionId)) {
+      await supabase
+        .from("stripe_webhook_events")
+        .update({ processing_status: "skipped_stale", error: "another active subscription holds this workspace" })
+        .eq("stripe_event_id", event.id);
+      return { handled: true, status: "skipped_stale" };
+    }
 
     const sub = await retrieveSubscription(subscriptionId);
     const row = {
@@ -547,6 +627,15 @@ export async function applyStripeEvent(event: StripeEvent): Promise<{
         : {}),
     };
     await writeEntitlement(workspaceId, row);
+    if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+      await recordPayment(stripeInvoicePayment(workspaceId, event, row.plan));
+    }
+    // A retried event that errored before is now done.
+    await supabase
+      .from("stripe_webhook_events")
+      .update({ processing_status: "processed", error: null })
+      .eq("stripe_event_id", event.id)
+      .eq("processing_status", "error");
     return { handled: true, status: "processed" };
   } catch (err) {
     const detail = err instanceof Error ? err.message : "processing error";

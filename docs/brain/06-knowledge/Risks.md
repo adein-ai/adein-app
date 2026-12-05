@@ -1,5 +1,11 @@
 # Risks
 
+## 2026-12-05: the Go visibility service has no paywall
+
+- 🔴 `services/api` `RunNow` (`internal/modules/visibility/workscan/service.go`) runs a paid scan with **no entitlement or free-trial check**. The dashboard calls it instead of `/api/scans/run-now` whenever `NEXT_PUBLIC_VISIBILITY_API_URL` is set (commented out in the local `.env`). Keep it unset in every environment, or add the same gate there, before opening signups.
+- 🟠 Each trial signup costs ~$0.80 in scans (worst ~$3.50 with API fallbacks). Abuse via throwaway accounts is limited only by email verification, the fleet spend guard and the operator pause.
+
+
 ## 2026-10-09: the brief generator writes briefs that contradict their cards
 
 Found by running it on Onlinesurvey.ai's top card. Systemic, so it affects every brand:

@@ -15,6 +15,9 @@ import {
   type BatchProgressPayload,
 } from "@/app/components/dashboard/BatchProgressStrip";
 import { PaywallGate } from "@/app/components/dashboard/PaywallGate";
+import { PlanStatusCard } from "@/app/components/ds/PlanStatusCard";
+import type { FreeScanSummary } from "@/lib/billing/free-scans";
+import { freeScanAllowance } from "@/lib/billing/free-scans-ui";
 import { MentionsPanel } from "@/app/components/dashboard/MentionsPanel";
 import { Icon } from "@/app/components/ds/Icon";
 import { ctaLabels, useRecommendations } from "@/app/components/ds/data";
@@ -72,6 +75,7 @@ import type { DashboardPayload } from "@/lib/types";
 import {
   isDashboardNavId,
 } from "@/lib/launchpad";
+import { clearWorkspaceMeCache, fetchWorkspaceMe } from "@/lib/workspace-me-client";
 import { apiFetch, getApiBase, redirectToAuth, visibilityApiFetch } from "@/lib/auth-client";
 import { signOutClient } from "@/lib/supabase/browser";
 import { OPEN_RUN_STATUSES } from "@/lib/visibility/v3/constants";
@@ -82,6 +86,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 type AppScreen = "launch" | "leaving" | "dash";
 
 /** v3 batch polling: every 4 s, give up after 20 minutes. */
+const LIVE_FEED_MAX_MS = 6 * 60_000;
 const BATCH_POLL_MS = 4_000;
 const BATCH_POLL_MAX_MS = 20 * 60_000;
 
@@ -93,6 +98,8 @@ interface WorkspaceAccessSummary {
   graceEndsAt: string | null;
   enforcementAvailable: boolean;
   isDryRun?: boolean;
+  /** Free trial scans (day 0 + day 7); null when unreadable, absent on an older server. */
+  freeScans?: FreeScanSummary | null;
 }
 
 /** The goal is stored as free text on the brand profile, so an older or
@@ -144,6 +151,19 @@ export default function DashboardPageInner() {
   const [workspaceLabel, setWorkspaceLabel] = useState("Workspace");
   const [brandName, setBrandName] = useState("");
   const [plan, setPlan] = useState("standard");
+  const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
+  // Re-read plan and free-scan state (after a scan starts, settles or is refused). Best effort:
+  // a failed read keeps the last known state rather than inventing one.
+  const refreshAccess = useCallback(async () => {
+    try {
+      const res = await fetchWorkspaceMe({ fresh: true });
+      if (!res.ok) return;
+      const me = res.data as { access?: unknown };
+      if (me?.access && typeof me.access === "object") setWorkspaceAccess(me.access as WorkspaceAccessSummary);
+    } catch {
+      // keep the last known state
+    }
+  }, []);
   // Which pipeline this workspace reads, from /api/workspace/me. The legacy
   // kickoff narration (stages, "2 to 3 minutes") must never run on v3, where a
   // batch has its own progress strip (U25).
@@ -273,7 +293,7 @@ export default function DashboardPageInner() {
     let mounted = true;
     (async () => {
       try {
-        const res = await apiFetch("/api/workspace/me");
+        const res = await fetchWorkspaceMe();
         if (!mounted) return;
         if (res.status === 401) {
           redirectToAuth();
@@ -284,7 +304,8 @@ export default function DashboardPageInner() {
           setLoading(false);
           return;
         }
-        const me = await res.json();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const me = res.data as any;
         if (!me.onboardingCompleted || !me.workspaceSlug) {
           router.replace("/onboarding");
           return;
@@ -388,7 +409,9 @@ export default function DashboardPageInner() {
   useEffect(() => {
     if (!workspaceSlug) return;
     void loadDashboard(workspaceSlug);
-  }, [workspaceSlug, dateRange, platform, topic, period, customRange]);
+  // Engine and topic filters apply on the client (viewData); the request does not carry them, so
+  // changing one must not refetch the same payload.
+  }, [workspaceSlug, dateRange, period, customRange]);
 
   // Adopt an open batch the read model reports (the onboarding first scan is
   // queued before this page ever mounts), unless this tab already saw it end.
@@ -439,6 +462,8 @@ export default function DashboardPageInner() {
       if (refetch) {
         void loadDashboardRef.current(workspaceSlug, { quiet: true });
       }
+      // A settled batch may have used a free scan: the plan card re-reads its counts.
+      void refreshAccess();
     };
     const poll = async () => {
       if (stopped) return;
@@ -479,7 +504,7 @@ export default function DashboardPageInner() {
       window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBatchId, workspaceSlug]);
+  }, [activeBatchId, workspaceSlug, refreshAccess]);
 
   // /api/workspace/me answers first with the legacy key-based list; on v3 the
   // dashboard payload carries the roster (entitlement minus kill switch minus
@@ -515,7 +540,6 @@ export default function DashboardPageInner() {
   const [kickoffHint] = useState(() => searchParams.get("kickoff") === "1");
   const [kickoffTimedOut, setKickoffTimedOut] = useState(false);
   const [workspaceGoal, setWorkspaceGoal] = useState<OnboardingGoal | null>(null);
-  const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessSummary | null>(null);
   const [kickoffStage, setKickoffStage] = useState(0);
   useEffect(() => {
     if (searchParams.get("kickoff") !== "1") return;
@@ -534,6 +558,9 @@ export default function DashboardPageInner() {
     summary: string;
   }
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
+  // The live feed stops for good after LIVE_FEED_MAX_MS: no first scan takes longer, and a hint
+  // with no scan behind it must not keep a 3-second poll running for the life of the tab.
+  const [liveFeedExpired, setLiveFeedExpired] = useState(false);
 
   // The hint is PERMISSION TO POLL, not proof a scan is running — onboarding
   // attaches kickoff=1 to every already-onboarded visitor, so trusting it
@@ -547,7 +574,13 @@ export default function DashboardPageInner() {
     // describe stages that pipeline never runs, so it is gated on the
     // pipeline itself, not only on a batch being visible.
     !activeBatchId &&
-    pipeline !== "v3" &&
+    // Only once /me has said "legacy": while the pipeline was still unknown (null) this polled a
+    // v3 workspace too, and with no data it polled every 3s for as long as the tab stayed open.
+    pipeline === "legacy" &&
+    // The 6-minute expiry ends a hint-only poll. Once a run was started here or live events
+    // arrived, the evidence timer below (kickoffTimedOut) decides instead, so a running first
+    // scan never loses its screen early, and a later Run Now in this tab polls again.
+    (!liveFeedExpired || scanning || liveEvents.length > 0) &&
     (kickoffHint || scanning);
   // …but narrate only on evidence: a run started from this tab, or live
   // events actually arriving from /api/workspace/scan-live.
@@ -570,9 +603,11 @@ export default function DashboardPageInner() {
     };
     void poll();
     const timer = window.setInterval(() => void poll(), 3_000);
+    const expiry = window.setTimeout(() => setLiveFeedExpired(true), LIVE_FEED_MAX_MS);
     return () => {
       stopped = true;
       window.clearInterval(timer);
+      window.clearTimeout(expiry);
     };
   }, [kickoffPolling]);
 
@@ -816,14 +851,22 @@ export default function DashboardPageInner() {
         ]
       : [];
 
-  const freshHint = [onDemandCopy(data?.v3?.onDemand ?? null)?.text, FRESH_CHECK_BLURB].filter(Boolean).join(" ") || null;
+  // Without an active plan the paid monthly quota means nothing: the free-scan state decides what the
+  // Run Now control says and whether it is enabled (G8). The server re-checks on every click.
+  const noActivePlan = Boolean(
+    workspaceAccess && workspaceAccess.enforcementAvailable && !workspaceAccess.active && !workspaceAccess.isDryRun
+  );
+  const runAllowance = noActivePlan
+    ? freeScanAllowance(workspaceAccess?.freeScans ?? null)
+    : onDemandCopy(data?.v3?.onDemand ?? null);
+  const freshHint = [runAllowance?.text, FRESH_CHECK_BLURB].filter(Boolean).join(" ") || null;
   const runMenu: MenuItem[] = [
     {
       id: "fresh",
       label: busy ? (data?.v3 || pipeline === "v3" ? "Run queued" : "Checking…") : FRESH_CHECK_LABEL,
       icon: "refresh",
-      hint: onDemandCopy(data?.v3?.onDemand ?? null)?.exhausted ? onDemandCopy(data?.v3?.onDemand ?? null)?.text : freshHint,
-      disabled: busy || Boolean(onDemandCopy(data?.v3?.onDemand ?? null)?.exhausted),
+      hint: runAllowance?.exhausted ? runAllowance.text : freshHint,
+      disabled: busy || Boolean(runAllowance?.exhausted),
       onSelect: () => void handleRunNow(),
     },
   ];
@@ -892,7 +935,7 @@ export default function DashboardPageInner() {
     if (!workspaceSlug) return;
     // Every entry point (menu, palette, empty states) shares the menu's guard: no run while one is
     // open or the on-demand quota is used up.
-    if (scanning || activeBatchId || onDemandCopy(data?.v3?.onDemand ?? null)?.exhausted) return;
+    if (scanning || activeBatchId || runAllowance?.exhausted) return;
     setScanning(true);
     setScanError(null);
     try {
@@ -922,10 +965,12 @@ export default function DashboardPageInner() {
       if (res.status === 202 && typeof json?.batchId === "string" && json.batchId) {
         batchWorkspace.current = workspaceSlug;
         setActiveBatchId(json.batchId);
+        if (noActivePlan) void refreshAccess();
         // The quota line refreshes with the next dashboard load, which can be
         // 20 minutes away; count the run now so the hint is not stale (U14).
         // Onboarding runs are quota-exempt.
-        if (json.kind !== "onboarding") {
+        // Free scans (unpaid) are not Run Now checks either; the plan card counts those.
+        if (json.kind !== "onboarding" && !noActivePlan) {
           setData((current) =>
             current?.v3
               ? {
@@ -949,11 +994,14 @@ export default function DashboardPageInner() {
     } catch (err) {
       setScanError(err instanceof Error ? err.message : "Failed to run scan");
       setScanning(false);
+      // A refusal can mean the free-scan state moved on (another tab, day 7 passed): re-read it.
+      if (noActivePlan) void refreshAccess();
     }
   }
 
   async function handleLogout() {
     try {
+      clearWorkspaceMeCache();
       await apiFetch("/api/auth/logout", { method: "POST" });
       await signOutClient();
     } finally {
@@ -964,7 +1012,7 @@ export default function DashboardPageInner() {
 
   const launchState: LaunchScreenState =
     appScreen === "launch" ? "launch" : appScreen === "leaving" ? "leaving" : "hidden";
-  const onDemand = onDemandCopy(data?.v3?.onDemand ?? null);
+  const onDemand = runAllowance;
 
   const visibilityBlockOnScreen =
     kickoffWaiting || (activeNav === "insights" && activeTab === "visibility");
@@ -977,6 +1025,10 @@ export default function DashboardPageInner() {
     // Dry-run brands have no subscription layer: no paywall, no trial banner.
     !workspaceAccess.isDryRun &&
     !billingActive;
+  // Locked (free trial or lapsed): a non-blocking plan card on every section instead of the old
+  // full-screen overlay, so the user can read their data and watch the first scan (G2). Grace and
+  // cancel-at-period-end keep their existing banners.
+  const showPlanCard = Boolean(showPaywall && workspaceAccess && !workspaceAccess.active);
 
   const firstScanRunning = (
     <>
@@ -1307,6 +1359,7 @@ export default function DashboardPageInner() {
               collapsed={sideCollapsed}
               onToggleCollapse={toggleSidebar}
               onUpgrade={() => goTo({ hub: "workspace", tab: "billing" })}
+              planStatus={noActivePlan && workspaceAccess ? workspaceAccess : null}
               onProfile={() => goTo({ hub: "profile" })}
               onLogout={handleLogout}
             />
@@ -1322,7 +1375,14 @@ export default function DashboardPageInner() {
                       </button>
                     </div>
                   ) : null}
-                  {showPaywall ? (
+                  {showPlanCard && workspaceAccess ? (
+                    <PlanStatusCard
+                      access={workspaceAccess}
+                      busy={busy}
+                      onUpgrade={() => openHubTab("workspace", "billing")}
+                      onRunFreeScan={() => void handleRunNow()}
+                    />
+                  ) : showPaywall ? (
                     <div className="ds-legacy">
                       <PaywallGate
                         accessState={workspaceAccess!.accessState}

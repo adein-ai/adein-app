@@ -3,6 +3,7 @@
 import { seriesColor } from "@/app/components/ds/charts";
 
 import { apiFetch } from "@/lib/auth-client";
+import { fetchWorkspaceMe } from "@/lib/workspace-me-client";
 import { pasteReadyPassages } from "@/lib/briefs/presentation";
 import { NarratedLine } from "@/app/components/dashboard/NarratedLoading";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
@@ -491,10 +492,9 @@ export function OpportunitiesPanel({ onOpenTasks, dashboard = null, windowDays =
   useEffect(() => {
     void (async () => {
       try {
-        const res = await apiFetch("/api/workspace/me");
+        const res = await fetchWorkspaceMe();
         if (res.ok) {
-          const json = await res.json();
-          const q = Number(json.promptQuota);
+          const q = Number(res.data.promptQuota);
           if (Number.isFinite(q) && q > 0) setTotalPrompts(q);
         }
       } catch {
