@@ -7,6 +7,7 @@ import type {
   PromptPortfolio,
 } from "@/lib/prompt-portfolio";
 import { apiFetch } from "@/lib/auth-client";
+import { fetchWorkspaceMe } from "@/lib/workspace-me-client";
 import { PLAN_GATE_ENABLED } from "@/lib/dashboard-flags";
 import { ENGINE_LABELS } from "@/lib/visibility/v3/constants";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -259,10 +260,9 @@ export function YourPromptsPanel({
     void load();
     void (async () => {
       try {
-        const res = await apiFetch("/api/workspace/me");
+        const res = await fetchWorkspaceMe();
         if (!res.ok) return;
-        const json = await res.json();
-        const quota = Number(json.promptQuota);
+        const quota = Number(res.data.promptQuota);
         if (Number.isFinite(quota) && quota > 0) setPromptQuota(quota);
       } catch {
         // keep default

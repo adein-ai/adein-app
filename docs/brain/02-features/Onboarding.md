@@ -19,6 +19,10 @@ positioning up front. An SME founder doesn't. So the AI fills it in and the user
    entitlement gate) and the failure is surfaced. The `runGeoAudit` fire-and-forget in
    `onboarding/complete` was deleted — it had never once succeeded (fails closed on
    `domain_not_verified`). Goals expanded 5 → 7 (+ "Buyer Questions", "Citation Building").
+   ⚠️ *Corrected 2026-12-05:* between 2026-11-19 and 2026-12-05 the onboarding scan 402'd again for
+   every unpaid workspace (gated on `access.active`) and the dashboard opened behind a full-screen
+   paywall. Now the onboarding scan is free trial scan 1 for every workspace, a day-7 re-check is
+   free scan 2, and the dashboard stays readable. See [[Billing and Entitlements]].
 4. **Optional verify** — "Step 4 of 4 · Optional": real DNS TXT + meta-tag records, always skippable.
 
 **Progressive disclosure:** step 1 shows one question; answering reveals the next

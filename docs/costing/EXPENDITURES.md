@@ -12,6 +12,7 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-16 | 3-step AI wizard rebuild (Peec+Otterly best-of): quota system, 3 suggestion endpoints, persistence, wizard UI | 18–25 h | $0 (in-house) | ~$0.03–0.05 per onboarding (Haiku: profile + competitors; Sonnet: prompts) + first-scan cost (existing pipeline) |
 | 2026-07-16 | Full-flow integration: kickoff-scan fix, dashboard polling, ?mode=signup | 3–4 h | $0 | none |
 | 2026-07-16 | UX improvements: goal question, milestones, success summary, confidence badges, intent-grouped prompts, live scan progress, hero example, theme colors | 4–5 h | $0 | unchanged (confidence fields add negligible tokens) |
+| 2026-12-06 | Onboarding no longer auto-finishes on a degraded brand analysis; shared `/api/workspace/me` read; `scan-live` poll gated and capped; no dashboard refetch on client-side filters | Not measured | $0 | A degraded analysis now goes on to the competitor and prompt suggestions it used to skip: at most ~$0.02–0.04 more for that onboarding, inside the existing ~$0.03–0.05 envelope. Fewer server requests per dashboard visit (DB reads only, no AI). |
 
 **Feature subtotal: 25–34 h build · $0 one-time · ~$0.03–0.05 per onboarding running**
 
@@ -115,7 +116,10 @@ feature's subtotal AND the grand total at the bottom.
 | 2026-07-23 | BillingPanel + PaywallGate + nav + CSS | 3 h | $0 | $0 |
 | 2026-07-23 | Verification (20/20 fixtures) + Stripe setup guide + manual-trial SQL + packaging | 2 h | $0 | $0 |
 
-**Feature subtotal: ~14.5 h build · $0 one-time · Stripe transaction fees only** (live test-mode E2E awaits Stripe account setup, ~15 min)
+| 2026-12-05 | Free trial (2 scans: onboarding + day-7 re-check), read-only dashboard with plan card, onboarding-AI guard | Not measured | $0 | **New COGS per trial signup: 2 scans.** ~$0.40 per scan on Standard engines (2026-11-19 research note) → **~$0.80 per trial user**; ~$1.75 per scan with grounded Claude or API fallbacks → worst case **~$3.50**. Onboarding suggestions unchanged (~$0.03–0.05). No other AI for unpaid workspaces. |
+| 2026-12-05 | Razorpay provider (subscriptions, webhook, cancel), payment ledger, provider-aware sync; migration `20261205120000` (not applied) | Not measured | $0 | Razorpay fees as COGS: ~2% per domestic transaction + GST (approximate, check the Razorpay account's rate card). Ledger storage negligible. |
+
+**Feature subtotal: ~14.5 h build plus unmeasured 2026-12-05 work · $0 one-time · Stripe + Razorpay transaction fees · ~$0.80 per trial signup (2 free scans)** (live test-mode E2E awaits Stripe and Razorpay account setup)
 
 ---
 
@@ -167,7 +171,7 @@ feature's subtotal AND the grand total at the bottom.
 | Recommendation Engine + Scorecards | ~16.5 h | $0 | $0 |
 | Brief Generator + Brand Kit | ~11 h | ~$0.05 | ~$0.35–0.50 / brand / month |
 | AI Insights + GA4 | ~11.5 h | $0 | $0 |
-| Billing + Packaging | ~14.5 h | $0 | Stripe fees (2.9%+30¢ / ~2% India) |
+| Billing + Packaging (+ free trial, Razorpay, ledger 2026-12-05) | ~14.5 h + unmeasured | $0 | Stripe fees (2.9%+30¢ / ~2% India) + Razorpay ~2% + ~$0.80 per trial signup (2 free scans; worst ~$3.50) |
 | Tasks + Visibility Trend ⭐ | ~17 h | $0 | $0 |
 | Prompt Intelligence (Discovery) | ~20.5 h | ~$0.02 | ≈$0.05–0.08 / brand / month |
 | Scan v3 reliability fixes | Not measured | $0 real scans; Codex usage unmeasured | Incremental storage/recovery cost pending measurement |
@@ -178,7 +182,7 @@ feature's subtotal AND the grand total at the bottom.
 | Dry-run schedule, status email, capture/report tools (2026-09-27) | ~3 h | $0 | Resend free tier; GitHub Actions capture ~150 min of the free 2,000/month |
 | Recommendation Quality V2 support (2026-10-08) | Not measured | $0 | $0 recurring; manual public-page fixture fetches only |
 | Recommendation Quality V2 engine + audit (2026-10-09) | Not measured | under ~$0.70 estimated | under ~$0.02/brand/month for cached Haiku classification; brief spend remains inside the existing $2 cap |
-| **TOTAL (historical estimates; excludes unmeasured work and Features 18-25 not listed above)** | **~166–176 h plus unmeasured work** | **under ~$1.67** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + V2 classification under ~$0.02/brand/mo + Stripe fees** |
+| **TOTAL (historical estimates; excludes unmeasured work and Features 18-25 not listed above)** | **~166–176 h plus unmeasured work** | **under ~$1.67** | **~$0.03–0.05/onboarding + ~$0.03/audit + ~$0.35–0.50/brand/mo briefs + V2 classification under ~$0.02/brand/mo + Stripe/Razorpay fees + ~$0.80/trial signup** |
 
 ## Reference — per-brand running economics (from master spec)
 

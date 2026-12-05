@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./styles.module.css";
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup" | "forgot";
 
 /** Signup rejects anything shorter server-side (app/api/auth/signup). */
 const MIN_PASSWORD = 8;
@@ -29,7 +29,7 @@ function messageForStatus(
   serverError?: string
 ): string {
   if (status === 429) {
-    return "Too many attempts. Please try again shortly.";
+    return serverError ?? "Too many attempts. Please try again shortly.";
   }
   if (status === 401) {
     return "That email and password don't match an account.";
@@ -51,16 +51,16 @@ function messageForStatus(
    implies a wider engine sweep. */
 const VALUE_POINTS = [
   {
+    title: "Your first scan is free",
+    body: "Set up your brand and run a full scan before you decide anything.",
+  },
+  {
     title: "Answer-engine visibility",
     body: "See how often assistants name your brand on the questions your buyers actually ask.",
   },
   {
     title: "Position, not just presence",
     body: "Where you land in the answer, who gets named beside you, and which sources they cite.",
-  },
-  {
-    title: "Your first scan is free",
-    body: "Set up your brand and run a full scan before you decide anything.",
   },
 ];
 
@@ -81,8 +81,33 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   // never sees the form flash before the redirect lands.
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    const modeParam = searchParams.get("mode");
+    if (modeParam === "signup" || modeParam === "login") {
+      setMode(modeParam);
+    }
+  }, [searchParams]);
+
+  // Surface errors relayed through query params by /auth/callback (e.g.
+  // ?error=verification_failed or ?error=invalid_verification_link).
+  useEffect(() => {
+    const urlError = searchParams.get("error");
+    if (!urlError) return;
+    const messages: Record<string, string> = {
+      verification_failed:
+        "Email verification failed. The link may have expired — try signing up again.",
+      invalid_verification_link:
+        "The verification link is invalid or was already used. Please sign up again.",
+    };
+    setError(messages[urlError] ?? "Something went wrong. Please try again.");
+    if (urlError === "verification_failed" || urlError === "invalid_verification_link") {
+      setCanResend(true);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let mounted = true;
@@ -91,7 +116,11 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
         const res = await apiFetch("/api/workspace/me");
         if (!mounted) return;
         if (res.ok) {
-          const next = safeNextPath(searchParams.get("next")) ?? "/app";
+          const me = (await res.json().catch(() => ({}))) as {
+            onboardingCompleted?: boolean;
+          };
+          const fallback = me.onboardingCompleted ? "/app" : "/onboarding";
+          const next = safeNextPath(searchParams.get("next")) ?? fallback;
           router.replace(next);
           return; // stay on the gate, the redirect is already in flight
         }
@@ -108,15 +137,80 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   function switchMode(next: Mode) {
     setMode(next);
     setError(null);
-    setErrorStatus(null);
     setNotice(null);
+    setCanResend(false);
+  }
+
+  async function handleResend() {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError("Enter your work email above, then click Resend verification email.");
+      return;
+    }
+    setResending(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/auth/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setError(payload.error ?? "Could not resend verification email.");
+      } else {
+        setNotice(
+          payload.message ??
+            "If an unverified account exists for that email, we sent a fresh verification link."
+        );
+      }
+    } catch {
+      setError("We couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setResending(false);
+    }
   }
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(null);
-    setErrorStatus(null);
     setNotice(null);
+    setCanResend(false);
+
+    if (mode === "forgot") {
+      if (!email.trim()) {
+        setError("Enter your work email to receive a reset link.");
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await apiFetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim() }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          message?: string;
+        };
+        if (!res.ok) {
+          setError(payload.error ?? "Could not send password reset email.");
+        } else {
+          setNotice(
+            payload.message ??
+              "If an account exists for that email, we sent a password reset link."
+          );
+        }
+      } catch {
+        setError("We couldn't reach the server. Check your connection and try again.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (!email.trim() || !password) {
       setError("Email and password are required");
@@ -144,7 +238,6 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
         const payload = (await res
           .json()
           .catch(() => ({}))) as { error?: string };
-        setErrorStatus(res.status);
         setError(messageForStatus(res.status, mode, payload.error));
         setLoading(false);
         return;
@@ -153,6 +246,7 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
       if (mode === "signup") {
         const payload = (await res.json().catch(() => ({}))) as { message?: string };
         setNotice(payload.message ?? "Check your email to verify your account before signing in.");
+        setCanResend(true);
         setPassword("");
         setLoading(false);
         return;
@@ -164,11 +258,15 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
         return;
       }
 
-      const meRes = await apiFetch("/api/workspace/me");
-      if (meRes.ok) {
-        const me = (await meRes.json()) as { onboardingCompleted?: boolean };
-        window.location.assign(me.onboardingCompleted ? "/app" : "/onboarding");
-        return;
+      try {
+        const meRes = await apiFetch("/api/workspace/me");
+        if (meRes.ok) {
+          const me = (await meRes.json()) as { onboardingCompleted?: boolean };
+          window.location.assign(me.onboardingCompleted ? "/app" : "/onboarding");
+          return;
+        }
+      } catch {
+        // Login already succeeded; fall through to /app rather than showing a login failure.
       }
 
       window.location.assign("/app");
@@ -181,6 +279,8 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
   }
 
   const isLogin = mode === "login";
+  const isSignup = mode === "signup";
+  const isForgot = mode === "forgot";
 
   if (checking) {
     return (
@@ -201,24 +301,29 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
     <main className={styles.page}>
       <div className={styles.shell}>
         <aside className={styles.brandPanel}>
-          <div className={styles.brandBar}>
-            <OrbitMark size={34} durationSeconds={9} />
-            <span className={styles.wordmark}>
-              Adein
-            </span>
+          <div className={styles.brandTop}>
+            <div className={styles.brandBar}>
+              <span className={styles.brandMarkRing}>
+                <OrbitMark size={30} durationSeconds={9} />
+              </span>
+              <span className={styles.wordmark}>Adein</span>
+            </div>
+
+            <h2 className={styles.pitch}>
+              Know how AI answers describe your brand.
+            </h2>
+            <p className={styles.pitchSub}>
+              Buyers ask an assistant before they ask you. Adein tracks what
+              comes back.
+            </p>
           </div>
 
-          <h2 className={styles.pitch}>
-            Know how AI answers describe your brand.
-          </h2>
-          <p className={styles.pitchSub}>
-            Buyers ask an assistant before they ask you. Adein tracks what
-            comes back.
-          </p>
-
           <ul className={styles.valueList}>
-            {VALUE_POINTS.map((point) => (
-              <li key={point.title}>
+            {VALUE_POINTS.map((point, idx) => (
+              <li key={point.title} className={styles.valueItem}>
+                <span className={styles.valueIndex} aria-hidden="true">
+                  0{idx + 1}
+                </span>
                 <div>
                   <b>{point.title}</b>
                   <span>{point.body}</span>
@@ -228,16 +333,17 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
           </ul>
 
           {engines.length > 0 && (
-            <p className={styles.engineNote}>
-              Engines wired today:{" "}
-              {engines.map((name, index) => (
-                <span key={name}>
-                  {index > 0 && (index === engines.length - 1 ? " and " : ", ")}
-                  <b>{name}</b>
-                </span>
-              ))}
-              .
-            </p>
+            <div className={styles.engineNote}>
+              <span className={styles.engineLabel}>Engines wired today</span>
+              <div className={styles.enginePills}>
+                {engines.map((name) => (
+                  <span key={name} className={styles.enginePill}>
+                    <span className={styles.engineDot} aria-hidden="true" />
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
         </aside>
 
@@ -261,9 +367,9 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
             <button
               type="button"
               className={
-                isLogin ? styles.tab : `${styles.tab} ${styles.tabActive}`
+                isSignup ? `${styles.tab} ${styles.tabActive}` : styles.tab
               }
-              aria-pressed={!isLogin}
+              aria-pressed={isSignup}
               onClick={() => switchMode("signup")}
               disabled={loading}
             >
@@ -272,11 +378,19 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
           </div>
 
           <header className={styles.header}>
-            <h1>{isLogin ? "Welcome back" : "Create your workspace"}</h1>
+            <h1>
+              {isForgot
+                ? "Reset your password"
+                : isLogin
+                  ? "Welcome back"
+                  : "Create your workspace"}
+            </h1>
             <p>
-              {isLogin
-                ? "Log in to pick up where your last scan left off."
-                : "Two minutes to set up, and your first scan is on us."}
+              {isForgot
+                ? "Enter your work email and we'll send a recovery link."
+                : isLogin
+                  ? "Log in to pick up where your last scan left off."
+                  : "Two minutes to set up, and your first scan is on us."}
             </p>
           </header>
 
@@ -295,71 +409,72 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
               />
             </div>
 
-            <div className={styles.field}>
-              <label htmlFor="auth-password">Password</label>
-              {/* The wrapper is a div, not a label: it holds the reveal
-                  button, and a button inside a label steals its click. */}
-              <div className={styles.passwordWrap}>
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={isLogin ? "current-password" : "new-password"}
-                  placeholder={isLogin ? "Your password" : "At least 8 characters"}
-                  required
-                  minLength={isLogin ? undefined : MIN_PASSWORD}
-                  aria-describedby={isLogin ? undefined : "auth-password-hint"}
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  className={styles.reveal}
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-pressed={showPassword}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  disabled={loading}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-              {isLogin ? null : (
-                <p className={styles.hint} id="auth-password-hint">
-                  Use at least {MIN_PASSWORD} characters.
-                </p>
-              )}
-            </div>
-
-            {error ? (
-              <p className={styles.error} role="alert">
-                <span>{error}</span>
-                {errorStatus === 409 ? (
+            {isForgot ? null : (
+              <div className={styles.field}>
+                <div className={styles.labelRow}>
+                  <label htmlFor="auth-password">Password</label>
+                  {isLogin ? (
+                    <button
+                      type="button"
+                      className={styles.forgotBtn}
+                      onClick={() => switchMode("forgot")}
+                      disabled={loading}
+                    >
+                      Forgot password?
+                    </button>
+                  ) : null}
+                </div>
+                {/* The wrapper is a div, not a label: it holds the reveal
+                    button, and a button inside a label steals its click. */}
+                <div className={styles.passwordWrap}>
+                  <input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={isLogin ? "current-password" : "new-password"}
+                    placeholder={isLogin ? "Your password" : "At least 8 characters"}
+                    required
+                    minLength={isLogin ? undefined : MIN_PASSWORD}
+                    aria-describedby={isLogin ? undefined : "auth-password-hint"}
+                    disabled={loading}
+                  />
                   <button
                     type="button"
-                    className={styles.errorAction}
-                    onClick={() => switchMode("login")}
+                    className={styles.reveal}
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    disabled={loading}
                   >
-                    Log in instead
+                    {showPassword ? "Hide" : "Show"}
                   </button>
-                ) : null}
-              </p>
-            ) : null}
-
-            {notice ? (
-              <p className={styles.notice} role="status">{notice}</p>
-            ) : null}
+                </div>
+                {isLogin ? null : (
+                  <p className={styles.hint} id="auth-password-hint">
+                    Use at least {MIN_PASSWORD} characters.
+                  </p>
+                )}
+              </div>
+            )}
 
             <button type="submit" className={styles.primary} disabled={loading}>
               {loading
                 ? "Please wait…"
-                : isLogin
-                  ? "Log in"
-                  : "Create account"}
+                : isForgot
+                  ? "Send reset link"
+                  : isLogin
+                    ? "Log in"
+                    : "Create account"}
             </button>
           </form>
 
           <p className={styles.switchNote}>
-            {isLogin ? "New to Adein?" : "Already have an account?"}
+            {isForgot
+              ? "Remembered your password?"
+              : isLogin
+                ? "New to Adein?"
+                : "Already have an account?"}
             <button
               type="button"
               className={styles.switchBtn}
@@ -369,6 +484,38 @@ export default function AuthForm({ engines = [] }: { engines?: string[] }) {
               {isLogin ? "Create an account" : "Log in"}
             </button>
           </p>
+
+          {error ? (
+            <div className={`${styles.error} ${styles.feedbackBelow}`} role="alert">
+              <span>{error}</span>
+              {canResend ? (
+                <button
+                  type="button"
+                  className={styles.errorAction}
+                  onClick={() => void handleResend()}
+                  disabled={resending || loading}
+                >
+                  {resending ? "Sending…" : "Resend verification email"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {notice ? (
+            <div className={`${styles.notice} ${styles.feedbackBelow}`} role="status">
+              <span>{notice}</span>
+              {canResend && isSignup ? (
+                <button
+                  type="button"
+                  className={styles.noticeAction}
+                  onClick={() => void handleResend()}
+                  disabled={resending || loading}
+                >
+                  {resending ? "Sending…" : "Resend verification email"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

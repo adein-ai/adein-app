@@ -1,3 +1,4 @@
+import { resolveAuthRedirectOrigin } from "@/lib/auth-origin";
 import { getRequestUser } from "@/lib/auth-server";
 import { requireBillingAdmin } from "@/lib/billing/authz";
 import { getWorkspaceAccess } from "@/lib/billing/entitlements";
@@ -32,7 +33,10 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
-    const url = await createPortalSession(access.stripeCustomerId);
+    const url = await createPortalSession(
+      access.stripeCustomerId,
+      resolveAuthRedirectOrigin(request)
+    );
     return NextResponse.json({ url });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Portal unavailable";

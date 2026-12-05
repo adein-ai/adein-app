@@ -10,8 +10,25 @@ import { useCallback, useEffect, useState } from "react";
    never compare Standard with Pro) and reads the real limits instead of the stale PLAN_CARDS
    feature-list copy (S.1.5, S.5.1). */
 
+type Provider = "stripe" | "razorpay";
+
+interface PaymentRow {
+  provider: Provider;
+  status: "succeeded" | "failed" | "pending" | "refunded";
+  amountMinor: number | null;
+  currency: string | null;
+  plan: "standard" | "pro" | null;
+  paidAt: string | null;
+  createdAt: string;
+  failureReason: string | null;
+}
+
 interface BillingPayload {
   configured: boolean;
+  /** Absent on an older server: treat as Stripe only. */
+  providers?: { stripe: boolean; razorpay: boolean };
+  /** Null when the ledger can't be read (billing migration not applied yet). */
+  payments?: PaymentRow[] | null;
   isBillingAdmin: boolean;
   access: {
     active: boolean;
@@ -46,6 +63,18 @@ const PRICES: Record<"standard" | "pro", { usd: string; inr: string }> = {
   standard: { usd: "$29", inr: "≈₹2,400" },
   pro: { usd: "$59", inr: "≈₹4,900" },
 };
+
+const PROVIDER_LABEL: Record<Provider, string> = { stripe: "Card · Stripe", razorpay: "UPI & cards · Razorpay" };
+
+/** Minor units → "₹2,400.00" / "$29.00"; "—" when the amount or currency is unknown (never 0). */
+function money(amountMinor: number | null, currency: string | null): string {
+  if (amountMinor === null || !currency) return "—";
+  try {
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(amountMinor / 100);
+  } catch {
+    return `${(amountMinor / 100).toFixed(2)} ${currency}`;
+  }
+}
 
 function shortDate(iso: string): string {
   const t = Date.parse(iso);
@@ -102,11 +131,12 @@ export function BillingPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmTimedOut, setConfirmTimedOut] = useState(false);
+  const [provider, setProvider] = useState<Provider | null>(null);
 
   const load = useCallback(async (sync = false) => {
     try {
       const res = await apiFetch(`/api/workspace/billing${sync ? "?sync=1" : ""}`);
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? "Billing unavailable");
       setData(json as BillingPayload);
       setError(null);
@@ -148,8 +178,11 @@ export function BillingPanel() {
     setBusy(plan);
     setError(null);
     try {
-      const res = await apiFetch("/api/billing/checkout", { method: "POST", body: JSON.stringify({ plan }) });
-      const json = await res.json();
+      const res = await apiFetch("/api/billing/checkout", {
+        method: "POST",
+        body: JSON.stringify({ plan, provider: chosenProvider }),
+      });
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? "Checkout could not be created");
       window.location.href = json.url;
     } catch (err) {
@@ -163,7 +196,7 @@ export function BillingPanel() {
     setError(null);
     try {
       const res = await apiFetch("/api/billing/portal", { method: "POST" });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? "Portal unavailable");
       window.location.href = json.url;
     } catch (err) {
@@ -171,6 +204,27 @@ export function BillingPanel() {
       setBusy(null);
     }
   }
+
+  async function cancelRazorpay() {
+    if (!window.confirm("Cancel at the end of this billing period? Your access continues until then.")) return;
+    setBusy("cancel");
+    setError(null);
+    try {
+      const res = await apiFetch("/api/billing/cancel", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Cancellation failed");
+      await load(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cancellation failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Which providers can take a payment right now; an older server reports Stripe only.
+  const providers: Record<Provider, boolean> = data?.providers ?? { stripe: Boolean(data?.configured), razorpay: false };
+  const available = (Object.keys(providers) as Provider[]).filter((key) => providers[key]);
+  const chosenProvider: Provider = provider && providers[provider] ? provider : available[0] ?? "stripe";
 
   if (loading) {
     return (
@@ -259,6 +313,15 @@ export function BillingPanel() {
                   <button type="button" className="st-btn" onClick={() => void load(true)}>Sync billing</button>
                   <button type="button" className="st-btn-p" disabled={busy === "portal"} onClick={() => void openPortal()}>Manage in Stripe</button>
                 </div>
+              ) : data.isBillingAdmin && access.source === "razorpay" ? (
+                <div className="st-pacts">
+                  <button type="button" className="st-btn" onClick={() => void load(true)}>Sync billing</button>
+                  {access.active && !access.cancelAtPeriodEnd ? (
+                    <button type="button" className="st-btn" disabled={busy === "cancel"} onClick={() => void cancelRazorpay()}>
+                      {busy === "cancel" ? "Cancelling…" : "Cancel subscription"}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </div>
@@ -318,16 +381,35 @@ export function BillingPanel() {
                   <td>Contact us</td>
                 </tr>
               ))}
+              {locked && available.length > 1 ? (
+                <tr>
+                  <td>Pay with</td>
+                  <td colSpan={3}>
+                    <div className="st-seg" style={{ marginTop: 0 }} role="group" aria-label="Payment method">
+                      {available.map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={chosenProvider === key}
+                          onClick={() => setProvider(key)}
+                        >
+                          {PROVIDER_LABEL[key]}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ) : null}
               {locked ? (
                 <tr>
                   <td />
                   <td>
-                    <button type="button" className="st-btn-p" disabled={busy !== null || !data.configured || !data.isBillingAdmin} onClick={() => void startCheckout("standard")}>
+                    <button type="button" className="st-btn-p" disabled={busy !== null || !providers[chosenProvider] || !data.isBillingAdmin} onClick={() => void startCheckout("standard")}>
                       {busy === "standard" ? "Opening…" : "Subscribe"}
                     </button>
                   </td>
                   <td>
-                    <button type="button" className="st-btn-p" disabled={busy !== null || !data.configured || !data.isBillingAdmin} onClick={() => void startCheckout("pro")}>
+                    <button type="button" className="st-btn-p" disabled={busy !== null || !providers[chosenProvider] || !data.isBillingAdmin} onClick={() => void startCheckout("pro")}>
                       {busy === "pro" ? "Opening…" : "Subscribe"}
                     </button>
                   </td>
@@ -343,7 +425,46 @@ export function BillingPanel() {
           Prices in India billing are approximate, converted at checkout.
           {!data.configured ? " Plan changes open once billing is configured." : ""}
           {!data.isBillingAdmin ? " Ask a workspace owner to manage billing." : ""}
+          {locked && chosenProvider === "razorpay" && providers.razorpay
+            ? " After paying on Razorpay, come back here; your plan activates once Razorpay confirms."
+            : ""}
         </p>
+      </section>
+
+      <section className="rd-s" aria-label="Payments">
+        <div className="rd-sh"><div><h2>Payments</h2></div></div>
+        <div className="rd-cd st-plantbl">
+          {data.payments === null || data.payments === undefined ? (
+            <p className="rd-note" style={{ padding: 16 }}>Payment history unavailable.</p>
+          ) : data.payments.length === 0 ? (
+            <p className="rd-note" style={{ padding: 16 }}>No payments yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Plan</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: "right" }}>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.payments.map((payment, index) => (
+                  <tr key={`${payment.createdAt}-${index}`}>
+                    <td>{shortDate(payment.paidAt ?? payment.createdAt) || "—"}</td>
+                    <td>{payment.plan === "pro" ? "Pro" : payment.plan === "standard" ? "Standard" : "—"}</td>
+                    <td>{payment.provider === "razorpay" ? "Razorpay" : "Stripe"}</td>
+                    <td title={payment.failureReason ?? undefined}>
+                      {payment.status === "succeeded" ? "Paid" : payment.status === "failed" ? "Failed" : payment.status === "refunded" ? "Refunded" : "Pending"}
+                    </td>
+                    <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{money(payment.amountMinor, payment.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </section>
     </>
   );

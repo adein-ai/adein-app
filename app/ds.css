@@ -1503,3 +1503,40 @@ button.ds-ranked-row { cursor: pointer; }
 .ds-legacy .st-add[aria-disabled="true"] span { color: var(--text-3); }
 .ds-legacy .st-add-tip { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: max-content; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: var(--surface-menu); border: 1px solid var(--border); box-shadow: var(--shadow-menu); font-size: var(--fs-small); color: var(--text-2); opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
 .ds-legacy .st-add-wrap:hover .st-add-tip, .ds-legacy .st-add-wrap:focus-within .st-add-tip { opacity: 1; }
+
+/* ═══ Plan status: free trial / subscription card (G2) ═════ */
+.ds-plan { padding: 20px 24px; }
+.ds-plan__body { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.ds-plan__titles { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; }
+.ds-plan__eyebrow { font-size: var(--fs-overline); line-height: var(--lh-overline); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); }
+.ds-plan__title { margin: 0; font-size: var(--fs-card-title); line-height: var(--lh-card-title); font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ds-plan__sub { margin: 0; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--text-3); }
+.ds-plan__steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; flex: 0 1 auto; }
+.ds-plan__step { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ds-plan__dot {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--fs-small); font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-2); background: var(--surface-control); border: 1px solid var(--border);
+}
+.ds-plan__step.is-available .ds-plan__dot,
+.ds-plan__step.is-running .ds-plan__dot { color: var(--teal); background: var(--teal-tint); border-color: var(--teal-ring); }
+.ds-plan__step.is-done .ds-plan__dot { color: var(--teal-ink); background: var(--teal); border-color: var(--teal); }
+.ds-plan__step.is-running .ds-plan__dot { animation: ds-plan-pulse 1.6s var(--ease-out) infinite; }
+.ds-plan__step-text { display: flex; flex-direction: column; min-width: 0; }
+.ds-plan__step-name { font-size: var(--fs-small); line-height: var(--lh-small); font-weight: 500; color: var(--text-1); white-space: nowrap; }
+.ds-plan__step-state { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-3); white-space: nowrap; }
+.ds-plan__step.is-available .ds-plan__step-state { color: var(--teal); }
+.ds-plan__rail { width: 32px; height: 1px; background: var(--border-strong); flex: none; }
+.ds-plan__actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.ds-plan__cta { gap: 6px; }
+@keyframes ds-plan-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--teal-glow); } 50% { box-shadow: 0 0 0 6px var(--teal-glow); } }
+@media (prefers-reduced-motion: reduce) { .ds-plan__step.is-running .ds-plan__dot { animation: none; } }
+@media (max-width: 720px) { .ds-plan__actions { margin-left: 0; } .ds-plan__rail { width: 16px; } }
+
+.ds-plan-mini { height: auto; min-height: 36px; padding: 6px 10px; }
+.ds-plan-mini__text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.ds-plan-mini__name { line-height: var(--lh-small); }
+.ds-plan-mini__meter { display: flex; gap: 4px; }
+.ds-plan-mini__pip { width: 18px; height: 3px; border-radius: 2px; background: var(--track); }
+.ds-plan-mini__pip.is-used { background: var(--teal); }

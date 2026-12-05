@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanStatusMini, type PlanStatusAccess } from "./PlanStatusCard";
 import { Icon, type IconName } from "@/app/components/ds/Icon";
 import { OrbitMark } from "@/app/components/OrbitMark";
 import {
@@ -123,6 +124,7 @@ export function AppSidebar({
   onUpgrade,
   onProfile,
   onLogout,
+  planStatus = null,
 }: {
   hub: string;
   tab: string;
@@ -137,6 +139,8 @@ export function AppSidebar({
   onUpgrade: () => void;
   onProfile: () => void;
   onLogout: () => void;
+  /** Free trial / inactive subscription: replaces "Upgrade plan" with the trial status. Null when the plan is active. */
+  planStatus?: PlanStatusAccess | null;
 }) {
   const { open: wsOpen, setOpen: wsSetOpen, wrap: wsWrap, trigger: wsTrigger, id: wsId, close: wsClose } = useMenuState();
   const brand = brandName.trim() || "Your brand";
@@ -214,7 +218,9 @@ export function AppSidebar({
 
       <div className="ds-nav-foot">
         {item(NAV_SETTINGS)}
-        {plan !== "pro" ? (
+        {planStatus ? (
+          <PlanStatusMini access={planStatus} collapsed={collapsed} onUpgrade={onUpgrade} />
+        ) : plan !== "pro" ? (
           <button type="button" className="ds-nav-item" onClick={onUpgrade} title={collapsed ? "Upgrade plan" : undefined} aria-label={collapsed ? "Upgrade plan" : undefined}>
             <Icon name="upgrade" />
             <span className="ds-nav-item__label">Upgrade plan</span>

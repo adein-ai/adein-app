@@ -1,7 +1,8 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { suggestBrandProfile } from "@/lib/onboarding-suggestions";
 import { NextResponse } from "next/server";
-import { rateLimitSharedStrict } from "@/lib/rate-limit";
+import { onboardingAiRefusal } from "@/lib/billing/onboarding-guard";
+import { rateLimitShared } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 const HOUR_MS = 60 * 60 * 1000;
@@ -29,16 +30,23 @@ export async function POST(request: Request) {
     if (brandName.length > 200 || websiteUrl.length > 2_048) {
       return NextResponse.json({ error: "Input is too long" }, { status: 400 });
     }
-    if (!(await rateLimitSharedStrict(`onboarding:brand:${user.id}`, 10, HOUR_MS)) ||
-        !(await rateLimitSharedStrict("onboarding:brand:global", 200, HOUR_MS))) {
+    const refusal = await onboardingAiRefusal(user.id);
+    if (refusal) {
+      return NextResponse.json(refusal, { status: 402 });
+    }
+    if (!(await rateLimitShared(`onboarding:brand:${user.id}`, 10, HOUR_MS)) ||
+        !(await rateLimitShared("onboarding:brand:global", 200, HOUR_MS))) {
       return NextResponse.json({ error: "Suggestion limit reached. Try again later." }, { status: 429 });
     }
 
     const profile = await suggestBrandProfile(brandName, websiteUrl);
     return NextResponse.json(profile);
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to analyze brand";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Fixed sentence for the client: a raw exception can carry provider or request details.
+    console.error(JSON.stringify({ event: "suggest_brand_profile_error", name: err instanceof Error ? err.name : "Error" }));
+    return NextResponse.json(
+      { error: "analyze_failed", message: "Our AI couldn't analyze your site just now." },
+      { status: 500 }
+    );
   }
 }

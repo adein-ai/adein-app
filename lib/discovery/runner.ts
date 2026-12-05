@@ -1,4 +1,5 @@
 import { embedTexts } from "@/lib/llm/embeddings";
+import { getWorkspaceAccess } from "@/lib/billing/entitlements";
 import { getWorkspacePlan } from "@/lib/plan";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { loadWorkspaceContext } from "@/lib/workspace-data";
@@ -691,6 +692,10 @@ export async function runScheduledDiscovery(now: Date = new Date()): Promise<num
       for (const ws of workspaces ?? []) {
         const workspaceId = String(ws.id);
         if (!weeklyDiscoveryDue(workspaceId, now)) continue;
+        // Weekly discovery is paid AI: unpaid (free-trial or lapsed) workspaces get only the
+        // onboarding run above. Unreadable access skips the run (fail closed).
+        const access = await getWorkspaceAccess(workspaceId);
+        if (!access.active && !access.isDryRun) continue;
         const { data: existing } = await supabase
           .from("prompt_discovery_runs")
           .select("id")

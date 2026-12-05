@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { resolveAppOriginFromEnv } from "@/lib/auth-origin";
 
 // Raw-fetch Stripe client (no SDK). Stripe is the source of truth —
 // nothing here grants access; it only talks to Stripe.
@@ -99,10 +100,12 @@ export async function createCheckoutSession(input: {
   workspaceId: string;
   customerId: string;
   plan: "standard" | "pro";
+  appOrigin?: string;
 }): Promise<string> {
   const priceId = priceIdForPlan(input.plan);
   if (!priceId) throw new Error(`No Stripe price configured for ${input.plan}`);
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+  const appUrl = resolveAppOriginFromEnv() ?? input.appOrigin;
+  if (!appUrl) throw new Error("App URL is not configured (set NEXT_PUBLIC_APP_URL)");
   const session = await stripeRequest<{ url: string }>("POST", "/checkout/sessions", {
     mode: "subscription",
     customer: input.customerId,
@@ -110,19 +113,23 @@ export async function createCheckoutSession(input: {
     "line_items[0][price]": priceId,
     "line_items[0][quantity]": "1",
     allow_promotion_codes: "true",
-    success_url: `${appUrl}/app?section=billing&checkout=success`,
-    cancel_url: `${appUrl}/app?section=billing&checkout=cancelled`,
+    success_url: `${appUrl}/app?section=workspace&tab=billing&checkout=success`,
+    cancel_url: `${appUrl}/app?section=workspace&tab=billing&checkout=cancelled`,
     "subscription_data[metadata][workspace_id]": input.workspaceId,
   });
   return session.url;
 }
 
-export async function createPortalSession(customerId: string): Promise<string> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+export async function createPortalSession(
+  customerId: string,
+  appOrigin?: string
+): Promise<string> {
+  const appUrl = resolveAppOriginFromEnv() ?? appOrigin;
+  if (!appUrl) throw new Error("App URL is not configured (set NEXT_PUBLIC_APP_URL)");
   const session = await stripeRequest<{ url: string }>(
     "POST",
     "/billing_portal/sessions",
-    { customer: customerId, return_url: `${appUrl}/app?section=billing&portal=return` }
+    { customer: customerId, return_url: `${appUrl}/app?section=workspace&tab=billing&portal=return` }
   );
   return session.url;
 }

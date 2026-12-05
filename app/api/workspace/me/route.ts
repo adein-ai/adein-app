@@ -1,4 +1,5 @@
 import { getWorkspaceAccess } from "@/lib/billing/entitlements";
+import { getFreeScanSummary, type FreeScanSummary } from "@/lib/billing/free-scans";
 import { getUserPrimaryWorkspace } from "@/lib/onboarding";
 import { getRequestUser } from "@/lib/auth-server";
 import { promptQuotaForPlan } from "@/lib/plan";
@@ -20,14 +21,29 @@ async function getBrandName(workspaceId: string): Promise<string> {
 
 async function getWorkspaceAccessSummary(workspaceId: string) {
   const access = await getWorkspaceAccess(workspaceId);
+  // Free trial scans (day 0 + day 7). Null when the run state can't be read: the dashboard then
+  // shows no free-scan count rather than a made-up one; the run-now route re-checks on the server.
+  let freeScans: FreeScanSummary | null = null;
+  try {
+    freeScans = await getFreeScanSummary(workspaceId, access, {
+      supabase: getSupabaseAdmin(),
+      now: () => new Date(),
+    });
+  } catch {
+    freeScans = null;
+  }
   return {
     active: access.active,
     accessState: access.accessState,
     source: access.source,
+    plan: access.plan,
     trialEndsAt: access.trialEndsAt,
     graceEndsAt: access.graceEndsAt,
+    currentPeriodEnd: access.currentPeriodEnd,
+    cancelAtPeriodEnd: access.cancelAtPeriodEnd,
     enforcementAvailable: access.enforcementAvailable,
     isDryRun: access.isDryRun,
+    freeScans,
   };
 }
 
@@ -61,6 +77,7 @@ export async function GET(request: Request) {
       }
     })(),
     goal: workspace.goal,
+    goals: workspace.goals,
     brandName: await getBrandName(workspace.workspaceId),
     access: await getWorkspaceAccessSummary(workspace.workspaceId),
   });

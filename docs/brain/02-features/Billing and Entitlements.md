@@ -3,10 +3,17 @@
 Stripe checkout + customer portal + hardened webhooks → an entitlements cache →
 **capability-gated enforcement across the whole app**.
 
+## Free trial and Razorpay (2026-12-05)
+
+- **Free trial:** a workspace with no entitlement history gets two free scans: the onboarding scan and a day-7 re-check (`lib/billing/free-scans.ts`). Everything else stays behind `requireEntitlement`. After the trial the dashboard is read-only with `PlanStatusCard` on each section (the locked full-screen overlay is retired). See [[Decision Log]] 2026-12-05.
+- **Razorpay** (`lib/billing/razorpay.ts`, `razorpay-entitlements.ts`): hosted subscription links, signed webhook at `/api/billing/razorpay/webhook`, status mapped onto the same access rule (`pending` → grace, `halted` → locked, `cancelled` → until period end). Cancel via `/api/billing/cancel`. Env names: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_STANDARD`, `RAZORPAY_PLAN_PRO`.
+- **Payment ledger** `billing_payments` (Stripe invoices + Razorpay payments) and `billing_webhook_events`; migration `20261205120000_billing_providers_payments.sql` — **written, not applied** as of 2026-12-05.
+- Entitlement writes now throw (webhook → 500 → provider retries); errored Stripe events are reprocessed; Stripe return URLs fixed.
+
 ## The core rule
 
-> **Stripe is the source of truth. Only verified webhooks or `syncStripeSubscription` ever
-> write access.**
+> **The payment provider (Stripe or Razorpay) is the source of truth. Only verified webhooks or a
+> provider re-fetch (`syncStripeSubscription`, `syncRazorpaySubscription`) ever write access.**
 
 Nothing else may grant or revoke entitlement — not the client, not a success-page redirect.
 Checkout completion is treated as a *sync signal only*: it always re-fetches the subscription.

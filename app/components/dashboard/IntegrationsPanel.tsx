@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/auth-client";
+import { fetchWorkspaceMe } from "@/lib/workspace-me-client";
 import { isPlatformConnected } from "@/lib/dashboard-ui";
 import type { V3EngineTile } from "@/lib/types";
 import { ENGINE_IDS, ENGINE_LABELS, type EngineId } from "@/lib/visibility/v3/constants";
@@ -90,12 +91,12 @@ export function IntegrationsPanel({ roster = null }: IntegrationsPanelProps) {
     void loadGa();
     void (async () => {
       try {
-        const res = await apiFetch("/api/workspace/me");
+        const res = await fetchWorkspaceMe();
         if (!res.ok) {
           setLoadError(true);
           return;
         }
-        const json = await res.json();
+        const json = res.data;
         if (Array.isArray(json.activePlatforms)) {
           setActiveEngines(json.activePlatforms.map((x: unknown) => String(x)));
         }

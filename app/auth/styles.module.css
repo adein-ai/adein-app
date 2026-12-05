@@ -17,9 +17,14 @@
   padding: 40px 24px;
   background:
     radial-gradient(
-      880px 520px at 18% -12%,
-      color-mix(in srgb, var(--accent) 13%, transparent),
-      transparent 68%
+      920px 540px at 14% -10%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      720px 460px at 90% 108%,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 64%
     ),
     var(--bg);
   color: var(--ink-700);
@@ -29,14 +34,31 @@
 /* ── Shell ──────────────────────────────────────────────────── */
 .shell {
   width: 100%;
-  max-width: 940px;
+  max-width: 980px;
   display: grid;
-  grid-template-columns: 1.02fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   background: var(--ink-50);
   border: 1px solid var(--ink-200);
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
-  box-shadow: var(--card-shadow);
+  box-shadow:
+    var(--card-shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--ink-900) 6%, transparent);
+  animation: riseIn 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.singleShell {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  padding: 38px 36px 32px;
+  background: var(--ink-50);
+  border: 1px solid var(--ink-200);
+  border-radius: 24px;
+  box-shadow:
+    var(--card-shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--ink-900) 6%, transparent);
   animation: riseIn 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -44,30 +66,48 @@
 .brandPanel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 38px 34px;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 44px 40px;
   border-right: 1px solid var(--ink-200);
   background:
     linear-gradient(
       158deg,
-      color-mix(in srgb, var(--accent) 11%, transparent),
-      transparent 60%
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 58%
     ),
     var(--ink-100);
+}
+
+.brandTop {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .brandBar {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   color: var(--accent);
 }
 
+.brandMarkRing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--ink-50));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--ink-200));
+}
+
 .wordmark {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--ink-900);
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
 }
 
 .wordmark em {
@@ -76,18 +116,18 @@
 }
 
 .pitch {
-  margin: 0;
-  font-size: 26px;
-  line-height: 1.22;
+  margin: 4px 0 0;
+  font-size: 28px;
+  line-height: 1.2;
   font-weight: 700;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.7px;
   color: var(--ink-900);
 }
 
 .pitchSub {
-  margin: -8px 0 0;
-  font-size: 13.5px;
-  line-height: 1.55;
+  margin: -4px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--ink-500);
 }
 
@@ -97,25 +137,33 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.valueList li {
-  display: grid;
-  grid-template-columns: 8px 1fr;
   gap: 12px;
-  align-items: start;
 }
 
-/* A quiet accent dot instead of an icon — the icon sheet isn't loaded here. */
-.valueList li::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+.valueItem {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink-50) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink-200) 80%, transparent);
+}
+
+.valueIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-on-soft);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 .valueList b {
@@ -123,7 +171,7 @@
   font-size: 13.5px;
   font-weight: 650;
   color: var(--ink-900);
-  margin-bottom: 2px;
+  margin-bottom: 3px;
 }
 
 .valueList span {
@@ -132,26 +180,57 @@
   color: var(--ink-500);
 }
 
-/* Only ChatGPT and Claude are wired — say so rather than let the reader
-   assume the whole engine list ran. */
+/* Only wired engines are listed — never claim an engine that isn't active. */
 .engineNote {
   margin: auto 0 0;
   padding-top: 18px;
   border-top: 1px solid var(--ink-200);
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.engineLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--ink-400);
 }
 
-.engineNote b {
-  color: var(--ink-500);
+.enginePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.enginePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 600;
+  color: var(--ink-700);
+  background: var(--ink-50);
+  border: 1px solid var(--ink-200);
+}
+
+.engineDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pos);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pos) 60%, transparent);
 }
 
 /* ── Form column ────────────────────────────────────────────── */
 .formPanel {
   display: flex;
   flex-direction: column;
-  padding: 34px 34px 30px;
+  justify-content: center;
+  padding: 42px 40px 36px;
   background: var(--ink-50);
 }
 
@@ -161,7 +240,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--ink-100);
   border: 1px solid var(--ink-200);
 }
@@ -171,11 +250,11 @@
   background: transparent;
   color: var(--ink-500);
   border-radius: 9px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
-  transition: background 180ms ease, color 180ms ease;
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .tab:hover:not(:disabled) {
@@ -186,7 +265,9 @@
 .tabActive:hover {
   background: var(--ink-50);
   color: var(--ink-900);
-  box-shadow: 0 0 0 1px var(--ink-200) inset;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--bg) 40%, transparent),
+    0 0 0 1px var(--ink-200) inset;
 }
 
 .tab:focus-visible {
@@ -200,28 +281,29 @@
 }
 
 .header {
-  margin: 24px 0 20px;
+  margin: 26px 0 22px;
 }
 
 .header h1 {
   margin: 0;
-  font-size: 23px;
-  line-height: 1.25;
+  font-size: 25px;
+  line-height: 1.22;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.55px;
   color: var(--ink-900);
 }
 
 .header p {
-  margin: 7px 0 0;
-  font-size: 13px;
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--ink-500);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .field {
@@ -230,10 +312,44 @@
   gap: 7px;
 }
 
-.field > label {
+.field > label,
+.labelRow label {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-500);
+  color: var(--ink-700);
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.forgotBtn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--accent-on-soft);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.forgotBtn:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forgotBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.forgotBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .field input {
@@ -242,9 +358,13 @@
   border-radius: 11px;
   padding: 12px 14px;
   font-size: 14px;
-  background: var(--ink-50);
+  background: color-mix(in srgb, var(--bg) 45%, var(--ink-50));
   color: var(--ink-900);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.field input:hover:not(:disabled):not(:focus) {
+  border-color: var(--ink-400);
 }
 
 .field input::placeholder {
@@ -253,6 +373,7 @@
 
 .field input:focus {
   outline: none;
+  background: var(--ink-50);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -299,32 +420,66 @@
   color: var(--ink-400);
 }
 
-/* ── Error ──────────────────────────────────────────────────── */
+/* ── Error & Notice ─────────────────────────────────────────── */
 .error {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  padding: 11px 13px;
+  padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--neg) 38%, transparent);
   border-radius: 11px;
   background: var(--neg-bg);
-  color: var(--neg);
-  font-size: 13px;
-  line-height: 1.45;
+  color: var(--neg-on-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
   animation: reveal 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
-  border: 1px solid rgba(19, 138, 126, 0.35);
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--pos) 40%, transparent);
+  border-radius: 11px;
   padding: 12px 14px;
-  background: rgba(19, 138, 126, 0.1);
-  color: var(--auth-text, #163c37);
-  font-size: 14px;
-  line-height: 1.45;
+  background: var(--pos-bg);
+  color: var(--ink-900);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  animation: reveal 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.noticeAction {
+  border: 1px solid color-mix(in srgb, var(--pos) 45%, transparent);
+  background: transparent;
+  color: var(--ink-900);
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+
+.noticeAction:hover:not(:disabled) {
+  border-color: var(--pos);
+}
+
+.noticeAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.noticeAction:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.feedbackBelow {
+  margin-top: 14px;
 }
 
 .errorAction {
@@ -546,6 +701,16 @@
 
 .page .reveal {
   font-size: 12px;
+  font-weight: 650;
+}
+
+.page .forgotBtn {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.page .noticeAction {
+  font-size: 12.5px;
   font-weight: 650;
 }
 

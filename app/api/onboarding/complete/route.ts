@@ -1,6 +1,7 @@
 import { getRequestUser } from "@/lib/auth-server";
 import { queueOnboardingRun, runQueuedDiscoveryForWorkspace } from "@/lib/discovery/runner";
-import { persistOnboarding } from "@/lib/onboarding";
+import { getWorkspaceAccess } from "@/lib/billing/entitlements";
+import { getUserPrimaryWorkspace, persistOnboarding } from "@/lib/onboarding";
 import type { OnboardingInput } from "@/lib/types";
 import { after, NextResponse } from "next/server";
 
@@ -14,7 +15,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // After setup, re-saving onboarding rewrites the brand, competitors and prompts; for an unpaid
+    // workspace that would get around the add_prompt gate and change what the free day-7 scan
+    // measures. Paid (and dry-run) workspaces keep the old behaviour. Unreadable access refuses.
+    const existing = await getUserPrimaryWorkspace(user.id);
+    if (existing?.onboardingCompleted) {
+      const access = await getWorkspaceAccess(existing.workspaceId);
+      if (!access.active && !access.isDryRun) {
+        return NextResponse.json(
+          {
+            error: "subscription_required",
+            message: "Your setup is already saved. Changing it after setup needs a subscription.",
+            upgradeUrl: "/app?section=workspace&tab=billing",
+          },
+          { status: 402 }
+        );
+      }
+    }
+
     const body = (await request.json()) as Partial<OnboardingInput>;
+
+    const goals = Array.isArray(body.goals)
+      ? body.goals.map((item) => String(item ?? "").trim()).filter(Boolean)
+      : undefined;
+    const goal =
+      (goals && goals.length > 0 ? goals.join(", ") : "") ||
+      String(body.goal ?? "").trim() ||
+      undefined;
 
     const payload: OnboardingInput = {
       workspaceName: String(body.workspaceName ?? "").trim(),
@@ -22,7 +49,8 @@ export async function POST(request: Request) {
       websiteUrl: String(body.websiteUrl ?? "").trim(),
       primaryIndustry: String(body.primaryIndustry ?? "").trim(),
       subdomainUrl: String(body.subdomainUrl ?? "").trim() || undefined,
-      goal: String(body.goal ?? "").trim() || undefined,
+      goal,
+      goals,
       market: String(body.market ?? "").trim() || undefined,
       marketCode: String(body.marketCode ?? "").trim() || undefined,
       language: String(body.language ?? "").trim() || undefined,

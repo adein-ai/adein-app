@@ -101,6 +101,7 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
   onboardingCompleted: boolean;
   plan: string;
   goal: string | null;
+  goals: string[];
 } | null> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -137,14 +138,21 @@ export async function getUserPrimaryWorkspace(userId: string): Promise<{
       .eq("workspace_id", workspaceId)
       .maybeSingle(),
   ]);
-  const metadata = (brandProfile?.metadata ?? {}) as { goal?: unknown };
+  const metadata = (brandProfile?.metadata ?? {}) as { goal?: unknown; goals?: unknown };
+  const goal = typeof metadata.goal === "string" && metadata.goal ? metadata.goal : null;
+  const goals = Array.isArray(metadata.goals)
+    ? metadata.goals.map((item) => String(item ?? "").trim()).filter(Boolean)
+    : goal
+      ? goal.split(",").map((item) => item.trim()).filter(Boolean)
+      : [];
 
   return {
     workspaceId,
     workspaceSlug: row.slug as string,
     onboardingCompleted: Boolean(onboarding?.completed_at),
     plan: String(row.plan ?? "standard"),
-    goal: typeof metadata.goal === "string" && metadata.goal ? metadata.goal : null,
+    goal,
+    goals,
   };
 }
 
@@ -285,91 +293,6 @@ export async function persistOnboarding(
   // hosts or cloud metadata (stored SSRF).
   const websiteUrl = await normalizeAndValidateWebsite(input.websiteUrl);
 
-  const workspaceRow = await resolveWorkspaceForUser(
-    supabase,
-    userId,
-    workspaceName
-  );
-  const workspaceId = workspaceRow.id;
-
-  const { error: memberError } = await supabase
-    .from("workspace_members")
-    .upsert(
-      {
-        workspace_id: workspaceId,
-        user_id: userId,
-        role: "owner",
-      },
-      { onConflict: "workspace_id,user_id" }
-    );
-  if (memberError) {
-    throw new Error("Failed to assign workspace membership");
-  }
-
-  // SECURITY: this route can be re-submitted for an existing workspace, so it
-  // is a write path for website_url like any other. Re-pointing the profile at
-  // a different host must drop the ownership proof, or a verified workspace
-  // could be aimed at a third party's site and audited immediately below.
-  const { data: priorBrand } = await supabase
-    .from("brand_profiles")
-    .select("website_url")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-  const priorHost = domainOf(String(priorBrand?.website_url ?? ""));
-  const nextHost = domainOf(websiteUrl);
-  const verificationReset =
-    priorHost && nextHost && priorHost !== nextHost
-      ? {
-          domain_verified_at: null,
-          domain_verification_method: null,
-          domain_verified_host: null,
-        }
-      : {};
-
-  const { error: brandError } = await supabase.from("brand_profiles").upsert(
-    {
-      workspace_id: workspaceId,
-      ...verificationReset,
-      brand_name: brandName,
-      website_url: websiteUrl,
-      primary_industry: primaryIndustry,
-      subdomain_url: input.subdomainUrl?.trim() || null,
-      description: input.description?.trim() || null,
-      brand_aliases: filterGenericAliases(uniqByLower(input.brandAliases ?? []), brandName),
-      include_subdomains: input.includeSubdomains !== false,
-      domain_variations: uniqByLower(input.domainVariations ?? []),
-      metadata: {
-        ...(input.goal ? { goal: input.goal } : {}),
-        // Market lives in metadata (jsonb), no migration needed, readable by
-        // suggestions and future market-aware sampling.
-        ...(input.market ? { market: input.market } : {}),
-      },
-      // Seed the Brand Kit's product context from the onboarding description.
-      brand_kit: input.description?.trim()
-        ? { products: input.description.trim() }
-        : {},
-    },
-    { onConflict: "workspace_id" }
-  );
-
-  if (brandError) {
-    throw new Error("Failed to save brand profile");
-  }
-
-  // v3 targeting columns live outside the upsert above so a database without
-  // the v3 migration still completes onboarding (metadata.market keeps the
-  // free-text value either way).
-  const marketCode = resolveMarketCode(input.marketCode ?? input.market);
-  const language = resolveLanguageCode(input.language);
-  try {
-    await supabase
-      .from("brand_profiles")
-      .update({ market: marketCode, language })
-      .eq("workspace_id", workspaceId);
-  } catch {
-    // pre-migration: columns absent
-  }
-
   const socials = sanitizeSocials(input.socials);
   const competitors = sanitizeCompetitors(input.competitors);
   const prompts = sanitizePrompts(input.prompts);
@@ -378,12 +301,24 @@ export async function persistOnboarding(
     throw new Error("At least one prompt is required");
   }
 
-  const { data: workspacePlanRow } = await supabase
-    .from("workspaces")
-    .select("plan")
-    .eq("id", workspaceId)
+  // Read-only lookup of existing owner workspace + plan so validation and
+  // transactional RPC execute before any DB writes occur.
+  const { data: existingMembership } = await supabase
+    .from("workspace_members")
+    .select("workspace_id, workspaces(id, slug, plan)")
+    .eq("user_id", userId)
+    .eq("role", "owner")
+    .order("created_at", { ascending: true })
+    .limit(1)
     .maybeSingle();
-  const planKey = String(workspacePlanRow?.plan ?? DEFAULT_PLAN);
+  const existingOwned = existingMembership?.workspaces as
+    | { id: string; slug: string; plan?: string }
+    | { id: string; slug: string; plan?: string }[]
+    | null;
+  const existingWorkspace = Array.isArray(existingOwned) ? existingOwned[0] : existingOwned;
+  const existingWorkspaceId = existingWorkspace?.id ? String(existingWorkspace.id) : null;
+
+  const planKey = String(existingWorkspace?.plan ?? DEFAULT_PLAN);
   const plan: WorkspacePlan = planKey === "pro" ? "pro" : "standard";
   const quota = promptQuotaForPlan(planKey);
   if (prompts.length > quota) {
@@ -406,6 +341,162 @@ export async function persistOnboarding(
     throw new Error(mixError);
   }
 
+  const safeCompetitors = await Promise.all(
+    competitors.map(async (item) => ({
+      companyName: item.companyName,
+      websiteUrl: (await isSafePublicUrl(item.websiteUrl)) ? item.websiteUrl : "",
+    }))
+  );
+
+  const topicNames: string[] = [];
+  for (const prompt of prompts) {
+    if (!topicNames.includes(prompt.topic)) {
+      topicNames.push(prompt.topic);
+    }
+  }
+
+  let priorHost = "";
+  if (existingWorkspaceId) {
+    const { data: priorBrand } = await supabase
+      .from("brand_profiles")
+      .select("website_url")
+      .eq("workspace_id", existingWorkspaceId)
+      .maybeSingle();
+    priorHost = domainOf(String(priorBrand?.website_url ?? ""));
+  }
+  const nextHost = domainOf(websiteUrl);
+  const resetVerification = Boolean(priorHost && nextHost && priorHost !== nextHost);
+
+  const marketCode = resolveMarketCode(input.marketCode ?? input.market);
+  const language = resolveLanguageCode(input.language);
+  const sanitizedAliases = filterGenericAliases(uniqByLower(input.brandAliases ?? []), brandName);
+  const normalizedVariations = uniqByLower(input.domainVariations ?? []);
+  const profileMetadata = {
+    ...(input.goal ? { goal: input.goal } : {}),
+    ...(input.goals?.length ? { goals: input.goals } : {}),
+    ...(input.market ? { market: input.market } : {}),
+  };
+  const brandKit = input.description?.trim() ? { products: input.description.trim() } : {};
+  const onboardingPayload = {
+    has_socials: socials.length > 0,
+    competitor_count: competitors.length,
+    prompt_count: prompts.length,
+    topic_count: topicNames.length,
+    goal: input.goal ?? null,
+    goals: input.goals ?? null,
+  };
+
+  // Prefer the transactional Postgres RPC when the migration is applied; fall
+  // back cleanly to sequential writes on pre-migration databases (PGRST202).
+  const { data: rpcRows, error: rpcError } = await supabase.rpc("persist_onboarding_tx", {
+    p_user_id: userId,
+    p_workspace_id: existingWorkspaceId,
+    p_workspace_name: workspaceName,
+    p_workspace_slug: existingWorkspace?.slug ? String(existingWorkspace.slug) : slugify(workspaceName),
+    p_reset_verification: resetVerification,
+    p_brand_name: brandName,
+    p_website_url: websiteUrl,
+    p_primary_industry: primaryIndustry,
+    p_subdomain_url: input.subdomainUrl?.trim() || null,
+    p_description: input.description?.trim() || null,
+    p_brand_aliases: sanitizedAliases,
+    p_include_subdomains: input.includeSubdomains !== false,
+    p_domain_variations: normalizedVariations,
+    p_metadata: profileMetadata,
+    p_brand_kit: brandKit,
+    p_market: marketCode,
+    p_language: language,
+    p_socials: socials,
+    p_competitors: safeCompetitors,
+    p_topics: topicNames,
+    p_prompts: prompts.map((prompt, index) => ({
+      topic: prompt.topic,
+      text: prompt.text,
+      is_branded: brandedFlags[index],
+    })),
+    p_onboarding_payload: onboardingPayload,
+  });
+
+  if (!rpcError && Array.isArray(rpcRows) && rpcRows[0]?.workspace_id) {
+    try {
+      await applyDryRunAllowlistGrant(supabase, String(rpcRows[0].workspace_id), userId);
+    } catch (err) {
+      console.error("dry-run allowlist grant failed", err instanceof Error ? err.message : "unknown");
+    }
+    return {
+      workspaceId: String(rpcRows[0].workspace_id),
+      workspaceSlug: String(rpcRows[0].workspace_slug ?? existingWorkspace?.slug ?? slugify(workspaceName)),
+    };
+  }
+
+  const rpcMissing =
+    rpcError?.code === "PGRST202" ||
+    rpcError?.code === "42883" ||
+    /persist_onboarding_tx/i.test(rpcError?.message ?? "");
+  if (rpcError && !rpcMissing) {
+    throw new Error(rpcError.message || "Failed to save onboarding");
+  }
+
+  const workspaceRow = await resolveWorkspaceForUser(
+    supabase,
+    userId,
+    workspaceName
+  );
+  const workspaceId = workspaceRow.id;
+
+  const { error: memberError } = await supabase
+    .from("workspace_members")
+    .upsert(
+      {
+        workspace_id: workspaceId,
+        user_id: userId,
+        role: "owner",
+      },
+      { onConflict: "workspace_id,user_id" }
+    );
+  if (memberError) {
+    throw new Error("Failed to assign workspace membership");
+  }
+
+  const verificationReset = resetVerification
+    ? {
+        domain_verified_at: null,
+        domain_verification_method: null,
+        domain_verified_host: null,
+      }
+    : {};
+
+  const { error: brandError } = await supabase.from("brand_profiles").upsert(
+    {
+      workspace_id: workspaceId,
+      ...verificationReset,
+      brand_name: brandName,
+      website_url: websiteUrl,
+      primary_industry: primaryIndustry,
+      subdomain_url: input.subdomainUrl?.trim() || null,
+      description: input.description?.trim() || null,
+      brand_aliases: sanitizedAliases,
+      include_subdomains: input.includeSubdomains !== false,
+      domain_variations: normalizedVariations,
+      metadata: profileMetadata,
+      brand_kit: brandKit,
+    },
+    { onConflict: "workspace_id" }
+  );
+
+  if (brandError) {
+    throw new Error("Failed to save brand profile");
+  }
+
+  try {
+    await supabase
+      .from("brand_profiles")
+      .update({ market: marketCode, language })
+      .eq("workspace_id", workspaceId);
+  } catch {
+    // pre-migration: columns absent
+  }
+
   await supabase.from("social_profiles").delete().eq("workspace_id", workspaceId);
   if (socials.length > 0) {
     const { error } = await supabase.from("social_profiles").insert(
@@ -419,30 +510,19 @@ export async function persistOnboarding(
   }
 
   await supabase.from("competitors").delete().eq("workspace_id", workspaceId);
-  if (competitors.length > 0) {
-    // Competitor sites are crawled on demand, so their URLs get the same SSRF
-    // validation. An unsafe URL drops the site, not the competitor, the row
-    // is still useful for mention tracking.
-    const safeCompetitors = await Promise.all(
-      competitors.map(async (item) => ({
+  if (safeCompetitors.length > 0) {
+    const { error } = await supabase.from("competitors").insert(
+      safeCompetitors.map((item) => ({
         workspace_id: workspaceId,
         company_name: item.companyName,
-        website_url: (await isSafePublicUrl(item.websiteUrl)) ? item.websiteUrl : "",
+        website_url: item.websiteUrl,
       }))
     );
-    const { error } = await supabase.from("competitors").insert(safeCompetitors);
     if (error) throw new Error("Failed to save competitors");
   }
 
   await supabase.from("kb_prompts").delete().eq("workspace_id", workspaceId);
   await supabase.from("kb_nodes").delete().eq("workspace_id", workspaceId);
-
-  const topicNames: string[] = [];
-  for (const prompt of prompts) {
-    if (!topicNames.includes(prompt.topic)) {
-      topicNames.push(prompt.topic);
-    }
-  }
 
   const { data: kbNodes, error: kbNodeError } = await supabase
     .from("kb_nodes")
@@ -499,6 +579,7 @@ export async function persistOnboarding(
           prompt_count: prompts.length,
           topic_count: topicNames.length,
           goal: input.goal ?? null,
+          goals: input.goals ?? null,
         },
       },
       { onConflict: "workspace_id" }

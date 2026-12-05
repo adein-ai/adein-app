@@ -1,3 +1,5 @@
+import type { SalesChannel } from "@/lib/sales-channels";
+
 export const ONBOARDING_PROMPT_QUOTA = 25;
 
 export const STORAGE_KEY = "adein.onboarding.v1";
@@ -69,26 +71,28 @@ export interface WizardState {
   step: 1 | 2 | 3;
   brandName: string;
   websiteUrl: string;
-  goal: OnboardingGoal | null;
+  goals: OnboardingGoal[];
   market: OnboardingMarket | null;
   profile: WizardProfile | null;
   competitors: WizardCompetitor[];
   dismissedCompetitors: string[];
   competitorsLoaded: boolean;
   topics: WizardTopic[] | null;
+  salesChannels: SalesChannel[];
 }
 
 export const INITIAL_WIZARD_STATE: WizardState = {
   step: 1,
   brandName: "",
   websiteUrl: "",
-  goal: null,
+  goals: [],
   market: null,
   profile: null,
   competitors: [],
   dismissedCompetitors: [],
   competitorsLoaded: false,
   topics: null,
+  salesChannels: [],
 };
 
 export function loadWizardState(): WizardState | null {
@@ -96,9 +100,15 @@ export function loadWizardState(): WizardState | null {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as WizardState;
+    const parsed = JSON.parse(raw) as WizardState & { goal?: OnboardingGoal | null };
     if (!parsed || typeof parsed !== "object" || !parsed.step) return null;
-    return { ...INITIAL_WIZARD_STATE, ...parsed };
+    const goals = Array.isArray(parsed.goals)
+      ? parsed.goals
+      : parsed.goal
+        ? [parsed.goal]
+        : [];
+    const salesChannels = Array.isArray(parsed.salesChannels) ? parsed.salesChannels : [];
+    return { ...INITIAL_WIZARD_STATE, ...parsed, goals, salesChannels };
   } catch {
     return null;
   }

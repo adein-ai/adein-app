@@ -11,6 +11,8 @@ import {
   OPEN_RUN_STATUSES,
   SCORE_VERSION_V3,
   STALE_LOCK_MINUTES,
+  TRIAL_RECHECK_AFTER_DAYS,
+  TRIAL_RECHECK_RUN_KEY_PREFIX,
   type CollectionMethod,
   type EngineId,
   type RunKind,
@@ -425,6 +427,53 @@ export async function onboardingState(workspaceId: string, deps: PipelineDeps): 
     completed,
     inFlight: rows.some((r) => (OPEN_RUN_STATUSES as readonly string[]).includes(r.status)),
     attempts: batches.size,
+  };
+}
+
+export interface TrialRecheckState extends OnboardingState {
+  /** created_at of the first onboarding batch (day 0 of the free trial); null before any first scan. */
+  firstScanAt: string | null;
+  /** firstScanAt + TRIAL_RECHECK_AFTER_DAYS; null while there is no day 0. */
+  availableAt: string | null;
+}
+
+/**
+ * The day-7 free re-check, read from visibility_runs alone (no migration): day 0 is the first onboarding
+ * batch ever created, so re-saving onboarding can never move the date earlier. Same retry rule as the
+ * onboarding scan: a delivered or in-flight re-check blocks another; a failed one can be retried until
+ * MAX_RUN_ATTEMPTS batches exist. Storage errors throw so callers fail closed.
+ */
+export async function trialRecheckState(workspaceId: string, deps: PipelineDeps): Promise<TrialRecheckState> {
+  const supabase = requireDb(deps);
+  const { data: first, error: firstError } = await supabase
+    .from("visibility_runs")
+    .select("created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("kind", "onboarding")
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (firstError) throw new StorageWriteError("visibility_runs", firstError.code);
+  const firstScanAt = first && first.length > 0 ? String((first[0] as { created_at: string }).created_at) : null;
+  const availableAt = firstScanAt
+    ? new Date(Date.parse(firstScanAt) + TRIAL_RECHECK_AFTER_DAYS * 86_400_000).toISOString()
+    : null;
+
+  const rows = await fetchAllByIdKeyset<{ id: string; batch_id: string; status: string }>(() =>
+    supabase
+      .from("visibility_runs")
+      .select("id, batch_id, status")
+      .eq("workspace_id", workspaceId)
+      .eq("kind", "on_demand")
+      .like("run_key", `${TRIAL_RECHECK_RUN_KEY_PREFIX}:%`)
+  );
+  const open = OPEN_RUN_STATUSES as readonly string[];
+  const completed = await hasUsableAnswers(rows.filter((r) => !open.includes(r.status)).map((r) => r.id), deps);
+  return {
+    firstScanAt,
+    availableAt,
+    completed,
+    inFlight: rows.some((r) => open.includes(r.status)),
+    attempts: new Set(rows.map((r) => String(r.batch_id))).size,
   };
 }
 

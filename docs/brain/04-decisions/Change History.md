@@ -1,5 +1,42 @@
 # Change History
 
+## 2026-12-06: scans unblocked locally, onboarding shows all 3 steps, duplicate API calls removed
+
+- **Scans never ran.** Both live workspaces had 0 `visibility_runs`: `VISIBILITY_V3_ENABLED=false` (set twice in the local `.env`) and neither workspace in `VISIBILITY_V3_WORKSPACES`, so every Run Now answered 503 `scan_pipeline_disabled` (the legacy path is deleted). Local `.env` now has one `VISIBILITY_V3_ENABLED=true`. A read-only precheck of the run-now guards on the live workspace passed (kind onboarding, 3 engines, 6 prompts, spend guard open, not paused). **Every deployed environment that should scan needs the same flag.**
+- **Onboarding skipped steps 2 and 3.** Any failed or `fallback` brand analysis (AI timeout, the 10/hour rate limit, unreadable JSON) called `completeAndRedirectToDashboard`, which saved generic starter prompts and jumped to the dashboard after step 1. Removed: a degraded analysis now fills an editable best-guess profile with a note, competitors prefetch in the background, and nothing is saved until step 3. After "Start My AI Visibility Scan" the summary shows "Starting your first scan…", then opens the dashboard 4 s after the scan request is accepted (it stays with the error if the scan could not start).
+- **Duplicate API calls.** `/api/workspace/me` (which recomputes access + free-scan state) was fetched by the dashboard and three panels on mount: now one shared request with a 15 s cache (`lib/workspace-me-client.ts`; `fresh: true` after a scan). The legacy `scan-live` poll ran every 3 s forever when `kickoff=1` and no data, including on v3 while the pipeline was still unknown: now only on a known legacy pipeline and capped at 6 minutes. `/api/dashboard` no longer refetches on engine/topic filter changes (client-side filters).
+
+## 2026-12-05: free trial (2 scans), read-only dashboard, Razorpay + payment ledger
+
+- **Free trial.** An unpaid workspace gets two free scans: the onboarding scan (day 0) and a re-check of the same brand, prompts and engines on day 7 after the first onboarding batch. `app/api/scans/run-now/route.ts` no longer 402s the onboarding scan; the day-7 scan is `kind = on_demand` under run key `trial-recheck:v3:a<N>` (retryable up to 3 batches), excluded from the paid Run Now quota (`lib/visibility/v3/budgets.ts`). Logic: `lib/billing/free-scans.ts` (+ tests). `/api/workspace/me` returns `access.freeScans`. Only workspaces with no entitlement history qualify (lapsed subscribers do not).
+- **Read-only dashboard.** The full-screen `PaywallGate` overlay for `locked` is replaced by `PlanStatusCard` on every section plus `PlanStatusMini` in the sidebar; Run Now copy and enablement come from the free-scan state for unpaid users. Grace and cancel banners unchanged.
+- **No AI outside the two scans.** `suggest-brand-profile/competitors/prompts` return 402 for an unpaid workspace that already finished onboarding (`lib/billing/onboarding-guard.ts`). Discovery re-queue was already idempotent (unique run key), unchanged.
+- **Onboarding errors.** Non-JSON responses no longer surface as "Unexpected token <"; the scan-kickoff error shows the server sentence, not a machine code.
+- **Payments.** Razorpay subscriptions next to Stripe (`lib/billing/razorpay*.ts`, `/api/billing/razorpay/webhook`, `/api/billing/cancel`, checkout `provider`), payment ledger (`lib/billing/payments.ts`), provider-aware Sync, Billing page "Pay with" switch and Payments table. Entitlement writes now throw on failure; errored Stripe events are reprocessed on retry; Stripe return URLs fixed to `section=workspace&tab=billing` (were a non-existent section).
+- **Migration written, not applied:** `20261205120000_billing_providers_payments.sql` (additive). Gap list and progress: Claude doc "Adein — Onboarding, Free Scans & Payments: Gaps and Progress".
+- Checked: `tsc`, `npm test` (673 + new), `next build`. Not yet: live Stripe/Razorpay test-mode E2E, two-theme screenshots.
+
+
+## 2026-12-03: Signup/onboarding P0 issue tracking & state fixes (`ISS-05`, `ISS-06`, `ISS-07`) (via Codex)
+
+- Documented all 3 signup/onboarding stages, DB/AI calls, completed fixes (`FIX-01`–`FIX-09`), and open P0/P1/P2 gaps in `docs/issues-p0/SIGNUP_FLOW_ISSUES.md`.
+- `ISS-05`: Moved `salesChannels` into `WizardState` (`app/onboarding/state.ts`, `app/onboarding/page.tsx`) so Step 3 channel selections survive browser refresh.
+- `ISS-06`: Updated `getUserPrimaryWorkspace()` (`lib/onboarding.ts`) and `GET /api/workspace/me` to return `goals: string[]` alongside `goal`.
+- `ISS-07`: Scoped the Step-1 `"Try again"` retry UI in `app/onboarding/steps/BrandStep.tsx` to `!profile` so an unlocked fallback profile does not show a contradictory Step-1 blocker.
+- `ISS-03`: Added `token_hash` (`verifyOtp`) support in `app/auth/callback/route.ts`, added `POST /api/auth/resend`, and wired a **Resend verification email** button in `app/auth/AuthForm.tsx`.
+- `ISS-04`: Added `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `app/auth/reset-password/page.tsx`, `proxy.ts` bypass for `/auth/reset-password`, and **Forgot password?** mode in `AuthForm.tsx`.
+- `ISS-02`: Added transactional `persist_onboarding_tx` SQL migration (`supabase/migrations/20261203120000_persist_onboarding_tx.sql`) and wired `lib/onboarding.ts` to call it RPC-first with pre-migration fallback.
+- Added `scripts/db-migrate.mjs` (+ `db:migrate` / `db:migrate:status` npm scripts and unit tests in `scripts/db-migrate.test.mjs`) to check and apply `supabase/migrations/*.sql` via Supabase Management API (`SUPABASE_ACCESS_TOKEN`) or `SUPABASE_DB_URL` (`npx supabase db push`).
+
+## 2026-11-28: Auth flow audit, callback error handling & dead Redux cleanup (via Codex)
+
+- Audited the end-to-end signup, login, session management, logout, and onboarding flows.
+- Confirmed session management works via httpOnly chunked cookies (`lib/auth-session.ts`), `proxy.ts` middleware, and `getRequestUser()` (`lib/auth-server.ts`) without Redux.
+- Removed dead, unmounted Redux code (`lib/store/index.ts`, `lib/store/authSlice.ts`, `lib/store/themeSlice.ts`, and `app/providers.tsx`), which had zero imports anywhere in the app. Theme state continues to be managed by `app/components/dashboard/ThemeProvider.tsx`.
+- Fixed `app/auth/AuthForm.tsx` to read and display `?error=` query parameters (`verification_failed`, `invalid_verification_link`) relayed by `/auth/callback`, and removed the unreachable `409` status branch.
+- Added `resolveAuthRedirectOrigin()` (`lib/auth-origin.ts`) and wired it into `app/api/auth/signup/route.ts` and `app/auth/callback/route.ts` so email verification redirects distinguish local dev (request origin) from production (`NEXT_PUBLIC_APP_URL` / Vercel / forwarded host, ignoring localhost).
+- Verified `npx tsc --noEmit`, `npm test` (649/649), and `npm run build` (60/60 routes) all pass.
+
 ## 2026-11-21: Zerply competitor teardown
 
 - Read-only teardown of Zerply (zerply.ai) on the founder's Pro trial for Posterized (India): 27 screenshots, frame log, API and route map, and the workflow logic read from their public source maps. Saved in `ClerAEO/docs/Competitive Intelligence/Zerply/` (outside this repo); their source code was not copied anywhere.

@@ -1,5 +1,5 @@
 import { readAccessTokenFromCookies } from "@/lib/auth-session";
-import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
+import { getSupabasePublishableKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server-auth";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -36,9 +36,9 @@ let cachedVerifier: SupabaseClient | null = null;
 function getVerifierClient(): SupabaseClient | null {
   if (cachedVerifier) return cachedVerifier;
   const url = getSupabaseUrl();
-  const anonKey = getSupabaseAnonKey();
-  if (url && anonKey) {
-    cachedVerifier = createClient(url, anonKey, {
+  const publishableKey = getSupabasePublishableKey();
+  if (url && publishableKey) {
+    cachedVerifier = createClient(url, publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     return cachedVerifier;

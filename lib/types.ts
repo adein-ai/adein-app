@@ -68,6 +68,7 @@ export interface OnboardingInput {
   websiteUrl: string;
   primaryIndustry: string;
   goal?: string;
+  goals?: string[];
   /** Primary market ("India", "United States"…), stored in brand_profiles.metadata,
    *  shapes competitor/prompt suggestions. See ClayHog teardown 2026-08-09 §4.2. */
   market?: string;

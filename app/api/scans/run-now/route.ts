@@ -1,5 +1,6 @@
 import { getRequestUser } from "@/lib/auth-server";
-import { requireEntitlement } from "@/lib/billing/entitlements";
+import { getWorkspaceAccess, requireEntitlement } from "@/lib/billing/entitlements";
+import { freeScanRefusal, getFreeScanSummary, isOnFreeTrial } from "@/lib/billing/free-scans";
 import { LlmRequestError } from "@/lib/llm/errors";
 import { getWorkspaceScanContextBySlug } from "@/lib/workspace-scan-context";
 import { isV3EnabledForWorkspace } from "@/lib/visibility/v3/config";
@@ -58,23 +59,51 @@ export async function POST(request: Request) {
       // fewer than MAX_RUN_ATTEMPTS onboarding batches exist (R2-L8). Every later click is an on-demand
       // run behind the monthly and daily caps.
       const onboarding = (await resolveRunNowKind(context.workspaceId, deps)) === "onboarding";
-      if (onboarding) {
-        const access = await deps.getWorkspaceAccess(context.workspaceId);
-        if (!access.active) {
+      let freeRecheck = false;
+      // The onboarding scan is free trial scan 1 for every workspace, paid or not (founder
+      // instruction 2026-12-05). Its own guards still apply in enqueueOnDemandBatch: one delivered
+      // scan, at most MAX_RUN_ATTEMPTS batches, the fleet spend guard and the operator pause.
+      if (!onboarding) {
+        const access = await getWorkspaceAccess(context.workspaceId);
+        if (!access.enforcementAvailable) {
+          // Entitlement storage unreadable: never start paid work on a guess.
           return NextResponse.json(
-            { error: "subscription_required", message: "An active subscription is required for this action." },
-            { status: 402 }
+            { error: "billing_unavailable", message: "We couldn't check your plan just now. Please try again shortly." },
+            { status: 503 }
           );
         }
-      } else {
-        // Monthly Run Now cap enforced here, server-side.
-        const entitlementError = await requireEntitlement(context.workspaceId, "run_on_demand");
-        if (entitlementError) {
-          return NextResponse.json(entitlementError, { status: 402 });
+        if (isOnFreeTrial(access)) {
+          // Unpaid: only the free day-7 re-check may run.
+          const summary = await getFreeScanSummary(context.workspaceId, access, deps);
+          if (summary.next !== "recheck") {
+            return NextResponse.json(
+              {
+                error: "subscription_required",
+                message: freeScanRefusal(summary),
+                accessState: access.accessState,
+                graceEndsAt: access.graceEndsAt,
+                upgradeUrl: "/app?section=workspace&tab=billing",
+                freeScans: summary,
+              },
+              { status: 402 }
+            );
+          }
+          freeRecheck = true;
+        } else {
+          // Paid: monthly Run Now cap enforced here, server-side.
+          const entitlementError = await requireEntitlement(context.workspaceId, "run_on_demand");
+          if (entitlementError) {
+            return NextResponse.json(entitlementError, { status: 402 });
+          }
         }
       }
       const queued = await enqueueOnDemandBatch(
-        { workspaceId: context.workspaceId, kind: onboarding ? "onboarding" : "on_demand", requestedBy: user.id },
+        {
+          workspaceId: context.workspaceId,
+          kind: onboarding ? "onboarding" : "on_demand",
+          requestedBy: user.id,
+          freeRecheck,
+        },
         deps
       );
       if (!queued.ok) {

@@ -14,14 +14,14 @@ import { useEffect, useState } from "react";
 interface BrandStepProps {
   brandName: string;
   websiteUrl: string;
-  goal: OnboardingGoal | null;
+  goals: OnboardingGoal[];
   market: OnboardingMarket | null;
   profile: WizardProfile | null;
   analyzing: boolean;
   analyzeError: string | null;
   onChangeBrandName: (value: string) => void;
   onChangeWebsiteUrl: (value: string) => void;
-  onChangeGoal: (goal: OnboardingGoal) => void;
+  onChangeGoals: (goals: OnboardingGoal[]) => void;
   onChangeMarket: (market: OnboardingMarket) => void;
   onAnalyze: () => void;
   onUpdateProfile: (profile: WizardProfile) => void;
@@ -39,18 +39,25 @@ const ANALYZE_MILESTONES = [
 export function BrandStep({
   brandName,
   websiteUrl,
-  goal,
+  goals,
   market,
   profile,
   analyzing,
   analyzeError,
   onChangeBrandName,
   onChangeWebsiteUrl,
-  onChangeGoal,
+  onChangeGoals,
   onChangeMarket,
   onAnalyze,
   onUpdateProfile,
 }: BrandStepProps) {
+  function toggleGoal(option: OnboardingGoal) {
+    if (goals.includes(option)) {
+      onChangeGoals(goals.filter((g) => g !== option));
+    } else {
+      onChangeGoals([...goals, option]);
+    }
+  }
   const [aliasDraft, setAliasDraft] = useState("");
   // Each answer unlocks the next question, nothing is on screen before it
   // is relevant. Reveals are STICKY: once a field has appeared it stays, so
@@ -142,44 +149,34 @@ export function BrandStep({
 
       {!profile && !analyzing && hasName && hasSite ? (
         <div className={`${styles.field} ${styles.reveal}`}>
-          <span>What do you want AI to help you achieve?</span>
+          <span>
+            What do you want AI to help you achieve?{" "}
+            <em className={styles.fieldHint}>(select one or more)</em>
+          </span>
           <div
             className={styles.goalRow}
-            role="radiogroup"
+            role="group"
             aria-label="What do you want AI to help you achieve?"
           >
-            {GOAL_OPTIONS.map((option, index) => (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={goal === option}
-                // Roving tabstop + arrow keys: the pattern a radiogroup promises.
-                tabIndex={goal === option || (!goal && index === 0) ? 0 : -1}
-                className={`${styles.goalPill} ${goal === option ? styles.goalPillActive : ""}`}
-                onClick={() => onChangeGoal(option)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" &&
-                      e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-                  e.preventDefault();
-                  const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
-                  const next =
-                    (index + (forward ? 1 : -1) + GOAL_OPTIONS.length) %
-                    GOAL_OPTIONS.length;
-                  onChangeGoal(GOAL_OPTIONS[next]);
-                  const group = e.currentTarget.parentElement;
-                  const buttons = group?.querySelectorAll("button");
-                  (buttons?.[next] as HTMLButtonElement | undefined)?.focus();
-                }}
-              >
-                {option}
-              </button>
-            ))}
+            {GOAL_OPTIONS.map((option) => {
+              const selected = goals.includes(option);
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={selected}
+                  className={`${styles.goalPill} ${selected ? styles.goalPillActive : ""}`}
+                  onClick={() => toggleGoal(option)}
+                >
+                  {option}
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}
 
-      {!profile && !analyzing && hasName && hasSite && goal ? (
+      {!profile && !analyzing && hasName && hasSite && goals.length > 0 ? (
         // Primary market, asked before the first scan on purpose: engines are
         // sampled and competitors suggested for THIS market. Tools that skip
         // the question silently default to the US (ClayHog teardown 2026-08-09).
@@ -202,7 +199,7 @@ export function BrandStep({
         </label>
       ) : null}
 
-      {!profile && !analyzing && !analyzeError && hasName && hasSite && goal && market ? (
+      {!profile && !analyzing && !analyzeError && hasName && hasSite && goals.length > 0 && market ? (
         <div className={styles.reveal}>
           <button
             type="button"
@@ -220,7 +217,7 @@ export function BrandStep({
       </span>
       {analyzing ? <AnalyzeProgress /> : null}
 
-      {analyzeError && !analyzing ? (
+      {analyzeError && !analyzing && !profile ? (
         <div>
           <p className={styles.error}>{analyzeError}</p>
           <button
@@ -232,6 +229,12 @@ export function BrandStep({
             Try again
           </button>
         </div>
+      ) : null}
+
+      {analyzeError && !analyzing && profile ? (
+        <p className={styles.aiGuessNote} role="status">
+          {analyzeError} This is a best guess: review your brand profile below and click Continue.
+        </p>
       ) : null}
 
       {profile && !analyzing ? (
